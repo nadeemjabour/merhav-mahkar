@@ -4,10 +4,6 @@
   const style=document.createElement('style');style.textContent='.analysis-back-top{position:fixed;left:24px;bottom:24px;z-index:50;display:flex;align-items:center;gap:8px;padding:11px 16px;border:1px solid #c5d4e6;border-radius:999px;background:#2e3b51;color:#fff;box-shadow:0 8px 24px #2e3b5235;font-weight:800;cursor:pointer}.analysis-back-top:hover{background:#5e7192;transform:translateY(-2px)}.analysis-results-actions .analysis-word-report{background:linear-gradient(135deg,#4f6280,#667a9b);border:1px solid #4f6280;color:#fff;box-shadow:0 5px 14px #4f62802e;font-weight:900;padding:11px 16px}.analysis-results-actions .analysis-word-report:hover{background:linear-gradient(135deg,#3f506c,#536685)}.analysis-results-actions .analysis-word-report:disabled{opacity:.7}.analysis-save-banner{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:8px 0 14px;padding:10px 13px;border:1px solid #d1ddec;border-radius:12px;background:#f5f8fc;color:#3d4d67}.analysis-save-banner b{white-space:nowrap}.analysis-save-banner small{width:100%;color:#617595}.analysis-file-meta button{border:1px solid #c2d2e5;border-radius:9px;background:#f4f7fb;color:#4a5d7a;padding:7px 10px;font-weight:800;cursor:pointer}@media(max-width:600px){.analysis-back-top{left:12px;bottom:12px;padding:10px 13px}}';document.head.append(style);
   const savedAnalysisStyle = document.createElement('style');
   savedAnalysisStyle.textContent = `
-    .analysis-load-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr) }
-    .statistics-workspace .analysis-load-grid > .analysis-existing-picker { display:grid; align-content:start; gap:8px; min-height:112px; padding:13px; border:1px solid #d6e1ee; border-radius:13px; background:#f4f7fc; color:#40526d }
-    .analysis-file-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; min-width:0 }
-    .analysis-file-actions > .analysis-file-drop { flex:1 1 220px; min-width:180px }
     .analysis-existing-picker { position:relative; min-width:0 }
     .analysis-existing-toggle { width:100%; min-height:38px; padding:8px 11px; border:1px solid #d0dceb; border-radius:9px; background:#fff; color:#40526d; font:inherit; text-align:right; cursor:pointer }
     .analysis-existing-menu { position:fixed; z-index:1000; top:12px; right:12px; box-sizing:border-box; width:min(520px,calc(100vw - 24px)); max-height:min(65vh,440px); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; padding:10px; border:1px solid #d5e0ee; border-radius:12px; background:linear-gradient(150deg,#fff,#f8fbfa); box-shadow:0 12px 32px #2d3a5024 }
@@ -28,8 +24,7 @@
     .analysis-inactive-files .analysis-existing-list { margin-top:7px }
     .analysis-archive-inactive { margin-top:8px; padding:7px 10px; border:1px solid #d4e0ed; border-radius:8px; background:#f3f6fb; color:#4e617f; font:inherit; font-size:12px; cursor:pointer }
     .analysis-archive-inactive:hover { background:#ecf1f8 }
-    @media(min-width:551px) and (max-width:1100px) { .analysis-load-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }.analysis-file-actions { grid-column:1/-1 } }
-    @media(max-width:700px) { .analysis-load-grid { grid-template-columns:1fr }.analysis-file-actions { align-items:stretch }.analysis-file-actions > .analysis-file-drop { flex-basis:100% }.analysis-existing-menu { max-height:70vh } }
+    @media(max-width:700px) { .analysis-existing-menu { max-height:70vh } }
   `;
   document.head.append(savedAnalysisStyle);
   const distributionStyle = document.createElement('style');
@@ -66,23 +61,14 @@
   let activeMeasure = 0;
   let variableQuery = '';
   const stages = [
-    ['source', 'מקור הנתונים'],
-    ['variables', 'ספר הקידוד'],
-    ['measures', 'מדדים מורכבים'],
-    ['results', 'תוצאות הניתוח']
+    ['source', 'טעינת נתונים'],
+    ['variables', 'מיפוי משתנים'],
+    ['measures', 'ניתוח'],
+    ['results', 'תוצאות']
   ];
 
-  function stageNavigation() {
-    const available = {source: true, variables: !!A.name, measures: !!A.measures.length, results: !!A.results?.length};
-    if (!available[activeStage]) activeStage = 'source';
-    return '<nav class="analysis-stage-nav" aria-label="' + uiText('שלבי הניתוח') + '">' +
-      stages.map(([id, label]) => '<button type="button" data-analysis-stage="' + id + '"' +
-        (id === activeStage ? ' aria-current="step"' : '') + (available[id] ? '' : ' disabled') + '>' +
-        uiText(label) + '</button>').join('') + '</nav>';
-  }
-
   function focusStage() {
-    const heading = document.querySelector('#statistics-analysis-workbench .analysis-panel-title h3');
+    const heading = document.querySelector('#statistics-analysis-stage-heading, #statistics-analysis-workbench .analysis-panel-title h3, #analysis-source-title');
     if (heading) { heading.tabIndex = -1; heading.focus(); }
   }
 
@@ -97,7 +83,7 @@
     if (empty) empty.hidden = shown !== 0;
   }
 
-  function clearLoadedAnalysis(){activeStage='source';activeMeasure=0;variableQuery='';A.file=null;A.name='';A.text='';A.sourceKey='';A.savedFileId='';A.recordId='';A.rows=[];A.headers=[];A.duplicates=[];A.issues=[];A.mapping=[];A.measures=[];A.results=null;A.outputConfig={};A.outputTables=null;A.inferentialConfig={};A.inferentialResult=null;A.inferentialHistory=[];A.reliabilityResults=[];A.paragraphs={};A.resultView='spss';A.error='';A.saveStatus=''}
+  function clearLoadedAnalysis(){activeCsvRead=null;activeStage='source';activeMeasure=0;variableQuery='';A.file=null;A.name='';A.text='';A.sourceKey='';A.savedFileId='';A.recordId='';A.rows=[];A.headers=[];A.duplicates=[];A.issues=[];A.mapping=[];A.measures=[];A.results=null;A.outputConfig={};A.outputTables=null;A.inferentialConfig={};A.inferentialResult=null;A.inferentialHistory=[];A.reliabilityResults=[];A.paragraphs={};A.resultView='spss';A.error='';A.saveStatus=''}
   async function persistAnalysisNow(){clearTimeout(A.persistTimer);A.persistTimer=0;if(!A.savedFileId||!A.paperId){A.saveStatus=uiText('לא נשמר: בחרו מחקר וקובץ CSV שמור.');updateSaveLabel();return false}A.saveStatus=uiText('שומר את הגדרות המדדים והתוצאות…');updateSaveLabel();try{acceptSavedState(await queuedMutation('/api/analysis-workbench',analysisSavePayload()));A.saveStatus=uiText('✓ הניתוח נשמר באחסון הפרטי של האפליקציה');updateSaveLabel();return true}catch(e){A.saveStatus=uiText('שמירת הניתוח נכשלה: ')+e.message;updateSaveLabel();return false}}
   function scheduleAnalysisSave(){if(!A.savedFileId||!A.paperId){A.saveStatus=uiText('לא נשמר: בחרו מחקר וקובץ CSV שמור.');updateSaveLabel();return}clearTimeout(A.persistTimer);A.saveStatus=uiText('שומר את הגדרות המדדים והתוצאות…');updateSaveLabel();A.persistTimer=setTimeout(()=>persistAnalysisNow(),700)}
   async function restoreAnalysisState(fileId, recordId){
@@ -131,7 +117,7 @@
       return {name,index:i,scale,idLike,textLike,likert,reverse:false,selected:false,coding,codingStatus:autoCoded?(repeatedCodeLabels?'review':'automatic'):numericCoding?'numeric':'',treat99Missing:false,missing:rows.length-vals.length,examples:unique.slice(0,5),range:numeric&&observedNums.length?`${observedNums[0]}–${observedNums.at(-1)}`:'' ,observedNums, values:vals};
     });
     if(sameSource)mapping.forEach((m,i)=>{const old=oldMapping[i];if(old?.name===m.name)Object.assign(m,{scale:old.scale,selected:old.selected,coding:old.coding,codingStatus:old.codingStatus,treat99Missing:old.treat99Missing})});
-    if (!sameSource) { activeStage = A.paperId ? 'variables' : 'source'; activeMeasure = 0; variableQuery = ''; }
+    if (!sameSource) { activeStage = 'source'; activeMeasure = 0; variableQuery = ''; }
     A.file=bytes;A.name=name;A.text=text;A.sourceKey=sourceKey;A.rows=rows;A.headers=headers;A.delimiter=delimiter;A.encoding=encoding;A.duplicates=duplicates;A.mapping=mapping;A.results=Array.isArray(oldResults)?oldResults.map(r=>({...r,variance:Number.isFinite(r.variance)?r.variance:sampleVariance(r.scores)})):oldResults;A.measures=oldMeasures;A.outputTables=oldOutputTables;A.inferentialConfig=oldInferentialConfig||{method:'pearson',x:'',y:''};A.inferentialResult=oldInferentialResult||null;A.inferentialHistory=oldInferentialHistory;A.reliabilityResults=oldReliabilityResults;A.paragraphs=oldParagraphs;A.error='';A.saveStatus='';
     A.issues=[];if(duplicates.length)A.issues.push('כותרות כפולות: '+[...new Set(duplicates)].join(', '));
     const short=rows.filter(r=>r.length!==headers.length).length;if(short)A.issues.push(`${short} ${uiText("שורות אינן מכילות מספר שדות תואם לכותרות; שדות חסרים מולאו כריקים לתצוגה.")}`);
@@ -144,22 +130,105 @@
     const inactiveRows=inactive.map(file=>`<div class="analysis-existing-row"><button type="button" class="analysis-existing-file" data-existing-load="${escA(file.id)}"><b>${escA(file.name)}</b><small>${uiText("אין שמירת ניתוח פעילה")}</small></button><div class="analysis-existing-actions"><button type="button" class="analysis-archive-icon" data-existing-archive="${escA(file.id)}" title="${uiText("העברה לארכיון; ניתן לשחזר")}" aria-label="${escA(uiText('העברה לארכיון'))}: ${escA(file.name)}" ${A.restorePending?'disabled':''}>▤</button></div></div>`).join('');
     return `<div class="analysis-field analysis-existing-picker"><span>${uiText("CSV שכבר הועלה")}</span><button type="button" class="analysis-existing-toggle" id="analysis-existing-toggle" aria-expanded="${A.existingFilesOpen?'true':'false'}" aria-controls="analysis-existing-menu">${uiText("בחירת קובץ קיים ▾")}</button>${A.existingFilesOpen?`<div class="analysis-existing-menu" id="analysis-existing-menu" role="region" aria-label="${uiText("קובצי CSV קיימים")}"><div class="analysis-existing-list">${activeRows||("<div class=\"analysis-no-saved-inline\">" + uiText("אין קובצי CSV עם ניתוח שמור.") + "</div>")}</div>${inactive.length?`<details class="analysis-inactive-files"><summary>${uiText("קבצים קודמים ללא ניתוח שמור (")}${inactive.length})</summary><div class="analysis-existing-list">${inactiveRows}</div><button type="button" class="analysis-archive-inactive" id="analysis-archive-inactive" ${A.restorePending?'disabled':''}>${uiText("העבר את כל הקבצים האלה לארכיון")}</button></details>`:''}</div>`:''}</div>`;
   }
+
+  function savedAnalysisPicker(records, files) {
+    const entries = records.map(record => {
+      const file = files.find(item => item.id === record.fileId);
+      const name = file?.name || record.fileName || uiText('קובץ המקור של הניתוח אינו זמין.');
+      const savedAt = record.updated && new Date(record.updated).toLocaleString(document.documentElement.lang || 'he', {dateStyle:'short',timeStyle:'short'});
+      return `<button type="button" class="statistics-studio-saved-record" data-existing-restore="${escA(record.id)}" ${file?'':'disabled'}>
+        <b dir="auto">${escA(name)}</b>${savedAt?`<small>${escA(savedAt)}</small>`:''}</button>`;
+    }).join('');
+    return `<details id="analysis-saved-picker" class="statistics-studio-saved">
+      <summary class="statistics-studio-saved-action">${workspaceIcon('analyses')} ${uiText('ניתוח שמור')}</summary>
+      <div class="statistics-studio-saved-menu">${entries || `<p>${uiText('אין ניתוחים שמורים.')}</p>`}</div>
+    </details>`;
+  }
+
+  function renderSourceStage(papers, files, savedAnalyses) {
+    const selectedPaper = papers.find(paper => paper.id === A.paperId);
+    const preview = A.name ? statisticsStudioPreview({
+      headers:A.headers,
+      rows:A.rows,
+      observationCount:A.rows.length,
+      variableCount:A.headers.length,
+      missingCount:A.mapping.reduce((count,variable) => count + variable.missing,0)
+    }) : '';
+    const study = papers.map(paper => `<option value="${escA(paper.id)}" ${paper.id===A.paperId?'selected':''}>${escA([paper.code,paper.title].filter(Boolean).join(' — '))}</option>`).join('');
+    const controls = `<h2 id="analysis-source-title">${uiText('טעינת נתונים')}</h2>
+      <p>${uiText('טענו קובץ CSV כדי לבדוק את הנתונים, למפות משתנים ולבחור ניתוח.')}</p>
+      <label class="statistics-studio-study">${uiText('מחקר משויך')}
+        <select id="analysis-paper"><option value="">${uiText('בחרו מחקר')}</option>${study}</select></label>
+      <label class="statistics-studio-file" for="analysis-upload">
+        <input class="task-sr" id="analysis-upload" type="file" accept=".csv,text/csv" aria-label="${escA(uiText(A.name?'החלפת קובץ':'בחירת קובץ CSV'))}">
+        ${workspaceIcon('files')}
+        ${A.name ? `<span class="statistics-studio-filename" dir="auto">${escA(A.name)}</span>
+          <span class="statistics-studio-file-action">${uiText('החלפת קובץ')}</span>` :
+          `<span class="statistics-studio-primary">${uiText('בחירת קובץ CSV')}</span>`}
+      </label>
+      ${A.name?`<button type="button" class="primary statistics-studio-primary" data-analysis-stage="variables" data-analysis-continue>${uiText('המשך למיפוי משתנים')}</button>`:''}
+      <div class="statistics-studio-source-actions">${existingCsvPicker(files,savedAnalyses)}
+        <button id="statistics-helper-button" type="button" onclick="openAnalysisWizard()">${uiText('פתיחת עוזר לבחירת שיטה')}</button>
+      </div>
+      ${A.error?`<p class="analysis-alert error" role="alert">${escA(A.error)}</p>`:''}`;
+    return statisticsStudioHero(controls) + preview + (A.name ? `<div class="statistics-studio-source-footer">
+      <div class="analysis-file-meta" aria-live="polite">
+        <span dir="auto">${escA(A.name)}</span>
+        ${selectedPaper?`<span dir="auto">${escA(selectedPaper.title)}</span>`:''}
+        <span>${uiText('מפריד:')} ${A.delimiter==='\t'?'Tab':escA(A.delimiter)}</span>
+        <span>${uiText('קידוד:')} ${escA(A.encoding)}</span>
+        <span class="analysis-save-status">${escA(A.saveStatus)}</span>
+      </div>
+    </div>` : '');
+  }
+
+  function renderStageActions() {
+    const reportActions = activeStage === 'results' ? `
+      <button type="button" onclick="analysisJumpTo('analysis-article-context')">${uiText('התאמה למאמר')}</button>
+      <button type="button" class="analysis-top-word-report" onclick="analysisDownloadWordReport()">${uiText('הפקת דוח מסכם ב־Word')}</button>` : '';
+    return `<div class="statistics-studio-context-actions">
+      <button id="statistics-helper-button" type="button" onclick="openAnalysisWizard()">${uiText('פתיחת עוזר לבחירת שיטה')}</button>${reportActions}
+    </div>`;
+  }
+
+  function renderWaitingAnalysisStage() {
+    const title = stages.find(([id]) => id === activeStage)[1];
+    let target = 'source';
+    let actionLabel = 'מעבר לטעינת נתונים';
+    let message = 'טענו קובץ CSV כדי להמשיך לשלב הזה.';
+    if (A.name && A.measures.length && activeStage === 'results') {
+      target = 'measures';
+      actionLabel = 'המשך לניתוח';
+      message = 'חשבו מדד אחד לפחות כדי לראות את התוצאות כאן.';
+    } else if (A.name) {
+      target = 'variables';
+      actionLabel = 'המשך למיפוי משתנים';
+      message = 'בחרו משתנים בספר הקידוד והמשיכו להגדרת המדדים.';
+    }
+    const action = `<button type="button" class="primary statistics-studio-primary" data-analysis-stage="${target}">${uiText(actionLabel)}</button>`;
+    return statisticsStudioEmptyStage('statistics-analysis-stage-heading', title, message, action);
+  }
+
   function renderAnalysis() {
     const body=document.querySelector(view==='statistics'?'#statistics-analysis-workbench':'#body');if(!body)return;
     body.inert = A.restorePending;
     const papers=(S?.papers||[]), files=(S?.files||[]).filter(f=>/\.csv$/i.test(f.name||'')), savedAnalyses=(S?.analyses||[]).filter(x=>x.type==='analysis_workbench_state').sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
-    body.innerHTML=(view==='statistics'?'':`<section class="analysis-hero"><div><span class="analysis-eyebrow">${uiText("מרחב עבודה כמותי · חישוב בדפדפן")}</span><h2>${uiText("ניתוח סטטיסטי")}</h2><p>${uiText("העלו CSV או בחרו קובץ קיים. נבדוק את המבנה ונציג את כל המשתנים; מדדים יחושבו רק לאחר בחירתכם ואישור כללי החישוב.")}</p></div><span class="analysis-shield">CSV</span></section>`)+`
-      ${stageNavigation()}
-      ${activeStage === 'source' ? `<section class="analysis-panel"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText("שלב 1")}</span><h3>${uiText("בחירת מחקר וקובץ")}</h3></div><span class="analysis-private">${uiText("הקובץ המקורי אינו משתנה")}</span></div>
-      <div class="analysis-load-grid"><label class="analysis-field">${uiText("מחקר משויך")}<select id="analysis-paper"><option value="">${uiText("בחירת מחקר (נדרש להתאמה למחקר)")}</option>${papers.map(p=>`<option value="${escA(p.id)}" ${A.paperId===p.id?'selected':''}>${escA(p.code||'')} — ${escA(p.title)}</option>`).join('')}</select></label>${existingCsvPicker(files,savedAnalyses)}<div class="analysis-file-actions"><label class="analysis-file-drop"><input id="analysis-upload" type="file" accept=".csv,text/csv"><span class="analysis-upload-icon">↑</span><b>${uiText("בחירת קובץ CSV")}</b><small>${uiText("אפשר לגרור לכאן קובץ. ניתוח נעשה בזיכרון הדפדפן.")}</small></label></div></div>
-      ${A.error?`<div class="analysis-alert error">${escA(A.error)}</div>`:''}
-      ${A.name?`<div class="analysis-file-meta"><b>${escA(A.name)}</b><span>${A.rows.length.toLocaleString(document.documentElement.lang || 'he')} ${uiText("שורות נתונים")}</span><span>${A.headers.length} ${uiText("עמודות")}</span><span>${uiText("מפריד:")} ${A.delimiter==='\t'?'Tab':escA(A.delimiter)}</span><span>${uiText("קידוד:")} ${escA(A.encoding)}</span>${A.saveStatus?`<span class="analysis-save-status">${escA(A.saveStatus)}</span>`:''}</div>`:''}</section>
-      ${A.name ? '<button type="button" class="primary" data-analysis-stage="variables">' + uiText('פתיחת ספר הקידוד') + '</button>' : `<section class="analysis-await"><span>1</span><div><b>${uiText("לאחר בחירת קובץ")}</b><p>${uiText("יופיעו בדיקת מבנה ותצוגה מקדימה, ולאחריה טבלת משתנים מלאה עם אפשרות לתיקון הסיווג.")}</p></div></section>`}` :
-        activeStage === 'variables' ? renderVariables() :
-        activeStage === 'measures' ? renderMeasureBuilder() : renderResults()}
+    const navigation = statisticsStudioSteps(stages,activeStage,'data-analysis-stage');
+    const renderStage = {
+      source: () => renderSourceStage(papers,files,savedAnalyses),
+      variables: A.name && renderVariables,
+      measures: A.measures.length && renderMeasureBuilder,
+      results: A.results?.length && renderResults
+    }[activeStage];
+    body.innerHTML = `
+      ${statisticsStudioHeader(savedAnalysisPicker(savedAnalyses,files))}
+      ${navigation}
+      ${activeStage === 'source' || !renderStage ? '' : renderStageActions()}
+      ${renderStage ? renderStage() : renderWaitingAnalysisStage()}
       ${A.name?("<button type=\"button\" class=\"analysis-back-top\" onclick=\"window.scrollTo({top:0,behavior:'smooth'})\" aria-label=\"" + uiText("חזרה לראש המסך") + "\">↑ <span>" + uiText("חזרה למעלה") + "</span></button><div class=\"analysis-scroll-rail\" aria-label=\"" + uiText("סרגל גלילה לעמוד") + "\"><div class=\"analysis-scroll-track\" role=\"scrollbar\" aria-label=\"" + uiText("גלילה אנכית") + "\" aria-orientation=\"vertical\" tabindex=\"0\"><div class=\"analysis-scroll-thumb\" aria-hidden=\"true\"></div></div></div><button type=\"button\" class=\"analysis-scroll-to-bottom\" aria-label=\"" + uiText("גלילה לסוף העמוד") + "\" title=\"" + uiText("גלילה לסוף העמוד") + "\">↓</button>"):''}<div class="analysis-footnote">${uiText("המערכת אינה מסיקה שערכי 99 הם חסרים. לא נוצרים ציונים או ניתוחים עד שתבחרו משתנים, תאשרו את הכללים ותלחצו על חישוב.")}</div>`;
     body.querySelectorAll('[data-analysis-stage]').forEach(button => button.onclick = () => {
       activeStage = button.dataset.analysisStage;
+      A.existingFilesOpen = false;
       renderBody();
       focusStage();
     });
@@ -186,7 +255,7 @@
     if(!existingFileMenuEventsBound){document.addEventListener('click',event=>{if(A.existingFilesOpen&&!event.target.closest('.analysis-existing-picker')){A.existingFilesOpen=false;renderBody()}});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&A.existingFilesOpen){A.existingFilesOpen=false;renderBody()}});document.addEventListener('scroll',event=>{if(A.existingFilesOpen&&!event.target.closest?.('#analysis-existing-menu')){A.existingFilesOpen=false;renderBody()}},true);window.addEventListener('resize',()=>{if(A.existingFilesOpen)requestAnimationFrame(positionExistingMenu)});existingFileMenuEventsBound=true}
     const paper=document.querySelector('#analysis-paper');if(paper)paper.onchange=()=>{A.paperId=paper.value;renderBody()};
     const up=document.querySelector('#analysis-upload');if(up)up.onchange=e=>{A.paperId=document.querySelector('#analysis-paper')?.value||'';const f=e.target.files?.[0];if(f)readFile(f)};
-    const drop=document.querySelector('.analysis-file-drop');if(drop){drop.ondragover=e=>{e.preventDefault();drop.classList.add('dragging')};drop.ondragleave=()=>drop.classList.remove('dragging');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('dragging');const f=e.dataTransfer.files?.[0];if(f)readFile(f)}};
+    const drop=document.querySelector('.statistics-studio-file');if(drop){drop.ondragover=e=>{e.preventDefault();drop.classList.add('dragging')};drop.ondragleave=()=>drop.classList.remove('dragging');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('dragging');const f=e.dataTransfer.files?.[0];if(f)readFile(f)}};
     document.querySelectorAll('[data-analysis-scale]').forEach(el=>el.onchange=()=>{A.mapping[Number(el.dataset.analysisScale)].scale=el.value;A.reliabilityResults=[];scheduleAnalysisSave()});
     document.querySelectorAll('[data-analysis-select]').forEach(el=>el.onchange=()=>{const y=window.scrollY,table=el.closest('.analysis-spss-scroll'),tableY=table?.scrollTop;A.mapping[Number(el.dataset.analysisSelect)].selected=el.checked;const count=document.querySelector('.analysis-variable-panel .analysis-spss-footer span:last-child');if(count)count.textContent=A.mapping.filter(m=>m.selected).length+' '+uiText('משתנים נבחרו');scheduleAnalysisSave();requestAnimationFrame(()=>{window.scrollTo({top:y,behavior:'instant'});if(table&&table.isConnected)table.scrollTop=tableY})});
     document.querySelectorAll('[data-analysis-coding]').forEach(el=>el.oninput=()=>{const m=A.mapping[Number(el.dataset.analysisCoding)];m.coding=el.value;m.codingStatus=el.value.trim()?'manual':'';A.reliabilityResults=[];const note=el.parentElement.querySelector('small');if(note)note.textContent=m.codingStatus?uiText('קידוד ידני; ודאו התאמה לערכים בקובץ'):uiText('פירוש ערכים לפי השאלון');scheduleAnalysisSave()});
@@ -195,7 +264,38 @@
     // Loading the analysis section must stay neutral. Restoration happens only
     // from an explicit saved-record selection in the list above.
   }
-  function readFile(file){if(file.size>20*1024*1024){A.error=uiText('לניתוח CSV מקומי ניתן לבחור קובץ עד 20MB.');renderBody();return}file.arrayBuffer().then(async b=>{try{const selectedPaper=document.querySelector('#analysis-paper')?.value||A.paperId;clearLoadedAnalysis();A.paperId=selectedPaper;parseFile(file.name,new Uint8Array(b));renderBody();A.saveStatus=uiText('שומר את קובץ המקור באזור קבצים וגרסאות…');renderBody();let binary='';const bytes=new Uint8Array(b);for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));const saved=await api('/api/upload',{name:file.name,data:btoa(binary),paperId:A.paperId,category:'נתונים וניתוח'});acceptSavedState(saved);const record=(S.files||[]).filter(f=>f.name===file.name&&f.paperId===A.paperId).sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];A.savedFileId=record?.id||'';A.saveStatus=uiText('✓ קובץ המקור נשמר באזור קבצים וגרסאות')+(record?.paperId?uiText(' ומשויך למחקר הנבחר'):'')+uiText(' · לשחזור מדדים, בחרו ניתוח בתפריט „ניתוחים שמורים”');renderBody()}catch(e){A.saveStatus=uiText('הקובץ נשאר לניתוח בחלון זה; שמירת המקור נכשלה: ')+e.message;renderBody()}})}
+  let activeCsvRead;
+  async function readFile(file) {
+    if (file.size > 20 * 1024 * 1024) {
+      A.error = uiText('לניתוח CSV מקומי ניתן לבחור קובץ עד 20MB.');
+      renderBody();
+      return;
+    }
+    const selectedPaper = document.querySelector('#analysis-paper')?.value || A.paperId;
+    clearLoadedAnalysis();
+    A.paperId = selectedPaper;
+    activeCsvRead = file;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (activeCsvRead !== file) return;
+      parseFile(file.name, bytes);
+      A.saveStatus = uiText('שומר את קובץ המקור באזור קבצים וגרסאות…');
+      renderBody();
+      const saved = await uploadStatisticsFile(file, selectedPaper);
+      if (activeCsvRead !== file || A.file !== bytes || A.paperId !== selectedPaper) return;
+      A.savedFileId = saved.id;
+      A.saveStatus = uiText('✓ קובץ המקור נשמר באזור קבצים וגרסאות') +
+        (saved.paperId ? uiText(' ומשויך למחקר הנבחר') : '') +
+        uiText(' · לשחזור מדדים, בחרו ניתוח בתפריט „ניתוחים שמורים”');
+      renderBody();
+    } catch (error) {
+      if (activeCsvRead !== file) return;
+      if (A.name) A.saveStatus = uiText('הקובץ נשאר לניתוח בחלון זה; שמירת המקור נכשלה: ') + error.message;
+      else A.error = error.message;
+      renderBody();
+    }
+  }
+
   function renderVariables(){const list=variableRows(),widthOf=m=>Math.max(m.name.length,...m.examples.map(v=>v.length),1),decimalsOf=m=>Math.max(0,...m.examples.map(v=>{const s=String(v),at=s.indexOf('.');return at<0?0:s.length-at-1}));return `<section id="analysis-variable-panel" class="analysis-panel analysis-variable-panel"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText("שלב 2")}</span><h3>${uiText("ספר הקידוד")}</h3></div><label class="analysis-toggle"><input id="analysis-only-likert" type="checkbox" ${A.showLikertOnly?'checked':''}> ${uiText("הצג רק פריטי 1–5 אפשריים")}</label></div><p class="analysis-help">${uiText("תצוגת הגדרת משתנים בסגנון SPSS. הסיווג הוא הצעה בלבד; אמתו את סוג המדידה והקידוד מול השאלון.")}</p><div class="analysis-spss-strip"><label class="analysis-codebook-search">${uiText("חיפוש משתנה")}<input type="search" id="analysis-variable-query" value="${escA(variableQuery)}" dir="auto"></label><span class="analysis-spss-count">${A.mapping.length} ${uiText("משתנים ·")} ${A.rows.length} ${uiText("מקרים")}</span><button type="button" class="analysis-clear-selection" onclick="analysisClearVariableSelection()">${uiText("בטל סימון לכל המשתנים")}</button></div><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss"><colgroup><col class="sp-col-row"><col class="sp-col-name"><col class="sp-col-type"><col class="sp-col-width"><col class="sp-col-decimals"><col class="sp-col-values"><col class="sp-col-missing"><col class="sp-col-measure"><col class="sp-col-coding"><col class="sp-col-role"><col class="sp-col-select"></colgroup><thead><tr><th class="spss-row-number">#</th><th>${uiText("שם")}</th><th>${uiText("סוג")}</th><th>${uiText("רוחב")}</th><th>${uiText("ספרות")}</th><th>${uiText("ערכים שנצפו")}</th><th>${uiText("חסרים")}</th><th>${uiText("מדידה")}</th><th>${uiText("קידוד מפורש / ערכים")}</th><th>${uiText("תפקיד")}</th><th>${uiText("בחירה")}</th></tr></thead><tbody>${list.map(({m,i})=>`<tr><th class="spss-row-number">${String(i+1).padStart(2,'0')}</th><td class="spss-name" title="${escA(m.name)}"><code>${escA(m.name)}</code></td><td>${m.observedNums.length?uiText('מספרי'):uiText('מחרוזת')}</td><td>${widthOf(m)}</td><td>${decimalsOf(m)}</td><td class="spss-values">${escA(m.examples.join(' · ')||'—')}${m.range?`<small>${uiText("טווח:")} ${escA(m.range)}</small>`:''}${m.likert?("<span class=\"analysis-chip likert\">" + uiText("1–5 אפשרי") + "</span>"):''}</td><td>${m.missing}${m.observedNums.includes(99)?`<label class="analysis-spss-missing"><input type="checkbox" data-analysis-99="${i}" ${m.treat99Missing?'checked':''}> ${uiText("99 חסר")}</label>`:''}</td><td><select data-analysis-scale="${i}" aria-label="${escA(uiText('סוג מדידה'))}: ${escA(m.name)}"><option value="nominal" ${m.scale==='nominal'?'selected':''}>${uiText("שמי")}</option><option value="ordinal" ${m.scale==='ordinal'?'selected':''}>${uiText("סדרי")}</option><option value="scale" ${m.scale==='scale'?'selected':''}>${uiText("סקאלרי")}</option><option value="text" ${m.scale==='text'?'selected':''}>${uiText("טקסט פתוח")}</option><option value="identifier" ${m.scale==='identifier'?'selected':''}>${uiText("מזהה")}</option></select></td><td class="spss-coding"><input data-analysis-coding="${i}" aria-label="${escA(uiText('קידוד מפורש'))}: ${escA(m.name)}" title="${escA(m.coding)}" value="${escA(m.coding)}" placeholder="1=…; 2=…; 3=…"><small>${m.codingStatus==='review'?uiText('זוהה אוטומטית; אותו קוד מופיע בכמה תוויות — בדקו מול הקובץ'):m.codingStatus==='automatic'?uiText('קידוד זוהה אוטומטית מתוך הקובץ; אמתו מול השאלון'):m.codingStatus==='manual'?uiText('קידוד ידני; ודאו התאמה לערכים בקובץ'):m.codingStatus==='numeric'?uiText('ערכים מספריים; אין תוויות בקובץ'):uiText('פירוש ערכים לפי השאלון')}</small></td><td>${m.idLike?("<span class=\"analysis-chip id\">" + uiText("מזהה") + "</span>"):''}${m.textLike?("<span class=\"analysis-chip text\">" + uiText("טקסט") + "</span>"):''}${!m.idLike&&!m.textLike?("<span class=\"analysis-chip\">" + uiText("קלט") + "</span>"):''}</td><td><input type="checkbox" data-analysis-select="${i}" aria-label="${escA(uiText('בחירה'))}: ${escA(m.name)}" ${m.selected?'checked':''}></td></tr>`).join('')}</tbody></table></div><p hidden id="analysis-search-empty" role="status">${uiText("לא נמצאו משתנים מתאימים")}</p><div class="analysis-spss-footer"><span>מקרים = שורות הנתונים · מדידה וסוג ניתנים לשינוי בתאים</span><span>${A.mapping.filter(m=>m.selected).length} ${uiText("משתנים נבחרו")}</span></div><div class="analysis-actions"><span>${uiText("בחרו שורות ליצירת מדדים")}</span><button type="button" class="primary" onclick="analysisContinue()">${uiText("שמירת המיפוי והמשך לבחירת מדדים ←")}</button></div><div class="analysis-stop-note">${uiText("החישוב עצמו יתחיל רק לאחר אישור מפורש של כל כלל ולחיצה על „אשר וחשב”.")}</div></section>`}
   window.analysisClearVariableSelection=()=>{const y=window.scrollY,table=document.querySelector('.analysis-variable-panel .analysis-spss-scroll'),tableY=table?.scrollTop;A.mapping.forEach(m=>m.selected=false);scheduleAnalysisSave();renderBody();requestAnimationFrame(()=>{window.scrollTo({top:y,behavior:'instant'});const current=document.querySelector('.analysis-variable-panel .analysis-spss-scroll');if(current)current.scrollTop=tableY||0})};
   const newMeasure=(items=[])=>({name:'',items:[...items],rule:'mean',reverse:[],missing:'complete',minimum:Math.max(1,items.length),stats:['valid','missing','mean','median','sd','variance','min','max','range']});
@@ -358,13 +458,18 @@
     }
   }
   window.analysisDownload=()=>{const head=[...A.headers,...A.results.map(r=>r.name)],rows=A.rows.map((row,i)=>[...row,...A.results.map(r=>r.scores[i]??'')]),csv=[head,...rows].map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.download='analysis_scores_'+A.name.replace(/\.csv$/i,'')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-  const statisticsHeader=()=>`<div class="statistics-workspace"><header class="statistics-heading"><div><span class="statistics-eyebrow">${uiText("מרחב המחקר")}</span><h2>${uiText("סטטיסטיקה ונתונים")}</h2></div><div class="statistics-header-actions"><button id="statistics-helper-button" type="button" class="primary" onclick="openAnalysisWizard()">${uiText("פתיחת עוזר לבחירת שיטה")}</button><button type="button" onclick="analysisJumpTo('analysis-article-context')">${uiText("התאמה למאמר")}</button><button type="button" class="analysis-top-word-report" onclick="analysisDownloadWordReport()">${uiText("הפקת דוח מסכם ב־Word")}</button></div></header><div id="statistics-analysis-workbench"></div></div>`;
+  const statisticsHeader=()=>`<div class="statistics-workspace statistics-studio"><div id="statistics-analysis-workbench"></div></div>`;
   window.analysisJumpTo=id=>{if(id==='analysis-article-context'&&A.results?.length&&activeStage!=='results'){activeStage='results';renderBody()}const target=document.getElementById(id);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});else toast(uiText('האזור יופיע כאן לאחר טעינת קובץ וחישוב מדדים.'))};
-  const headerActionsStyle=document.createElement('style');headerActionsStyle.textContent='.statistics-heading{flex-wrap:nowrap}.statistics-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0;overflow-x:auto;scrollbar-width:thin}.statistics-header-actions button{flex:0 0 auto;border:1px solid #d0dceb;border-radius:10px;padding:12px 16px;min-height:44px;background:#fff;color:#40526d;font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}.statistics-header-actions button:hover{background:#eff3f9}.statistics-header-actions #statistics-helper-button{background:#5e7192;border-color:#5e7192;color:#fff}.statistics-header-actions .analysis-top-word-report{background:#f1f5fa;border-color:#cfdceb;color:#495c7a}.statistics-header-actions button{box-shadow:none!important}.statistics-header-actions button:nth-child(1),.statistics-header-actions button:nth-child(2){background:#edf2f8!important;border-color:#c9d7e8!important;color:#546887!important}.statistics-header-actions button:nth-child(3),.statistics-header-actions button:nth-child(6){background:#edf2f9!important;border-color:#d0dceb!important;color:#65789a!important}.statistics-header-actions button:nth-child(4){background:#fceff6!important;border-color:#f7ccdf!important;color:#a55870!important}.statistics-header-actions button:nth-child(5){background:#e9eff7!important;border-color:#f7cddf!important;color:#a4566f!important}.statistics-header-actions button:hover{filter:brightness(.96)}.statistics-header-actions button:focus-visible{outline:3px solid #a0b5d1;outline-offset:2px}@media(max-width:650px){.statistics-workspace .statistics-heading{align-items:center;flex-direction:row;gap:8px}.statistics-header-actions{max-width:72vw}.statistics-header-actions button{padding:10px 12px;min-height:42px;font-size:12px}}';document.head.append(headerActionsStyle);const stickyHeaderStyle=document.createElement('style');stickyHeaderStyle.textContent='.statistics-workspace .statistics-heading{position:sticky;top:0;z-index:40;box-shadow:0 8px 24px #3a496318;backdrop-filter:blur(12px)}';document.head.append(stickyHeaderStyle);
-  const layoutStyle=document.createElement('style');layoutStyle.textContent='.statistics-workspace{gap:12px}.statistics-workspace .statistics-heading{padding:12px 18px;border-color:#d0dceb;background:linear-gradient(110deg,#f1f5fa,#f3f6fb 55%,#fdf1f7);box-shadow:0 4px 16px #2d3a5008}.analysis-jumpbar{display:flex;flex-wrap:wrap;gap:8px;padding:0 2px}.analysis-jumpbar button{border:1px solid #d0dceb;border-radius:10px;padding:8px 13px;background:#f4f7fc;color:#40526d;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.analysis-jumpbar button:hover{background:#ebf0f8}.statistics-workspace .analysis-panel{border-color:#d6e1ee;background:linear-gradient(150deg,#fff,#f8fafd);box-shadow:0 5px 18px #2d3a500b}.statistics-workspace .analysis-load-grid>label:not(.analysis-file-drop){display:grid;align-content:start;gap:8px;min-height:112px;padding:13px;border:1px solid #d6e1ee;border-radius:13px;background:#f4f7fc;color:#40526d}.statistics-workspace .analysis-file-drop{min-height:112px;padding:13px;border:1px solid #d6e1ee!important;border-radius:13px!important;background:#f4f7fc!important;color:#40526d!important;box-shadow:none!important}.statistics-workspace .analysis-field select,.statistics-workspace .analysis-field input{border-color:#d0dceb;border-radius:9px;background:#fff}.analysis-results-panel .analysis-panel-title{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(0,2fr);align-items:center;gap:12px}.analysis-results-actions{flex-wrap:nowrap;overflow-x:auto;min-width:0;padding:2px 0 5px;scrollbar-width:thin}.analysis-results-actions button{flex:0 0 auto;white-space:nowrap;font-size:12px;padding:8px 11px}.analysis-results-panel .analysis-word-report{padding:9px 12px}.analysis-results-panel .analysis-result-tabs button{white-space:nowrap}.analysis-results-panel,#analysis-article-context{scroll-margin-top:18px}@media(max-width:900px){.analysis-results-panel .analysis-panel-title{grid-template-columns:1fr}.analysis-results-actions{flex-wrap:wrap}}@media(max-width:600px){.statistics-workspace .statistics-heading{align-items:center;flex-direction:row}.analysis-jumpbar{display:grid;grid-template-columns:1fr 1fr}.analysis-jumpbar button{padding:8px 7px}.analysis-results-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;overflow:visible}.analysis-results-actions button{white-space:normal}.analysis-results-actions .analysis-word-report{padding:9px}.analysis-result-tabs{display:grid;grid-template-columns:1fr}.analysis-result-tabs button{width:100%}}';document.head.append(layoutStyle);
+  const layoutStyle=document.createElement('style');layoutStyle.textContent='.statistics-workspace{gap:12px}.analysis-jumpbar{display:flex;flex-wrap:wrap;gap:8px;padding:0 2px}.analysis-jumpbar button{border:1px solid #d0dceb;border-radius:10px;padding:8px 13px;background:#f4f7fc;color:#40526d;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.analysis-jumpbar button:hover{background:#ebf0f8}.statistics-workspace .analysis-panel{border-color:#d6e1ee;background:linear-gradient(150deg,#fff,#f8fafd);box-shadow:0 5px 18px #2d3a500b}.statistics-workspace .analysis-field select,.statistics-workspace .analysis-field input{border-color:#d0dceb;border-radius:9px;background:#fff}.analysis-results-panel .analysis-panel-title{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(0,2fr);align-items:center;gap:12px}.analysis-results-actions{flex-wrap:nowrap;overflow-x:auto;min-width:0;padding:2px 0 5px;scrollbar-width:thin}.analysis-results-actions button{flex:0 0 auto;white-space:nowrap;font-size:12px;padding:8px 11px}.analysis-results-panel .analysis-word-report{padding:9px 12px}.analysis-results-panel .analysis-result-tabs button{white-space:nowrap}.analysis-results-panel,#analysis-article-context{scroll-margin-top:18px}@media(max-width:900px){.analysis-results-panel .analysis-panel-title{grid-template-columns:1fr}.analysis-results-actions{flex-wrap:wrap}}@media(max-width:600px){.analysis-jumpbar{display:grid;grid-template-columns:1fr 1fr}.analysis-jumpbar button{padding:8px 7px}.analysis-results-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;overflow:visible}.analysis-results-actions button{white-space:normal}.analysis-results-actions .analysis-word-report{padding:9px}.analysis-result-tabs{display:grid;grid-template-columns:1fr}.analysis-result-tabs button{width:100%}}';document.head.append(layoutStyle);
   const renderStatisticsWorkbench=()=>{if(!document.querySelector('#statistics-analysis-workbench'))$('#body').innerHTML=statisticsHeader();renderAnalysis();bindMeasureControls();bindResultControls();document.querySelector('#statistics-top-assistant')?.remove();const globalHeader=document.querySelector('main>header');if(globalHeader)globalHeader.style.display='none'};
-  const oldBody=renderBody;renderBody=function(){if(view==='statistics'||view==='analysis'){view='statistics';renderStatisticsWorkbench();return}oldBody()};
-  const oldRender=render;render=function(){if(view==='analysis')view='statistics';const active=view==='statistics';oldRender();if(active){view='statistics';document.querySelectorAll('#nav .active').forEach(x=>x.classList.remove('active'));$('#title').textContent=uiText('סטטיסטיקה ונתונים');if($('#quickAdd'))$('#quickAdd').style.display='none';const nav=document.querySelector('#nav button[data-statistics]');nav?.classList.add('active');$('#body').innerHTML=statisticsHeader();renderStatisticsWorkbench()}else{const globalHeader=document.querySelector('main>header');if(globalHeader)globalHeader.style.display='';if($('#quickAdd'))$('#quickAdd').style.display=''}};
+  hostedStatisticsView = {
+    render: renderStatisticsWorkbench,
+    updateChrome(active) {
+      const globalHeader = document.querySelector('main>header');
+      if (globalHeader) globalHeader.style.display = active ? 'none' : '';
+      if ($('#quickAdd')) $('#quickAdd').style.display = active ? 'none' : '';
+    }
+  };
   const oldGo=go;go=function(v){if(v==='analysis'||v==='statistics'){view='statistics';paperId='';q='';filter='';render();return}oldGo(v)};
 })();
 

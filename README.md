@@ -21,6 +21,7 @@ A Hebrew-first research workspace for managing research projects, chapters, task
 ## Source layout
 
 - `app/` — browser interface, analysis modules, document generation, and local development server.
+- `app/index.html` — HTML shell. `app/render-workspace.cjs` assembles its styles and browser modules, including the core, views, workflows, research planner, statistics, instrument registry and startup code.
 - `worker.js` — hosted application routes and storage operations.
 - `mcp-tasks.cjs` — research-task MCP interface.
 - `vendor/` — bundled document and ZIP libraries.

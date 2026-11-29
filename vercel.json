@@ -10,6 +10,14 @@
   },
   "routes": [
     {
+      "src": "/media/login-bg\\.mp4",
+      "dest": "/media/login-bg.mp4"
+    },
+    {
+      "src": "/media/login-bg\\.jpg",
+      "dest": "/media/login-bg.jpg"
+    },
+    {
       "src": "/media/research-space-loop\\.mp4",
       "dest": "/media/research-space-loop.mp4"
     },

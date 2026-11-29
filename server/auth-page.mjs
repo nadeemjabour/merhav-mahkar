@@ -3,6 +3,7 @@ import { entranceMarkup, startEntrance } from './research-entrance.mjs';
 import { fieldDiagram } from './auth-art.mjs';
 import { authStyle } from './auth-style.mjs';
 import { loginCosmos } from './login-cosmos.mjs';
+import { loginBackgroundMarkup, loginBackgroundStyle, startLoginBackground } from './login-background.mjs';
 
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -124,6 +125,7 @@ function localized(key) {
 
 export function authPage({pending = false, email = '', confirmed = false, entrance = true, notice = '', googleOnly = false} = {}) {
   const showEntrance = entrance && !pending && !confirmed;
+  const showLoginBackground = !pending && !confirmed;
   const content = pending
     ? `<h1>${localized('pending')}</h1><p class="lead">${localized('signedIn')} <bdi class="account">${escapeHtml(email)}</bdi></p><p class="notice">${localized('pendingInfo')}</p><button class="action" id="logout" type="button">${localized('logout')}</button>`
     : `<h1>${localized('heading')}</h1><p class="lead">${localized(googleOnly ? 'googleIntro' : 'intro')}</p>
@@ -138,8 +140,8 @@ export function authPage({pending = false, email = '', confirmed = false, entran
   return `<!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.he.title}</title>
 <script>${initialize}
-${showEntrance ? "document.documentElement.dataset.entrance='ready';" : ''}</script><style>${authStyle}</style></head>
-<body>${showEntrance ? entranceMarkup(mark, localized) : ''}${loginCosmos}<div class="shell">
+${showEntrance ? "document.documentElement.dataset.entrance='ready';" : ''}</script><style>${authStyle}${showLoginBackground ? loginBackgroundStyle : ''}</style></head>
+<body${showLoginBackground ? ' class="login-video-page"' : ''}>${showEntrance ? entranceMarkup(mark, localized) : ''}${showLoginBackground ? loginBackgroundMarkup : loginCosmos}<div class="shell">
 <header><div class="brand">${mark}${localized('brand')}</div><div class="preferences">
 <label class="control">${globe}<select id="language" aria-label="${copy.he.language}"><option value="he" lang="he">עברית</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select></label>
 <button id="theme" class="control theme" type="button" aria-label="${copy.he.dark}" title="${copy.he.dark}">${themes}</button></div></header>
@@ -271,6 +273,7 @@ ${showEntrance ? "document.documentElement.dataset.entrance='ready';" : ''}</scr
   }
   document.querySelector('#logout')?.addEventListener('click', () => action('/auth/logout'));
   refreshLabels();
+  ${showLoginBackground ? `(${startLoginBackground.toString()})();` : ''}
   ${showEntrance ? `${mountEntranceTitle.toString()}
 (${startEntrance.toString()})();` : ''}
 })();

@@ -1,0 +1,29 @@
+function workspaceFileList(files) {
+  if (!files.length) return `<p class="muted">${uiText('טרם צורפו קבצים.')}</p>`;
+  return `<ul class="workspace-list">${files.map(file => `<li>${workspaceIcon('files')}<a href="/api/file/${encodeURIComponent(file.id)}" dir="auto">${esc(file.name)}</a><small>${esc(date(file.date))}</small></li>`).join('')}</ul>`;
+}
+
+function fileCabinetData(scope) {
+  return {scope, files:S.files, papers:S.papers, chapters:S.chapters};
+}
+
+function files(scope = '') {
+  return fileCabinet.render(fileCabinetData(scope));
+}
+
+function mountFileCabinet(root, scope) {
+  fileCabinet.bind(root, fileCabinetData(scope), {
+    upload:uploadFile,
+    uploadFolder,
+    assign:assignFile,
+    assignChapter:assignFileChapter,
+    error:message => toast(message, true)
+  });
+}
+
+schemas.requirements = [
+  ['title','שם הקובץ הנדרש','required'], ['paperId','מחקר','papers'], ['chapterId','פרק','chapters'],
+  ['reason','מדוע הקובץ נדרש','text'], ['status','זמינות',['חסר','דורש בדיקה','זמין באפליקציה במחשב זה','נמצא במחשב אחר','קישור חיצוני']],
+  ['fileId','קובץ שצורף','files'], ['location','תיאור המיקום או המחשב'], ['link','קישור חיצוני','url']
+];
+labels.requirements = 'קובץ נדרש';

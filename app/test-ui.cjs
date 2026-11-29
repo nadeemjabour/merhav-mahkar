@@ -21,7 +21,7 @@ const doc = {documentElement:{lang:'he',dir:'rtl'}, querySelector: s => slots.ha
 let source=require('./render-workspace.cjs')().split('<script>')[1].split('</script>')[0];source=source.slice(0,source.lastIndexOf('load().then('));
 const ctx=vm.createContext({console,crypto:require('node:crypto').webcrypto,document:doc,location:{hostname:'localhost',hash:''},history:{replaceState(){}},window:{matchMedia:()=>({matches:false,addEventListener(){}})},localStorage:{getItem:()=>null},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},Intl,Date,URL,FormData,fetch:()=>{throw Error('Unexpected network')}});vm.runInContext(source,ctx);
 vm.runInContext(`S={papers:[{id:'p1',title:'מחקר בדיקה',code:'מאמר01',language:'עברית',status:'כתיבה',work:'דרוש עדכון או תיקון',updated:now(),due:today()}],chapters:[{id:'c1',paperId:'p1',title:'מבוא',status:'הושלם',content:'תוכן',order:1}],tasks:[{id:'t1',paperId:'p1',title:'משימה',status:'לביצוע',work:'טרם התחיל',start:today(),due:today()}],notes:[{id:'n1',paperId:'p1',title:'הערה',content:'תוכן'}],files:[],tools:[],analyses:[],sources:[],opportunities:[],submissions:[],activity:[],drafts:[],rev:0};`,ctx);
-for(let view of ['dashboard','papers','tasks','gantt','tools','sources','opportunities','files','activity','settings','chat']){vm.runInContext(`view='${view}';paperId='';render()`,ctx);assert.ok(node('#body').innerHTML.length>50,view)}
+for(let view of ['dashboard','papers','tasks','gantt','tools','sources','opportunities','files','activity','settings','chat','analyses','statistics']){vm.runInContext(`view='${view}';paperId='';render()`,ctx);assert.ok(node('#body').innerHTML.length>50,view)}
 for(let tab of ['overview','chapters','tasks','gantt','notes','files','submissions']){vm.runInContext(`view='papers';paperId='p1';tab='${tab}';render()`,ctx);assert.ok(node('#body').innerHTML.length>50,tab)}
 for(let k of ['papers','chapters','tasks','notes','tools','sources','opportunities','submissions']){vm.runInContext(`edit('${k}')`,ctx);assert.ok(node('#modal').innerHTML.includes('שמירה'),k)}
 vm.runInContext(`S.sources=[{id:'s1',title:'מקור א',paperIds:['p1']},{id:'s2',title:'מקור ב',chapterId:'c1'}];view='sources';paperId='';render()`,ctx);
@@ -29,7 +29,7 @@ assert.ok(node('#body').innerHTML.includes('evidence-list'));
 assert.ok(vm.runInContext("chapterEvidence('p1','c1').length===2",ctx));
 assert.ok(vm.runInContext("chapterEvidence('other','other').length===0",ctx));
 assert.ok(!source.includes('type="button" class="${cls}"')||source.includes('function action'));
-console.log('PASS: all 11 main views, 7 paper tabs and 8 record editor templates render. Browser interaction remains unverified.');
+console.log('PASS: all 13 workspace routes, 7 paper tabs and 8 record editor templates render. Browser interaction remains unverified.');
 
 const run = script => vm.runInContext(script,ctx);
 for(const slot of ['#chat-evidence-body','#archive-bin-results','#archive-export-body','#backup-paper','#download-paper-backup']) slots.add(slot);
@@ -98,27 +98,48 @@ doc.documentElement.lang='en';
 run(`S.tasks=[
   {id:'work-1',paperId:'p1',title:'First <task>',status:'לביצוע',priority:'גבוהה',work:'טרם התחיל',due:'2020-01-01'},
   {id:'work-2',paperId:'p2',title:'Other study',status:'הושלם',priority:'רגילה',work:'הושלם'}];
-  view='tasks';paperId='';articleFilters.tasks='p1';window.taskrange='הכול';window.taskCategory='';window.tasksLayout='cards';q='';filter='';sort='updated';`);
+  view='tasks';paperId='';Object.assign(taskViewState(),{...emptyTaskFilters(),study:'p1',mode:'cards'});q='elsewhere';filter='global-filter';sort='due';`);
 let tasksHtml=run('taskWorkspace()');
 assert.match(tasksHtml,/First &lt;task&gt;/);
 assert.doesNotMatch(tasksHtml,/Other study/);
 assert.match(tasksHtml,/data-task-status="work-1"/);
-run("window.tasksLayout='board'");
+run("taskViewState().mode='board'");
 tasksHtml=run('taskWorkspace()');
 assert.match(tasksHtml,/data-task="work-1"/);
 assert.match(tasksHtml,/data-status="הושלם"/);
-run("window.tasksLayout='cards'; window.taskCategory='completed'");
+run("Object.assign(taskViewState(), {mode:'cards',category:'completed'})");
 assert.doesNotMatch(run('taskWorkspace()'),/First &lt;task&gt;/);
-run("taskWorkspaceClear()");
-assert.equal(run('articleFilters.tasks'),'');
-assert.equal(run('window.taskCategory'),'');
+run("taskViewState('p1').query='only inside paper'; Object.assign(taskViewState(),emptyTaskFilters())");
+assert.equal(run('taskViewState().study'),'');
+assert.equal(run('taskViewState().category'),'');
 assert.match(run('taskWorkspace()'),/Other study/);
+assert.equal(run("taskViewState('p1').query"),'only inside paper');
+assert.doesNotMatch(run("tasks('p1')"),/Other study/);
+assert.equal(run('q'),'elsewhere');
+assert.equal(run('filter'),'global-filter');
+assert.equal(run('sort'),'due');
 
 run(`S.activity=[{id:'event-1',paperId:'p1',type:'research',important:true,date:'2026-11-01T12:00:00Z',message:'Added <study>'}];window.activityPaper='';window.activityType='';`);
 assert.match(run('activityTimeline()'),/Added &lt;study&gt;/);
 run("window.activityPaper='p2'");
 assert.doesNotMatch(run('activityTimeline()'),/Added &lt;study&gt;/);
 console.log('PASS: scoped task filters, list and board, safe task titles, and activity timeline filtering.');
+
+// An urgent task with a dependency must recommend work the researcher can actually start.
+run(`const rankedFocus = [
+  {id:'blocked',title:'Blocked deadline',priority:'דחופה',dependency:'unblock',status:'לביצוע'},
+  {id:'unblock',title:'Unlock research',status:'לביצוע'},
+  {id:'active',title:'Started',status:'בעבודה'},
+  {id:'ready',title:'Ready',status:'לביצוע'},
+  {id:'done',title:'Completed',status:'הושלם',due:'2026-11-25'},
+  {id:'missing',title:'Missing prerequisite',dependency:'unknown',status:'לביצוע'}
+]; const orderedFocus = orderTaskFocus(rankedFocus,rankedFocus,'2026-11-27');`);
+assert.equal(run("orderedFocus.slice(0,3).map(entry=>entry.task.id).join(',')"),'unblock,active,ready');
+assert.equal(run("orderedFocus[0].unblocks.id"),'blocked');
+assert.equal(run("orderedFocus.find(entry=>entry.task.id==='blocked').tone"),'waiting');
+assert.equal(run("orderedFocus.find(entry=>entry.task.id==='missing').tone"),'waiting');
+assert.equal(run("orderedFocus.at(-1).tone"),'done');
+console.log('PASS: task focus promotes actionable prerequisites and sorts finished and waiting work separately.');
 run(`window.activityPaper='';window.activityLimit=20;S.activity=Array.from({length:21},(_,i)=>({id:'activity-'+i,type:'milestone',important:true,date:'2026-11-01T12:00:00Z',message:'Example event '+i}));`);
 assert.equal((run('activityTimeline()').match(/class="activity-timeline-item"/g)||[]).length,20);
 assert.match(run('activityTimeline()'),/Show more activity/);
@@ -128,7 +149,7 @@ assert.equal((run('activityTimeline()').match(/class="activity-timeline-item"/g)
 
 // Browsing the combined library must not inherit another screen's filters or alter progress.
 run(`S.papers=[
-  {id:'p1',code:'R1',title:'First study',status:'כתיבה',language:'עברית',updated:'2026-11-25'},
+  {id:'p1',code:'R1',title:'First study',status:'כתיבה',partners:'Dana, Eli',language:'עברית',updated:'2026-11-25'},
   {id:'p2',code:'R2',title:'Second study',status:'תכנון',language:'עברית',updated:'2026-11-20'}];
   S.tasks=[{id:'t1',paperId:'p1',status:'הושלם'},{id:'t2',paperId:'p1',status:'לביצוע'}];
   S.chapters=[{id:'c1',paperId:'p1',status:'הושלם'},{id:'c2',paperId:'p1',status:'כתיבה'}];
@@ -139,12 +160,17 @@ assert.equal(run('filter'),'other-status');
 assert.equal(run('sort'),'due');
 assert.equal(run("progress(S.papers[0]).pct"),50);
 assert.match(run('researchLibrary()'),/50%/);
+run("S.opportunities=[{id:'unrelated',field:'Publication-only category'}]");
+const deskHtml = run("deskLibrary.render()");
+assert.match(deskHtml,/value="Dana"/);
+assert.match(deskHtml,/value="Eli"/);
+assert.doesNotMatch(deskHtml,/Publication-only category/);
 console.log('PASS: unified research desk keeps library filters isolated and progress consistent.');
 
 /* The globe represents the same completed tasks and chapters as the library. */
-for (const [completed,total,expected] of [[0,4,0],[2,4,50],[4,4,100]]) {
+for (const [completed,total,expected] of [[0,0,0],[0,4,0],[2,3,67],[2,4,50],[4,4,100]]) {
   run(`S.tasks=Array.from({length:${total}},(_,i)=>({id:'orb-'+i,paperId:'p1',status:i<${completed}?'הושלם':'לביצוע'}));S.chapters=[];`);
-  const html=run('renderDeskLibrary()');
+  const html=run('deskLibrary.render()');
   assert.match(html,new RegExp('role="progressbar"[^>]*aria-valuenow="'+expected+'"'));
   assert.match(html,new RegExp('--fill:'+expected+'%'));
 }

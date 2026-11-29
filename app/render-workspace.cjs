@@ -5,18 +5,98 @@ const scalableType = require('./scalable-type.cjs');
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 
 module.exports = function renderWorkspace({legacyInterface = false} = {}) {
-  const html = read('index.html').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, scalableType);
+  const template = read('index.html');
+  const baseStyleMarker = '/* workspace-base */';
+  const runtimeMarker = '/* workspace-runtime */';
   const headMarker = '<!-- workspace-theme -->';
   const scriptMarker = '/* workspace-studio */';
-  if (!html.includes(headMarker) || !html.includes(scriptMarker)) {
+  if (![baseStyleMarker, runtimeMarker, headMarker].every(marker => template.includes(marker))) {
     throw new Error('Missing research workspace asset marker');
   }
-  const styles = ['workspace-theme.css', 'studio-design.css', 'studio-chrome.css', 'research-gallery.css', 'research-chat.css', 'dashboard-desk.css', 'file-cabinet.css', 'backup-center.css', 'task-workbench.css', 'research-sections.css', 'dashboard-orbit.css']
-    .map(name => '<style id="' + name.replace('.css', '') + '">\n' + scalableType(read(name)) + '\n</style>');
+
+  // The classic browser script keeps the inline controls and shared bindings working.
+  const statisticsEngine = 'const StatisticsEngine = (() => {\n'
+    + 'const module = {exports:{}};\n' + read('statistics-engine.cjs')
+    + '\nreturn module.exports;\n})();';
+  const featureScripts = [
+    'workspace-core.js',
+    'workspace-views.js',
+    'views/dashboard.js',
+    'views/papers.js',
+    'views/tasks.js',
+    'views/files.js',
+    'views/activity.js',
+    'views/settings.js',
+    'views/chat.js',
+    'views/opportunities.js',
+    'views/sources.js',
+    'workspace-workflows.js',
+    'publication-opportunities.js',
+    'chapter-workflow.js',
+    'dashboard-workflow.js',
+    'task-workflow.js',
+    'file-workflow.js',
+    'activity-calendar.js',
+    'research-chat-voice.js',
+    'research-planner.js',
+    'questionnaire-workflow.js',
+    'statistics-studio.js',
+    'statistics-workspace.js'
+  ].map(read);
+  const runtime = [
+    ...featureScripts,
+    statisticsEngine,
+    ...['statistics-guided-analysis.js', 'instrument-registry.js', 'workspace-startup.js'].map(read)
+  ].join('\n');
+  if (!runtime.includes(scriptMarker)) {
+    throw new Error('Missing research workspace asset marker');
+  }
+
+  const html = template
+    .replace(baseStyleMarker, () => read('workspace-base.css'))
+    .replace(runtimeMarker, () => runtime)
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, scalableType);
+  const styles = [
+    'workspace-theme.css',
+    'studio-design.css',
+    'studio-chrome.css',
+    'research-gallery.css',
+    'research-chat.css',
+    'dashboard-desk.css',
+    'file-cabinet.css',
+    'backup-center.css',
+    'task-workbench.css',
+    'research-gantt.css',
+    'research-sections.css',
+    'research-sources.css',
+    'dashboard-orbit.css',
+    'statistics-studio.css'
+  ]
+    .map(name => {
+      let css = read(name);
+      if (name === 'statistics-studio.css') {
+        const illustration = fs.readFileSync(path.join(__dirname, 'media', 'statistics-planet.webp')).toString('base64');
+        css = css.replace('__STATISTICS_PLANET_URL__', 'data:image/webp;base64,' + illustration);
+      }
+      return '<style id="' + name.replace('.css', '') + '">\n' + scalableType(css) + '\n</style>';
+    });
   const preferences = ['studio-core-locales.js', 'studio-module-locales.js', 'studio-preferences.js']
     .map(name => '<script id="' + name.replace('.js', '') + '">\n' + read(name) + '\n</script>');
   return html
     .replace('<body>', legacyInterface ? '<body data-legacy-interface>' : '<body>')
     .replace(headMarker, () => [...styles, ...preferences].join('\n'))
-    .replace(scriptMarker, () => [read('aurora-studio.js'), read('studio-visuals.js'), read('research-gallery.js'), read('research-chat-ui.js'), read('dashboard-desk.js'), read('dashboard-orbit.js'), read('file-cabinet.js'), read('backup-center.js'), read('task-workbench.js'), read('research-sections.js')].join('\n'));
+    .replace(scriptMarker, () => [
+      'aurora-studio.js',
+      'studio-visuals.js',
+      'research-gallery.js',
+      'research-chat-ui.js',
+      'dashboard-desk.js',
+      'dashboard-orbit.js',
+      'file-cabinet.js',
+      'backup-center.js',
+      'task-priority.js',
+      'task-workbench.js',
+      'research-gantt.js',
+      'research-sections.js'
+    ].map(read).join('\n'));
 };

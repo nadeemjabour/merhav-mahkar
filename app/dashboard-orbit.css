@@ -1,7 +1,11 @@
 /* Workspace controls live inside the collapsible navigation rail. */
 @media screen {
   html body > aside .workspace-sidebar-tools { flex:0 0 auto; width:100%; min-width:0; padding-block:0 .7rem; border-block-end:1px solid var(--workspace-border); }
-  html body > aside .workspace-header-actions { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:5px; width:100%; }
+  html body > aside .workspace-header-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; width:100%; }
+  html body > aside .workspace-header-actions .studio-preferences { display:contents; }
+  html body > aside .workspace-header-actions .studio-icon { width:32px; height:32px; min-width:32px; min-height:32px; border-radius:10px; }
+  html body > aside .workspace-header-actions .studio-icon svg { width:21px; height:21px; }
+  html body > aside .workspace-header-actions details > summary { margin-inline:auto; }
   html body > aside .workspace-header-actions :is(.studio-widget,.studio-account) { position:relative; flex:0 0 auto; }
   html body > aside .workspace-header-actions :is(.studio-widget[open],.studio-account[open]) { flex:1 0 100%; }
   html body > aside .workspace-header-actions :is(.studio-widget > :not(summary),.studio-account > div) {
@@ -16,15 +20,47 @@
   html body.workspace-nav-open > aside .workspace-sidebar-tools { display:block; }
 }
 
-html body.dashboard-view > main > header { display:none; }
-html body.dashboard-view { background:radial-gradient(ellipse at 12% 0%,#f6b1ce38,transparent 36%),radial-gradient(ellipse at 90% 75%,#aabfda4f,transparent 40%),var(--workspace-canvas); }
-html[data-theme="dark"] body.dashboard-view { background:radial-gradient(ellipse at 12% 0%,#9d50683c,transparent 38%),radial-gradient(ellipse at 90% 75%,#7185a839,transparent 40%),var(--workspace-canvas); }
 html body.dashboard-view > main { padding-block:clamp(1rem,2vh,1.5rem) 2rem; }
 html body.dashboard-view .workspace-top { margin:0; padding:0; }
 html body.dashboard-view .workspace-top > .desk-library { margin-block:0 1rem; }
 html body.dashboard-view .workspace-top > .writing-workbench { margin-block:0 1rem; }
 html body.dashboard-view .workspace-top > .metric-strip { margin-block:0 1rem; }
 html body.dashboard-view .dashboard-detail { margin-top:1rem; }
+body.dashboard-view .dashboard-upcoming .task {
+  margin-block:10px;
+  padding:15px;
+  border:1px solid var(--workspace-border);
+  border-radius:9px;
+  background:var(--workspace-surface);
+  box-shadow:0 2px 7px #33212e0b;
+  cursor:pointer;
+}
+body.dashboard-view .dashboard-upcoming .task:focus-visible {
+  outline:3px solid var(--workspace-accent-deep);
+  outline-offset:2px;
+}
+body.dashboard-view .dashboard-upcoming .task.urgent-near {
+  border:2px solid #9e5169;
+  background:#fdf1f7;
+  box-shadow:0 0 0 2px #9e516912;
+}
+body.dashboard-view .dashboard-upcoming .urgent-label {
+  display:inline-block;
+  padding:5px 8px;
+  border-radius:6px;
+  background:#8d485f;
+  color:#fff;
+  font-size:.75rem;
+  font-weight:700;
+}
+html[data-theme="dark"] body.dashboard-view .dashboard-upcoming .task.urgent-near {
+  border-color:#944b63;
+  background:#4d2c3d;
+}
+html[data-theme="dark"] body.dashboard-view #body .dashboard-upcoming .urgent-label {
+  background:#462939;
+  color:#f8cfe1;
+}
 
 @media screen and (min-width:851px) {
   html body > aside #nav { gap:1px; }
@@ -69,4 +105,148 @@ html[data-large-type] .desk-library .desk-instrument { width:min(100%,13rem); }
 @media (max-width:760px) {
   .desk-library-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .desk-library-filters input { grid-column:1/-1; }
+}
+
+/* Draw the dashboard surfaces and controls from the blue side of the carousel. */
+@media screen {
+  html body.dashboard-view {
+    --desk-blue-panel:
+      radial-gradient(ellipse at 26% -50%,#ffffffed,transparent 65%),
+      linear-gradient(152deg,#f8fbff,#eaf2fc 56%,#d7e5f5);
+    --desk-blue-panel-rim:#c1d2e6;
+    --desk-blue-panel-base:#9eb4ce;
+    --desk-blue-tile:
+      radial-gradient(ellipse at 23% -58%,#aabfdaab,transparent 78%),
+      linear-gradient(145deg,#526c91,#354f72 49%,#283e5c);
+    --desk-blue-tile-rim:#8ca6c8;
+    --desk-blue-tile-edge:#567398;
+    --desk-blue-tile-base:#253951;
+    --desk-blue-border:#afc3dc;
+    --desk-blue-ink:#1f3551;
+    --desk-blue-muted:#425976;
+    --desk-blue-accent:#2e5178;
+    --desk-blue-icon:#f4f8ffe0;
+    --desk-blue-sheen:#ffffffa8;
+    --desk-blue-shadow:#33486120;
+    --desk-blue-action:#3a587e;
+    --desk-blue-action-hover:#293f60;
+    background:
+      radial-gradient(ellipse at 8% 0%,#aabfda6e,transparent 45%),
+      radial-gradient(ellipse at 94% 80%,#aabfda65,transparent 42%),
+      linear-gradient(180deg,#f4f7fc,#e8eff8);
+  }
+  html[data-theme="dark"] body.dashboard-view {
+    --desk-blue-panel:
+      radial-gradient(ellipse at 26% -50%,#91acd144,transparent 65%),
+      linear-gradient(152deg,#354c69,#273a54 56%,#1e2e45);
+    --desk-blue-panel-rim:#435b7a;
+    --desk-blue-panel-base:#101e32;
+    --desk-blue-tile:
+      radial-gradient(ellipse at 23% -54%,#aabfda75,transparent 75%),
+      linear-gradient(145deg,#527096,#354e72 49%,#263b5b);
+    --desk-blue-tile-rim:#849fc4;
+    --desk-blue-tile-edge:#4d668a;
+    --desk-blue-tile-base:#17273e;
+    --desk-blue-border:#597293;
+    --desk-blue-ink:#f3f7ff;
+    --desk-blue-muted:#cedcef;
+    --desk-blue-accent:#c8e1ff;
+    --desk-blue-icon:#1c2d46ad;
+    --desk-blue-sheen:#aabfda4a;
+    --desk-blue-shadow:#090f1a50;
+    --desk-blue-action:#405d83;
+    --desk-blue-action-hover:#4d6c94;
+    background:
+      radial-gradient(ellipse at 8% 0%,#425a7d57,transparent 45%),
+      radial-gradient(ellipse at 94% 80%,#344c7260,transparent 42%),
+      linear-gradient(180deg,#172234,#151e2d);
+  }
+  html body.dashboard-view > main {
+    --workspace-ink:var(--desk-blue-ink);
+    --workspace-muted:var(--desk-blue-muted);
+    --workspace-accent-deep:var(--desk-blue-accent);
+    --workspace-border:var(--desk-blue-border);
+  }
+  html body.dashboard-view #body .workspace-top > :is(.writing-workbench,.reminder-box),
+  html body.dashboard-view #body .workspace-top > .metric-strip > .metric-tile,
+  html body.dashboard-view #body .dashboard-detail > .panel,
+  html body.dashboard-view #body .dashboard-detail > div > .panel {
+    background:var(--desk-blue-panel);
+    color:var(--desk-blue-ink);
+    border-color:var(--desk-blue-border);
+    box-shadow:
+      inset 0 1px 0 var(--desk-blue-sheen),
+      0 3px 0 -1px var(--desk-blue-panel-rim),
+      0 6px 0 -2px var(--desk-blue-panel-base),
+      0 15px 24px -11px var(--desk-blue-shadow);
+  }
+  html body.dashboard-view #body .workspace-top > .writing-workbench .writing-banner {
+    background:transparent;
+    border-block-end-color:var(--desk-blue-border);
+  }
+  html body.dashboard-view #body .writing-workbench .writing-preview { border-inline-start-color:var(--desk-blue-accent); }
+  html body.dashboard-view #body .writing-workbench .writing-outline button.current { background:var(--desk-blue-icon); }
+  html body.dashboard-view #body .writing-workbench .writing-saved::before { background:var(--desk-blue-accent); }
+  html body.dashboard-view #body .workspace-top > .metric-strip { gap:.85rem; }
+  html body.dashboard-view #body .workspace-top > .metric-strip > .metric-tile {
+    min-height:5.6rem;
+    background:var(--desk-blue-tile);
+    border-color:var(--desk-blue-tile-rim);
+    border-radius:16px;
+    box-shadow:
+      inset 0 1px 0 #e8f2ff99,
+      inset 0 -2px 3px #15243d70,
+      0 4px 0 -1px var(--desk-blue-tile-edge),
+      0 8px 0 -2px var(--desk-blue-tile-base),
+      0 18px 25px -13px #172c4a99;
+  }
+  html body.dashboard-view #body .workspace-top > .metric-strip > .metric-tile:is(:hover,:focus-visible) {
+    border-color:#c8e1ff;
+    box-shadow:
+      inset 0 1px 0 #f0f7ffc7,
+      inset 0 -2px 3px #15243d70,
+      0 4px 0 -1px var(--desk-blue-tile-edge),
+      0 8px 0 -2px var(--desk-blue-tile-base),
+      0 20px 27px -11px #172c4aaa;
+  }
+  html body.dashboard-view #body .metric-strip .metric-tile .metric-icon {
+    border-radius:50%;
+    color:#203752;
+    border:1px solid #c2d5ef;
+    background:radial-gradient(circle at 27% 18%,#f7fbff,#b7cde8 62%,#7f9cc1);
+    box-shadow:inset 0 1px 0 #fff9,0 3px 7px #101d34a1;
+  }
+  html body.dashboard-view #body .metric-strip .metric-tile small { color:#e9f2ff; }
+  html body.dashboard-view #body .metric-strip .metric-tile strong { color:#fff; font-variant-numeric:tabular-nums; }
+  @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+    html body.dashboard-view #body .metric-tile { transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease; }
+    html body.dashboard-view #body .metric-tile:hover { transform:translateY(-3px); }
+    html body.dashboard-view #body .metric-tile:active { transform:translateY(2px); }
+  }
+  html body.dashboard-view #body .dashboard-detail .panel > .empty { border-color:var(--desk-blue-border); }
+  html body.dashboard-view #body :is(.gallery-tools,.writing-workbench,.reminder-box) button.primary {
+    color:#f9fbff;
+    background:linear-gradient(155deg,color-mix(in srgb,var(--desk-blue-action) 83%,var(--brand-powder)),var(--desk-blue-action));
+    border-color:var(--desk-blue-action);
+    box-shadow:inset 0 1px 0 #cdddf464,0 3px 0 color-mix(in srgb,var(--desk-blue-action) 68%,#13233a);
+  }
+  html body.dashboard-view #body :is(.gallery-tools,.writing-workbench,.reminder-box) button.primary:hover {
+    background:var(--desk-blue-action-hover);
+  }
+  html body.dashboard-view #body .desk-library .gallery-switch button { color:var(--desk-blue-muted); }
+  html body.dashboard-view #body .desk-library .gallery-switch button[aria-pressed="true"] {
+    color:var(--desk-blue-ink);
+    box-shadow:0 1px 5px var(--desk-blue-shadow);
+  }
+  html body.dashboard-view #body .desk-library .gallery-sheet {
+    box-shadow:0 18px 38px #0b142477,0 4px 0 -1px var(--brand-powder),0 8px 0 -2px var(--brand-slate);
+  }
+  html body.dashboard-view #body .desk-library .gallery-sheet .gallery-actions button:first-child {
+    color:#192d47;
+    background:var(--brand-powder);
+    border-color:transparent;
+  }
+  html body.dashboard-view #body .desk-library .gallery-sheet .gallery-actions button:first-child:hover { background:#c8dcf3; }
+  html body.dashboard-view #body .desk-library .gallery-stage .gallery-neighbor { border-block-start-color:var(--brand-powder); }
+  html body.dashboard-view #body .desk-library .gallery-stage .gallery-neighbor:hover { border-color:var(--brand-powder); }
 }
