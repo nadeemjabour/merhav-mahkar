@@ -2,6 +2,29 @@
 
 This document describes the code and deployment configuration in this repository. It documents the existing application; it does not change the Site or its data.
 
+## Current workspace architecture
+
+```mermaid
+flowchart TD
+    Builder["render-workspace.cjs"] --> Shell["HTML shell, styles and browser scripts"]
+    Shell --> Core["workspace-core.js · navigation, shared state and API calls"]
+    Core --> Views["Feature views · app/views and dedicated tab files"]
+    Views --> Workflows["Feature workflows · writing, files, calendar and chat"]
+    Views --> Stats["Statistics · local interface and calculation engine / hosted workbench"]
+    Views --> Priority["Tasks and Gantt · shared priority rules"]
+    Workflows --> Core
+    Core --> Local["Local API · app/server.cjs"]
+    Core --> Vercel["Vercel API · api/workspace.mjs"]
+    Local --> SQLite[("SQLite and local files")]
+    Vercel --> Auth["Supabase Auth and workspace membership"]
+    Vercel --> Worker["Shared Worker API"]
+    Worker --> Supabase[("Supabase runtime state and private Storage")]
+```
+
+The first refactor extracted the HTML shell, base styles and browser logic into files. The second moved tab logic into feature files and replaced the render override chain with a single screen dispatcher. The local statistics view uses `statistics-engine.cjs` for calculations. The hosted analysis workbench provides its renderer to the same dispatcher.
+
+The local server stores research state in SQLite and attachments on disk. In the Vercel configuration the API authenticates through Supabase and gives the shared Worker a Supabase storage adapter. The OpenAI Sites and Cloudflare R2 path is documented below. [Vercel configuration](VERCEL.md)
+
 ## 1. What the project is
 
 “מרחב המחקר” is a private, Hebrew-first research workspace. It is a single-page browser application served by a Cloudflare Worker through OpenAI Sites. The browser renders the interface and performs CSV parsing and statistical calculations. The Worker provides the app's internal REST API, stores shared application state and uploaded files in the bound R2 bucket, generates Word files, and serves the MCP endpoint for research-task tools.
@@ -34,7 +57,7 @@ flowchart LR
 |---|---|---|
 | Site hosting | Keeps the existing Site identity and owner-only audience; dispatches the Worker | `.openai/hosting.json` |
 | Build | Inlines the app, analysis module, helper modules, DOCX/ZIP libraries, MCP adapter, and Worker into one deployable Worker bundle | `build.cjs` |
-| User interface | Navigation, dashboard, project pages, tasks, Gantt, files, activity, backup, and statistical analysis screen | `app/index.html`, `app/analysis-workbench.js` |
+| User interface | Navigation, dashboard, project pages, tasks, Gantt, files, activity, backup, and statistical analysis screen | `app/index.html`, `app/render-workspace.cjs`, `app/workspace-views.js`, `app/statistics-workspace.js`, `app/analysis-workbench.js` |
 | API/runtime | Routes same-origin `/api/*` and `/mcp`; validates inputs and coordinates persistence | `worker.js`, `mcp-tasks.cjs` |
 | Shared state | One JSON state object with project/task/chapter/file metadata and analysis records | R2 object `state.json` |
 | Binary files | Uploaded source files, generated chapter exports, and analysis reports | R2 objects `files/{id}` (or a stored `cloudKey`) |
@@ -168,7 +191,17 @@ flowchart LR
 
 ## 7. Source map
 
-- `app/index.html` — app shell, navigation, project/task/file views, forms, and dashboard.
+- `app/index.html` — HTML shell and asset insertion points.
+- `app/render-workspace.cjs` — assembles styles, preferences and feature scripts for the local server and hosted build. The scripts share one browser scope so existing inline controls can continue to call feature functions.
+- `app/workspace-base.css` — base styles extracted from the HTML shell.
+- `app/workspace-core.js` — shared state and API requests, sidebar navigation and dispatch to each tab's renderer. The hosted analysis workbench supplies its renderer through the same dispatch.
+- `app/workspace-views.js` — shared record editing and form fields. `app/views/` contains the dashboard, papers, tasks, sources, files, activity, backup, chat and publication forms.
+- `app/workspace-workflows.js` — shared mutation and post-render behavior. Writing, dashboard, task, file, calendar and voice workflows have dedicated files.
+- `app/task-workbench.js` and `app/research-gantt.js` — task views and research timeline. `app/task-priority.js` supplies their shared priority and dependency rules.
+- `app/research-planner.js`, `app/questionnaire-workflow.js` and `app/publication-opportunities.js` — analysis planning, questionnaire selection and publication opportunities.
+- `app/statistics-workspace.js` and `app/statistics-guided-analysis.js` — data intake, saved datasets, variable mapping and result presentation. `app/statistics-engine.cjs` supplies calculations for the local statistics interface.
+- `app/instrument-registry.js` — instrument registry and matching interface.
+- `app/workspace-startup.js` — initial data load, deep links and shared controls.
 - `app/analysis-workbench.js` — CSV analysis workflow, in-browser calculations, persistence requests, charts/tables, and report request construction.
 - `worker.js` — live API routes, R2 state/file access, concurrency checks, backup/restore, report/export orchestration, and MCP route dispatch.
 - `mcp-tasks.cjs` — MCP discovery, schemas, task filters/search/details, owner enforcement, idempotent task creation.

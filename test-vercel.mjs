@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHandler} from './api/workspace.mjs';
 import {SupabaseBucket} from './server/supabase-bucket.mjs';
+import {authPage} from './server/auth-page.mjs';
 
 const env={SUPABASE_URL:'https://test.supabase.co',SUPABASE_PUBLISHABLE_KEY:'public-test',RESEARCH_WORKSPACE_ID:'workspace-test'};
 const req=(path='/',options={})=>new Request('https://workspace.example'+path,options);
@@ -104,6 +105,21 @@ test('the direct login route displays the form without replaying the entrance', 
  assert.match(html,/type="password"/);
  assert.doesNotMatch(html,/id="entrance"|local-open|localSignedOut/);
 });
+test('bundled background video belongs to sign-in and stays outside other auth and workspace views', () => {
+ for (const options of [{entrance:false},{entrance:false,googleOnly:true},{entrance:true}]) {
+  const html=authPage(options);
+  assert.match(html,/<video id="login-background-video" autoplay muted loop playsinline/);
+  assert.match(html,/poster="\/media\/login-bg\.jpg"/);
+  assert.match(html,/data-src="\/media\/login-bg\.mp4"/);
+  assert.doesNotMatch(html,/klingai\.com/);
+ }
+ for (const options of [{pending:true,email:'approved@example.com'},{confirmed:true}]) {
+  assert.doesNotMatch(authPage(options),/id="login-background-video"/);
+ }
+ const require=createRequire(import.meta.url);
+ assert.doesNotMatch(require('./app/render-workspace.cjs')(),/id="login-background-video"/);
+});
+
 test('local authorization reuses membership checks without loading hosted data', async () => {
  const handle=createHandler({env,authorizeOnly:true,fetcher:async url=>{
   if(url.includes('/auth/v1/user'))return Response.json({id:'owner',email:'owner@example.com'});
@@ -316,7 +332,7 @@ test('signed-in account remains inside the collapsible sidebar with the workspac
  const response=await handle(req('/',{headers:{cookie:'rw-access=valid'}}));
  assert.equal(response.status,200);
  const html=await response.text();
- const aside=html.match(/<aside>([\s\S]*?)<\/aside><main>/)?.[1]||'';
+ const aside=html.match(/<aside\b[^>]*>([\s\S]*?)<\/aside>/)?.[1]||'';
  assert.match(aside,/class="workspace-sidebar-tools"/);
  assert.match(aside,/class="studio-account"/);
  assert.match(aside,/owner@example.com/);

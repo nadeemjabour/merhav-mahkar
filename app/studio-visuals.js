@@ -108,7 +108,7 @@ function mountEdgeRail(rail) {
   menu.setAttribute('data-ui-title', 'אזורי עבודה');
   menu.title = menu.ariaLabel = uiText('אזורי עבודה');
   menu.innerHTML = '<span aria-hidden="true"></span>';
-  document.querySelector('.workspace-heading')?.prepend(menu);
+  document.querySelector('body > main')?.prepend(menu);
 
   let returnButton = edge;
   let closeTimer;

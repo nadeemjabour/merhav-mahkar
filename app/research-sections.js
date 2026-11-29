@@ -83,18 +83,9 @@ function activityTimeline() {
   ${events.length > limit ? `<button class="activity-more" type="button" onclick="window.activityLimit=(window.activityLimit||20)+20;renderBody()">${text.more}</button>` : ''}</div></section>`;
 }
 
-function installResearchSections() {
-  const previousBody = renderBody;
-  renderBody = function() {
-    const result = previousBody();
-    enhanceResearchRegistry();
-    return result;
-  };
-  const originalActivity = activity;
-  activity = function() {
-    if (window.activityView !== 'calendar') return activityTimeline();
-    const labels = {he:'חזרה ליומן',en:'Back to timeline',ar:'العودة إلى السجل'};
-    const label = labels[document.documentElement.lang.split('-')[0]] || labels.he;
-    return `<button type="button" class="activity-back" onclick="window.activityView='timeline';renderBody()">${label}</button>` + originalActivity();
-  };
+function renderActivityTab() {
+  if (window.activityView !== 'calendar') return activityTimeline();
+  const labels = {he:'חזרה ליומן',en:'Back to timeline',ar:'العودة إلى السجل'};
+  const label = labels[document.documentElement.lang.split('-')[0]] || labels.he;
+  return `<button type="button" class="activity-back" onclick="window.activityView='timeline';renderBody()">${label}</button>` + activity();
 }

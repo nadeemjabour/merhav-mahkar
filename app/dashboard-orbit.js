@@ -1,46 +1,81 @@
-// Research library filters are independent of filters on other workspace pages.
-const deskFilters = {query:'', status:'', sort:'saved'};
-const deskSortOptions = [
-  ['saved','סדר שמור'], ['updated','עדכון אחרון'], ['title','שם'], ['due','מועד יעד']
-];
+const deskLibrary = (() => {
+  const state = {query:'', filter:'', order:'saved'};
+  const sortOptions = [['saved','סדר שמור'], ['updated','עדכון אחרון'], ['title','שם'], ['due','מועד יעד']];
+  const knownFilters = [...new Set([...statuses, ...work, ...priority])];
 
-function withDeskFilters(callback) {
-  const previous = [q, filter, sort];
-  q = deskFilters.query;
-  filter = deskFilters.status;
-  sort = deskFilters.sort;
-  try { return callback(); }
-  finally { [q, filter, sort] = previous; }
-}
+  function filterValues(paper) {
+    const partners = Array.isArray(paper.partners) ? paper.partners : String(paper.partners ?? '').split(',');
+    return [paper.status, paper.work, paper.priority, paper.topic, ...partners]
+      .map(value => String(value ?? '').trim()).filter(Boolean);
+  }
 
-function deskFilteredPapers() {
-  return withDeskFilters(() => sort === 'saved' ? articleOrder().filter(matches) : sorted(S.papers));
-}
+  function filterOptions(papers) {
+    const otherValues = [...new Set(papers.flatMap(filterValues))].filter(value => !knownFilters.includes(value));
+    return [...knownFilters, ...otherValues].map(value =>
+      `<option value="${esc(value)}" ${state.filter === value ? 'selected' : ''}>${esc(knownFilters.includes(value) ? uiText(value) : value)}</option>`).join('');
+  }
 
-function renderDeskLibrary() {
-  const filters = withDeskFilters(() => workspaceFilterOptions());
-  return `<section class="desk-library" aria-labelledby="desk-library-title" data-motion="${deskMotionEnabled()?'on':'off'}">
-    <h1 id="desk-library-title">${esc(uiText('כל המחקרים'))}</h1>
-    <div class="desk-library-filters">
-      <input type="search" data-library-search aria-label="${esc(uiText('חיפוש במחקרים'))}" placeholder="${esc(uiText('חיפוש ברשומות…'))}" value="${esc(deskFilters.query)}" oninput="updateDeskFilter('query',this.value)">
-      <select data-library-filter aria-label="${esc(uiText('סינון'))}" onchange="updateDeskFilter('status',this.value)"><option value="">${esc(uiText('כל הרשומות'))}</option>${filters}</select>
-      <select data-library-sort aria-label="${esc(uiText('מיון'))}" onchange="updateDeskFilter('sort',this.value)">
-        ${deskSortOptions.map(([key,label]) => `<option value="${key}" ${deskFilters.sort === key ? 'selected' : ''}>${esc(uiText(label))}</option>`).join('')}
-      </select>
-    </div>
-    <div class="desk-library-results">${researchLibrary()}</div>
-    ${deskPaperOrder()}
-  </section>`;
-}
+  function filteredPapers() {
+    const query = state.query.trim().normalize().toLocaleLowerCase();
+    const searchFields = ['code', ...schemas.papers.map(([field]) => field)];
+    const papers = state.order === 'saved' ? articleOrder() : S.papers;
+    const rows = papers.filter(paper =>
+      (!state.filter || filterValues(paper).includes(state.filter)) &&
+      (!query || searchFields.some(field => String(paper[field] ?? '').normalize().toLocaleLowerCase().includes(query)))
+    );
+    if (state.order === 'title') {
+      rows.sort((a,b) => String(a.title || '').localeCompare(String(b.title || ''), uiLocale()));
+    } else if (state.order === 'due') {
+      rows.sort((a,b) => String(a.due || '9999').localeCompare(String(b.due || '9999')));
+    } else if (state.order === 'updated') {
+      rows.sort((a,b) => String(b.updated || b.date || '').localeCompare(String(a.updated || a.date || '')));
+    }
+    return rows;
+  }
 
-function updateDeskFilter(key, value) {
-  deskFilters[key] = value;
-  const libraryResults = document.querySelector('.desk-library-results');
-  const from = deskGlobeFill(libraryResults.querySelector('.desk-dial'));
-  libraryResults.innerHTML = researchLibrary();
-  animateDeskGlobe(libraryResults.querySelector('.desk-dial'), from);
-  bindPaperDrag();
-}
+  function render() {
+    if (state.filter && !knownFilters.includes(state.filter) && !S.papers.some(paper => filterValues(paper).includes(state.filter))) state.filter = '';
+    return `<section class="desk-library" aria-labelledby="desk-library-title" data-motion="${deskMotionEnabled()?'on':'off'}">
+      <h1 id="desk-library-title">${esc(uiText('כל המחקרים'))}</h1>
+      <div class="desk-library-filters">
+        <input type="search" data-library-search aria-label="${esc(uiText('חיפוש במחקרים'))}" placeholder="${esc(uiText('חיפוש ברשומות…'))}" value="${esc(state.query)}">
+        <select data-library-filter aria-label="${esc(uiText('סינון'))}"><option value="">${esc(uiText('כל הרשומות'))}</option>${filterOptions(S.papers)}</select>
+        <select data-library-sort aria-label="${esc(uiText('מיון'))}">
+          ${sortOptions.map(([key,label]) => `<option value="${key}" ${state.order === key ? 'selected' : ''}>${esc(uiText(label))}</option>`).join('')}
+        </select>
+      </div>
+      <div class="desk-library-results">${researchLibrary(filteredPapers())}</div>
+      ${deskPaperOrder()}
+    </section>`;
+  }
+
+  function bind(library) {
+    if (!library) return;
+    const results = library.querySelector('.desk-library-results');
+    const redraw = () => {
+      const from = deskGlobeFill(results.querySelector('.desk-dial'));
+      results.innerHTML = researchLibrary(filteredPapers());
+      animateDeskGlobe(results.querySelector('.desk-dial'), from);
+      bindPaperDrag(results);
+    };
+    library.querySelector('[data-library-search]').addEventListener('input', ({target}) => {
+      state.query = target.value;
+      redraw();
+    });
+    library.querySelector('[data-library-filter]').addEventListener('change', ({target}) => {
+      state.filter = target.value;
+      redraw();
+    });
+    library.querySelector('[data-library-sort]').addEventListener('change', ({target}) => {
+      state.order = target.value;
+      redraw();
+    });
+    bindDeskDepth(library);
+  }
+
+  return {render, bind, filteredPapers};
+})();
+
 
 function bindDeskDepth(library) {
   if (!library) return;

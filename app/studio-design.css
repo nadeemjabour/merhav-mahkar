@@ -196,7 +196,7 @@ html[data-theme="dark"] {
   .research-card .eyebrow { font-variant-numeric: tabular-nums; font-weight: 750; color: var(--workspace-accent-deep); }
   body main :is(progress,input[type="checkbox"],input[type="radio"]),body dialog input { accent-color: var(--workspace-accent); }
 
-  html[dir="ltr"] body main :is(.task-control-row,.task-summary-row,.task-unified-toolbar,.analysis-workbench,.workspace-project-tabs) { direction: ltr; }
+  html[dir="ltr"] body main :is(.analysis-workbench,.workspace-project-tabs) { direction: ltr; }
   html[dir="ltr"] body main :is(th,td) { text-align: start; }
   html[dir="ltr"] body > aside #nav button { text-align: start; }
   html[dir="ltr"] body main .research-card .paper-move-controls { direction: rtl; }
@@ -244,11 +244,11 @@ html[data-theme="dark"] {
    Map their surfaces to the same theme tokens without changing their layout. */
 @media screen {
   html[data-theme="dark"] body :is(
-    .panel,.card,.task,.column,.board,.chapter-card,.chapter-child,.chapter-children summary,
+    .panel,.card,.board,.chapter-card,.chapter-child,.chapter-children summary,
     .chapter-downloads,.chapter-upload,.writing-workbench,.writing-banner,.writing-article,
     .workspace-project-hero,.workspace-project-tabs,.workspace-editor-layout,.workspace-editor-paper,
-    .evidence-library,.evidence-preview,.evidence-item,.evidence-sheet-head,.workspace-editor-context,
-    .research-chat-panel,.research-chat-head,#research-chat-form,.research-message,.research-task-card,
+    .evidence-item,.evidence-sheet-head,.workspace-editor-context,
+    .research-chat-panel,.research-chat-head,#research-chat-form,.research-message,
     .backup-option,.backup-option.paper-backup,.calendar-day,.metric-paper-list article,
     .analysis-panel,.analysis-result-card,.analysis-form-card,.analysis-context-card,.analysis-results-panel,
     .analysis-measure-panel,.analysis-measure,.analysis-paragraph-card,.analysis-stat-card,.analysis-spss-builder,
@@ -261,7 +261,7 @@ html[data-theme="dark"] {
     background: var(--workspace-surface); color: var(--workspace-ink); border-color: var(--workspace-border);
   }
   html[data-theme="dark"] body :is(
-    .stage,.banner,.article-picker,.research-message.user-message,.task-controls,.task-unified-toolbar,.task-board,
+    .stage,.banner,.article-picker,.research-message.user-message,
     .stage.current,.chapters-heading,.statistics-heading,.statistics-stage,.statistics-correlation,
     .statistics-draft-section,.statistics-method-callout,.statistics-attachment-ready,.statistics-analysis-placeholder,
     .statistics-dataset.is-archived,.statistics-empty,.statistics-private-note,.statistics-method-note,.analysis-hero,
@@ -272,14 +272,13 @@ html[data-theme="dark"] {
     .analysis-vars.analysis-spss tbody tr:nth-child(even) :is(td,th),.analysis-vars.analysis-spss .spss-row-number,
     .reminder-box,.activity-hero,.backup-more,.backup-restore,.backup-header,.planning-header,.voice-toolbar,
     .calendar-date,.chapter-upload-hint,.writing-outline,.workspace-editor-outline,.workspace-editor-desk,
-    .metric-paper-list .muted,.dashboard-hero:not(.desk-hero),.task-controls .task-quick-tile,
-    .task-unified-toolbar .task-mini-filter,.task-summary-row > *, .analysis-stop-note
+    .metric-paper-list .muted,.dashboard-hero:not(.desk-hero),.analysis-stop-note
   ) { background: var(--workspace-low); color: var(--workspace-ink); border-color: var(--workspace-border); }
   html[data-theme="dark"] body :is(
     .analysis-workspace,.analysis-workbench,.statistics-workspace,.research-chat-panel,.activity-hero,
-    .reminder-box,.planning-header,.task-unified-toolbar,.backup-header,.backup-option,.backup-restore,
-    .writing-workbench,.dashboard-detail,.workspace-editor,.calendar-day,.task,.chapter-card,.chapter-child,
-    .workspace-project-hero,.research-card,.research-task-card,.evidence-library, .panel,#modal
+    .reminder-box,.planning-header,.backup-header,.backup-option,.backup-restore,
+    .writing-workbench,.dashboard-detail,.workspace-editor,.calendar-day,.chapter-card,.chapter-child,
+    .workspace-project-hero,.research-card,.panel,#modal
   ) :is(h1,h2,h3,h4,strong,b,p,span,summary,small,label,li,dl,dt,dd) {
     color: var(--workspace-ink);
   }
@@ -287,7 +286,7 @@ html[data-theme="dark"] {
     .writing-saved,.writing-context,.writing-preview-label,.writing-outline small,.card-update,
     .statistics-workspace small,.analysis-workspace small,.analysis-workbench small) { color: var(--workspace-muted); }
   html[data-theme="dark"] body :is(button,select,input:not([type=range]),textarea),
-  html[data-theme="dark"] body :is(.task-unified-toolbar,.task-controls,.research-card,.backup-option,.hero-controls,.analysis-actions) button {
+  html[data-theme="dark"] body :is(.research-card,.backup-option,.hero-controls,.analysis-actions) button {
     background-color: var(--workspace-low); background-image: none; border-color: var(--workspace-border); color: var(--workspace-ink);
   }
   html[data-theme="dark"] body :is(.analysis-spss,.analysis-measure-table,.analysis-vars,.statistics-workspace) :is(input,select,textarea) {
@@ -297,26 +296,25 @@ html[data-theme="dark"] {
   html[data-theme="dark"] body :is(button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible) {
     outline-color: #f7c5db;
   }
-  html[data-theme="dark"] body :is(button.primary,.task-summary-row .task-add,.writing-open,.backup-option .backup-download) {
+  html[data-theme="dark"] body :is(button.primary,.writing-open,.backup-option .backup-download) {
     background: var(--brand-berry); color: #fff; border-color: #cc7e97;
   }
   html[data-theme="dark"] body :is(.primary,.writing-open,.backup-download) :is(span,svg) { color: inherit; }
   html[data-theme="dark"] body :is(button,summary):hover { border-color: var(--studio-mid); }
-  html[data-theme="dark"] body :is(.tabs,.workspace-project-tabs,.article-picker,.analysis-result-tabs,.analysis-spss-builder,.task-unified-toolbar) :is(.active,.selected,.view-active),
-  html[data-theme="dark"] body :is(.analysis-vars.analysis-spss,.analysis-vars.analysis-measure-table) tbody tr:hover :is(th,td),
-  html[data-theme="dark"] body .evidence-item[aria-current="true"] {
+  html[data-theme="dark"] body :is(.tabs,.workspace-project-tabs,.article-picker,.analysis-result-tabs,.analysis-spss-builder) :is(.active,.selected,.view-active),
+  html[data-theme="dark"] body :is(.analysis-vars.analysis-spss,.analysis-vars.analysis-measure-table) tbody tr:hover :is(th,td) {
     background: var(--workspace-tint); color: var(--workspace-accent-deep); border-color: var(--studio-mid);
   }
   html[data-theme="dark"] body :is(.badge,.tag,.analysis-chip,.statistics-pill,.evidence-status,.event-icon,.analysis-step,
     .analysis-result-head small,.statistics-stage>span,.statistics-frequencies>div>span,.statistics-dataset-stats span,
-    .statistics-analysis-index span,.article-file-chip,.task-facts span,.calendar-day.today,.desk-start-icon,.evidence-icon,
+    .statistics-analysis-index span,.calendar-day.today,.desk-start-icon,.evidence-icon,
     .backup-option-icon,.statistics-count,.analysis-result-tabs button.active) {
     background: var(--workspace-tint); border-color: var(--workspace-border); color: var(--workspace-accent-deep);
   }
-  html[data-theme="dark"] body :is(.tag.red,.late,.urgent-label,.danger,.toast.error,.analysis-alert.error,.statistics-error) {
+  html[data-theme="dark"] body :is(.tag.red,.late,.danger,.toast.error,.analysis-alert.error,.statistics-error) {
     background: #462939; border-color: #8a465d; color: #f8cfe1;
   }
-  html[data-theme="dark"] body :is(.tag.orange,.urgent-near,.statistics-caution,.analysis-alert,.verification-label) {
+  html[data-theme="dark"] body :is(.tag.orange,.statistics-caution,.analysis-alert,.verification-label) {
     background: #4d2c3d; border-color: #944b63; color: #f8d2e2;
   }
   html[data-theme="dark"] body :is(.tag.green,.analysis-ok,.workspace-storage) {
@@ -446,7 +444,7 @@ html[data-theme="dark"] {
     background: var(--studio-status-fill); color: var(--studio-status-ink);
   }
   html[dir="ltr"] body.dashboard-view .metric-strip .metric-tile,
-  html[dir="ltr"] body .task-control-row,html[dir="ltr"] body .article-picker {
+  html[dir="ltr"] body .article-picker {
     text-align: start;
   }
 }
@@ -586,33 +584,31 @@ html[data-theme="dark"] {
   html body > aside #nav button.active:is([data-workspace-section],[data-statistics]) { background:var(--workspace-tint); color:var(--workspace-accent-deep); box-shadow:none; font-weight:700; }
   html body > aside #nav button.active .nav-category-icon { color:var(--workspace-accent-deep); }
   html body > aside .workspace-project { border-radius:16px; background:var(--workspace-low); }
-  html body main :is(.panel,.research-card,.research-task-card,.instrument-match-panel,.instrument-match-card,.evidence-library,.conversation-main,.chat-evidence,.cab-index,.cab-inspector,.writing-workbench,.desk-deck,.gallery-stage,.backup-restore,.backup-more,.analysis-context-card) {
+  html body main :is(.panel,.research-card,.instrument-match-panel,.instrument-match-card,.conversation-main,.chat-evidence,.writing-workbench,.desk-deck,.gallery-stage,.backup-restore,.backup-more,.analysis-context-card) {
     border:1px solid var(--orbital-edge); border-radius:20px; box-shadow:var(--orbital-shadow);
   }
-  html body main :is(.panel,.research-task-card,.instrument-match-panel,.instrument-match-card,.conversation-main,.chat-evidence,.backup-restore) { background:var(--workspace-surface); }
-  html body main .research-task-card { border-block-start:3px solid var(--brand-powder); }
-  html body main :is(.task-control-row,.task-summary-row) :is(button,select),html body main .gallery-switch,
+  html body main :is(.panel,.instrument-match-panel,.instrument-match-card,.conversation-main,.chat-evidence,.backup-restore) { background:var(--workspace-surface); }
+  html body main .gallery-switch,
   html body main .gallery-switch button,html body main .gallery-actions button,html body main .desk-study-actions button,html body main button.primary,
   html body dialog button.primary,html body .conversation-prompts button { border-radius:100px; }
-  html body main :is(.task-summary-row,.task-control-row) :is(button,select) { box-shadow:none; }
   html body main :is(input:not([type=checkbox]):not([type=radio]),select,textarea), html body dialog :is(input,select,textarea) { border-radius:12px; }
   html body main :is(.gallery-tools,.gallery-nav,.desk-deck-bar) { box-shadow:none; }
   html body main header.gallery-tools { background:transparent; padding:0; border:0; }
   html body main :is(.workspace-top,.statistics-layout) { background:transparent; }
-  html body main :is(.registry-heading,.planning-header,.activity-hero,.backup-header,.instrument-match-head,.evidence-library-heading),
+  html body main :is(.registry-heading,.planning-header,.activity-hero,.backup-header,.instrument-match-head),
   html body main .workspace-top > .dashboard-hero,html body main .conversation-study {
     background:linear-gradient(118deg,var(--workspace-surface),var(--workspace-low)); color:var(--workspace-ink);
     border:1px solid var(--orbital-edge); border-radius:22px; box-shadow:none;
   }
-  html body main :is(.registry-heading,.planning-header,.activity-hero,.backup-header,.instrument-match-head,.evidence-library-heading,.conversation-study,.workspace-top > .dashboard-hero) :is(h2,h3,h4) {
+  html body main :is(.registry-heading,.planning-header,.activity-hero,.backup-header,.instrument-match-head,.conversation-study,.workspace-top > .dashboard-hero) :is(h2,h3,h4) {
     color:var(--workspace-ink); font-family:var(--orbital-font); letter-spacing:-.025em;
   }
   html body main :is(.activity-hero,.backup-header,.conversation-study,.workspace-top > .dashboard-hero) :is(p,small,.muted),html body main .conversation-study :is(span,label) { color:var(--workspace-muted); }
   html body main .conversation-workspace .conversation-study select { color:var(--workspace-ink); background:var(--workspace-surface); border-color:var(--workspace-border); }
-  html body main :is(.backup-header,.planning-header,.registry-heading,.activity-hero,.evidence-library-heading) { padding:clamp(1rem,2vw,1.7rem); }
+  html body main :is(.backup-header,.planning-header,.registry-heading,.activity-hero) { padding:clamp(1rem,2vw,1.7rem); }
   html body.dashboard-view .workspace-top .desk-intro { border:0; padding:clamp(1.2rem,2vw,2rem) .2rem; }
   html body.dashboard-view .desk-intro h2 { font-family:var(--orbital-font); font-weight:700; letter-spacing:-.035em; }
-  html body main .desk-deck,html body main .cab-first { border-radius:23px; }
+  html body main .desk-deck { border-radius:23px; }
   html body main .desk-dial { outline:1px solid #aabfda52; outline-offset:10px; }
   html body main .sectionhead { border-color:var(--orbital-edge); }
   html body main :is(.tabs,.gallery-switch) { border-radius:18px; }

@@ -39,5 +39,15 @@ assert.deepEqual((await (await request('/api/chat?paperId=paper1')).json()).mess
 assert.deepEqual((await (await request('/api/chat')).json()).messages,workspaceChat.messages);
 await request('/api/workspace',{action:'restore-file',fileId:f.id});
 assert.equal(await (await request('/api/file/'+f.id)).text(),'hello');
+const uploadOptions={paperId:'paper1',name:'responses.csv',returnFile:true};
+const firstCsv=await (await request('/api/upload',{...uploadOptions,data:Buffer.from('score\n1').toString('base64')})).json();
+const nextCsv=await (await request('/api/upload',{...uploadOptions,data:Buffer.from('score\n2').toString('base64')})).json();
+assert.notEqual(firstCsv.file.id,nextCsv.file.id);
+assert.deepEqual(nextCsv.state.files.find(file=>file.id===nextCsv.file.id),nextCsv.file);
+assert.equal(await (await request('/api/file/'+nextCsv.file.id)).text(),'score\n2');
+const folderOptions={...uploadOptions,relativePath:'surveys/responses.csv',folderId:crypto.randomUUID(),data:Buffer.from('score\n3').toString('base64')};
+const uploadedFolderFile=await (await request('/api/upload',folderOptions)).json();
+const retriedFolderFile=await (await request('/api/upload',folderOptions)).json();
+assert.deepEqual(retriedFolderFile,uploadedFolderFile);
 console.log('PASS cloud: records, chapters, file recovery, scoped conversations, Word export, full and paper ZIP restore');
 })().catch(e=>{console.error(e.message.slice(0,1200));process.exit(1)});

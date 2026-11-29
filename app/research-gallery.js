@@ -19,11 +19,10 @@ function changeGalleryMode(mode) {
 }
 
 function galleryPapers() {
-  return view === 'dashboard' && !paperId ? deskFilteredPapers() : sorted(S.papers);
+  return view === 'dashboard' && !paperId ? deskLibrary.filteredPapers() : sorted(S.papers);
 }
 
-function researchLibrary() {
-  const papers = galleryPapers();
+function researchLibrary(papers = galleryPapers()) {
   const mode = galleryMode();
   const toggles = galleryLayouts.map(([key,label]) =>
     `<button type="button" data-gallery-mode="${key}" aria-pressed="${key === mode}"

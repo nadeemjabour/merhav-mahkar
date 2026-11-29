@@ -1,17 +1,17 @@
 /* Shared visual treatment for the research sections. */
-html body main :is(.registry-heading,.planning-header,.activity-hero,.evidence-library-heading) {
+html body main :is(.registry-heading,.planning-header,.activity-hero) {
   background:transparent;color:var(--workspace-ink);border:0;border-radius:0;box-shadow:none;
   padding:.35rem .15rem;margin-block:0 1rem;
 }
-html body main :is(.registry-heading,.planning-header,.activity-hero,.evidence-library-heading) :is(h2,h3) {
+html body main :is(.registry-heading,.planning-header,.activity-hero) :is(h2,h3) {
   margin:0;color:var(--workspace-ink);font-size:clamp(1.55rem,1.9vw,2.15rem);line-height:1.2;
 }
-html body main :is(.registry-heading,.planning-header,.activity-hero,.evidence-library-heading) :is(p,.muted,span) {
+html body main :is(.registry-heading,.planning-header,.activity-hero) :is(p,.muted,span) {
   color:var(--workspace-muted);line-height:1.5;
 }
-html body main :is(.registry-heading,.planning-header,.activity-hero,.evidence-library-heading) p {margin:.4rem 0 0}
+html body main :is(.registry-heading,.planning-header,.activity-hero) p {margin:.4rem 0 0}
 html body main :is(.registry-heading,.planning-header,.activity-hero) .row {margin-top:.8rem;gap:.5rem}
-html body main :is(.registry-heading,.planning-header,.activity-hero,.evidence-library-heading) button {
+html body main :is(.registry-heading,.planning-header,.activity-hero) button {
   min-height:42px;border-radius:10px;
 }
 html body main :is(.registry-heading,.planning-header,.activity-hero) + :is(.panel,.grid,.calendar-toolbar,.instrument-match-panel) {margin-block-start:.5rem}
@@ -48,27 +48,6 @@ html body main .calendar-day {background:var(--workspace-surface);border:1px sol
 html body main .calendar-day.today {border:2px solid var(--workspace-accent-deep)}
 html body main .calendar-day button {min-height:40px}
 html body main .calendar-day .calendar-event {border-color:var(--workspace-border)}
-html body main .evidence-library {padding:0;background:transparent;border:0;box-shadow:none}
-html body main .evidence-library-heading {display:flex;gap:1rem;align-items:center;justify-content:space-between}
-html body main .evidence-columns {gap:.8rem}
-html body main :is(.evidence-list,.evidence-preview) {
-  background:var(--workspace-surface);border:1px solid var(--workspace-border);border-radius:16px;overflow:hidden;
-}
-html body main .evidence-list button {border-radius:12px}
-html body main .evidence-filters {display:flex;gap:.6rem;align-items:end;flex-wrap:wrap;padding:0;background:transparent;border:0;box-shadow:none}
-html body main .evidence-filters label {flex:1 1 11rem}
-html body main .evidence-filters :is(input,select) {width:100%;min-height:44px;background:var(--workspace-surface);color:var(--workspace-ink)}
-html body:has(.gantt) main .workspace-top {position:static;background:transparent;box-shadow:none;border:0}
-html body:has(.gantt) main .workspace-top .dashboard-hero {
-  background:transparent;border:0;box-shadow:none;padding:.35rem .15rem;
-}
-html body:has(.gantt) main .workspace-top .article-picker {
-  background:var(--workspace-surface);border:1px solid var(--workspace-border);border-radius:14px;
-}
-html body:has(.gantt) main .workspace-top :is(.article-picker,.sectionhead) :is(select,button) {min-height:42px;border-radius:10px}
-html body main .gantt {background:var(--workspace-surface);color:var(--workspace-ink)}
-html body main .gantt :is(.gline,.glabel,.track) {border-color:var(--workspace-border)}
-html body main .gantt .bar {border-radius:999px;min-height:28px}
 html body main .statistics-workspace {gap:.9rem}
 html body main .statistics-workspace .statistics-heading {
   background:var(--workspace-surface);border:1px solid var(--workspace-border);border-radius:16px;box-shadow:none;
@@ -83,13 +62,12 @@ html body main .statistics-workspace :is(.analysis-field select,.analysis-field 
   color:var(--workspace-ink);background:var(--workspace-surface);border-color:var(--workspace-border);border-radius:10px;
 }
 html body main .statistics-workspace :is(button,select,input) {min-height:42px}
-html body main :is(.registry-heading,.planning-header,.activity-hero,.evidence-library,.statistics-workspace) :is(button,input,select,textarea):focus-visible {
+html body main :is(.registry-heading,.planning-header,.activity-hero,.statistics-workspace) :is(button,input,select,textarea):focus-visible {
   outline:3px solid var(--workspace-accent-deep);outline-offset:2px;
 }
 @media(max-width:850px) {
   html body main .instrument-match-form {grid-template-columns:1fr}
   html body main .calendar-grid {grid-template-columns:repeat(7,minmax(7rem,1fr));overflow:auto}
-  html body main .evidence-columns {grid-template-columns:minmax(0,1fr)}
 }
 /* Registry cards keep each original field, source link, and editing action. */
 html body main .registry-heading ~ .panel.scroll:has(.research-registry-cards) {overflow:visible;padding:0;border:0;background:transparent;box-shadow:none}
