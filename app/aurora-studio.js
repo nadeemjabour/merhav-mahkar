@@ -79,7 +79,7 @@ function switchPaperTab(button) {
   if (tab === button.dataset.paperTab) return;
   const previous = button.closest('nav').scrollLeft;
   tab = button.dataset.paperTab;
-  if (location.hash.endsWith('/tasks/timeline')) history.replaceState(null, '', '#paper/' + paperId);
+  setPaperTabHash(paperId, tab);
   renderBody();
   const current = document.querySelector('.workspace-project-tabs [aria-current="page"]');
   if (current) {

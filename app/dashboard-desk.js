@@ -34,17 +34,93 @@ function toggleDeskMotion() {
   syncDeskMotion();
 }
 
+Object.assign(window.MerhavMessages ||= {}, {
+  'פירוט התקדמות': ['Progress details','تفاصيل التقدّم'],
+  'פירוט התקדמות המחקר': ['Research progress details','تفاصيل تقدّم البحث'],
+  'משימות המחקר': ['Research tasks','مهام البحث'],
+  'מה נשאר': ['Still to do','المتبقّي'],
+  'פרקים': ['Chapters','الفصول'],
+  'אין משימות בקבוצה זו': ['No tasks in this group','لا توجد مهام في هذه المجموعة'],
+  'אין פרקים בקבוצה זו': ['No chapters in this group','لا توجد فصول في هذه المجموعة'],
+  'משימה ללא כותרת': ['Untitled task','مهمة بدون عنوان']
+});
+
 function deskProgressGlobe(pct) {
   const value = new Intl.NumberFormat(uiLocale(), {style:'percent'}).format(pct / 100);
-  return `<div class="desk-instrument">
-    <div class="desk-depth">
-      <div class="desk-orbit desk-orbit-one" aria-hidden="true"></div><div class="desk-orbit desk-orbit-two" aria-hidden="true"></div><div class="desk-orbit desk-orbit-three" aria-hidden="true"></div><div class="desk-orbit desk-orbit-four" aria-hidden="true"></div>
-      <div class="desk-dial" role="progressbar" aria-label="${esc(uiText('התקדמות'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="--fill:${pct}%">
-        <div class="desk-planet" aria-hidden="true"><div class="desk-liquid"></div></div>
-        <div class="desk-dial-reading" aria-hidden="true"><b dir="ltr">${value}</b><span>${uiText('התקדמות')}</span></div>
-      </div>
+  return `<button type="button" class="desk-progress-trigger" data-gallery-action="progress"
+    aria-haspopup="dialog" aria-label="${esc(uiText('פירוט התקדמות המחקר'))} · ${esc(value)}">
+    <span class="desk-instrument" aria-hidden="true">
+      <span class="desk-depth">
+        <span class="desk-orbit desk-orbit-one"></span><span class="desk-orbit desk-orbit-two"></span><span class="desk-orbit desk-orbit-three"></span><span class="desk-orbit desk-orbit-four"></span>
+        <span class="desk-dial" role="progressbar" aria-label="${esc(uiText('התקדמות'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="--fill:${pct}%">
+          <span class="desk-planet"><span class="desk-liquid"></span></span>
+          <span class="desk-dial-reading"><b dir="ltr">${esc(value)}</b><span>${esc(uiText('התקדמות'))}</span></span>
+        </span>
+      </span>
+    </span>
+    <span class="desk-progress-hint">${esc(uiText('פירוט התקדמות'))}</span>
+  </button>`;
+}
+
+function deskProgressDetails(paper) {
+  const {n,total,pct,completed,remaining} = researchProgress(paper);
+  const count = new Intl.NumberFormat(uiLocale());
+  const percent = new Intl.NumberFormat(uiLocale(),{style:'percent'}).format(pct / 100);
+  const groups = [
+    ['tasks','משימות','אין משימות בקבוצה זו','משימה ללא כותרת'],
+    ['chapters','פרקים','אין פרקים בקבוצה זו','פרק ללא כותרת']
+  ];
+  const sections = [['completed','מה הושלם',completed],['remaining','מה נשאר',remaining]];
+  return `<header class="desk-progress-header">
+      <div><h2 id="desk-progress-title">${esc(uiText('פירוט התקדמות המחקר'))}</h2>
+        <bdi dir="auto">${esc(paper.title)}</bdi></div>
+      <button type="button" class="desk-progress-close" data-desk-progress-close aria-label="${esc(uiText('סגירה'))}" autofocus>×</button>
+    </header>
+    <div class="desk-progress-summary">
+      <strong dir="ltr">${esc(percent)}</strong>
+      <span><bdi>${count.format(n)}/${count.format(total)}</bdi> ${esc(uiText('משימות ופרקים הושלמו'))}</span>
     </div>
-  </div>`;
+    <div class="desk-progress-sections">
+      ${sections.map(([state,label,records]) => `<section class="desk-progress-section" data-desk-progress-state="${state}" aria-labelledby="desk-progress-${state}">
+        <h3 id="desk-progress-${state}">${esc(uiText(label))}</h3>
+        ${groups.map(([kind,name,none,untitled]) => `<div class="desk-progress-group" data-desk-progress-kind="${kind}">
+          <h4><span>${esc(uiText(name))}</span><bdi>${count.format(records[kind].length)}</bdi></h4>
+          ${records[kind].length
+            ? `<ul>${records[kind].map(item => `<li data-desk-progress-id="${esc(item.id)}"><bdi dir="auto">${esc(item.title || uiText(untitled))}</bdi></li>`).join('')}</ul>`
+            : `<p class="desk-progress-empty">${esc(uiText(none))}</p>`}
+        </div>`).join('')}
+      </section>`).join('')}
+    </div>
+    <footer class="desk-progress-footer">
+      <button type="button" class="desk-study-tasks" data-desk-progress-open-tasks>${workspaceIcon('tasks')} ${esc(uiText('משימות המחקר'))}</button>
+    </footer>`;
+}
+
+function openDeskStudyTasks(id) {
+  openPaperTab(id, 'tasks');
+  window.scrollTo(0, 0);
+  document.querySelector('.workspace-project-tabs [data-paper-tab="tasks"]')?.focus({preventScroll:true});
+}
+
+function openDeskProgress(id, opener) {
+  const paper = S.papers.find(item => item.id === id);
+  if (!paper || document.getElementById('desk-progress-dialog')) return;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'desk-progress-dialog';
+  dialog.className = 'desk-progress-dialog';
+  dialog.setAttribute('aria-labelledby','desk-progress-title');
+  dialog.innerHTML = deskProgressDetails(paper);
+  dialog.querySelector('[data-desk-progress-close]').addEventListener('click', () => dialog.close());
+  dialog.querySelector('[data-desk-progress-open-tasks]').addEventListener('click', () => {
+    dialog.close();
+    openDeskStudyTasks(paper.id);
+  });
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    if (opener.isConnected) opener.focus({preventScroll:true});
+  }, {once:true});
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 function deskGlobeFill(dial) {

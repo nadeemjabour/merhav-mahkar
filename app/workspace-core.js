@@ -25,12 +25,38 @@ function go(v) {
   filter = '';
   render();
 }
-function openPaper(id){galleryPaperId=id;paperId=id;view='papers';tab='overview';q='';filter='';render()}
+function openPaper(id, section = 'overview') {
+  galleryPaperId = paperId = id;
+  view = 'papers';
+  tab = section;
+  q = filter = '';
+  render();
+}
 function displayChoice(value, choices, fallback = 'לא הוזן') {
   return value ? (choices.includes(value) ? uiText(value) : value) : uiText(fallback);
 }
 function badge(s){return `<span class="tag ${colors[work.indexOf(s)]||'gray'}">${esc(displayChoice(s,work))}</span>`}function overdue(t){return t.due&&t.due<today()&&!['הושלם','התקבל','פורסם'].includes(t.status)}function late(t){return overdue(t)?("<span class=\"late\">" + uiText("◷ באיחור") + "</span>"):''}function pname(id){return S.papers.find(p=>p.id===id)?.title||uiText('כללי')}
-function progress(p){let a=[...S.tasks.filter(x=>x.paperId===p.id),...S.chapters.filter(x=>x.paperId===p.id)],n=a.filter(x=>x.status==='הושלם').length;return {n,total:a.length,pct:a.length?Math.round(n/a.length*100):0}}function next(p, fallback='טרם הוגדרה משימה הבאה'){return S.tasks.filter(x=>x.paperId===p.id&&x.status!=='הושלם').sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'))[0]?.title||fallback}
+function researchProgress(paper) {
+  const completed = {tasks:[], chapters:[]};
+  const remaining = {tasks:[], chapters:[]};
+  for (const kind of ['tasks','chapters']) {
+    for (const record of S[kind]) {
+      if (record.paperId !== paper.id) continue;
+      const group = record.status === 'הושלם' ? completed : remaining;
+      group[kind].push(record);
+    }
+  }
+  const n = completed.tasks.length + completed.chapters.length;
+  const total = n + remaining.tasks.length + remaining.chapters.length;
+  return {n,total,pct:total ? Math.round(n / total * 100) : 0,completed,remaining};
+}
+
+function progress(paper) {
+  const {n,total,pct} = researchProgress(paper);
+  return {n,total,pct};
+}
+
+function next(p, fallback='טרם הוגדרה משימה הבאה'){return S.tasks.filter(x=>x.paperId===p.id&&x.status!=='הושלם').sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'))[0]?.title||fallback}
 function empty(s='אין רשומות עדיין. הוסיפו רשומה כדי להתחיל.'){return `<div class="empty">${uiText(s)}</div>`}function action(label,js,cls=''){return `<button type="button" class="${cls}" onclick="${js}">${uiText(label)}</button>`}
 function toolbar(extra=''){return `<div class="toolbar"><input aria-label="${uiText("חיפוש")}" placeholder="${uiText("חיפוש ברשומות…")}" value="${esc(q)}" oninput="q=this.value;renderBody()"><select aria-label="${uiText("סינון")}" onchange="filter=this.value;renderBody()"><option value="">${uiText("כל הרשומות")}</option>${extra}</select><select aria-label="${uiText("מיון")}" onchange="sort=this.value;renderBody()"><option value="updated">${uiText("עדכון אחרון")}</option><option value="title" ${sort==='title'?'selected':''}>${uiText("שם")}</option><option value="due" ${sort==='due'?'selected':''}>${uiText("מועד יעד")}</option></select></div>`}
 function opts(values, localize = true) {
