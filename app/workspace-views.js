@@ -57,7 +57,7 @@ submissions:[['title','כתב עת / הגשה','required'],['paperId','מחקר'
 };
 const labels={papers:'מחקר',chapters:'פרק',tasks:'משימה',notes:'תיעוד',tools:'כלי מחקר',sources:'מקור',opportunities:'הזדמנות',submissions:'הגשה'};
 function refOptions(kind,obj){return (S[kind]||[]).filter(x=>x.id!==obj.id&&(!['chapters','tasks','notes','files'].includes(kind)||!obj.paperId||x.paperId===obj.paperId)).map(x=>[x.id,x.title||x.name])}
-function edit(kind,id,initial={}){let obj=id?S[kind].find(x=>x.id===id):{paperId,order:S.chapters.filter(c=>c.paperId===paperId).length+1,...initial};let fields=schemas[kind];$('#modal').innerHTML=`<h2>${id?uiText('עריכת'):uiText('הוספת')} ${uiText(labels[kind])}</h2>${kind==='tools'?("<p class=\"muted\">" + uiText("פרטים ללא ראיות יסומנו לא הוזן. התאמה או תרגום הם גרסה נפרדת ללא ירושת תוקף.") + "</p>"):''}<form id="editor"><div class="formgrid">${fields.map(([key,label,type])=>{let val=obj[key]??'',input;if(type==='multipapers'){input=`<select multiple name="${key}" size="4">${S.papers.map(p=>`<option value="${p.id}" ${(val||[]).includes(p.id)?'selected':''}>${esc(p.code+' '+p.title)}</option>`).join('')}</select><small>${uiText("Ctrl לבחירת כמה מחקרים")}</small>`}else if(Array.isArray(type)||S[type]){let options=Array.isArray(type)?type.map(x=>[x,uiText(x)]):refOptions(type,obj);input=`<select name="${key}">${Array.isArray(type)?'':("<option value=\"\">" + uiText("לא הוזן") + "</option>")}${options.map(([k,v])=>`<option value="${esc(k)}" ${val===k?'selected':''}>${esc(v)}</option>`).join('')}</select>`}else if(['text','long'].includes(type))input=`<textarea name="${key}" style="min-height:${type==='long'?260:90}px" dir="auto">${esc(val)}</textarea>`;else input=`<input name="${key}" dir="auto" step="any" type="${['date','number','url'].includes(type)?type:'text'}" value="${esc(val)}" ${type==='required'?'required':''}>`;return `<label class="field ${['text','long'].includes(type)?'wide':''}">${uiText(label)}${input}</label>`}).join('')}</div><div class="modalfoot">${action(uiText('ביטול'),"document.querySelector('#modal').close()") }<button class="primary" type="submit">${uiText("שמירה")}</button></div><p class="muted">${uiText("יש ללחוץ שמירה לשמירת השינויים. אין לשלוח חומרי משתתפים לשירות חיצוני.")}</p></form>`;$('#modal').showModal();$('#editor').onsubmit=async e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target));for(let [k,,t]of fields)if(t==='multipapers')data[k]=[...e.target.elements[k].selectedOptions].map(x=>x.value);data.id=obj.id||uid();data.updated=now();if(kind==='chapters'){data.order=Number(data.order);data.paperId=paperId||obj.paperId;data.exportedAt=obj.exportedAt;if(data.parentId===data.id)return toast(uiText('פרק אינו יכול להיות הורה של עצמו'),true)}if(kind==='tasks'&&data.dependency){let seen=new Set([data.id]),cur=data.dependency;while(cur){if(seen.has(cur))return toast(uiText('תלות מעגלית אינה מותרת'),true);seen.add(cur);cur=S.tasks.find(x=>x.id===cur)?.dependency}if(data.status==='הושלם'&&S.tasks.find(x=>x.id===data.dependency)?.status!=='הושלם')return toast(uiText('יש להשלים קודם את המשימה התלויה'),true)}if(data.start&&data.due&&data.start>data.due)return toast(uiText('מועד הסיום קודם להתחלה'),true);if(kind==='papers'){data.code=obj.code||'מאמר'+String(Math.max(0,...S.papers.map(p=>Number(p.code.replace('מאמר',''))||0))+1).padStart(2,'0');data.folderName=obj.folderName||data.title}if(kind==='opportunities'&&!['מאמר או גיליון מיוחד','כנס'].includes(data.type)&&data.ranking.trim()&&!['לא חל','לא אומת'].includes(data.ranking.trim()))return toast(uiText('אין לייחס דירוג רבעוני למענק או לפוסט-דוקטורט'),true);if(kind==='opportunities'&&data.ranking&&/Q[1-4]/i.test(data.ranking)&&(!/20\d\d/.test(data.ranking)||data.ranking.trim().split(/\s+/).length<4))return toast(uiText('לדירוג יש לצרף מאגר, שנה וקטגוריה'),true);if(kind==='tools'&&!id&&S.tools.some(x=>x.name.trim()===data.name.trim())){if(!confirm(uiText('קיים כלי בשם זה. ליצור רשומה נפרדת? כדי לקשר למחקר נוסף יש לערוך את הכלי הקיים.')))return}let idx=S[kind].findIndex(x=>x.id===data.id);if(idx<0){S[kind].push(data);if(kind==='papers')addBlankArticleChapters(data.id)}else S[kind][idx]={...obj,...data};let p=S.papers.find(p=>p.id===data.paperId);if(p)p.updated=now();try{let state=await queuedMutation('/api/save-record',{kind,data,baseline:obj,draftKey:e.target.dataset.draftKey});acceptSavedState(state);$('#modal').close();render();toast(uiText('נשמר בהצלחה'))}catch(e){toast(e.message,true)}}}
+function edit(kind,id,initial={},fields=schemas[kind]){let obj=id?S[kind].find(x=>x.id===id):{paperId,order:S.chapters.filter(c=>c.paperId===paperId).length+1,...initial};$('#modal').innerHTML=`<h2>${id?uiText('עריכת'):uiText('הוספת')} ${uiText(labels[kind])}</h2>${kind==='tools'?("<p class=\"muted\">" + uiText("פרטים ללא ראיות יסומנו לא הוזן. התאמה או תרגום הם גרסה נפרדת ללא ירושת תוקף.") + "</p>"):''}<form id="editor"><div class="formgrid">${fields.map(([key,label,type])=>{let val=obj[key]??'',input;if(type==='multipapers'){input=`<select multiple name="${key}" size="4">${S.papers.map(p=>`<option value="${p.id}" ${(val||[]).includes(p.id)?'selected':''}>${esc(p.code+' '+p.title)}</option>`).join('')}</select><small>${uiText("Ctrl לבחירת כמה מחקרים")}</small>`}else if(Array.isArray(type)||S[type]){let options=Array.isArray(type)?type.map(x=>[x,uiText(x)]):refOptions(type,obj);input=`<select name="${key}">${Array.isArray(type)?'':("<option value=\"\">" + uiText("לא הוזן") + "</option>")}${options.map(([k,v])=>`<option value="${esc(k)}" ${val===k?'selected':''}>${esc(v)}</option>`).join('')}</select>`}else if(['text','long'].includes(type))input=`<textarea name="${key}" style="min-height:${type==='long'?260:90}px" dir="auto">${esc(val)}</textarea>`;else input=`<input name="${key}" dir="auto" step="any" type="${['date','number','url'].includes(type)?type:'text'}" value="${esc(val)}" ${type==='required'?'required':''}>`;return `<label class="field ${['text','long'].includes(type)?'wide':''}">${uiText(label)}${input}</label>`}).join('')}</div><div class="modalfoot">${action(uiText('ביטול'),"document.querySelector('#modal').close()") }<button class="primary" type="submit">${uiText("שמירה")}</button></div><p class="muted">${uiText("יש ללחוץ שמירה לשמירת השינויים. אין לשלוח חומרי משתתפים לשירות חיצוני.")}</p></form>`;$('#modal').showModal();$('#editor').onsubmit=async e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target));for(let [k,,t]of fields)if(t==='multipapers')data[k]=[...e.target.elements[k].selectedOptions].map(x=>x.value);data.id=obj.id||uid();data.updated=now();if(kind==='chapters'){data.order=Number(data.order);data.paperId=obj.paperId||paperId;data.exportedAt=obj.exportedAt;if(data.parentId===data.id)return toast(uiText('פרק אינו יכול להיות הורה של עצמו'),true)}if(kind==='tasks'&&data.dependency){let seen=new Set([data.id]),cur=data.dependency;while(cur){if(seen.has(cur))return toast(uiText('תלות מעגלית אינה מותרת'),true);seen.add(cur);cur=S.tasks.find(x=>x.id===cur)?.dependency}if(data.status==='הושלם'&&S.tasks.find(x=>x.id===data.dependency)?.status!=='הושלם')return toast(uiText('יש להשלים קודם את המשימה התלויה'),true)}if(data.start&&data.due&&data.start>data.due)return toast(uiText('מועד הסיום קודם להתחלה'),true);if(kind==='papers'){data.code=obj.code||'מאמר'+String(Math.max(0,...S.papers.map(p=>Number(p.code.replace('מאמר',''))||0))+1).padStart(2,'0');data.folderName=obj.folderName||data.title}if(kind==='opportunities'&&!['מאמר או גיליון מיוחד','כנס'].includes(data.type)&&data.ranking.trim()&&!['לא חל','לא אומת'].includes(data.ranking.trim()))return toast(uiText('אין לייחס דירוג רבעוני למענק או לפוסט-דוקטורט'),true);if(kind==='opportunities'&&data.ranking&&/Q[1-4]/i.test(data.ranking)&&(!/20\d\d/.test(data.ranking)||data.ranking.trim().split(/\s+/).length<4))return toast(uiText('לדירוג יש לצרף מאגר, שנה וקטגוריה'),true);if(kind==='tools'&&!id&&S.tools.some(x=>x.name.trim()===data.name.trim())){if(!confirm(uiText('קיים כלי בשם זה. ליצור רשומה נפרדת? כדי לקשר למחקר נוסף יש לערוך את הכלי הקיים.')))return}if(kind!=='tasks'&&kind!=='chapters'){let idx=S[kind].findIndex(x=>x.id===data.id);if(idx<0){S[kind].push(data);if(kind==='papers')addBlankArticleChapters(data.id)}else S[kind][idx]={...obj,...data};let p=S.papers.find(p=>p.id===data.paperId);if(p)p.updated=now()}try{let state=await queuedMutation('/api/save-record',{kind,data,baseline:obj,draftKey:e.target.dataset.draftKey});acceptSavedState(state);$('#modal').close();if(kind==='chapters'&&!id)openChapterWriting(data.paperId,data.id);else render();toast(uiText('נשמר בהצלחה'))}catch(e){toast(uiText(e.message),true)}}}
 function records(kind) {
   if (kind === 'sources') return sourceLibrary.render(S.sources, S.files);
   if (kind === 'opportunities') return renderPublicationOpportunities();
@@ -125,19 +125,39 @@ async function signOut() {
 schemas.analyses=[['title','שאלת המחקר לניתוח','required'],['paperId','מחקר','papers'],['variables','משתנים וסולמות מדידה','text'],['method','ניתוח מוצע'],['notes','הנחות והערות','text']];labels.analyses='ניתוח מתוכנן';menus.analyses='▦  תכנון ניתוחים';
 
 const baseEdit=edit;
-edit=function(kind,id,initial={}){
- const key=kind+':'+(id||'new')+':'+paperId;
+edit=function(kind,id,initial={},fields){
+ const task = kind === 'tasks' && id ? S.tasks.find(item => item.id === id) : null;
+ if (kind === 'tasks' && id && !task) {
+  toast(uiText('המשימה לא נמצאה'), true);
+  return;
+ }
+ const draftRecord = kind === 'tools' && !id && initial.parentId
+  ? 'new-adaptation-' + encodeURIComponent(initial.parentId)
+  : id || 'new';
+ const key=kind+':'+draftRecord+':'+paperId;
  S.drafts??=[];
  let stored=S.drafts.find(d=>d.key===key),local;
  try{local=JSON.parse(localStorage.getItem('postdoc-draft:'+key)||'null')}catch{}
  let draft=local&&(!stored||local.date>stored.date)?local:stored;
- baseEdit(kind,id,initial);
+ baseEdit(kind,id,initial,fields);
  const form=$('#editor');
  if(draft){for(let [k,v]of Object.entries(draft.data)){let el=form.elements[k];if(!el)continue;if(el.multiple){for(let o of el.options)o.selected=(v||[]).includes(o.value)}else el.value=v}toast(uiText('שוחזרה טיוטת עריכה שנשמרה אוטומטית'))}
- if(kind==='chapters'){let help=document.createElement('p');help.className='muted';help.textContent=uiText('עיצוב Word: כותרת משנה מתחילה ב־## ורווח; הדגשה נכתבת בין **כוכביות כפולות**; לטבלה כתבו כל שורה כך: | עמודה ראשונה | עמודה שנייה |. כיתובים, ציטוטים ומקורות נשמרים כפי שהוזנו, ללא השלמת מידע.');form.append(help)}
+ if(kind==='chapters'&&form.elements.content){let help=document.createElement('p');help.className='muted';help.textContent=uiText('עיצוב Word: כותרת משנה מתחילה ב־## ורווח; הדגשה נכתבת בין **כוכביות כפולות**; לטבלה כתבו כל שורה כך: | עמודה ראשונה | עמודה שנייה |. כיתובים, ציטוטים ומקורות נשמרים כפי שהוזנו, ללא השלמת מידע.');form.append(help)}
  if(form.elements.paperId){form.elements.paperId.addEventListener('change',()=>{for(let [key,,type]of schemas[kind])if(['chapters','tasks','notes','files'].includes(type)&&form.elements[key])form.elements[key].innerHTML=("<option value=\"\">" + uiText("לא הוזן") + "</option>")+refOptions(type,{id,paperId:form.elements.paperId.value}).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')})}
  let hint=document.createElement('p');hint.className='muted';hint.textContent=uiText('שמירת טיוטה אוטומטית פעילה במחשב זה. לחצו שמירה להחלת השינויים ברשומות.');form.append(hint);
  form.dataset.draftKey=key;let timer,finished=false,submitting=false;
+ if (task) bindTaskDeletion(form, task, async (ask, remove) => {
+  if (finished || submitting || !ask()) return false;
+  clearTimeout(timer);
+  submitting = true;
+  try {
+   await remove();
+   finished = true;
+   return true;
+  } finally {
+   submitting = false;
+  }
+ });
  const snapshot=()=>{let data=Object.fromEntries(new FormData(form));for(let [k,,t]of schemas[kind])if(t==='multipapers')data[k]=[...form.elements[k].selectedOptions].map(o=>o.value);return {key,date:now(),data}};
  async function flush(){if(finished||submitting)return;let d=snapshot();try{try{localStorage.setItem('postdoc-draft:'+key,JSON.stringify(d))}catch{}hint.textContent=uiText('שומר טיוטה…');let state=await queuedMutation('/api/draft',{draft:d});acceptSavedState(state);if(!submitting&&!finished)hint.textContent='הטיוטה נשמרה אוטומטית במחשב · '+new Date().toLocaleTimeString(uiLocale())}catch(e){hint.textContent='הטיוטה נשמרה בדפדפן; שמירה במחשב דורשת ניסיון חוזר: '+e.message}}
  form.addEventListener('input',()=>{let d=snapshot();try{localStorage.setItem('postdoc-draft:'+key,JSON.stringify(d))}catch{}clearTimeout(timer);timer=setTimeout(flush,800)});
@@ -147,16 +167,28 @@ edit=function(kind,id,initial={}){
 };
 
 const originalOpenPaper=openPaper;
-openPaper=function(id){fileCabinet.hideInternal(id);originalOpenPaper(id);history.replaceState(null,'','#paper/'+id)};
-const workspaceRouteHashes = {settings:'#backup', files:'#files', tasks:'#tasks', gantt:'#tasks/timeline', statistics:'#statistics'};
+openPaper=function(id){fileCabinet.hideInternal(id);originalOpenPaper(id);history.replaceState(null,'','#paper/'+encodeURIComponent(id))};
+const workspaceRouteHashes = {
+  settings:'#backup', files:'#files', sources:'#sources', tasks:'#tasks', tools:'#tools',
+  gantt:'#tasks/timeline', statistics:'#statistics', analyses:'#analyses',
+  opportunities:'#opportunities', activity:'#activity'
+};
 const originalGo = go;
 go = function(nextView) {
-  originalGo(nextView);
+  const previousView = view;
+  const result = originalGo(nextView);
   if (nextView !== 'chat') history.replaceState(null, '', workspaceRouteHashes[nextView] || '/');
+  if (view !== previousView && (Object.hasOwn(workspacePageDetails,view) || ['files','sources'].includes(view))) window.scrollTo(0,0);
+  return result;
 };
 
 const articleAwareEdit = edit;
 edit = function(kind, id, initial = {}) {
+  if (kind === 'chapters' && id) {
+    const chapter = S.chapters.find(item => item.id === id);
+    if (chapter) return openChapterWriting(chapter.paperId, id);
+    return toast(uiText('הפרק לא נמצא'), true);
+  }
   if (kind === 'tasks' && !id && !paperId) {
     const tasksView = taskViewState();
     const study = view === 'tasks' ? (tasksView.mode === 'timeline' ? ganttView.selectedStudy() : tasksView.study) : '';

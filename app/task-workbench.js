@@ -39,10 +39,12 @@ function taskFocusDue(entry) {
 
 function taskOrbitCard(entry) {
   const {task,tone} = entry;
+  const study = S.papers.find(paper => paper.id === task.paperId);
   return `<button type="button" class="task-focus-card" data-tone="${tone}" data-focus-task="${esc(task.id)}"
     title="${esc(task.title)}" onclick="openDeckTask(this)">
     <span class="task-focus-card-meta"><span class="task-focus-status">${focusText(taskToneLabels[tone])}</span><bdi>${esc(taskFocusDue(entry))}</bdi></span>
     <strong dir="auto">${esc(task.title)}</strong>
+    ${study ? `<small class="task-orbit-study" dir="auto">${esc(study.title)}</small>` : ''}
   </button>`;
 }
 
@@ -71,14 +73,16 @@ function renderTaskDeck(rows) {
   const entries = taskOrbitOpen ? orderTaskFocus(rows,S.tasks,today()) : [];
   const intro = taskOrbitIntro;
   taskOrbitIntro = false;
-  const verb = focusText(taskOrbitOpen ? 'סגירת הקלפים' : 'פתיחת כל המשימות');
   return `<section class="task-focus-area task-orbit" aria-label="${focusText('כל הכרטיסים')}">
     <div class="task-orbit-stage" ${taskOrbitOpen ? 'data-orbit-open' : ''} ${intro ? 'data-dealing' : ''}>
       <div class="task-orbit-traces" aria-hidden="true"></div>
       <button class="task-orbit-hub" id="task-orbit-hub" type="button" aria-expanded="${taskOrbitOpen}"
         aria-controls="task-orbit-cards" onclick="toggleTaskOrbit()">
-        ${workspaceIcon('tasks')}<strong>${esc(uiText('משימות'))}</strong>
-        <span>${verb}</span><small>${rows.length} ${esc(uiText('משימות'))}</small>
+        ${taskOrbitOpen
+          ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>
+            <strong>${focusText('החזרה לחפיסה')}</strong>`
+          : `${workspaceIcon('tasks')}<strong>${esc(uiText('משימות'))}</strong>
+            <span>${focusText('פתיחת כל המשימות')}</span><small>${rows.length} ${esc(uiText('משימות'))}</small>`}
       </button>
       <div class="task-orbit-cards" id="task-orbit-cards" ${taskOrbitOpen ? '' : 'hidden'}>
         ${entries.map((entry,index) =>

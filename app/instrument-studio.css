@@ -1,0 +1,750 @@
+/* The instrument registry uses the blue reading palette independently of other tabs. */
+.instrument-studio {
+  --instrument-surface:#fcfdff;
+  --instrument-list:#f7faff;
+  --instrument-ice:#eaf3ff;
+  --instrument-line:#c9d9ed;
+  --instrument-divider:#e2eaf6;
+  --instrument-ink:#152947;
+  --instrument-muted:#4b6380;
+  --instrument-accent:#245987;
+  --instrument-blue:#0c5096;
+  --instrument-blue-hover:#083f79;
+  --instrument-on-blue:#fff;
+  --instrument-focus:#236db2;
+  --instrument-input:#f3f7fc;
+  --instrument-selected-start:#edf6ff;
+  --instrument-selected-end:#d5e8fb;
+  --instrument-selected-line:#b6d2ef;
+  --instrument-mark:#387fc1;
+  --instrument-notice:#f6ebf2;
+  --instrument-notice-ink:#743b56;
+  --instrument-shadow:0 17px 44px -18px #1b467439, 0 3px 9px #17325113;
+  display:grid;
+  gap:clamp(.85rem,1.65vw,1.3rem);
+  inline-size:min(100%,81rem);
+  min-inline-size:0;
+  margin-inline:auto;
+  padding-block-end:2.25rem;
+  color:var(--instrument-ink);
+}
+
+html[data-theme="dark"] .instrument-studio {
+  --instrument-surface:#1d2d44;
+  --instrument-list:#203149;
+  --instrument-ice:#293e59;
+  --instrument-line:#496583;
+  --instrument-divider:#384d69;
+  --instrument-ink:#f2f6fb;
+  --instrument-muted:#c6d5e8;
+  --instrument-accent:#bddbfa;
+  --instrument-blue:#a8d2ff;
+  --instrument-blue-hover:#c8e3ff;
+  --instrument-on-blue:#122d4c;
+  --instrument-focus:#a1cdff;
+  --instrument-input:#253953;
+  --instrument-selected-start:#293f5c;
+  --instrument-selected-end:#365675;
+  --instrument-selected-line:#6a8eb7;
+  --instrument-mark:#9bcaf4;
+  --instrument-notice:#45334b;
+  --instrument-notice-ink:#f1ccdf;
+  --instrument-shadow:0 17px 40px -18px #10192aab, 0 3px 9px #0b152655;
+}
+
+.instrument-studio .instrument-hero {
+  display:grid;
+  grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  gap:0;
+  min-block-size:305px;
+  overflow:hidden;
+  margin:0;
+  padding:0;
+  border:1px solid var(--instrument-line);
+  border-radius:27px;
+  background:var(--instrument-surface);
+  box-shadow:var(--instrument-shadow);
+}
+
+.instrument-studio .instrument-hero-copy {
+  display:flex;
+  flex-direction:column;
+  align-items:start;
+  justify-content:center;
+  gap:.65rem;
+  min-inline-size:0;
+  padding:clamp(24px,3.6vw,56px);
+}
+
+html body .instrument-studio .instrument-hero-copy h2 {
+  margin:0;
+  color:var(--instrument-ink);
+  font:700 clamp(2.15rem,4vw,4.15rem)/1.08 "David",var(--workspace-serif,Georgia),serif;
+  letter-spacing:-.033em;
+  overflow-wrap:anywhere;
+}
+
+.instrument-studio .instrument-hero-copy p {
+  margin:0;
+  color:var(--instrument-muted);
+  font-size:1.03rem;
+  line-height:1.55;
+}
+
+.instrument-studio .instrument-hero-controls {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.6rem;
+  inline-size:100%;
+  margin-block-start:.45rem;
+}
+
+.instrument-studio .instrument-search {
+  display:flex;
+  align-items:center;
+  gap:.55rem;
+  flex:1 1 12rem;
+  min-inline-size:0;
+  padding-inline-start:.75rem;
+  border:1px solid var(--instrument-line);
+  border-radius:12px;
+  color:var(--instrument-accent);
+  background:var(--instrument-input);
+}
+
+html body main .instrument-studio .instrument-hero-controls input[type="search"] {
+  flex:1 1 12rem;
+  min-inline-size:0;
+  max-inline-size:100%;
+  min-block-size:46px;
+  padding:.55rem .7rem;
+  border:1px solid var(--instrument-line);
+  border-radius:12px;
+  color:var(--instrument-ink);
+  background:var(--instrument-input);
+}
+
+html body main .instrument-studio .instrument-search input[type="search"] {
+  inline-size:100%;
+  padding-inline-start:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  outline:none;
+}
+
+html body main .instrument-studio .instrument-hero-controls input::placeholder {
+  color:var(--instrument-muted);
+  opacity:1;
+}
+
+.instrument-studio .instrument-hero-controls input:placeholder-shown { direction:inherit; text-align:start; }
+.instrument-studio .instrument-search:focus-within { outline:2px solid var(--instrument-focus); outline-offset:2px; }
+
+.instrument-studio .instrument-hero-controls svg {
+  flex:none;
+  inline-size:18px;
+  block-size:18px;
+}
+
+html body main .instrument-studio .instrument-hero-controls :is(button,a.instrument-open-match),
+html body main .instrument-studio .instrument-match-footer button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.38rem;
+  min-block-size:44px;
+  padding:.55rem .85rem;
+  border:1px solid var(--instrument-line);
+  border-radius:11px;
+  color:var(--instrument-accent);
+  background:var(--instrument-surface);
+  font-weight:700;
+}
+
+html body main .instrument-studio .instrument-hero-controls button[data-instrument-add],
+html body main .instrument-studio .instrument-match-footer button.primary {
+  border-color:transparent;
+  color:var(--instrument-on-blue);
+  background:var(--instrument-blue);
+  box-shadow:0 3px 9px #0c50962b;
+}
+
+html body main .instrument-studio .instrument-hero-controls button[data-instrument-add]:hover,
+html body main .instrument-studio .instrument-match-footer button.primary:hover {
+  background:var(--instrument-blue-hover);
+}
+
+html body main .instrument-studio .instrument-hero-controls .instrument-open-match:hover {
+  background:var(--instrument-ice);
+}
+
+/* The object and tilted orbit planes share a perspective scene. */
+.instrument-studio .instrument-art {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  container-type:size;
+  min-block-size:303px;
+  perspective:clamp(490px,95vw,940px);
+  background:radial-gradient(ellipse at 60% 34%,#618eb7,#345b87 42%,#183455 84%);
+}
+
+.instrument-studio .instrument-art::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(circle,#bad9f765 1px,transparent 1.3px) 0 0/21px 21px;
+  mask-image:radial-gradient(ellipse,transparent 10%,#000 74%);
+  opacity:.48;
+}
+
+.instrument-studio .instrument-art::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:74% 17% 3%;
+  background:radial-gradient(ellipse,#061a346b,transparent 67%);
+}
+
+.instrument-studio .instrument-orbit-stage {
+  position:absolute;
+  top:50%;
+  left:50%;
+  translate:-50% -49%;
+  width:min(89%,425px);
+  aspect-ratio:1;
+  transform-style:preserve-3d;
+  pointer-events:none;
+}
+
+.instrument-studio .instrument-object {
+  position:absolute;
+  inset:19%;
+  transform:translateZ(1px);
+  background-image:url("__INSTRUMENT_OBJECT_URL__");
+  background-position:center;
+  background-repeat:no-repeat;
+  background-size:contain;
+  filter:drop-shadow(0 12px 14px #081b3870);
+}
+
+.instrument-studio .instrument-orbit {
+  --instrument-orbit-slope:-26deg;
+  --instrument-orbit-incline:64deg;
+  --instrument-orbit-period:10s;
+  --instrument-orbit-phase:32deg;
+  position:absolute;
+  inset:7%;
+  border:1px solid #d0e9ffb8;
+  border-radius:50%;
+  box-shadow:0 0 9px #bce1ff63;
+  transform:rotateZ(var(--instrument-orbit-slope)) rotateX(var(--instrument-orbit-incline));
+  transform-style:preserve-3d;
+}
+
+.instrument-studio .instrument-orbit-outer {
+  --instrument-orbit-slope:22deg;
+  --instrument-orbit-incline:68deg;
+  --instrument-orbit-period:16s;
+  --instrument-orbit-phase:168deg;
+  inset:1%;
+  border-color:#a3c6ed78;
+  box-shadow:none;
+}
+
+.instrument-studio .instrument-orbit-turn {
+  position:absolute;
+  inset:0;
+  transform:rotateZ(var(--instrument-orbit-phase));
+  transform-style:preserve-3d;
+  animation:instrument-orbit-revolve var(--instrument-orbit-period) linear infinite;
+}
+
+.instrument-studio .instrument-moon {
+  --instrument-moon-face:rotateX(calc(-1 * var(--instrument-orbit-incline))) rotateZ(calc(-1 * var(--instrument-orbit-slope)));
+  position:absolute;
+  top:50%;
+  left:100%;
+  translate:-50% -50%;
+  width:clamp(10px,3.5cqi,19px);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:radial-gradient(circle at 32% 25%,#f8fcff,#b6dbff 33%,#578bbd 72%,#214468);
+  box-shadow:0 0 12px #d7ecffa1;
+  transform:rotateZ(calc(-1 * var(--instrument-orbit-phase))) var(--instrument-moon-face);
+  animation:instrument-orbit-face var(--instrument-orbit-period) linear infinite;
+}
+
+.instrument-studio .instrument-orbit-outer .instrument-moon { width:clamp(7px,2.35cqi,13px); }
+@keyframes instrument-orbit-revolve { to { transform:rotateZ(calc(var(--instrument-orbit-phase) + 1turn)); } }
+@keyframes instrument-orbit-face { to { transform:rotateZ(calc(-1 * var(--instrument-orbit-phase) - 1turn)) var(--instrument-moon-face); } }
+
+.instrument-studio .instrument-art[data-paused] :is(.instrument-orbit-turn,.instrument-moon) { animation-play-state:paused; }
+
+html body .instrument-studio .instrument-motion-toggle {
+  position:absolute;
+  z-index:2;
+  inset:auto auto 14px 16px;
+  display:grid;
+  place-items:center;
+  inline-size:42px;
+  block-size:42px;
+  padding:0;
+  border:1px solid #b5d5f690;
+  border-radius:50%;
+  color:#f1f8ff;
+  background:#16375bbd;
+}
+
+html body .instrument-studio .instrument-motion-toggle:hover { background:#204b74; }
+.instrument-studio .instrument-motion-toggle svg { inline-size:16px; block-size:16px; }
+.instrument-studio .instrument-motion-play,
+.instrument-studio .instrument-art[data-paused] .instrument-motion-pause { display:none; }
+.instrument-studio .instrument-art[data-paused] .instrument-motion-play { display:inline-flex; }
+
+.instrument-studio .instrument-library {
+  display:grid;
+  grid-template-columns:minmax(335px,.88fr) minmax(0,1.28fr);
+  align-items:start;
+  gap:18px;
+}
+
+.instrument-studio :is(.instrument-list,.instrument-preview,.instrument-match-disclosure) {
+  min-inline-size:0;
+  border:1px solid var(--instrument-line);
+  border-radius:20px;
+  background:var(--instrument-surface);
+  box-shadow:var(--instrument-shadow);
+}
+
+.instrument-studio .instrument-list { overflow:hidden; background:var(--instrument-list); }
+.instrument-studio .instrument-preview { min-block-size:330px; overflow:hidden; }
+
+.instrument-studio :is(.instrument-list-head,.instrument-preview-head) {
+  margin:0;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+
+.instrument-studio .instrument-list-head {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:.55rem;
+  padding:17px 18px 12px;
+  background:transparent;
+}
+
+.instrument-studio .instrument-list-head :is(h2,h3) {
+  margin:0;
+  color:var(--instrument-ink);
+  font-size:1.15rem;
+}
+
+.instrument-studio .instrument-list-count {
+  display:inline-grid;
+  place-items:center;
+  min-inline-size:25px;
+  min-block-size:25px;
+  padding-inline:7px;
+  border-radius:9px;
+  color:var(--instrument-accent);
+  background:var(--instrument-ice);
+  font-size:.8rem;
+  font-weight:700;
+}
+
+.instrument-studio [data-instrument-results] {
+  display:grid;
+  gap:4px;
+  max-block-size:36rem;
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:0 9px 9px;
+}
+
+html body main .instrument-studio .instrument-row {
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:.62rem;
+  inline-size:100%;
+  min-inline-size:0;
+  min-block-size:67px;
+  padding:.65rem .7rem;
+  border:1px solid transparent;
+  border-radius:11px;
+  color:var(--instrument-ink);
+  background:transparent;
+  text-align:start;
+  overflow-wrap:anywhere;
+}
+
+.instrument-studio .instrument-row + .instrument-row:not([aria-current="true"]) {
+  border-block-start-color:var(--instrument-divider);
+}
+
+html body main .instrument-studio .instrument-row:hover {
+  background:var(--instrument-ice);
+}
+
+html body main .instrument-studio .instrument-row[aria-current="true"] {
+  border-color:var(--instrument-selected-line);
+  background:linear-gradient(110deg,var(--instrument-selected-start),var(--instrument-selected-end));
+  box-shadow:inset 0 1px #ffffff40,0 3px 9px #10345e21;
+}
+
+.instrument-studio .instrument-row[aria-current="true"]::before {
+  content:"";
+  position:absolute;
+  inset-block:.36rem;
+  inset-inline-start:0;
+  inline-size:3px;
+  border-radius:3px;
+  background:var(--instrument-mark);
+}
+
+.instrument-studio .instrument-row .instrument-row-icon {
+  display:grid;
+  flex:none;
+  place-items:center;
+  inline-size:34px;
+  block-size:37px;
+  border-radius:9px;
+  color:var(--instrument-accent);
+  background:var(--instrument-ice);
+}
+
+.instrument-studio .instrument-row[aria-current="true"] .instrument-row-icon {
+  color:var(--instrument-on-blue);
+  background:var(--instrument-blue);
+}
+
+.instrument-studio .instrument-row svg { flex:none; inline-size:18px; block-size:18px; }
+
+.instrument-studio .instrument-row .instrument-row-copy {
+  display:grid;
+  gap:.23rem;
+  flex:1;
+  min-inline-size:0;
+}
+
+.instrument-studio .instrument-row strong { color:var(--instrument-ink); line-height:1.35; }
+html body .instrument-studio .instrument-row small { color:var(--instrument-muted); line-height:1.4; }
+
+.instrument-studio .instrument-preview-type {
+  display:inline-flex;
+  align-items:center;
+  justify-self:start;
+  gap:.28rem;
+  max-inline-size:100%;
+  min-block-size:23px;
+  padding:.22rem .5rem;
+  border-radius:8px;
+  color:var(--instrument-accent);
+  background:var(--instrument-ice);
+  font-size:.77rem;
+  font-weight:700;
+  line-height:1.35;
+}
+
+.instrument-studio .instrument-preview-head {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:.55rem .75rem;
+  padding:20px clamp(16px,2.4vw,36px) 18px;
+  border-block-end:1px solid var(--instrument-divider);
+  background:linear-gradient(125deg,var(--instrument-ice),var(--instrument-surface) 67%);
+}
+
+.instrument-studio .instrument-preview-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.45rem;
+  grid-column:2;
+  grid-row:1;
+  justify-self:end;
+}
+
+html body .instrument-studio .instrument-preview-head :is(h2,h3) {
+  grid-column:1/-1;
+  grid-row:2;
+  margin:.15rem 0 .35rem;
+  color:var(--instrument-ink);
+  font-size:clamp(1.35rem,2vw,1.9rem);
+  line-height:1.2;
+  overflow-wrap:anywhere;
+}
+
+html body main .instrument-studio .instrument-preview-actions button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.36rem;
+  min-block-size:38px;
+  padding:.4rem .7rem;
+  border:1px solid var(--instrument-line);
+  border-radius:10px;
+  color:var(--instrument-accent);
+  background:var(--instrument-surface);
+  font-size:.86rem;
+  font-weight:650;
+}
+
+html body main .instrument-studio .instrument-preview-actions button:hover { background:var(--instrument-ice); }
+.instrument-studio .instrument-preview-actions svg { inline-size:16px; block-size:16px; }
+
+.instrument-studio .instrument-preview-notes {
+  display:grid;
+  gap:16px;
+  padding:18px clamp(16px,2.4vw,36px) 23px;
+  color:var(--instrument-muted);
+  overflow-wrap:anywhere;
+}
+
+.instrument-studio .instrument-preview-notes dl { display:grid; gap:.86rem; margin:0; }
+.instrument-studio .instrument-preview-notes dt { margin-block-end:.26rem; color:var(--instrument-ink); font-weight:700; }
+.instrument-studio .instrument-preview-notes dd { margin:0; color:var(--instrument-muted); line-height:1.6; white-space:pre-wrap; }
+
+.instrument-studio .instrument-preview-links { padding-block-start:.7rem; border-block-start:1px solid var(--instrument-divider); }
+.instrument-studio .instrument-preview-links h4 { margin:0 0 .45rem; color:var(--instrument-ink); }
+.instrument-studio .instrument-preview-links p { margin:.45rem 0; }
+html body .instrument-studio .instrument-preview-links .verification-label {
+  display:inline-block;
+  padding:.24rem .5rem;
+  border:0;
+  border-radius:7px;
+  color:var(--instrument-accent);
+  background:var(--instrument-ice);
+  font-size:.85rem;
+}
+
+.instrument-studio .instrument-preview-notes .instrument-links {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.55rem .8rem;
+}
+
+.instrument-studio .instrument-preview-notes :is(a,summary) { color:var(--instrument-accent); }
+.instrument-studio .instrument-preview-notes summary { cursor:pointer; }
+.instrument-studio .instrument-preview-notes details p { margin:.5rem 0; }
+html body main .instrument-studio .instrument-preview-links [data-instrument-study] {
+  min-block-size:38px;
+  padding:.35rem .65rem;
+  border:1px solid var(--instrument-line);
+  border-radius:9px;
+  color:var(--instrument-accent);
+  background:var(--instrument-input);
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+html body main .instrument-studio .instrument-preview-links [data-instrument-study]:hover { background:var(--instrument-ice); }
+.instrument-studio :is(.instrument-empty,.empty) { margin:0; color:var(--instrument-muted); }
+.instrument-studio .instrument-preview > :is(.instrument-empty,.empty) { margin:1rem; }
+.instrument-studio [data-instrument-results] > .instrument-empty { padding:.65rem; }
+
+/* Questionnaire matching stays available as a secondary disclosure. */
+html body .instrument-studio .instrument-match-disclosure > summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.65rem;
+  min-block-size:52px;
+  padding:.75rem 1.05rem;
+  border-radius:inherit;
+  color:var(--instrument-ink);
+  cursor:pointer;
+  list-style:none;
+  font-weight:700;
+}
+
+.instrument-studio .instrument-match-disclosure > summary::-webkit-details-marker { display:none; }
+.instrument-studio .instrument-match-disclosure > summary::after { content:"+"; color:var(--instrument-accent); font-size:1.3em; font-weight:500; }
+.instrument-studio .instrument-match-disclosure[open] > summary::after { content:"−"; }
+
+html body main .instrument-studio .instrument-match-panel {
+  margin:0;
+  padding:clamp(.8rem,2vw,1.35rem);
+  border:0;
+  border-block-start:1px solid var(--instrument-divider);
+  border-radius:0 0 20px 20px;
+  background:var(--instrument-surface);
+  box-shadow:none;
+}
+
+html body main .instrument-studio .instrument-match-head {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:start;
+  justify-content:space-between;
+  gap:.45rem .8rem;
+  margin:0 0 .85rem;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+
+html body main .instrument-studio .instrument-match-head h3 { margin:.18rem 0 .38rem; color:var(--instrument-ink); }
+html body main .instrument-studio .instrument-match-head p { margin:0; color:var(--instrument-muted); }
+html body main .instrument-studio :is(.instrument-match-badge,.instrument-match-rank,.instrument-match-score) {
+  border-color:var(--instrument-line);
+  border-radius:999px;
+  color:var(--instrument-accent);
+  background:var(--instrument-ice);
+}
+
+.instrument-studio :is(.instrument-match-badge,.instrument-match-score) { flex:none; padding:.24rem .55rem; font-size:.76rem; font-weight:700; }
+
+html body main .instrument-studio .instrument-match-form {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:.7rem;
+}
+
+html body main .instrument-studio .instrument-match-form label {
+  display:grid;
+  gap:.32rem;
+  min-inline-size:0;
+  color:var(--instrument-ink);
+  font-size:.88rem;
+  font-weight:650;
+}
+
+html body main .instrument-studio .instrument-match-form textarea {
+  inline-size:100%;
+  min-block-size:5.3rem;
+  border:1px solid var(--instrument-line);
+  border-radius:10px;
+  color:var(--instrument-ink);
+  background:var(--instrument-input);
+  line-height:1.6;
+}
+
+.instrument-studio .instrument-match-footer {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.6rem .8rem;
+  margin-block-start:.75rem;
+}
+
+html body .instrument-studio .instrument-match-footer small { flex:1 1 22rem; color:var(--instrument-muted); line-height:1.6; }
+.instrument-studio .instrument-match-footer button:disabled { opacity:.75; cursor:wait; }
+
+.instrument-studio .instrument-match-results-head {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:.55rem;
+  margin-block:1rem .65rem;
+}
+
+.instrument-studio :is(.instrument-match-results-head span,.instrument-match-summary,.instrument-match-reasons,.instrument-match-gap) { color:var(--instrument-muted); }
+
+.instrument-studio .instrument-match-cards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));
+  gap:.65rem;
+}
+
+html body main .instrument-studio .instrument-match-card {
+  min-inline-size:0;
+  padding:.8rem;
+  border:1px solid var(--instrument-line);
+  border-radius:13px;
+  color:var(--instrument-ink);
+  background:var(--instrument-list);
+  box-shadow:none;
+  overflow-wrap:anywhere;
+}
+
+.instrument-studio :is(.instrument-match-card-top,.instrument-variable-tool-head) {
+  display:flex;
+  align-items:start;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.38rem;
+}
+
+.instrument-studio .instrument-match-card-top > div { display:flex; align-items:center; gap:.4rem; }
+.instrument-studio .instrument-match-card-top h4 { margin:0; }
+.instrument-studio .instrument-match-rank { display:grid; place-items:center; flex:none; inline-size:24px; block-size:24px; font-size:.76rem; font-weight:800; }
+.instrument-studio .instrument-match-card p { margin:.45rem 0; color:var(--instrument-muted); font-size:.85rem; line-height:1.55; }
+
+.instrument-studio .instrument-variable-tools { display:grid; gap:.5rem; margin-block-start:.65rem; }
+.instrument-studio .instrument-variable-tool {
+  min-inline-size:0;
+  padding:.6rem;
+  border:1px solid var(--instrument-line);
+  border-radius:10px;
+  background:var(--instrument-surface);
+}
+
+.instrument-studio .instrument-variable-tool details {
+  padding-block-start:.45rem;
+  border-block-start:1px solid var(--instrument-divider);
+}
+
+.instrument-studio .instrument-variable-tool :is(a,summary) { color:var(--instrument-accent); }
+.instrument-studio .instrument-variable-tool summary { cursor:pointer; }
+
+html body main .instrument-studio :is(.instrument-match-caveat,.instrument-match-empty) {
+  margin:.6rem 0 0;
+  padding:.6rem .75rem;
+  border:0;
+  border-radius:9px;
+  color:var(--instrument-notice-ink);
+  background:var(--instrument-notice);
+  font-size:.85rem;
+  line-height:1.55;
+}
+
+html body main .instrument-studio .instrument-match-empty { color:var(--instrument-muted); background:var(--instrument-ice); }
+
+html body .instrument-studio :is(button,select,a,summary,textarea,[tabindex]):focus-visible {
+  outline:2px solid var(--instrument-focus);
+  outline-offset:2px;
+}
+
+html body .instrument-studio :is(.instrument-preview,.instrument-row):focus-visible { outline-offset:-3px; }
+html body .instrument-studio .instrument-motion-toggle:focus-visible { outline-color:#d7ecff; }
+
+@media (prefers-reduced-motion:reduce) {
+  .instrument-studio .instrument-art:not([data-user-motion]) :is(.instrument-orbit-turn,.instrument-moon) { animation:none; }
+}
+
+@media (max-width:1050px) {
+  .instrument-studio .instrument-library { grid-template-columns:minmax(305px,1fr) minmax(0,1.16fr); }
+}
+
+@media (max-width:770px) {
+  .instrument-studio :is(.instrument-hero,.instrument-library) { grid-template-columns:minmax(0,1fr); }
+  .instrument-studio .instrument-hero { min-block-size:0; border-radius:19px; }
+  .instrument-studio .instrument-hero-copy { padding:22px 17px; }
+  .instrument-studio .instrument-hero-copy p { font-size:.95rem; }
+  .instrument-studio .instrument-art { min-block-size:0; block-size:clamp(166px,43vw,243px); }
+  .instrument-studio .instrument-orbit-stage { width:min(86%,clamp(225px,57vw,266px)); }
+  .instrument-studio .instrument-library { gap:13px; }
+  .instrument-studio [data-instrument-results] { max-block-size:24rem; }
+  .instrument-studio :is(.instrument-list,.instrument-preview,.instrument-match-disclosure) { border-radius:15px; }
+  .instrument-studio .instrument-preview { min-block-size:0; scroll-margin-block-start:5rem; }
+  html body .instrument-studio .instrument-motion-toggle { min-inline-size:44px; min-block-size:44px; }
+  html body main .instrument-studio :is(.instrument-preview-actions button,.instrument-preview-links [data-instrument-study]) { min-block-size:44px; }
+  html body main .instrument-studio .instrument-match-form { grid-template-columns:minmax(0,1fr); }
+}
+
+@media (max-width:430px) {
+  .instrument-studio .instrument-search { flex-basis:9rem; padding-inline-start:.4rem; }
+  html body main .instrument-studio .instrument-hero-controls input[type="search"] { font-size:.88rem; }
+  html body main .instrument-studio .instrument-hero-controls button { font-size:.88rem; padding-inline:.6rem; }
+  html body main .instrument-studio .instrument-row { gap:.4rem; padding-inline:.5rem; }
+  .instrument-studio .instrument-preview-actions { grid-column:1/-1; grid-row:3; justify-self:start; }
+}

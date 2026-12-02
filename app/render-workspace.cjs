@@ -4,7 +4,7 @@ const path = require('node:path');
 const scalableType = require('./scalable-type.cjs');
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 
-module.exports = function renderWorkspace({legacyInterface = false} = {}) {
+module.exports = function renderWorkspace({legacyInterface = false, writingDraftScope = ''} = {}) {
   const template = read('index.html');
   const baseStyleMarker = '/* workspace-base */';
   const runtimeMarker = '/* workspace-runtime */';
@@ -33,6 +33,8 @@ module.exports = function renderWorkspace({legacyInterface = false} = {}) {
     'workspace-workflows.js',
     'publication-opportunities.js',
     'chapter-workflow.js',
+    'chapter-writing-view.js',
+    'chapter-writing.js',
     'dashboard-workflow.js',
     'task-workflow.js',
     'file-workflow.js',
@@ -46,7 +48,7 @@ module.exports = function renderWorkspace({legacyInterface = false} = {}) {
   const runtime = [
     ...featureScripts,
     statisticsEngine,
-    ...['statistics-guided-analysis.js', 'instrument-registry.js', 'workspace-startup.js'].map(read)
+    ...['statistics-guided-analysis.js', 'instrument-studio-art.js', 'instrument-registry.js', 'workspace-startup.js'].map(read)
   ].join('\n');
   if (!runtime.includes(scriptMarker)) {
     throw new Error('Missing research workspace asset marker');
@@ -56,6 +58,10 @@ module.exports = function renderWorkspace({legacyInterface = false} = {}) {
     .replace(baseStyleMarker, () => read('workspace-base.css'))
     .replace(runtimeMarker, () => runtime)
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, scalableType);
+  const illustrations = {
+    'instrument-studio.css': ['__INSTRUMENT_OBJECT_URL__', 'instrument-glass-clipboard.webp'],
+    'statistics-studio.css': ['__STATISTICS_PLANET_URL__', 'statistics-planet.webp']
+  };
   const styles = [
     'workspace-theme.css',
     'studio-design.css',
@@ -69,25 +75,35 @@ module.exports = function renderWorkspace({legacyInterface = false} = {}) {
     'research-gantt.css',
     'research-sections.css',
     'research-sources.css',
+    'instrument-studio.css',
     'dashboard-orbit.css',
-    'statistics-studio.css'
+    'statistics-studio.css',
+    'workspace-publications-activity.css',
+    'workspace-page.css',
+    'research-overview.css',
+    'chapter-writing.css',
+    'orbital-library.css'
   ]
     .map(name => {
       let css = read(name);
-      if (name === 'statistics-studio.css') {
-        const illustration = fs.readFileSync(path.join(__dirname, 'media', 'statistics-planet.webp')).toString('base64');
-        css = css.replace('__STATISTICS_PLANET_URL__', 'data:image/webp;base64,' + illustration);
+      if (illustrations[name]) {
+        const [marker, file] = illustrations[name];
+        const illustration = fs.readFileSync(path.join(__dirname, 'media', file)).toString('base64');
+        css = css.replace(marker, 'data:image/webp;base64,' + illustration);
       }
       return '<style id="' + name.replace('.css', '') + '">\n' + scalableType(css) + '\n</style>';
     });
   const preferences = ['studio-core-locales.js', 'studio-module-locales.js', 'studio-preferences.js']
     .map(name => '<script id="' + name.replace('.js', '') + '">\n' + read(name) + '\n</script>');
   return html
-    .replace('<body>', legacyInterface ? '<body data-legacy-interface>' : '<body>')
+    .replace('<body>', '<body' + (legacyInterface ? ' data-legacy-interface' : '') +
+      (/^[\w-]+$/.test(writingDraftScope) ? ' data-writing-draft-scope="' + writingDraftScope + '"' : '') + '>')
     .replace(headMarker, () => [...styles, ...preferences].join('\n'))
     .replace(scriptMarker, () => [
       'aurora-studio.js',
       'studio-visuals.js',
+      'workspace-page-art.js',
+      'workspace-page.js',
       'research-gallery.js',
       'research-chat-ui.js',
       'dashboard-desk.js',

@@ -17,8 +17,8 @@ chatSmallScreen.addEventListener('change', event => {
 const pendingChatSends = new Map();
 
 Object.assign(window.MerhavMessages ||= {}, {
-  'היקף השיחה': ['Chat scope', 'نطاق المحادثة'],
-  'באיזה נושא נתחיל?': ['Where would you like to start?', 'بماذا تود أن تبدأ؟'],
+  'מחקר לשיחה': ['Study for this conversation', 'البحث المرتبط بالمحادثة'],
+  'שאלות לפתיחת השיחה': ['Suggested questions', 'أسئلة لبدء المحادثة'],
   'אפשר לבחור שאלה או לכתוב שאלה משלך על המאמרים, המשימות והמקורות השמורים.': ['Choose a question or ask your own about your saved papers, tasks, and sources.', 'اختر سؤالًا أو اكتب سؤالك عن أوراقك ومهامك ومصادرك المحفوظة.'],
   'כתיבת שאלה על המחקר…': ['Ask about your research…', 'اكتب سؤالًا عن بحثك…'],
   'שליחה': ['Send', 'إرسال'],
@@ -157,7 +157,10 @@ function refreshChatEvidence(focus = true) {
   const body = document.getElementById('chat-evidence-body');
   body.innerHTML = chatEvidenceBody();
   body.scrollTop = 0;
-  if (focus) body.focus();
+  if (focus) {
+    body.focus({preventScroll:true});
+    body.scrollIntoView({block:'nearest'});
+  }
 }
 function readChatReference(button) {
   chatReaderTrigger = 'reference';
@@ -185,18 +188,14 @@ function chatWelcome() {
     ['tasks', 'מה כדאי לקדם עכשיו?'],
     ['sources', 'אילו מקורות יש?']
   ];
-  return `<div class="conversation-welcome">
-    <div class="chat-intro"><div class="chat-intro-copy">
-      <h2>${uiText('באיזה נושא נתחיל?')}</h2>
-      <p>${uiText('אפשר לבחור שאלה או לכתוב שאלה משלך על המאמרים, המשימות והמקורות השמורים.')}</p>
-    </div><div class="chat-illustration" aria-hidden="true">
-      <i class="chat-orbit"></i><i class="chat-sheet chat-sheet-back"></i><i class="chat-sheet chat-sheet-front"><b></b></i><i class="chat-bubble"><b></b></i>
-    </div></div>
+  return `<section class="conversation-welcome" aria-labelledby="chat-starters-title">
+    <h2 id="chat-starters-title">${uiText('שאלות לפתיחת השיחה')}</h2>
+    <p>${uiText('אפשר לבחור שאלה או לכתוב שאלה משלך על המאמרים, המשימות והמקורות השמורים.')}</p>
     <div class="conversation-prompts">${suggestions.map(([icon,key])=>{
       const question = uiText(key);
       return `<button type="button" data-question="${esc(question)}" onclick="askResearchShortcut(this.dataset.question)">
         <span class="chat-prompt-icon">${workspaceIcon(icon)}</span><span>${esc(question)}</span><i class="chat-forward" aria-hidden="true"></i></button>`;
-    }).join('')}</div></div>`;
+    }).join('')}</div></section>`;
 }
 
 function chatPaperLabel(paper) {
@@ -216,7 +215,7 @@ function researchChat() {
   else log = messages.length ? messages.map(chatMessage).join('') : chatWelcome();
   return `<div class="conversation-workspace">
     <header class="conversation-study">
-      <label for="chat-study"><span class="chat-context-icon">${workspaceIcon('papers')}</span>${uiText('היקף השיחה')}</label>
+      <label for="chat-study"><span class="chat-context-icon">${workspaceIcon('papers')}</span>${uiText('מחקר לשיחה')}</label>
       <div class="chat-paper-picker">
         <span class="chat-paper-caption" aria-hidden="true"><bdi>${esc(selectedPaper)}</bdi><i class="chat-caret"></i></span>
         <select id="chat-study" title="${esc(selectedPaper)}" onchange="openResearchChat(this.value)">

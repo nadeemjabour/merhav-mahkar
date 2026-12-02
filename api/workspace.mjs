@@ -134,13 +134,18 @@ export function createHandler({env=process.env,fetcher=fetch,loadWorker=()=>impo
    if(request.method==='POST'&&!['owner','editor'].includes(members[0].role))return finish(json({error:'לחשבון זה הרשאת צפייה בלבד'},403));
    // Migration endpoints and the old Sites-specific MCP are not public APIs.
    if(path==='/mcp'||path.startsWith('/api/migration/'))return finish(json({error:'Not found'},404));
-   if(path==='/api/health'||authorizeOnly)return finish(json({ok:true,storage:'Supabase',private:true}));
+   if(path==='/api/health'||authorizeOnly){
+    const response=json({ok:true,storage:'Supabase',private:true});
+    if(authorizeOnly&&path==='/')response.headers.set('X-Writing-Draft-Scope',createHash('sha256').update(workspace+':'+identity.data.id).digest('base64url'));
+    return finish(response);
+   }
    // Prevent a failed initialization from silently presenting an empty workspace.
    if(!await bucket.head('state.json'))return finish(json({error:'נתוני המרחב טרם הוכנו. אין צורך להעלות את הקבצים מחדש.'},503));
    const worker=(await loadWorker()).default;
    let response=await worker.fetch(request,{BUCKET:bucket,OPENAI_API_KEY:env.OPENAI_API_KEY});
    if(path==='/'&&response.ok) {
-    const account = `<details class="studio-account"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
+    const writingDraftScope=createHash('sha256').update(workspace+':'+identity.data.id).digest('base64url');
+    const account = `<details class="studio-account" data-writing-draft-scope="${writingDraftScope}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
     const html = (await response.text()).replace('<!-- signed-in-account -->', () => account);
     response=new Response(html,{headers:response.headers});
    }

@@ -7,6 +7,77 @@ function urgentTag(task) {
   return urgentNear(task) ? `<span class="urgent-label">${uiText('דחוף — מועד קרוב')}</span>` : '';
 }
 
+function clearLocalTaskDrafts(taskId) {
+  if (taskId === 'new') return;
+  try {
+    for (let index = localStorage.length - 1; index >= 0; index--) {
+      const key = localStorage.key(index);
+      const parts = key?.split(':') ?? [];
+      if (parts.length === 4 && parts[0] === 'postdoc-draft' && parts[1] === 'tasks' && parts[2] === taskId) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {}
+}
+
+function bindTaskDeletion(form, task, runDeletion) {
+  const footer = form.querySelector('.modalfoot');
+  if (!footer) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'danger';
+  button.dataset.deleteTask = '';
+  button.textContent = uiText('מחיקת משימה');
+  footer.prepend(button);
+
+  const feedback = document.createElement('p');
+  feedback.className = 'late';
+  feedback.hidden = true;
+  feedback.setAttribute('role', 'alert');
+  footer.after(feedback);
+
+  button.addEventListener('click', async () => {
+    const ask = () => confirm(uiText('למחוק לצמיתות את המשימה ״{title}״?').replace('{title}', () => task.title ?? ''));
+    const remove = async () => {
+      feedback.hidden = true;
+      const controls = [...footer.querySelectorAll('button:not(:disabled)')];
+      controls.forEach(control => { control.disabled = true; });
+      try {
+        await workspaceMutation({
+          action: 'delete-task',
+          taskId: task.id,
+          expectedTitle: task.title ?? '',
+          expectedUpdated: task.updated ?? ''
+        });
+      } finally {
+        controls.forEach(control => { control.disabled = false; });
+      }
+    };
+
+    try {
+      if (!await runDeletion(ask, remove)) return;
+      clearLocalTaskDrafts(task.id);
+      const closeEditor = $('#editor') === form && $('#modal').open;
+      if (closeEditor) $('#modal').close();
+      renderBody();
+      if (closeEditor) {
+        const target = $('[data-task-mode][aria-pressed="true"]') || $('#nav [aria-current="page"]');
+        target?.focus({preventScroll:true});
+      }
+      toast(uiText('המשימה נמחקה'));
+    } catch (error) {
+      const message = uiText(error.message);
+      if ($('#editor') === form && $('#modal').open) {
+        feedback.hidden = false;
+        feedback.textContent = message;
+        button.focus({preventScroll:true});
+      } else {
+        toast(message, true);
+      }
+    }
+  });
+}
+
 async function changeTaskStatus(id, status) {
   const task = S.tasks.find(item => item.id === id);
   if (!task || !taskstates.includes(status) || status === task.status) return;

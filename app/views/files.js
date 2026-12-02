@@ -15,6 +15,7 @@ function mountFileCabinet(root, scope) {
   fileCabinet.bind(root, fileCabinetData(scope), {
     upload:uploadFile,
     uploadFolder,
+    export:exportWriting,
     assign:assignFile,
     assignChapter:assignFileChapter,
     error:message => toast(message, true)

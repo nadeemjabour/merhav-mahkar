@@ -1,0 +1,126 @@
+@media screen {
+  html body main .orbital-library-hero {
+    isolation: isolate;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
+    min-height: 222px;
+    margin: 0 0 22px;
+    padding: 0;
+    color: #f8fbff;
+    overflow: hidden;
+    border: 1px solid var(--brand-slate);
+    border-radius: 22px;
+    background:
+      radial-gradient(ellipse at 18% 100%, #6384ac61, transparent 57%),
+      radial-gradient(ellipse at 77% 0%, #6480a04f, transparent 70%),
+      linear-gradient(114deg, #273b58, #273b54 60%, #24364e);
+    box-shadow: 0 4px 0 -1px color-mix(in srgb, var(--brand-powder) 72%, var(--brand-slate)),
+                0 18px 34px -23px #27456d91;
+  }
+
+  html body main .orbital-library-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(circle, #cee2ff50 .7px, transparent 1.25px) 0 0 / 12px 12px;
+    mask-image: linear-gradient(90deg, #000, #0009 34%, transparent 80%);
+  }
+
+  html[dir="ltr"] body main .orbital-library-hero::before {
+    mask-image: linear-gradient(270deg, #000, #0009 34%, transparent 80%);
+  }
+
+  html body main .orbital-library-hero .orbital-library-copy {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    padding: 24px clamp(24px, 3.5vw, 52px);
+  }
+
+  html body main .orbital-library-copy :is(h1,h2) {
+    margin: 0 0 7px;
+    color: #fbfcff;
+    font-size: clamp(2rem, 4vw, 3.4rem);
+    font-weight: 750;
+    line-height: 1.13;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+  }
+
+  html body main .orbital-library-copy > p {
+    max-width: 46ch;
+    margin: 0 0 17px;
+    color: #e2ebf8;
+    line-height: 1.56;
+  }
+
+  html body main .orbital-library-hero .orbital-library-art { min-width: 0; }
+
+  html body main .orbital-library-hero .orbital-library-copy button.orbital-library-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 41px;
+    padding: 8px 15px;
+    color: #332537;
+    border: 1px solid #ffe1ef;
+    border-radius: 10px;
+    background: linear-gradient(150deg, #f9cade, var(--brand-blush));
+    box-shadow: 0 3px 0 var(--brand-berry), 0 5px 14px #1123435c;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  html body main .orbital-library-hero .orbital-library-copy button.orbital-library-primary:not(:disabled):hover {
+    color: #332537;
+    background: #fbd2e3;
+  }
+
+  html body main .orbital-library-hero :is(a, button):focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+  }
+
+  html body main .orbital-library-surface {
+    min-width: 0;
+    background: var(--workspace-surface);
+    color: var(--workspace-ink);
+    border: 1px solid var(--workspace-border);
+    border-radius: 17px;
+    box-shadow: 0 8px 21px -14px #20364d66;
+  }
+
+  html body main .orbital-library-surface.orbital-library-detail {
+    border-block-start: 4px solid var(--brand-slate);
+  }
+}
+
+@media screen and (max-width: 700px) {
+  html body main .orbital-library-hero {
+    min-height: 186px;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-end: 15px;
+    border-radius: 17px;
+  }
+
+  html body main .orbital-library-hero > :is(.orbital-library-copy,.orbital-library-art) {
+    grid-area: 1 / 1;
+  }
+
+  html body main .orbital-library-hero .orbital-library-copy {
+    padding: 19px 16px 21px;
+  }
+
+  html body main .orbital-library-copy :is(h1,h2) {
+    font-size: clamp(1.65rem, 5.6vw, 2.45rem);
+  }
+
+  html body main .orbital-library-copy > p { max-width: 29ch; margin-block-end: 13px; }
+  html body main .orbital-library-hero .orbital-library-art { justify-self: end; }
+}
