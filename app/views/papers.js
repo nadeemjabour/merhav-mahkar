@@ -5,16 +5,17 @@ function openWorkspaceChapter(researchId, chapterId) {
   openChapterWriting(chapter.paperId, chapter.id);
 }
 
+function setPaperTabHash(researchId, section) {
+  const suffix = section === 'overview' ? '' : '/' + section;
+  history.replaceState(null, '', '#paper/' + encodeURIComponent(researchId) + suffix);
+}
+
 function openPaperTab(researchId, section) {
-  if (!S.papers.some(p => p.id === researchId)) return;
-  openPaper(researchId);
+  if (!S.papers.some(paper => paper.id === researchId)) return;
   const timeline = section === 'gantt' || section === 'tasks/timeline';
-  tab = timeline ? 'tasks' : section;
-  if (timeline) {
-    taskViewState(researchId).mode = 'timeline';
-    history.replaceState(null, '', '#paper/' + researchId + '/tasks/timeline');
-  }
-  renderBody();
+  if (timeline) taskViewState(researchId).mode = 'timeline';
+  openPaper(researchId, timeline ? 'tasks' : section);
+  if (timeline) setPaperTabHash(researchId, 'tasks/timeline');
 }
 
 

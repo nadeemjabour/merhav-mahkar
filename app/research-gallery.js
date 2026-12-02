@@ -83,7 +83,9 @@ function researchCarousel(papers) {
         <div class="gallery-sheet-middle"><div><h2 id="gallery-heading" dir="auto">${esc(paper.title)}</h2>
           <div class="gallery-metadata">${[paper.status && displayChoice(paper.status,statuses),paper.due && uiText('יעד')+' '+date(paper.due),paper.language && uiPaperLanguage(paper.language)].filter(Boolean).map(esc).join(' · ')}</div>
         </div><div class="gallery-progress">${meter}
-          <small>${number.format(n)}/${number.format(total)} ${uiText('משימות ופרקים הושלמו')}</small></div></div>
+          <small>${number.format(n)}/${number.format(total)} ${uiText('משימות ופרקים הושלמו')}</small>
+          ${onDesk ? `<button type="button" class="desk-study-tasks" data-gallery-action="tasks">${workspaceIcon('tasks')} ${esc(uiText('משימות המחקר'))}</button>` : ''}
+        </div></div>
         <div class="gallery-task"><span>${uiText('הצעד הבא:')}</span><strong dir="auto">${esc(task)}</strong></div>
         <footer class="gallery-actions"><button type="button" data-gallery-action="open">${uiText('פתיחת מחקר ←')}</button>
           <button type="button" data-gallery-action="edit">${uiText('✎ עריכת מחקר')}</button>
@@ -142,6 +144,8 @@ function galleryClick(event) {
   if (button.dataset.galleryAction === 'open') openPaper(id);
   if (button.dataset.galleryAction === 'edit') edit('papers',id);
   if (button.dataset.galleryAction === 'task') edit('tasks',null,{paperId:id});
+  if (button.dataset.galleryAction === 'progress') openDeskProgress(id, button);
+  if (button.dataset.galleryAction === 'tasks') openDeskStudyTasks(id);
 }
 
 function galleryKey(event) {

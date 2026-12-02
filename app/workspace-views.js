@@ -167,7 +167,11 @@ edit=function(kind,id,initial={},fields){
 };
 
 const originalOpenPaper=openPaper;
-openPaper=function(id){fileCabinet.hideInternal(id);originalOpenPaper(id);history.replaceState(null,'','#paper/'+encodeURIComponent(id))};
+openPaper = function(id, section = 'overview') {
+  fileCabinet.hideInternal(id);
+  originalOpenPaper(id, section);
+  setPaperTabHash(id, section);
+};
 const workspaceRouteHashes = {
   settings:'#backup', files:'#files', sources:'#sources', tasks:'#tasks', tools:'#tools',
   gantt:'#tasks/timeline', statistics:'#statistics', analyses:'#analyses',
