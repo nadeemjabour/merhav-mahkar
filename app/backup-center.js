@@ -1,8 +1,8 @@
 // The archive is a view onto the same state and backup/restore actions as the workspace.
 const archiveCopy = {
   he: {
-    title:'גיבוי ושחזור', intro:'שמרו עותק של העבודה שלכם, שחזרו גיבוי או החזירו קובץ מסל המחזור.',
-    studies:'מחקרים', files:'קבצים פעילים', binCount:'בסל המחזור', export:'הורדת גיבוי', scope:'מה לכלול בגיבוי',
+    studies:'מחקרים', chapters:'פרקים', tasks:'משימות', files:'קבצים פעילים', export:'הורדת גיבוי', scope:'מה לכלול בגיבוי',
+    contents:'תכולת הגיבוי', chooseForContents:'בחרו מחקר כדי לראות מה ייכלל בגיבוי.',
     full:'כל המרחב', paper:'מחקר אחד', fullHint:'קובץ ZIP עם כל המחקרים, הפרקים, המשימות, הקבצים והגרסאות.',
     paperHint:'קובץ ZIP עם המחקר שנבחר, הקבצים שלו והפריטים המשותפים המקושרים אליו.',
     choose:'בחרו מחקר', noPapers:'עדיין אין מחקרים לגיבוי נפרד.', downloadFull:'הורדת המרחב כ־ZIP', downloadPaper:'הורדת המחקר כ־ZIP',
@@ -15,8 +15,8 @@ const archiveCopy = {
     retry:'ניסיון שמירה חוזר', unnamed:'קובץ ללא שם'
   },
   en: {
-    title:'Backup & restore', intro:'Keep a copy of your work, restore an archive, or recover individual files.',
-    studies:'Studies', files:'Active files', binCount:'In recycle bin', export:'Download a backup', scope:'Backup scope',
+    studies:'Studies', chapters:'Chapters', tasks:'Tasks', files:'Active files', export:'Download a backup', scope:'Backup scope',
+    contents:'Backup contents', chooseForContents:'Choose a study to see what the backup includes.',
     full:'Entire workspace', paper:'One study', fullHint:'One ZIP with all studies, chapters, tasks, files and versions.',
     paperHint:'One ZIP with the selected study, its files and linked shared items.',
     choose:'Choose a study', noPapers:'There are no studies to back up individually yet.', downloadFull:'Download workspace ZIP', downloadPaper:'Download study ZIP',
@@ -29,8 +29,8 @@ const archiveCopy = {
     retry:'Retry save', unnamed:'Untitled file'
   },
   ar: {
-    title:'النسخ الاحتياطي والاستعادة', intro:'احتفظ بنسخة من عملك، أو استعد نسخة احتياطية أو ملفًا من سلة المحذوفات.',
-    studies:'الأبحاث', files:'الملفات النشطة', binCount:'في سلة المحذوفات', export:'تنزيل نسخة احتياطية', scope:'نطاق النسخة الاحتياطية',
+    studies:'الأبحاث', chapters:'الفصول', tasks:'المهام', files:'الملفات النشطة', export:'تنزيل نسخة احتياطية', scope:'نطاق النسخة الاحتياطية',
+    contents:'محتويات النسخة الاحتياطية', chooseForContents:'اختر بحثًا لعرض محتويات نسخته الاحتياطية.',
     full:'المساحة كاملة', paper:'بحث واحد', fullHint:'ملف ZIP يتضمن جميع الأبحاث والفصول والمهام والملفات وإصداراتها.',
     paperHint:'ملف ZIP يتضمن البحث المحدد وملفاته والعناصر المشتركة المرتبطة به.',
     choose:'اختر بحثًا', noPapers:'لا توجد أبحاث بعد لتنزيل نسخة مستقلة منها.', downloadFull:'تنزيل المساحة بصيغة ZIP', downloadPaper:'تنزيل البحث بصيغة ZIP',
@@ -71,8 +71,21 @@ function archiveNumber(value) {
   return Number(value).toLocaleString(uiLocale());
 }
 
-function archiveBoxArt() {
-  return `<div class="archive-art" aria-hidden="true"><span class="archive-grid"></span><div class="archive-folder"><i></i><i></i><i></i></div><div class="archive-case"><div class="archive-slot"><i></i></div><div class="archive-slot"><i></i></div></div></div>`;
+function archiveInventory() {
+  const c=archiveText();
+  const selected=S.papers.find(paper=>paper.id===archiveView.paper);
+  const full=archiveView.scope==='full';
+  if (!full && !selected) return `<p>${c.chooseForContents}</p>`;
+  const total=records=>(full ? records.length : records.filter(record=>record.paperId===selected.id).length);
+  const counts=[[full?S.papers.length:1,c.studies],[total(S.chapters),c.chapters],[total(S.tasks),c.tasks]];
+  if (full) counts.push([S.files.length,c.files]);
+  return `<bdi class="archive-inventory-name">${esc(full?c.full:selected.title||selected.code||c.paper)}</bdi>
+    <dl class="archive-inventory">${counts.map(([value,label])=>`<div><dt>${label}</dt><dd>${archiveNumber(value)}</dd></div>`).join('')}</dl>`;
+}
+
+function archiveRefreshInventory() {
+  const panel=document.getElementById('archive-inventory-body');
+  if (panel) panel.innerHTML=archiveInventory();
 }
 
 function archiveExportBody() {
@@ -82,7 +95,7 @@ function archiveExportBody() {
   }
   const options=S.papers.map(paper => `<option value="${esc(paper.id)}" ${paper.id===archiveView.paper?'selected':''}>${esc([paper.code,paper.title].filter(Boolean).join(' — '))}</option>`).join('');
   return `<p>${S.papers.length?c.paperHint:c.noPapers}</p>
-    <div class="archive-paper-controls"><select id="backup-paper" aria-label="${c.choose}" onchange="archiveView.paper=this.value;updateBackupChoice()" ${S.papers.length?'':'disabled'}><option value="">${c.choose}</option>${options}</select>
+    <div class="archive-paper-controls"><select id="backup-paper" aria-label="${c.choose}" onchange="archiveView.paper=this.value;updateBackupChoice();archiveRefreshInventory()" ${S.papers.length?'':'disabled'}><option value="">${c.choose}</option>${options}</select>
     <button type="button" id="download-paper-backup" class="archive-button archive-primary" onclick="downloadPaperBackup()" ${archiveView.paper?'':'disabled'}>${archiveIcon('download')}${c.downloadPaper}</button></div>`;
 }
 
@@ -90,6 +103,7 @@ function archiveSetScope(scope) {
   archiveView.scope=scope;
   const panel=document.getElementById('archive-export-body');
   if (panel) panel.innerHTML=archiveExportBody();
+  archiveRefreshInventory();
 }
 
 function archiveSearch(query) {
@@ -159,16 +173,28 @@ function archiveBinRows() {
 function backupCenter() {
   const c=archiveText(), deleted=S.deletedFiles||[];
   if (!S.papers.some(p=>p.id===archiveView.paper)) archiveView.paper='';
-  const stat=(num,label)=>`<div><dt>${label}</dt><dd>${archiveNumber(num)}</dd></div>`;
   const scopeOption=(key,title,icon)=>`<label><input type="radio" name="archive-scope" value="${key}" onchange="archiveSetScope(this.value)" ${archiveView.scope===key?'checked':''}><span>${archiveIcon(icon)}${title}</span></label>`;
   return `<div class="archive-center">
-    <section class="archive-hero" aria-labelledby="archive-title"><div class="archive-hero-copy"><h2 id="archive-title">${c.title}</h2><p>${c.intro}</p>
-      <dl class="archive-inventory">${stat(S.papers.length,c.studies)}${stat(S.files.length,c.files)}${stat(deleted.length,c.binCount)}</dl></div>${archiveBoxArt()}</section>
     <div class="archive-actions">
-      <section class="archive-card archive-export"><h3>${archiveIcon('download')}${c.export}</h3><fieldset class="archive-scopes"><legend class="archive-sr">${c.scope}</legend>
-        ${scopeOption('full',c.full,'box')}${scopeOption('paper',c.paper,'study')}</fieldset><div id="archive-export-body">${archiveExportBody()}</div></section>
-      <section class="archive-card archive-import"><h3>${archiveIcon('restore')}${c.restore}</h3><p>${c.restoreHint}</p><p class="archive-impact">${archiveIcon('info')}<span>${c.restoreImpact}</span></p>
-        <button type="button" class="archive-button archive-outline" onclick="document.getElementById('restore').click()">${archiveIcon('upload')}${c.chooseFile}</button></section></div>
+      <section class="archive-card archive-export" aria-labelledby="archive-export-title">
+        <h3 id="archive-export-title">${archiveIcon('download')}${c.export}</h3>
+        <fieldset class="archive-scopes"><legend class="archive-scope-label">${c.scope}</legend>
+          ${scopeOption('full',c.full,'box')}${scopeOption('paper',c.paper,'study')}</fieldset>
+        <div id="archive-export-body">${archiveExportBody()}</div>
+      </section>
+      <section class="archive-card archive-manifest" aria-labelledby="archive-inventory-title">
+        <h3 id="archive-inventory-title">${archiveIcon('box')}${c.contents}</h3>
+        <div id="archive-inventory-body" class="archive-inventory-body" aria-live="polite">${archiveInventory()}</div>
+      </section>
+      <section class="archive-card archive-import" aria-labelledby="archive-import-title">
+        <div class="archive-restore-copy">
+          <h3 id="archive-import-title">${archiveIcon('restore')}${c.restore}</h3>
+          <p>${c.restoreHint}</p>
+          <p class="archive-impact">${archiveIcon('info')}<span>${c.restoreImpact}</span></p>
+        </div>
+        <button type="button" class="archive-button archive-outline" onclick="document.getElementById('restore').click()">${archiveIcon('upload')}${c.chooseFile}</button>
+      </section>
+    </div>
     <section class="archive-card archive-bin" aria-labelledby="archive-bin-title"><header class="archive-bin-head"><div><h3 id="archive-bin-title" tabindex="-1">${archiveIcon('bin')}${c.bin}<span class="archive-count">${archiveNumber(deleted.length)}</span></h3><p>${c.binHint}</p></div>
       ${deleted.length?`<label class="archive-search">${archiveIcon('search')}<input id="archive-search" type="search" value="${esc(archiveView.query)}" aria-label="${c.search}" placeholder="${c.search}" oninput="archiveSearch(this.value)"></label>`:''}</header>
       <div id="archive-bin-results">${archiveBinRows()}</div></section>

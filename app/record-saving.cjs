@@ -4,9 +4,12 @@ const equal=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
 function saveRecord(s,{kind,data,baseline={},draftKey,expectExisting=false}){
  if(!kinds.has(kind)||!data||typeof data.id!=='string'||!data.id)throw Error('רשומה לא תקינה');
  let index=s[kind].findIndex(x=>x.id===data.id),current=index<0?null:s[kind][index],next=current?{...current}:{},changed=false;
- if(expectExisting&&!current)throw Error('המשימה לא נמצאה');
+ if(!current&&(expectExisting||(kind==='tasks'&&baseline?.id===data.id)))throw Error(kind==='chapters'?'הפרק לא נמצא':'המשימה לא נמצאה');
+ if(kind==='chapters'&&expectExisting&&current.paperId!==baseline.paperId)throw Error('הפרק לא נמצא');
  for(let [key,value]of Object.entries(data)){if(['__proto__','prototype','constructor'].includes(key))throw Error('שדה לא תקין');if(key==='updated')continue;if(current&&equal(value,baseline[key]))continue;if(current&&!equal(current[key],baseline[key])&&!equal(current[key],value))throw Error('אותו שדה עודכן בחלון אחר. הטיוטה שלך נשמרה; יש לפתוח מחדש את העריכה ולבדוק את השינוי.');next[key]=value;changed=true}
  if(expectExisting&&kind==='tasks'&&(!next.start||!next.due||next.start>next.due))throw Error('מועד הסיום קודם להתחלה או שחסר תאריך');
+ if(kind==='tasks'&&next.dependency&&next.dependency!==current?.dependency&&!s.tasks.some(task=>task.id===next.dependency))throw Error('המשימה שנבחרה כתלות כבר אינה זמינה. בחרו משימה אחרת או הסירו את התלות.');
+ if(kind==='submissions'&&next.taskId&&next.taskId!==current?.taskId&&!s.tasks.some(task=>task.id===next.taskId))throw Error('המשימה שנבחרה עבור ההגשה כבר אינה זמינה. בחרו משימה אחרת או הסירו את הקישור.');
  if(kind==='chapters'&&next.parentId){let seen=new Set([data.id]),parentId=next.parentId;while(parentId){if(seen.has(parentId))throw Error('פרק האב יוצר מעגל');seen.add(parentId);const parent=s.chapters.find(c=>c.id===parentId);if(!parent||parent.paperId!==next.paperId)throw Error('פרק האב אינו שייך למאמר');parentId=parent.parentId}}
  next.id=data.id;next.updated=changed?new Date().toISOString():current?.updated||new Date().toISOString();
  if(kind==='papers'&&current&&(next.code!==current.code||next.folderName!==current.folderName))throw Error('אין לשנות את מזהה תיקיית המאמר');

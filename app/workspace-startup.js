@@ -1,16 +1,43 @@
+const workspaceDeepRoutes = Object.fromEntries(Object.entries(workspaceRouteHashes).map(([view, route]) => [route, view]));
+workspaceDeepRoutes['#papers'] = 'papers';
+workspaceDeepRoutes['#gantt'] = 'gantt';
+
+function applyWorkspaceDeepRoute() {
+  if (!S) return '';
+  const hash = location.hash;
+  if (Object.hasOwn(workspaceDeepRoutes, hash)) {
+    const route = workspaceDeepRoutes[hash];
+    go(route);
+    return route;
+  }
+  const chatDeep = hash.match(/^#chat(?:\/([^/]+))?$/);
+  if (chatDeep) {
+    const study = chatDeep[1] ? S.papers.find(paper => encodeURIComponent(paper.id) === chatDeep[1]) : null;
+    openResearchChat(study?.id || '');
+    return 'chat';
+  }
+  const paperDeep = hash.match(/^#paper\/([^/]+)(?:\/(tasks\/timeline|files|chapters|overview|tasks|gantt|notes|submissions)(?:\/([^/]+))?)?\/?$/);
+  const research = paperDeep && S.papers.find(paper => encodeURIComponent(paper.id) === paperDeep[1]);
+  if (research) {
+    const section = paperDeep[2] || 'overview';
+    const chapter = section === 'chapters' && paperDeep[3] && S.chapters.find(item =>
+      item.paperId === research.id && encodeURIComponent(item.id) === paperDeep[3]);
+    if (!chapter || !openChapterWriting(research.id, chapter.id, {fromRoute:true})) {
+      openPaperTab(research.id, section);
+    }
+    return 'papers';
+  }
+  return '';
+}
+
 load().then(() => {
   if (!S) return;
-  const hash = location.hash;
-  if (hash === '#backup') return go('settings');
-  const routes = {
-    '#papers':'papers', '#files':'files', '#sources':'sources', '#tasks':'tasks',
-    '#gantt':'gantt', '#tasks/timeline':'gantt', '#statistics':'statistics'
-  };
-  if (Object.hasOwn(routes, hash)) go(routes[hash]);
-  const chatDeep = hash.match(/^#chat(?:\/([^/]+))?$/);
-  if (chatDeep) return openResearchChat(chatDeep[1] ? decodeURIComponent(chatDeep[1]) : '');
-  const paperDeep = hash.match(/^#paper\/([^/]+)(?:\/(tasks\/timeline|files|chapters|overview|tasks|gantt))?/);
-  if (paperDeep) openPaperTab(paperDeep[1], paperDeep[2] || 'overview');
+  window.addEventListener('hashchange', () => {
+    if (!location.hash) go('dashboard');
+    else applyWorkspaceDeepRoute();
+  });
+  const route = applyWorkspaceDeepRoute();
+  if (route === 'settings' || route === 'chat') return;
   const reminders = S.opportunities.filter(o => o.reminder && o.reminder <= today() && !['נסגר','נדחה'].includes(o.status));
   if (reminders.length) toast('תזכורות להזדמנויות: ' + reminders.map(o => o.title).join(', '));
 });

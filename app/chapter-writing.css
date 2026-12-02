@@ -1,0 +1,149 @@
+@media screen {
+  .chapter-writing-workspace {
+    color: var(--workspace-ink); margin: 0 auto 26px; min-width: 0;
+  }
+  .chapter-writing-breadcrumb {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+    color: var(--workspace-muted); margin-block: 0 11px;
+  }
+  .chapter-writing-breadcrumb span { min-width: 0; overflow-wrap: anywhere; }
+  .chapter-writing-breadcrumb button { flex: none; min-height: 40px; }
+  .chapter-writing-heading {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    position: relative; isolation: isolate; overflow: hidden; padding: 18px 22px;
+    border: 1px solid #526e9a; border-radius: 19px;
+    background: radial-gradient(ellipse at 9% 7%,#4f6e9b 0%,transparent 55%),linear-gradient(112deg,#2a466f,#1d3254 80%);
+    color: #f7faff; box-shadow: 0 5px 0 -2px #95a9cc72,0 14px 34px -25px #172d58;
+  }
+  .chapter-writing-heading::before,.chapter-writing-heading::after {
+    content: ""; position: absolute; z-index: -1; pointer-events: none; inset-inline-end: 13%;
+    inset-block-start: 22%; width: 240px; height: 66px; border-radius: 50%;
+    border: 1px solid #b9c9ec42; transform: rotate(-21deg);
+  }
+  .chapter-writing-heading::after { transform: rotate(12deg); border-color: #e395af52; width: 218px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .chapter-writing-heading::before { animation: chapter-writing-orbit 11s ease-in-out infinite alternate; }
+    .chapter-writing-heading::after { animation: chapter-writing-orbit 14s ease-in-out -5s infinite alternate-reverse; }
+    @keyframes chapter-writing-orbit { to { rotate: 27deg; translate: 16px 5px; } }
+  }
+  .chapter-writing-caption,.chapter-writing-controls {
+    display: flex; align-items: center; gap: 12px; min-width: 0;
+  }
+  .chapter-writing-caption > div { min-width: 0; }
+  .chapter-writing-sheet-mark {
+    width: 41px; height: 50px; flex: none; position: relative; border-radius: 7px 9px 7px 7px;
+    border: 1px solid #bfd2f4; background: linear-gradient(150deg,#d6e6fb,#7497d1);
+    box-shadow: 0 4px 0 #304a78,0 8px 0 -1px #7b9aca,2px 10px 16px #11244f93;
+    transform: rotate(-6deg);
+  }
+  .chapter-writing-sheet-mark::before {
+    content: ""; position: absolute; inset: 13px 8px 11px; border-block: 1px solid #274772ad;
+    background: linear-gradient(#274772ad,#274772ad) center / 100% 1px no-repeat;
+  }
+  .chapter-writing-sheet-mark::after {
+    content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #f6b1ce;
+    box-shadow: 0 0 12px #ffbfd9; inset-block-start: 0; inset-inline-end: 0;
+  }
+  .chapter-writing-subtitle { color: #dce9ff; display: block; font-weight: 650; margin-block-end: 4px; }
+  html body main .chapter-writing-workspace #chapter-writing-title {
+    margin: 0; color: inherit; font-size: clamp(1.45rem,3.1vw,2.45rem);
+    line-height: 1.17; overflow-wrap: anywhere; unicode-bidi: plaintext;
+  }
+  .chapter-writing-controls { flex-wrap: wrap; justify-content: flex-end; flex: 0 1 auto; }
+  .chapter-writing-state { color: #e0ebff; white-space: normal; }
+  .chapter-writing-state:empty { display: none; }
+  .chapter-writing-state:not(:empty)::before {
+    content: ""; display: inline-block; vertical-align: .12em; width: 7px; height: 7px;
+    border-radius: 50%; background: #a9c5fd; margin-inline-end: 7px;
+  }
+  html body main .chapter-writing-workspace :is(.chapter-writing-save,.chapter-writing-properties) {
+    min-height: 41px; padding-inline: 14px; white-space: nowrap; border-radius: 9px;
+  }
+  html body main .chapter-writing-workspace .chapter-writing-save {
+    border: 1px solid #adc6ec; background: #4771aa; color: #fff; box-shadow: 0 3px 0 #152b4e;
+  }
+  html body main .chapter-writing-workspace .chapter-writing-save:not(:disabled):hover { background: #5279b5; }
+  html body main .chapter-writing-workspace .chapter-writing-properties {
+    border: 1px solid #91acd98a; background: #263d62; color: #e8f0ff;
+  }
+  html body main .chapter-writing-workspace .chapter-writing-properties:not(:disabled):hover { background: #324e7a; }
+  html body main .chapter-writing-heading button:focus-visible { outline: 2px solid #f6b1ce; }
+  .chapter-writing-grid {
+    display: grid; grid-template-columns: minmax(160px,.8fr) minmax(0,2.7fr) minmax(198px,1fr);
+    gap: 13px; align-items: start; margin-block-start: 16px;
+  }
+  .chapter-writing-surface {
+    min-width: 0; border: 1px solid var(--workspace-border); border-radius: 15px; padding: 15px;
+    background: var(--workspace-surface); box-shadow: 0 4px 0 -3px #91aad465;
+  }
+  .chapter-writing-surface h3 { margin: 0 0 10px; font-size: 1.02rem; line-height: 1.3; }
+  .chapter-writing-surface h4 { margin: 0 0 8px; }
+  .chapter-writing-outline > ul { list-style: none; display: grid; gap: 5px; padding: 0; margin: 0; }
+  .chapter-writing-outline li { padding-inline-start: min(40%, calc(var(--writing-depth, 0) * 10px)); }
+  .chapter-writing-source-list { display: grid; gap: 6px; }
+  html body main .chapter-writing-workspace .chapter-writing-select {
+    display: grid; gap: 3px; width: 100%; min-height: 43px; text-align: start;
+    border: 1px solid transparent; border-radius: 9px; background: none; padding: 8px 9px; box-shadow: none;
+    color: var(--workspace-ink); white-space: normal; overflow-wrap: anywhere;
+  }
+  .chapter-writing-select strong { line-height: 1.3; font-size: .9rem; }
+  .chapter-writing-select small { color: var(--workspace-muted); line-height: 1.4; font-size: .77rem; }
+  html body main .chapter-writing-workspace .chapter-writing-select:hover {
+    background: var(--workspace-low);
+  }
+  html body main .chapter-writing-workspace .chapter-writing-select:is([aria-current="true"],[aria-pressed="true"]) {
+    border-color: var(--workspace-border); border-inline-start: 3px solid var(--brand-slate);
+    background: var(--workspace-low);
+  }
+  .chapter-writing-document { border-block-start: 3px solid var(--brand-slate); }
+  .chapter-writing-document label {
+    display: block; margin-block-end: 10px; color: var(--workspace-ink); font-weight: 700;
+  }
+  html body main .chapter-writing-workspace #chapter-draft {
+    display: block; width: 100%; height: clamp(290px, 48dvh, 620px); min-height: 220px;
+    resize: vertical; border: 1px solid var(--workspace-border); border-radius: 10px;
+    padding: 14px 16px; background: var(--workspace-canvas); color: var(--workspace-ink);
+    line-height: 1.8; font-size: max(16px,1rem);
+  }
+  .chapter-writing-files,
+  .chapter-writing-sources [data-writing-source-detail]:not(:empty) {
+    margin-block-start: 12px; padding-block-start: 12px; border-block-start: 1px solid var(--workspace-border);
+  }
+  .chapter-writing-sources [data-writing-source-detail] {
+    min-width: 0; overflow-wrap: anywhere; word-break: normal;
+  }
+  .chapter-writing-sources [data-writing-source-detail]:empty { display: none; }
+  .chapter-writing-sources [data-writing-source-detail] dl { margin: 8px 0; }
+  .chapter-writing-sources [data-writing-source-detail] dd { margin-inline-start: 0; }
+  .chapter-writing-files .workspace-list li { min-width: 0; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .chapter-writing-files .workspace-list a { min-width: 0; overflow-wrap: anywhere; }
+  .chapter-writing-mobile { display: none; }
+}
+@media screen and (max-width: 860px) {
+  .chapter-writing-grid { grid-template-columns: minmax(0,1fr); gap: 11px; margin-block-start: 10px; }
+  .chapter-writing-mobile { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block-start: 12px; }
+  .chapter-writing-mobile button { min-width: 0; min-height: 42px; white-space: normal; }
+  html body main .chapter-writing-mobile button[aria-expanded="true"] {
+    background: var(--workspace-low); border-color: var(--brand-slate);
+  }
+  .chapter-writing-outline,.chapter-writing-sources { display: none; }
+  .chapter-writing-workspace[data-open-panel="outline"] .chapter-writing-outline,
+  .chapter-writing-workspace[data-open-panel="sources"] .chapter-writing-sources { display: block; grid-row: 1; }
+}
+@media screen and (max-width: 530px) {
+  .chapter-writing-breadcrumb { gap: 6px 9px; }
+  .chapter-writing-breadcrumb span { flex: 1 1 120px; }
+  .chapter-writing-heading { display: grid; padding: 13px; gap: 12px; }
+  .chapter-writing-heading::before,.chapter-writing-heading::after { inset-inline-end: -28%; }
+  .chapter-writing-caption,.chapter-writing-controls { gap: 8px; }
+  .chapter-writing-sheet-mark { width: 26px; height: 34px; border-radius: 5px 6px 5px 5px; }
+  .chapter-writing-sheet-mark::before { inset: 9px 5px 7px; }
+  .chapter-writing-sheet-mark::after { width: 6px; height: 6px; }
+  .chapter-writing-controls { justify-content: flex-end; }
+  .chapter-writing-state { margin-inline-end: auto; font-size: .83rem; }
+  html body main .chapter-writing-workspace :is(.chapter-writing-save,.chapter-writing-properties) {
+    padding-inline: 10px; min-height: 40px;
+  }
+  .chapter-writing-surface { padding: 13px; }
+  html body main .chapter-writing-workspace #chapter-draft { padding: 12px; height: 45dvh; line-height: 1.65; }
+}

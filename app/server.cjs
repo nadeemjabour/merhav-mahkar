@@ -58,12 +58,14 @@ if(u.pathname==='/auth/logout' && req.method==='POST' && !authenticationConfigur
  res.setHeader('Set-Cookie','postdoc=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
  return json(res,200,{redirect:'/auth/login'});
 }
+let writingDraftScope='';
 if(u.pathname.startsWith('/auth/')||authenticationConfigured){
  const origin='http://'+req.headers.host;
  const request=new Request(new URL(req.url,origin),{method:req.method,headers:req.headers,...(req.method==='POST'?{body:u.pathname.startsWith('/auth/')?req:'{}',duplex:'half'}:{})});
  const response=await (await authHandler)(request);
  const cookieHeaders=response.headers.getSetCookie();
- for(const [name,value] of response.headers)if(!['set-cookie','content-type'].includes(name))res.setHeader(name,value);
+ writingDraftScope=response.headers.get('X-Writing-Draft-Scope')||'';
+ for(const [name,value] of response.headers)if(!['set-cookie','content-type','x-writing-draft-scope'].includes(name))res.setHeader(name,value);
  if(cookieHeaders.length)res.setHeader('Set-Cookie',cookieHeaders);
  if(u.pathname.startsWith('/auth/')||!response.ok||(response.headers.get('content-type')||'').includes('text/html')){
   res.statusCode=response.status;
@@ -79,7 +81,7 @@ if(u.pathname==='/'){
  res.setHeader('Content-Type','text/html; charset=utf-8');
  res.setHeader('Cache-Control','no-store');
  const legacyInterface=fs.existsSync(path.join(__dirname,'legacy','index.html'));
- return res.end(renderWorkspace({legacyInterface}));
+ return res.end(renderWorkspace({legacyInterface,writingDraftScope}));
 }
 if(!authenticationConfigured&&!sessions.has((req.headers.cookie||'').match(/postdoc=([a-f0-9]+)/)?.[1]))return json(res,403,{error:'פתחו את האפליקציה מחדש'});
 if(req.method==='GET'&&u.pathname.startsWith('/legacy/')){let name=u.pathname.slice('/legacy/'.length)||'index.html';if(!['index.html','style.css','app.js','seed.js'].includes(name))throw Error('לא נמצא');res.setHeader('Content-Type',name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'legacy',name)))}

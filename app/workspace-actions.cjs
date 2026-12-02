@@ -1,5 +1,31 @@
 const crypto=require('node:crypto');
+
+function deleteTask(state, {taskId, expectedTitle, expectedUpdated}) {
+ if (typeof taskId !== 'string' || !taskId) throw Error('מזהה משימה לא תקין');
+ const index = state.tasks.findIndex(task => task.id === taskId);
+ if (index < 0) throw Error('המשימה לא נמצאה');
+ const task = state.tasks[index];
+ if (expectedTitle !== (task.title ?? '') || expectedUpdated !== (task.updated ?? '')) {
+  throw Error('המשימה עודכנה בחלון אחר. רעננו ופתחו אותה מחדש לפני המחיקה.');
+ }
+ if (state.tasks.some(other => other.id !== taskId && other.dependency === taskId)) {
+  throw Error('משימות אחרות תלויות במשימה זו. הסירו את התלות בהן לפני המחיקה.');
+ }
+ if (state.submissions?.some(submission => submission.taskId === taskId)) {
+  throw Error('המשימה מקושרת להגשה. הסירו את הקישור בהגשה לפני המחיקה.');
+ }
+ state.tasks.splice(index, 1);
+ if (taskId !== 'new' && Array.isArray(state.drafts)) {
+  state.drafts = state.drafts.filter(draft => {
+   const parts = typeof draft?.key === 'string' ? draft.key.split(':') : [];
+   return parts.length !== 3 || parts[0] !== 'tasks' || parts[1] !== taskId;
+  });
+ }
+ return state;
+}
+
 module.exports=function workspaceAction(s,b){
+ if(b.action==='delete-task')return deleteTask(s,b);
  const stamp=new Date().toISOString();s.deletedFiles??=[];
  if(b.action==='delete-file'){
   const i=s.files.findIndex(f=>f.id===b.fileId);if(i<0)throw Error('הקובץ לא נמצא');const [f]=s.files.splice(i,1);s.deletedFiles.push({...f,deletedAt:stamp});
