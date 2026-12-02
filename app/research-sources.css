@@ -1,8 +1,5 @@
 /* Source library layout and reading details share the research desk palette. */
 .source-library-workspace {
-  inline-size: min(100%, 81rem);
-  min-inline-size: 0;
-  margin-inline: auto;
   padding-block-end: 2.5rem;
   color: var(--workspace-ink);
   --source-selection-edge: -3px;
@@ -176,12 +173,6 @@ html body main .source-library-workspace .source-motion-toggle:hover { backgroun
 .source-library-workspace .source-art[data-paused] .source-motion-pause { display: none; }
 .source-library-workspace .source-art[data-paused] .source-motion-play { display: inline-flex; }
 
-.source-library-workspace .evidence-columns {
-  display: grid;
-  grid-template-columns: minmax(0,1.36fr) minmax(0,1fr);
-  align-items: start;
-  gap: 19px;
-}
 .source-library-workspace .evidence-list { padding: 19px; }
 .source-library-workspace .evidence-preview {
   overflow: hidden;
@@ -425,7 +416,6 @@ html body main .source-library-workspace .source-hero :is(button,a):focus-visibl
 }
 
 @media (max-width: 770px) {
-  .source-library-workspace .evidence-columns { grid-template-columns: minmax(0,1fr); gap: 13px; }
   .source-library-workspace .evidence-list { padding: 14px; }
   .source-library-workspace .evidence-preview { scroll-margin-block-start: 12px; }
   html body main .source-library-workspace .source-preview-head { padding-inline: 15px; }

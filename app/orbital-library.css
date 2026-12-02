@@ -1,4 +1,18 @@
 @media screen {
+  .orbital-library-workspace {
+    inline-size: min(100%, 81rem);
+    min-inline-size: 0;
+    margin-inline: auto;
+    container: orbital-library / inline-size;
+  }
+
+  .orbital-library-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 19px;
+  }
+
   html body main .orbital-library-hero {
     isolation: isolate;
     position: relative;
@@ -97,7 +111,25 @@
   }
 
   html body main .orbital-library-surface.orbital-library-detail {
+    position: sticky;
+    inset-block-start: 1rem;
+    max-block-size: calc(100dvh - 2rem);
+    overflow: auto;
     border-block-start: 4px solid var(--brand-slate);
+  }
+}
+
+@container orbital-library (width < 49rem) {
+  .orbital-library-columns {
+    --orbital-library-flow: stacked;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+
+  html body main .orbital-library-surface.orbital-library-detail {
+    position: static;
+    max-block-size: none;
+    overflow: hidden;
   }
 }
 

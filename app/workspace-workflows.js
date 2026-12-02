@@ -11,6 +11,11 @@ function updateHostedStorageLabel() {
   $('#saved').textContent = uiText('נתונים שמורים באתר הפרטי');
 }
 
+function orbitalLibraryIsStacked(root) {
+  const columns = root.querySelector('.orbital-library-columns');
+  return Boolean(columns && getComputedStyle(columns).getPropertyValue('--orbital-library-flow').trim() === 'stacked');
+}
+
 function applyWorkspaceWorkflows() {
   const dashboardView = view === 'dashboard' && !paperId;
   document.body.classList.toggle('workspace-sticky', dashboardView);
