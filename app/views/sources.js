@@ -187,10 +187,10 @@ const sourceLibrary = (() => {
   function render(sources, files) {
     const rows = rowsFor(sources);
     const current = currentSource(rows);
-    return `<div class="source-library-workspace">
+    return `<div class="source-library-workspace orbital-library-workspace">
       ${sourceHero()}
       <section class="evidence-library" aria-labelledby="evidence-library-title">
-        <div class="evidence-columns">
+        <div class="evidence-columns orbital-library-columns">
           <div class="evidence-list orbital-library-surface">
             <div class="source-list-head">
               <div class="source-list-title"><h3 id="evidence-library-title">${uiText('ספריית המקורות')}</h3>
@@ -280,8 +280,9 @@ const sourceLibrary = (() => {
         list.querySelector('.evidence-item[aria-current="true"]')?.setAttribute('aria-current', 'false');
         button.setAttribute('aria-current', 'true');
         preview.innerHTML = readingPreview(source, files, true);
+        preview.scrollTop = 0;
       }
-      if (window.matchMedia('(max-width: 770px)').matches) {
+      if (orbitalLibraryIsStacked(root)) {
         preview.querySelector('h3')?.focus({preventScroll:true});
         preview.scrollIntoView({block:'start', behavior:motionPreference.matches ? 'instant' : 'smooth'});
       }

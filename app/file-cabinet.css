@@ -211,13 +211,6 @@ html body .file-cabinet :is(.cab-actions button, .cab-assign button, .cab-downlo
   height: 1rem;
 }
 
-.file-cabinet .cab-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(.8rem, 1.35vw, 1.2rem);
-}
-
 .file-cabinet :is(.cab-index, .cab-inspector) {
   min-width: 0;
   overflow: hidden;
@@ -614,7 +607,6 @@ html body .file-cabinet .cab-history button[aria-pressed="true"] {
 }
 
 @media (max-width: 800px) {
-  .file-cabinet .cab-columns { grid-template-columns: minmax(0, 1fr); }
   .file-cabinet .cab-inspector { scroll-margin-block-start: .7rem; }
   .file-cabinet .cab-folio { max-width: 15.5rem; height: 8.65rem; min-height: 7rem; }
 }
@@ -629,8 +621,9 @@ html body .file-cabinet .cab-history button[aria-pressed="true"] {
   .file-cabinet .cab-mark { width: 2.1rem; height: 2.1rem; }
 }
 
-@media (min-width: 801px) {
-  html[data-large-type] .file-cabinet .cab-columns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+@container orbital-library (width < 22rem) {
+  html body .file-cabinet button.cab-file { grid-template-columns: 2.1rem minmax(0, 1fr); }
+  .file-cabinet .cab-file-side { grid-column: 2; justify-content: start; flex-wrap: wrap; }
 }
 
 /* Folder uploads open in the shared dialog from anywhere in the workspace. */

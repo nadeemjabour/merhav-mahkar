@@ -125,7 +125,7 @@ const fileCabinet = (() => {
     ].join('');
     const result = results(data, state);
     return `${hero(scope, state)}
-      <div id="cab-results" class="cab-browse"><div class="cab-columns">
+      <div id="cab-results" class="cab-browse"><div class="cab-columns orbital-library-columns">
         <section class="cab-index orbital-library-surface" aria-labelledby="cab-index-title">
           <div class="cab-index-header">
             <h2 id="cab-index-title">${uiText('הקבצים שלי')} <span data-cab-count role="status">${formatCount(result.count)}</span></h2>
@@ -140,12 +140,12 @@ const fileCabinet = (() => {
           </div>
           <div data-cab-list>${result.list}</div>
         </section>
-        <section class="cab-inspector orbital-library-surface" aria-label="${uiText('פרטי הקובץ')}" tabindex="-1">${result.detail}</section>
+        <section class="cab-inspector orbital-library-surface orbital-library-detail" aria-label="${uiText('פרטי הקובץ')}" tabindex="-1">${result.detail}</section>
       </div></div>`;
   }
 
   function render(data) {
-    return `<section class="file-cabinet">${content(data, stateFor(data.scope))}</section>`;
+    return `<section class="file-cabinet orbital-library-workspace">${content(data, stateFor(data.scope))}</section>`;
   }
 
   function matchesFilters(file, state, term) {
@@ -303,8 +303,12 @@ const fileCabinet = (() => {
         state.selected = button.dataset.file;
         updateResults();
         const rows = inHistory ? '.cab-history' : '.cab-file-list';
-        if (!inHistory && window.matchMedia('(max-width:800px)').matches) root.querySelector('.cab-inspector').focus();
-        else root.querySelector(`${rows} [aria-pressed="true"]`)?.focus({preventScroll:true});
+        const inspector = root.querySelector('.cab-inspector');
+        if (!inHistory) inspector.scrollTop = 0;
+        if (!inHistory && orbitalLibraryIsStacked(root)) {
+          inspector.focus({preventScroll:true});
+          inspector.scrollIntoView({block:'start'});
+        } else root.querySelector(`${rows} [aria-pressed="true"]`)?.focus({preventScroll:true});
       }
     });
     root.addEventListener('dragover', event => {
