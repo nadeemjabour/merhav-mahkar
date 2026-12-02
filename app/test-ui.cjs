@@ -168,6 +168,8 @@ run("S.tasks.push({id:'outside-task',paperId:'p2',title:'Other study task',statu
 const deskProgressHtml = run('deskProgressDetails(S.papers[0])');
 assert.match(deskProgressHtml,/data-desk-progress-state="completed"[\s\S]*?data-desk-progress-id="t1"[\s\S]*?data-desk-progress-id="c1"[\s\S]*?data-desk-progress-state="remaining"[\s\S]*?data-desk-progress-id="t2"[\s\S]*?data-desk-progress-id="c2"/);
 assert.doesNotMatch(deskProgressHtml,/outside-task|Other study task/);
+assert.equal((deskProgressHtml.match(/<button[^>]*data-desk-progress-item="tasks" aria-haspopup="dialog"/g)||[]).length,2);
+assert.equal((deskProgressHtml.match(/<button[^>]*data-desk-progress-item="chapters"/g)||[]).length,2);
 assert.match(deskHtml,/value="Dana"/);
 assert.match(deskHtml,/value="Eli"/);
 assert.doesNotMatch(deskHtml,/Publication-only category/);

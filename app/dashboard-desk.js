@@ -86,7 +86,12 @@ function deskProgressDetails(paper) {
         ${groups.map(([kind,name,none,untitled]) => `<div class="desk-progress-group" data-desk-progress-kind="${kind}">
           <h4><span>${esc(uiText(name))}</span><bdi>${count.format(records[kind].length)}</bdi></h4>
           ${records[kind].length
-            ? `<ul>${records[kind].map(item => `<li data-desk-progress-id="${esc(item.id)}"><bdi dir="auto">${esc(item.title || uiText(untitled))}</bdi></li>`).join('')}</ul>`
+            ? `<ul>${records[kind].map(item => `<li data-desk-progress-id="${esc(item.id)}">
+                <button type="button" class="desk-progress-item" data-desk-progress-item="${kind}" ${kind === 'tasks' ? 'aria-haspopup="dialog"' : ''}>
+                  <bdi dir="auto">${esc(item.title || uiText(untitled))}</bdi>
+                  <span class="desk-progress-item-arrow" aria-hidden="true">‹</span>
+                </button>
+              </li>`).join('')}</ul>`
             : `<p class="desk-progress-empty">${esc(uiText(none))}</p>`}
         </div>`).join('')}
       </section>`).join('')}
@@ -114,6 +119,23 @@ function openDeskProgress(id, opener) {
   dialog.querySelector('[data-desk-progress-open-tasks]').addEventListener('click', () => {
     dialog.close();
     openDeskStudyTasks(paper.id);
+  });
+  dialog.addEventListener('click', event => {
+    const button = event.target.closest('[data-desk-progress-item]');
+    if (!button) return;
+    const isTask = button.dataset.deskProgressItem === 'tasks';
+    const id = button.closest('[data-desk-progress-id]').dataset.deskProgressId;
+    const records = isTask ? S.tasks : S.chapters;
+    const record = records.find(item => item.paperId === paper.id && String(item.id) === id);
+    if (!record) return toast(uiText(isTask ? 'המשימה לא נמצאה' : 'הפרק לא נמצא'), true);
+
+    dialog.close();
+    if (isTask) {
+      openDeskStudyTasks(paper.id);
+      edit('tasks', record.id);
+    } else {
+      openChapterWriting(paper.id, record.id);
+    }
   });
   dialog.addEventListener('close', () => {
     dialog.remove();
