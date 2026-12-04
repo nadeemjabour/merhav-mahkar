@@ -20,6 +20,46 @@ async function generated(env,s,p,chapterId,format,chapters){
  const f={id:crypto.randomUUID(),name,paperId:p.id,chapterId,category:categories[0],storage:'cloud',date:new Date().toISOString(),size:data.length,latest:true,generated:true,format};
  await env.BUCKET.put(fileKey(f),data);for(const old of s.files.filter(x=>x.paperId===p.id&&x.chapterId===chapterId&&x.generated&&x.name.endsWith('.'+format)))old.latest=false;s.files.push(f);return f;
 }
+async function saveUploadedVersion(env, input) {
+ const {versionUpload, appendVersion} = require('./file-versions.cjs');
+ const data = Buffer.from(input.data, 'base64');
+ if (data.length > 50 * 1024 * 1024) fail('עד 50MB לקובץ');
+ const id = crypto.randomUUID();
+ const key = fileKey({id});
+ let stored = false;
+ let safeToRemove = true;
+ try {
+  for (let attempt = 0; attempt < 3; attempt++) {
+   const {s,etag} = await load(env);
+   const upload = versionUpload(s, input);
+   const {paperId, chapterId} = upload.latest;
+   if (paperId) paper(s, paperId);
+   if (chapterId && !s.chapters.some(item => item.id === chapterId && item.paperId === paperId)) {
+    fail('הפרק אינו שייך למאמר');
+   }
+   if (!stored) {
+    await env.BUCKET.put(key, data);
+    stored = true;
+   }
+   const file = {id, name:input.name, storage:'cloud', date:new Date().toISOString(), size:data.length};
+   appendVersion(s, file, upload);
+   log(s, upload.sensitive ? 'צורפה גרסה לחומר פנימי למחקר' : 'צורפה גרסה לקובץ: ' + upload.name, paperId);
+   // A connection failure after a write may hide a committed state. In that
+   // case keep the object, so a committed version can always be opened.
+   safeToRemove = false;
+   try {
+    return {state:await save(env, s, etag), file};
+   } catch (error) {
+    if (error.code !== 'STATE_CONFLICT') throw error;
+    safeToRemove = true;
+    if (attempt === 2) throw error;
+   }
+  }
+ } finally {
+  if (stored && safeToRemove) await env.BUCKET.delete(key).catch(() => {});
+ }
+}
+
 export default {async fetch(request,env){try{
  const u=new URL(request.url),route=u.pathname,post=request.method==='POST';
  if(route==='/mcp')return researchMcp.handleMcp(request,env,()=>load(env),(s,etag)=>save(env,s,etag),(s,data)=>require('./record-saving.cjs').saveRecord(s,{kind:'tasks',data,baseline:{}}));
@@ -69,7 +109,12 @@ export default {async fetch(request,env){try{
  if(post&&route==='/api/draft'){const {draft:d}=await request.json();if(!d||typeof d.key!=='string'||!d.data)fail('טיוטה לא תקינה');let i=s.drafts.findIndex(x=>x.key===d.key);if(i<0)s.drafts.push(d);else s.drafts[i]=d;return json(await save(env,s,etag))}
  if(post&&route==='/api/state'){const b=await request.json(),next=validate(b.state);if(b.rev!==s.rev)fail('הנתונים השתנו בחלון אחר. רעננו לפני שמירה.');if(JSON.stringify(next.files)!==JSON.stringify(s.files))fail('יש לעדכן קבצים דרך פעולת הקבצים');for(const p of next.papers){const prev=s.papers.find(x=>x.id===p.id);if(prev&&(prev.code!==p.code||prev.folderName!==p.folderName))fail('אין לשנות את מזהה תיקיית המאמר')}next.rev=s.rev;log(next,'נשמר עדכון');return json(await save(env,next,etag))}
  if(post&&route==='/api/upload'){
- const b=await request.json(),p=b.paperId?paper(s,b.paperId):null,cat=categories.includes(b.category)?b.category:categories[0];if(b.chapterId&&!s.chapters.some(c=>c.id===b.chapterId&&c.paperId===b.paperId))fail('הפרק אינו שייך למאמר');
+ const b=await request.json();
+ if (b.versionOf !== undefined) {
+  const version = await saveUploadedVersion(env, b);
+  return json(b.returnFile === true ? version : version.state);
+ }
+ const p=b.paperId?paper(s,b.paperId):null,cat=categories.includes(b.category)?b.category:categories[0];if(b.chapterId&&!s.chapters.some(c=>c.id===b.chapterId&&c.paperId===b.paperId))fail('הפרק אינו שייך למאמר');
  const data=Buffer.from(b.data,'base64');if(data.length>50*1024*1024)fail('עד 50MB לקובץ');const ft=require('./folder-upload.cjs')('uploads',b,safe);
  if(ft.relativePath){const existing=s.files.find(f=>f.folderUploadId===b.folderId&&f.relativePath===ft.relativePath);if(existing){const old=await fileObject(env,existing);if(!Buffer.from(await old.arrayBuffer()).equals(data))fail('קובץ קיים בתוכן אחר');return json(b.returnFile===true?{state:s,file:existing}:s)}}
  const f={id:crypto.randomUUID(),name:b.name,paperId:p?.id||'',chapterId:b.chapterId||'',category:cat,storage:'cloud',date:new Date().toISOString(),size:data.length,latest:true,relativePath:ft.relativePath||undefined,folderName:ft.folderName||undefined,folderUploadId:ft.folderId||undefined,sensitive:!!b.sensitive};await env.BUCKET.put(fileKey(f),data);s.files.push(f);
@@ -78,7 +123,17 @@ export default {async fetch(request,env){try{
  const state=await save(env,s,etag);
  return json(b.returnFile===true?{state,file:f}:state);
  }
- if(post&&route==='/api/reassign-file'){const b=await request.json(),f=s.files.find(f=>f.id===b.fileId)||fail('קובץ לא נמצא');if(b.paperId)paper(s,b.paperId);if(b.chapterId&&!s.chapters.some(c=>c.id===b.chapterId&&c.paperId===b.paperId))fail('הפרק אינו שייך למאמר');const old=s.papers.find(p=>p.id===f.paperId);if(old&&old.id!==b.paperId&&old.workingFileId===f.id)delete old.workingFileId;f.paperId=b.paperId||'';f.chapterId=b.chapterId||'';f.category=categories.includes(b.category)?b.category:f.category;if(f.category==='כלי מחקר'&&b.paperId)for(const t of s.tools.filter(t=>t.fileId===f.id))t.paperIds=[...new Set([...(t.paperIds||[]),b.paperId])];log(s,'עודכן שיוך קובץ למאמר',b.paperId);return json(await save(env,s,etag))}
+ if(post&&route==='/api/reassign-file'){
+  const input = await request.json();
+  const selected = s.files.find(file => file.id === input.fileId) || fail('קובץ לא נמצא');
+  if (input.paperId) paper(s, input.paperId);
+  if (input.chapterId && !s.chapters.some(item => item.id === input.chapterId && item.paperId === input.paperId)) fail('הפרק אינו שייך למאמר');
+  const category = categories.includes(input.category) ? input.category : selected.category;
+  const {versionFamily, reassignFileFamily} = require('./file-versions.cjs');
+  reassignFileFamily(s, versionFamily(s, selected), {paperId:input.paperId || '', chapterId:input.chapterId || '', category});
+  log(s, 'עודכן שיוך קובץ למאמר', input.paperId);
+  return json(await save(env, s, etag));
+ }
  if(!post&&route.startsWith('/api/file/')){const f=s.files.find(f=>f.id===route.split('/').pop())||fail('קובץ לא נמצא'),obj=await fileObject(env,f);return new Response(obj.body,{headers:{'Content-Type':'application/octet-stream','Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`,'Cache-Control':'private, no-store'}})}
  if(post&&route==='/api/export-writing'){const b=await request.json(),p=paper(s,b.paperId),all=s.chapters.filter(c=>c.paperId===p.id).sort((a,b)=>a.order-b.order);if(!all.length)fail('הוסיפו פרק לפני ייצוא');let chapters=all;if(b.chapterId){if(!all.some(c=>c.id===b.chapterId))fail('פרק לא נמצא');const ids=new Set([b.chapterId]);for(let i=0;i<all.length;i++)for(const c of all)if(ids.has(c.parentId))ids.add(c.id);chapters=all.filter(c=>ids.has(c.id))}const file=await generated(env,s,p,b.chapterId||'full',b.format,chapters);log(s,'יוצא ונשמר קובץ '+b.format+': '+file.name,p.id);return json({state:await save(env,s,etag),file})}
  if(post&&route==='/api/session'){const b=await request.json(),p=paper(s,b.paperId),chapters=s.chapters.filter(c=>c.paperId===p.id).sort((a,b)=>a.order-b.order);if(!chapters.length)fail('הוסיפו פרק לפני הפקת Word');const outputs=[];for(const c of chapters.filter(c=>!c.exportedAt||c.updated>c.exportedAt)){outputs.push(await generated(env,s,p,c.id,'docx',[c]));c.exportedAt=new Date().toISOString()}outputs.push(await generated(env,s,p,'full','docx',chapters));log(s,'סיום מפגש: הופקו '+outputs.length+' קובצי Word',p.id);return json({state:await save(env,s,etag),outputs})}
@@ -94,7 +149,8 @@ export default {async fetch(request,env){try{
  while(true){const entry=await reader.next();if(!entry)break;if(entry.name==='state.json')incoming=JSON.parse(Buffer.from(entry.data).toString());else if(entry.name==='backup.json')manifest=JSON.parse(Buffer.from(entry.data).toString());else if(/^files\/[a-zA-Z0-9_-]+$/.test(entry.name)){const key=prefix+entry.name;await env.BUCKET.put(key,entry.data);restored.set(entry.name.slice(6),{key,size:entry.data.length})}}
  validate(incoming||{});for(const f of [...incoming.files,...(incoming.deletedFiles||[])]){const staged=restored.get(f.id);if(!staged||staged.size!==f.size)fail('קובץ חסר בגיבוי');f.cloudKey=staged.key}
  const chats=incoming.conversations;delete incoming.conversations;if(chats&&!Array.isArray(chats))fail('שיחה לא תקינה');const scope=manifest?.scope==='paper',pid=manifest?.paperId;
- let next=scope?require('./paper-backup.cjs').mergePaperBackup(s,incoming,pid):incoming;next.rev=s.rev;log(next,scope?'שוחזר ומוזג גיבוי מאמר':'שוחזר גיבוי',pid);
+ let next=scope?require('./paper-backup.cjs').mergePaperBackup(s,incoming,pid):incoming;next.rev=s.rev;
+ require('./file-versions.cjs').repairVersionHeads(next);log(next,scope?'שוחזר ומוזג גיבוי מאמר':'שוחזר גיבוי',pid);
  await env.BUCKET.put('safety/before-restore-'+Date.now()+'.json',JSON.stringify(s));const result=await save(env,next,etag);
  if(Array.isArray(chats)){if(!scope)for(const p of ['',...s.papers.map(p=>p.id)])await env.BUCKET.delete('chats/'+encodeURIComponent('research-chat:'+p));for(const chat of chats){if(scope&&chat.paperId!==pid)continue;await env.BUCKET.put('chats/'+encodeURIComponent(chat.id),JSON.stringify(chat))}}return json(result);
  }

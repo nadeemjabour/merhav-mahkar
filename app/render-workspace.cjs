@@ -20,6 +20,7 @@ module.exports = function renderWorkspace({legacyInterface = false, writingDraft
     + '\nreturn module.exports;\n})();';
   const featureScripts = [
     'workspace-core.js',
+    'materials-library.js',
     'workspace-views.js',
     'views/dashboard.js',
     'views/papers.js',
@@ -41,6 +42,7 @@ module.exports = function renderWorkspace({legacyInterface = false, writingDraft
     'activity-calendar.js',
     'research-chat-voice.js',
     'research-planner.js',
+    'analysis-planner-page.js',
     'questionnaire-workflow.js',
     'statistics-studio.js',
     'statistics-workspace.js'
@@ -82,7 +84,11 @@ module.exports = function renderWorkspace({legacyInterface = false, writingDraft
     'workspace-page.css',
     'research-overview.css',
     'chapter-writing.css',
-    'orbital-library.css'
+    'orbital-library.css',
+    'materials-library.css',
+    'analysis-planner.css',
+    'publication-orbit.css',
+    'activity-log.css'
   ]
     .map(name => {
       let css = read(name);

@@ -76,8 +76,9 @@ function uiPaperLanguage(value) {
   return window.MerhavUI && window.MerhavUI.language !== 'he' && Object.hasOwn(names, value) ? uiText(names[value]) : value;
 }
 function matches(x){return JSON.stringify(x).toLowerCase().includes(q.toLowerCase())&&(!filter||Object.values(x).some(v=>Array.isArray(v)?v.includes(filter):v===filter))}function sorted(a){return a.filter(matches).sort((a,b)=>sort==='title'?(a.title||a.name||'').localeCompare(b.title||b.name||'','he'):sort==='due'?(a.due||'9999').localeCompare(b.due||'9999'):(b.updated||b.date||'').localeCompare(a.updated||a.date||''))}
+menus.library = '▧  ספריית המחקר';
 const workspaceNavigation = [
-  'dashboard', 'tasks', 'sources', 'files', 'statistics', 'tools',
+  'dashboard', 'tasks', 'library', 'statistics',
   'analyses', 'opportunities', 'activity', 'chat', 'settings'
 ];
 let hostedStatisticsView;
@@ -91,17 +92,19 @@ function render() {
   document.body.classList.toggle('dashboard-view', view === 'dashboard' && !paperId);
   if (view !== 'statistics') $('#statistics-top-assistant')?.remove();
 
+  const inLibrary = !paperId && materialsLibrarySections.includes(view);
   $('#nav').innerHTML = workspaceNavigation.filter(key => menus[key]).map(key => {
     const item = menus[key];
-    const active = view === key || (key === 'dashboard' && view === 'papers');
+    const active = view === key || (key === 'dashboard' && view === 'papers') || (key === 'library' && inLibrary);
     const marker = key === 'statistics' ? 'data-statistics="true"' : 'data-workspace-section="' + key + '"';
-    const icon = workspaceIcon(key === 'statistics' ? 'analyses' : key, item[0]);
+    const icon = workspaceIcon(key === 'library' ? 'sources' : key === 'statistics' ? 'analyses' : key, item[0]);
     return `<button type="button" ${marker} class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''} onclick="go('${key}')"><span class="nav-category-icon" aria-hidden="true">${icon}</span> <span class="nav-category-label">${uiText(item.slice(3))}</span></button>`;
   }).join('');
   $('#title').textContent = paperId ? S.papers.find(paper => paper.id === paperId)?.title : uiText(menus[view].slice(3));
   $('#saved').textContent = uiText('שמירה מקומית');
   renderWorkspaceProject();
-  $('#app').innerHTML = workspacePageBanner(paperId ? '' : view) + '<div id="toolsbar"></div><div id="body"></div>';
+  $('#app').innerHTML = (inLibrary ? renderMaterialsNavigation(view) : workspacePageBanner(paperId ? '' : view)) +
+    '<div id="toolsbar"></div><div id="body"></div>';
   mountWorkspacePageBanner();
   if (!paperId) {
     if (view === 'papers') $('#toolsbar').innerHTML = toolbar(workspaceFilterOptions());
@@ -115,10 +118,10 @@ function render() {
 const workspaceViews = {
   dashboard: () => dashboard(),
   papers: () => researchLibrary(),
-  sources: () => sourceLibrary.render(S.sources, S.files),
-  files: () => files(),
+  sources: () => sourceLibrary.render(S.sources, S.files, {study:libraryStudyId}),
+  files: () => files('', {study:libraryStudyId}),
   gantt: () => ganttView.render(ganttWorkspaceData()),
-  tools: () => instrumentRegistry(),
+  tools: () => instrumentRegistry(libraryStudyId),
   analyses: () => records('analyses'),
   opportunities: () => records('opportunities'),
   activity: () => renderActivityTab(),
@@ -138,7 +141,7 @@ function renderBody() {
   if (view === 'statistics') {
     document.body.classList.remove('workspace-sticky');
     updateHostedStorageLabel();
-    if (hostedStatisticsView) hostedStatisticsView.render();
+    if (hostedStatisticsView && !statisticsPlan()) hostedStatisticsView.render();
     else renderStatistics();
     return;
   }
@@ -165,14 +168,17 @@ function renderBody() {
     sourceLibrary.bind($('#body').querySelector('.source-library-workspace'), {
       sources: S.sources,
       files: S.files,
-      openEditor: id => edit('sources', id),
+      study: libraryStudyId,
+      openEditor: id => edit('sources', id, libraryStudyId ? {paperIds:[libraryStudyId]} : {}),
       openPreview: openEvidenceSheet
     });
   }
-  if (topLevel && view === 'analyses') bindAnalysisPlanning($('#body').querySelector('.analysis-planning-workspace'));
-  if (topLevel && view === 'tools') bindInstrumentRegistry($('#body').querySelector('.instrument-studio'));
-  const cabinet = $('#body').querySelector('.file-cabinet');
-  if (cabinet) mountFileCabinet(cabinet, paperId);
+  if (topLevel && view === 'analyses') bindAnalysisPlanning($('#body').querySelector('.analysis-planner'));
+  if (topLevel && view === 'activity') bindActivityTimeline(content.querySelector('.activity-log'));
+  if (topLevel && view === 'opportunities') bindPublicationOpportunities(content.querySelector('.publication-workspace'));
+  if (topLevel && view === 'tools') bindInstrumentRegistry(content.querySelector('.instrument-studio'), libraryStudyId);
+  const cabinet = content.querySelector('.file-cabinet');
+  if (cabinet) mountFileCabinet(cabinet, paperId, topLevel && view === 'files' ? {study:libraryStudyId} : undefined);
   bindTaskWorkspace($('#body').querySelector('.task-workspace'));
   mountTaskTimeline($('#body').querySelector('.research-gantt'), paperId);
   applyWorkspaceWorkflows();

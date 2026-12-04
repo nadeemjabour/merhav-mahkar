@@ -1,4 +1,5 @@
 const crypto=require('node:crypto');
+const {repairVersionHeads} = require('./file-versions.cjs');
 
 function deleteTask(state, {taskId, expectedTitle, expectedUpdated}) {
  if (typeof taskId !== 'string' || !taskId) throw Error('מזהה משימה לא תקין');
@@ -29,9 +30,11 @@ module.exports=function workspaceAction(s,b){
  const stamp=new Date().toISOString();s.deletedFiles??=[];
  if(b.action==='delete-file'){
   const i=s.files.findIndex(f=>f.id===b.fileId);if(i<0)throw Error('הקובץ לא נמצא');const [f]=s.files.splice(i,1);s.deletedFiles.push({...f,deletedAt:stamp});
+  if (f.versionGroupId) repairVersionHeads(s, f.versionGroupId);
   s.activity.unshift({id:crypto.randomUUID(),date:stamp,important:true,type:'files',paperId:f.paperId,message:'קובץ הועבר לסל המחזור: '+f.name});
  }else if(b.action==='restore-file'){
   const i=s.deletedFiles.findIndex(f=>f.id===b.fileId);if(i<0)throw Error('קובץ לא נמצא בסל');const [f]=s.deletedFiles.splice(i,1);delete f.deletedAt;if(!s.files.some(x=>x.id===f.id))s.files.push(f);
+  if (f.versionGroupId) repairVersionHeads(s, f.versionGroupId);
  }else if(b.action==='delete-analysis-workbench-record'){
   const index=s.analyses.findIndex(record=>record.id===b.recordId&&record.type==='analysis_workbench_state');
   if(index<0)throw Error('הניתוח השמור לא נמצא');
@@ -39,7 +42,7 @@ module.exports=function workspaceAction(s,b){
   s.activity.unshift({id:crypto.randomUUID(),date:stamp,type:'statistics',paperId:record.paperId,message:'ניתוח שמור נמחק: '+(record.fileName||'קובץ נתונים')});
  }else if(b.action==='delete-statistics-dataset'){
   const i=s.analyses.findIndex(a=>a.id===b.datasetId&&['statistics_dataset','statistics_attachment'].includes(a.type));if(i<0)throw Error('רשומת הנתונים לא נמצאה');const [dataset]=s.analyses.splice(i,1);
-  if(dataset.fileId){const fi=s.files.findIndex(f=>f.id===dataset.fileId);if(fi>=0){const [f]=s.files.splice(fi,1);s.deletedFiles.push({...f,deletedAt:stamp});s.activity.unshift({id:crypto.randomUUID(),date:stamp,important:true,type:'files',paperId:f.paperId,message:'קובץ נתונים הועבר לסל המחזור: '+f.name})}}
+  if(dataset.fileId){const fi=s.files.findIndex(f=>f.id===dataset.fileId);if(fi>=0){const [f]=s.files.splice(fi,1);s.deletedFiles.push({...f,deletedAt:stamp});if (f.versionGroupId) repairVersionHeads(s, f.versionGroupId);s.activity.unshift({id:crypto.randomUUID(),date:stamp,important:true,type:'files',paperId:f.paperId,message:'קובץ נתונים הועבר לסל המחזור: '+f.name})}}
   s.activity.unshift({id:crypto.randomUUID(),date:stamp,important:true,type:'statistics',paperId:dataset.paperId,message:'רשומת נתונים הוסרה והקובץ הועבר לסל המחזור: '+(dataset.title||dataset.fileName||'קובץ נתונים')});
  }else if(b.action==='paper-order'){
   if(!Array.isArray(b.ids)||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!s.papers.some(p=>p.id===id)))throw Error('סדר מאמרים לא תקין');

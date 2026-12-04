@@ -3,17 +3,18 @@ function workspaceFileList(files) {
   return `<ul class="workspace-list">${files.map(file => `<li>${workspaceIcon('files')}<a href="/api/file/${encodeURIComponent(file.id)}" dir="auto">${esc(file.name)}</a><small>${esc(date(file.date))}</small></li>`).join('')}</ul>`;
 }
 
-function fileCabinetData(scope) {
-  return {scope, files:S.files, papers:S.papers, chapters:S.chapters};
+function fileCabinetData(scope, {study} = {}) {
+  return {scope, study, files:S.files, papers:S.papers, chapters:S.chapters};
 }
 
-function files(scope = '') {
-  return fileCabinet.render(fileCabinetData(scope));
+function files(scope = '', options) {
+  return fileCabinet.render(fileCabinetData(scope, options));
 }
 
-function mountFileCabinet(root, scope) {
-  fileCabinet.bind(root, fileCabinetData(scope), {
+function mountFileCabinet(root, scope, options) {
+  fileCabinet.bind(root, fileCabinetData(scope, options), {
     upload:uploadFile,
+    preview:openAttachmentVersion,
     uploadFolder,
     export:exportWriting,
     assign:assignFile,

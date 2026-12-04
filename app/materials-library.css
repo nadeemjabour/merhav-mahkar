@@ -1,0 +1,84 @@
+/* Shared navigation for sources, files, and instruments. */
+html body main .materials-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .55rem 1.05rem;
+  inline-size: min(100%,81rem);
+  min-inline-size: 0;
+  margin: 0 auto .85rem;
+  padding: .46rem .56rem;
+  border: 1px solid var(--workspace-border);
+  border-radius: 13px;
+  background: var(--workspace-surface);
+  box-shadow: 0 3px 12px #20364d13;
+}
+.materials-navigation nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .24rem;
+  min-inline-size: 0;
+}
+html body main .materials-navigation nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .36rem;
+  inline-size: auto;
+  min-block-size: 44px;
+  margin: 0;
+  padding: .38rem .67rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--workspace-ink);
+  box-shadow: none;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+html body main .materials-navigation nav button[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--brand-slate) 68%, transparent);
+  background: color-mix(in srgb, var(--brand-powder) 32%, var(--workspace-surface));
+}
+.materials-navigation nav svg { inline-size: 1rem; block-size: 1rem; flex: none; }
+.materials-navigation label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--workspace-muted);
+  font-size: .85rem;
+}
+html body main .materials-navigation select {
+  inline-size: clamp(9rem,23vw,20rem);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  margin: 0;
+  border-color: var(--workspace-border);
+  border-radius: 8px;
+  background: var(--workspace-low);
+  color: var(--workspace-ink);
+  text-overflow: ellipsis;
+}
+html body main .materials-navigation :is(button,select):focus-visible {
+  outline: 2px solid var(--workspace-success);
+  outline-offset: 2px;
+}
+.source-library-workspace .evidence-filters[data-shared-study] {
+  grid-template-columns: minmax(0,1fr);
+}
+
+@media (max-width: 720px) {
+  html body main .materials-navigation { align-items: stretch; flex-direction: column; }
+  .materials-navigation nav button { flex: 1 1 auto; }
+  html body main .materials-navigation select { flex: 1 1 0; inline-size: 0; }
+}
+@media (max-width: 390px) {
+  .materials-navigation nav svg { display: none; }
+  html body main .materials-navigation nav button { padding-inline: .35rem; }
+}

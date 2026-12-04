@@ -71,10 +71,13 @@ function statisticsInferenceHtml(r){if(r.error)return ("<div class=\"statistics-
 function statisticsDescriptiveDraftText(){const rows=[];(statisticsDraft.variableMap||[]).forEach((m,i)=>{if(!['interval','ratio','ordinal'].includes(m.scale))return;const values=statisticsMappedValues(i,m.scale==='ordinal').filter(Number.isFinite).sort((a,b)=>a-b);if(!values.length)return;const c=statisticsDraft.analysis?.variables?.[i]||{},n=values.length,mode=statisticsModeLabel(c);if(m.scale==='ordinal'){rows.push(m.name+': n = '+n+', חציון = '+statisticsResultNumber(StatisticsEngine.quantile(values,.5))+'; שכיח: '+mode);return}const s=StatisticsEngine.meanSd(values),variance=s.n>1?s.sd*s.sd:null;rows.push(m.name+': n = '+n+', ממוצע = '+statisticsResultNumber(s.mean)+', סטיית תקן = '+statisticsResultNumber(s.sd)+', חציון = '+statisticsResultNumber(s.median)+', טווח = '+statisticsResultNumber(s.min)+'–'+statisticsResultNumber(s.max)+', שונות מדגמית = '+statisticsResultNumber(variance)+'; שכיח: '+mode)});return rows.length?'במדגם שנבדק התקבלו המדדים התיאוריים הבאים: '+rows.slice(0,8).join('; ')+'. המדדים חושבו למקרים תקינים בלבד לאחר מיפוי המשתנים; יש לאמת את סולם המדידה ואת אופן קידוד השאלון לפני דיווח.':'כדי להפיק פסקה תיאורית, יש למפות לפחות משתנה אחד במפורש כסולם סדרי או רווח/מנה. בפריטי שאלון טקסטואליים יש לתעד קידוד לפני החישוב.'}
 window.copyStatisticsDescriptiveParagraph=async function(){const t=document.querySelector('#statistics-descriptive-draft');if(!t)return;try{await navigator.clipboard.writeText(t.value);toast(uiText('הפסקה התיאורית הועתקה'))}catch{t.select();document.execCommand('copy');toast(uiText('הפסקה התיאורית הועתקה'))}};
 function statisticsMappingStage() {
+  const plan = statisticsPlan();
+  const review = plan?.outcome && plan?.predictor;
   return `<section class="statistics-studio-panel">
     <h2 id="statistics-stage-heading" tabindex="-1">${uiText('ספר הקידוד')}</h2>
+    ${review ? statisticsPlanMapping(plan) : ''}
     ${statisticsMappingPanel()}
-    <button type="button" class="primary statistics-studio-primary" data-statistics-next="analysis">${statisticsContinueLabel('analysis')}</button>
+    ${review ? '' : `<button type="button" class="primary statistics-studio-primary" data-statistics-next="analysis">${statisticsContinueLabel('analysis')}</button>`}
   </section>`;
 }
 

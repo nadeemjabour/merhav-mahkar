@@ -9,33 +9,47 @@ function asBase64(file) {
   });
 }
 
-async function saveAttachment(file, fields) {
+async function saveAttachment(file, fields, returnFile = false) {
   if (file.size > attachmentLimit) throw Error(uiText('עד 50MB לקובץ'));
   const data = await asBase64(file);
-  acceptSavedState(await queuedMutation('/api/upload', {...fields, name:file.name, data}));
+  const result = await queuedMutation('/api/upload', {...fields, name:file.name, data, ...(returnFile ? {returnFile:true} : {})});
+  acceptSavedState(returnFile ? result.state : result);
+  return returnFile ? result.file : undefined;
 }
 
-function uploadFile(selectedPaper = paperId, dropped) {
+function uploadFile(selectedPaper = paperId, dropped, {versionOf, onSaved} = {}) {
+  const base = versionOf && S.files.find(file => file.id === versionOf);
+  if (versionOf && !base) return toast(uiText('הקובץ לא נמצא'), true);
   const dialog = $('#modal');
-  dialog.innerHTML = `<h2>${uiText('צירוף קובץ ושיוך')}</h2><form id="fileform"><div class="formgrid">
+  const associations = base ? '' : `<div class="formgrid">
     <label class="field">${uiText('מחקר')}<select name="paperId"><option value="">${uiText('אזור כללי')}</option>${S.papers.map(paper =>
       `<option value="${esc(paper.id)}" ${selectedPaper === paper.id ? 'selected' : ''}>${esc(paper.title)}</option>`).join('')}</select></label>
-    <label class="field">${uiText('קטגוריה')}<select name="category">${cats.map(category => `<option>${category}</option>`).join('')}</select></label>
+    <label class="field">${uiText('קטגוריה')}<select name="category">${cats.map(category => `<option>${esc(category)}</option>`).join('')}</select></label>
     <label class="field">${uiText('פרק')}<select name="chapterId"></select></label>
-    <label class="field">${uiText('קובץ עד 50MB')}<input type="file" name="file" required></label>
-    </div><div class="modalfoot">${action(uiText('ביטול'),"document.querySelector('#modal').close()")}<button class="primary">${uiText('העלאה ושמירה')}</button></div></form>`;
+  </div>`;
+  dialog.innerHTML = `<form id="fileform" class="cab-upload-dialog${base ? ' cab-version-upload' : ''}">
+    <header class="cab-modal-head"><h2>${uiText(base ? 'הוספת גרסה' : 'העלאת קובץ')}</h2>
+      ${base ? `<p dir="auto">${esc(base.versionGroupName || base.name)}</p>` : ''}
+    </header>
+    <div class="cab-modal-body">${associations}
+      <div class="cab-upload-zone"><label class="field">${uiText('קובץ עד 50MB')}<input type="file" name="file" required></label></div>
+    </div>
+    <div class="modalfoot cab-modal-footer">${action(uiText('ביטול'),"document.querySelector('#modal').close()")}
+      <button class="primary" type="submit">${uiText(base ? 'שמירת גרסה' : 'העלאה ושמירה')}</button></div></form>`;
   const form = $('#fileform');
   const {paperId:paperSelect, chapterId:chapterSelect, category, file:fileInput} = form.elements;
   const submit = form.querySelector('button.primary');
-  const updateChapters = () => {
-    chapterSelect.innerHTML = `<option value="">${uiText('ללא שיוך')}</option>` + S.chapters
-      .filter(chapter => chapter.paperId === paperSelect.value)
-      .map(chapter => `<option value="${esc(chapter.id)}">${esc(chapter.title)}</option>`).join('');
-  };
-  paperSelect.onchange = updateChapters;
-  updateChapters();
+  if (paperSelect) {
+    const updateChapters = () => {
+      chapterSelect.innerHTML = `<option value="">${uiText('ללא שיוך')}</option>` + S.chapters
+        .filter(chapter => chapter.paperId === paperSelect.value)
+        .map(chapter => `<option value="${esc(chapter.id)}">${esc(chapter.title)}</option>`).join('');
+    };
+    paperSelect.onchange = updateChapters;
+    updateChapters();
+  }
 
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
   if (dropped) {
     try {
       const transfer = new DataTransfer();
@@ -50,12 +64,13 @@ function uploadFile(selectedPaper = paperId, dropped) {
     const file = fileInput.files[0];
     if (!file || submit.disabled) return;
     submit.disabled = true;
-    const fields = {paperId:paperSelect.value, chapterId:chapterSelect.value, category:category.value};
+    const fields = base ? {versionOf} : {paperId:paperSelect.value, chapterId:chapterSelect.value, category:category.value};
     try {
-      await saveAttachment(file, fields);
+      const saved = await saveAttachment(file, fields, Boolean(onSaved));
+      onSaved?.(saved);
       if (form.isConnected) dialog.close();
       renderBody();
-      toast(uiText('הקובץ נשמר בתיקייה המתאימה'));
+      toast(uiText(base ? 'גרסת הקובץ נשמרה' : 'הקובץ נשמר בתיקייה המתאימה'));
       if (fields.category === 'כלי מחקר' && fields.paperId) {
         toast(uiText('הכלי נוסף למאגר או קושר לכלי זהה בתוכן. יש לבדוק את פרטיו.'));
       }
@@ -65,6 +80,38 @@ function uploadFile(selectedPaper = paperId, dropped) {
       submit.disabled = false;
     }
   };
+}
+
+function openAttachmentVersion(file, number) {
+  const dialog = $('#modal');
+  const url = '/api/file/' + encodeURIComponent(file.id);
+  const previous = file.latest === false;
+  const canPreview = Number.isFinite(file.size) && file.size <= 256 * 1024 &&
+    /\.(txt|md|csv|tsv|json|log)$/i.test(file.name || '');
+  const fallback = uiText('אפשר להוריד את הגרסה ולפתוח אותה במכשיר.');
+  const status = file.latest === true ? 'עדכנית' : previous ? 'גרסה קודמת' : '';
+  dialog.innerHTML = `<section class="cab-version-dialog"${previous ? ' data-previous' : ''}>
+    <header class="cab-modal-head"><h2 dir="auto">${esc(file.name)}</h2>
+      <p>${esc(uiText('גרסה'))} ${new Intl.NumberFormat(uiLocale()).format(number)}
+        ${status ? ' · ' + esc(uiText(status)) : ''} · <bdi>${esc(date(file.date))}</bdi></p>
+    </header>
+    <div class="cab-modal-body"><${canPreview ? 'pre' : 'p'} class="cab-preview-text" dir="auto">${esc(canPreview ? uiText('טוען תצוגה מקדימה…') : fallback)}</${canPreview ? 'pre' : 'p'}></div>
+    <div class="modalfoot cab-modal-footer">
+      ${action(uiText('סגירה'),"document.querySelector('#modal').close()")}
+      <a class="cab-download" href="${url}" download>${esc(uiText('הורדת הגרסה'))}</a>
+    </div></section>`;
+  dialog.showModal();
+  if (!canPreview) return;
+  const region = dialog.querySelector('.cab-preview-text');
+  const request = new AbortController();
+  dialog.addEventListener('close', () => request.abort(), {once:true});
+  fetch(url, {signal:request.signal})
+    .then(response => {
+      if (!response.ok) throw Error(fallback);
+      return response.text();
+    })
+    .then(text => { if (region.isConnected) region.textContent = text; })
+    .catch(() => { if (region.isConnected) region.textContent = fallback; });
 }
 
 function assignFile(id) {

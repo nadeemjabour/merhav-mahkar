@@ -49,5 +49,41 @@ const folderOptions={...uploadOptions,relativePath:'surveys/responses.csv',folde
 const uploadedFolderFile=await (await request('/api/upload',folderOptions)).json();
 const retriedFolderFile=await (await request('/api/upload',folderOptions)).json();
 assert.deepEqual(retriedFolderFile,uploadedFolderFile);
+// Appending to an attachment is explicit. Simultaneous appends must keep both
+// revisions, leave one current head, and never change a separate same-name upload.
+const uploadCopy = (name, data, options = {}) => request('/api/upload', {
+  ...uploadOptions, ...options, name, data:Buffer.from(data).toString('base64')
+}).then(response => response.json());
+const [revision2,revision3] = await Promise.all([
+  uploadCopy('revision-a.csv','score\n20',{versionOf:firstCsv.file.id}),
+  uploadCopy('revision-b.csv','score\n30',{versionOf:firstCsv.file.id})
+]);
+assert.deepEqual([revision2.file.versionNumber,revision3.file.versionNumber].sort(),[2,3]);
+let versionState = await (await request('/api/state')).json();
+let family = versionState.files.filter(file => file.versionGroupId === firstCsv.file.id);
+assert.equal(family.length,3);
+assert.equal(family.filter(file => file.latest).length,1);
+const latest = family.find(file => file.latest);
+assert.equal(latest.versionNumber,3);
+assert.equal(latest.versionGroupName,'responses.csv');
+assert.equal(await (await request('/api/file/'+firstCsv.file.id)).text(),'score\n1');
+assert.equal(await (await request('/api/file/'+revision2.file.id)).text(),'score\n20');
+assert.equal(await (await request('/api/file/'+revision3.file.id)).text(),'score\n30');
+assert.equal(versionState.files.find(file => file.id === nextCsv.file.id).versionGroupId,undefined);
+await request('/api/workspace',{action:'delete-file',fileId:latest.id});
+await request('/api/reassign-file',{fileId:firstCsv.file.id,paperId:'',chapterId:'',category:'מקורות'});
+versionState = await (await request('/api/state')).json();
+family = [...versionState.files,...versionState.deletedFiles].filter(file => file.versionGroupId === firstCsv.file.id);
+assert.equal(family.find(file => file.latest).versionNumber,2);
+assert.ok(family.every(file => file.paperId === '' && file.category === 'מקורות'));
+await request('/api/workspace',{action:'restore-file',fileId:latest.id});
+versionState = await (await request('/api/state')).json();
+assert.equal(versionState.files.find(file => file.id === latest.id).latest,true);
+const internal = await uploadCopy('internal.txt','internal sample',{sensitive:true});
+const internalVersion = await uploadCopy('internal-revision.txt','internal revision',{
+  versionOf:internal.file.id,paperId:'',sensitive:false
+});
+assert.equal(internalVersion.file.paperId,'paper1');
+assert.equal(internalVersion.file.sensitive,true);
 console.log('PASS cloud: records, chapters, file recovery, scoped conversations, Word export, full and paper ZIP restore');
 })().catch(e=>{console.error(e.message.slice(0,1200));process.exit(1)});

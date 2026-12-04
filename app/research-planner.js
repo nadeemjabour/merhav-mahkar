@@ -39,33 +39,6 @@ menus.statistics='▨  סטטיסטיקה ונתונים';
 
 schemas.analyses.push(['questionText','שאלת המחקר','text'],['approach','גישת מחקר',['quant','qual','mixed']],['rationale','הסבר ההתאמה','text'],['assumptions','תנאי שימוש','text'],['alternatives','חלופות','text'],['limitations','מגבלות','text']);
 
-function renderAnalysisPlanCard(plan) {
-  const sections = [
-    ['התאמה',plan.rationale],['תנאי שימוש',plan.assumptions],
-    ['חלופות',plan.alternatives],['מגבלות',plan.limitations],['הערות',plan.notes]
-  ];
-  return '<article class="panel analysis-card"><span class="tag">' + esc(pname(plan.paperId)) + '</span>'
-    + '<h3 dir="auto">' + esc(plan.method || plan.title) + '</h3><p><b>' + uiText('שאלת המחקר:') + '</b> <bdi>'
-    + esc(plan.questionText || plan.title) + '</bdi></p>'
-    + sections.filter(([,copy])=>copy).map(([label,copy])=>'<details><summary>' + uiText(label) + '</summary><p class="content" dir="auto">' + esc(copy) + '</p></details>').join('')
-    + (plan.planningSource ? externalLink(plan.planningSource,'מקור לתכנון') : '')
-    + '<div class="row">' + action('עריכת הכרטיס',esc("edit('analyses'," + JSON.stringify(plan.id) + ")"))
-    + (S.papers.some(paper=>paper.id===plan.paperId) ? action('פתיחת המאמר',esc("openPaper(" + JSON.stringify(plan.paperId) + ")")) : '') + '</div></article>';
-}
-
-function renderAnalysisPlanning() {
-  const plans = sorted(S.analyses.filter(record=>!['statistics_dataset','statistics_attachment'].includes(record.type)));
-  return '<div class="analysis-planning-workspace"><section class="planning-sheet">'
-    + '<h2>' + uiText('עוזר לבחירת שיטת ניתוח') + '</h2>'
-    + '<div class="planning-actions">' + action('הצע שאלונים מהמאגר','openQuestionnaireAssistant()')
-    + action('＋ כרטיס ידני',"edit('analyses')") + '</div>'
-    + analysisWizardForm('analysis-page-wizard', analysisDraft.paperId)
-    + '<section class="planning-result" hidden></section></section>'
-    + '<section class="planning-library" aria-labelledby="planning-library-title"><h2 id="planning-library-title">' + uiText('תכנונים שמורים') + '</h2>'
-    + (plans.map(renderAnalysisPlanCard).join('') || empty('לא נשמרו תכנונים עדיין.'))
-    + '</section></div>';
-}
-
 let analysisDraft = {}, analysisSuggestions = [];
 Object.assign(window.MerhavMessages ||= {}, {
   'תכנונים שמורים': ['Saved plans', 'خطط محفوظة'],
@@ -83,7 +56,6 @@ function draftInput(key,label,type='textarea',options) {
 }
 
 function analysisWizardForm(id, pid) {
-  const inline = id === 'analysis-page-wizard';
   return '<form id="' + id + '" class="planning-fields"><label class="field">'
     + uiText('מאמר') + '<select name="paperId" required><option value="">' + uiText('בחרו מאמר') + '</option>'
     + S.papers.map(paper=>'<option value="' + esc(paper.id) + '"' + (paper.id===pid?' selected':'') + '>' + esc(paper.title) + '</option>').join('')
@@ -101,8 +73,8 @@ function analysisWizardForm(id, pid) {
     + draftInput('qualGoal','מוקד','select',[['themes','דפוסי משמעות'],['framework','השוואת מקרים / מסגרת קיימת'],['narrative','סיפורים ורצף חוויות'],['theory','פיתוח תאוריה תהליכית']])
     + '</fieldset><fieldset data-approach="mixed"><legend>' + uiText('סדר ואינטגרציה') + '</legend>'
     + draftInput('mixedGoal','מערך','select',[['converge','שני רכיבים במקביל'],['explain','כמותני ואז איכותני להסבר'],['explore','איכותני ואז כמותני לפיתוח ובחינה']])
-    + '</fieldset><div class="' + (inline?'row':'modalfoot') + '">'
-    + (inline?'':action('ביטול',"document.querySelector('#modal').close()"))
+    + '</fieldset><div class="modalfoot">'
+    + action('ביטול',"document.querySelector('#modal').close()")
     + '<button class="primary">' + uiText('הצגת הצעה מנומקת') + '</button></div></form>';
 }
 
@@ -128,27 +100,6 @@ function bindAnalysisWizard(form, showRecommendations) {
       toast(error.message,true);
     }
   };
-}
-
-function bindAnalysisPlanning(root) {
-  if (!root) return;
-  const form = root.querySelector('#analysis-page-wizard');
-  const result = root.querySelector('.planning-result');
-  bindAnalysisWizard(form, () => {
-    form.hidden = true;
-    result.innerHTML = analysisRecommendationMarkup() + '<div class="row"><button type="button" data-plan-back>'
-      + uiText('חזרה לפרטים') + '</button></div>';
-    result.hidden = false;
-    result.querySelector('h2').focus();
-    result.querySelector('[data-plan-back]').onclick = () => {
-      result.hidden = true;
-      form.hidden = false;
-      form.elements.question.focus();
-    };
-  });
-  const rememberDraft = () => { analysisDraft = Object.fromEntries(new FormData(form)); };
-  form.addEventListener('input',rememberDraft);
-  form.addEventListener('change',rememberDraft);
 }
 
 function openAnalysisWizard() {

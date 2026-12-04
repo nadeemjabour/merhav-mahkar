@@ -470,6 +470,7 @@
       if ($('#quickAdd')) $('#quickAdd').style.display = active ? 'none' : '';
     }
   };
-  const oldGo=go;go=function(v){if(v==='analysis'||v==='statistics'){view='statistics';paperId='';q='';filter='';render();return}oldGo(v)};
+  const oldGo = go;
+  go = function(destination, ...args) { return oldGo(destination === 'analysis' ? 'statistics' : destination, ...args); };
 })();
 

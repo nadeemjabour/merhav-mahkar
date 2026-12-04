@@ -684,6 +684,16 @@ html[data-theme="dark"] {
   html body.workspace-nav-open > aside .workspace-storage-actions { display:none; }
 }
 
+html body #modal > .quick-form-back {
+  position:sticky; inset-block-start:0; z-index:4; display:inline-flex; align-items:center; gap:.45rem;
+  min-height:44px; margin:0 0 .75rem; padding:.45rem .8rem; border:1px solid var(--workspace-border);
+  border-radius:100px; background:var(--workspace-surface); color:var(--workspace-ink); font-weight:700;
+}
+html body #modal > .quick-form-back:is(:hover,:focus-visible) {
+  outline:2px solid var(--brand-rose); outline-offset:3px;
+}
+html[dir="ltr"] .quick-form-back span { scale:-1 1; }
+
 /* A small orbital launcher keeps every add action reachable while each sphere drifts independently. */
 html body #modal:has(.quick-orbit) {
   width:min(860px,calc(100vw - 2rem)); max-width:none; max-height:calc(100dvh - 2rem);
