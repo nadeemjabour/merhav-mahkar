@@ -5,6 +5,14 @@ workspaceDeepRoutes['#gantt'] = 'gantt';
 function applyWorkspaceDeepRoute() {
   if (!S) return '';
   const hash = location.hash;
+  const materials = materialsLibraryRoute(hash);
+  if (materials) return materials;
+  const analysisPlan = hash.match(/^#statistics\/plan\/([^/]+)$/);
+  if (analysisPlan) {
+    const saved = S.analyses.find(record => encodeURIComponent(record.id) === analysisPlan[1]);
+    if (!openStatisticsFromAnalysisPlan(saved)) go('statistics');
+    return 'statistics';
+  }
   if (Object.hasOwn(workspaceDeepRoutes, hash)) {
     const route = workspaceDeepRoutes[hash];
     go(route);

@@ -1,6 +1,24 @@
 // Focused research-instrument registry and transparent matching helper.
 let instrumentRegistryQuery = '';
+let instrumentRegistryType = '';
+let instrumentRegistryMeasure = '';
+let instrumentRegistryReading = false;
+let instrumentRegistryScroll = { list: 0, page: 0 };
 let instrumentRegistrySelectedId = '';
+let instrumentRegistryStudy = '';
+Object.assign(window.MerhavMessages ||= {}, {
+  'סוג הכלי': ['Instrument type', 'نوع الأداة'],
+  'כל סוגי הכלים': ['All types', 'كل أنواع الأدوات'],
+  'מה הכלי מודד': ['What it measures', 'ما الذي تقيسه الأداة'],
+  'כל המדדים': ['All measures', 'كل المقاييس'],
+  'שפות הכלי': ['Instrument languages', 'لغات الأداة'],
+  'אופן השימוש': ['How to use it', 'طريقة الاستخدام'],
+  'טרם נוספו הנחיות שימוש לכלי הזה.': ['Usage instructions have not been added for this instrument.', 'لم تُضف تعليمات الاستخدام لهذه الأداة بعد.'],
+  'חזרה לכלי המחקר': ['Back to instruments', 'العودة إلى أدوات البحث'],
+  'טרם שויכו כלי מחקר למחקר הזה.': ['No instruments have been linked to this study yet.', 'لم تُربط أدوات بحث بهذه الدراسة بعد.'],
+  'אין כלי מחקר התואמים לסינון': ['No instruments match these filters', 'لا توجد أدوات بحث تطابق عوامل التصفية']
+});
+
 const instrumentSearchFields = [
   'name', 'type', 'tableGroup', 'field', 'measures', 'purpose', 'population',
   'language', 'instructions', 'validity', 'permissions', 'source', 'sourceFilename',
@@ -23,19 +41,51 @@ function instrumentFile(tool) {
   return tool.fileId && S.files.find(file => file.id === tool.fileId);
 }
 
-function instrumentTypeLabel(tool) {
-  return uiText(tool.type || 'כלי מחקר');
+function instrumentType(tool) {
+  return String(tool.type ?? '').trim() || 'כלי מחקר';
 }
 
-function instrumentRegistryRows() {
+function instrumentTerms(value) {
+  return (Array.isArray(value) ? value : [value])
+    .flatMap(term => String(term ?? '').split(/[,;،؛\n]+/u))
+    .map(term => term.trim())
+    .filter(Boolean);
+}
+
+function instrumentScopedTools(study) {
+  return (S.tools || [])
+    .filter(tool => !study || instrumentLinkedStudies(tool).some(paper => paper.id === study))
+    .sort((a, b) => (a.importOrder ?? 1e6) - (b.importOrder ?? 1e6));
+}
+
+function instrumentFilterOptions(tools, values) {
+  const options = new Map();
+  for (const tool of tools) {
+    for (const value of values(tool)) {
+      const key = normalizeInstrumentSearch(value);
+      if (key && !options.has(key)) options.set(key, uiText(value));
+    }
+  }
+  return [...options].sort(([, a], [, b]) => a.localeCompare(b, uiLocale()));
+}
+
+function instrumentSelectOptions(options, current, emptyLabel) {
+  return `<option value="">${esc(uiText(emptyLabel))}</option>` + options.map(([key, label]) =>
+    `<option value="${esc(key)}" ${key === current ? 'selected' : ''}>${esc(label)}</option>`).join('');
+}
+
+function instrumentRegistryRows(tools) {
+  const rows = tools.filter(tool =>
+    (!instrumentRegistryType || normalizeInstrumentSearch(instrumentType(tool)) === instrumentRegistryType) &&
+    (!instrumentRegistryMeasure || instrumentTerms(tool.measures).some(term =>
+      normalizeInstrumentSearch(term) === instrumentRegistryMeasure)));
   const term = normalizeInstrumentSearch(instrumentRegistryQuery);
-  const rows = [...(S.tools || [])].sort((a, b) => (a.importOrder ?? 1e6) - (b.importOrder ?? 1e6));
   if (!term) return rows;
   const words = term.split(' ');
   return rows.filter(tool => {
     const fields = [
       ...instrumentSearchFields.map(key => tool[key]),
-      instrumentTypeLabel(tool), instrumentFile(tool)?.name,
+      uiText(instrumentType(tool)), instrumentFile(tool)?.name,
       ...(tool.pendingVerification || []),
       ...(tool.links || []).flatMap(link => [link.label, link.url]),
       ...(tool.verificationSources || []).flatMap(source => typeof source === 'string'
@@ -51,32 +101,29 @@ function currentInstrument(rows) {
   return rows.find(tool => String(tool.id) === instrumentRegistrySelectedId) || rows[0];
 }
 
-function instrumentRowsHtml(rows, current) {
+function instrumentRowsHtml(rows, current, emptyMessage) {
   if (!rows.length) {
-    const message = S.tools?.length ? 'אין כלי מחקר התואמים לחיפוש' : 'טרם נוספו כלי מחקר.';
-    return `<p class="instrument-empty">${esc(uiText(message))}</p>`;
+    return `<p class="instrument-empty">${esc(uiText(emptyMessage))}</p>`;
   }
   const icons = {'שאלון':'papers', 'מדריך ריאיון':'chat', 'טופס תצפית':'activity', 'כלי ניתוח':'analyses'};
   return rows.map(tool => {
-    const metadata = [instrumentTypeLabel(tool), tool.tableGroup || tool.field].filter(Boolean).join(' · ');
+    const metadata = [uiText(instrumentType(tool)), instrumentTerms(tool.measures).join(', ')].filter(Boolean).join(' · ');
     return `<button type="button" class="instrument-row" data-instrument-id="${esc(tool.id)}"
       aria-controls="instrument-preview" ${tool === current ? 'aria-current="true"' : ''}>
       <span class="instrument-row-icon">${workspaceIcon(icons[tool.type] || 'tools')}</span>
       <span class="instrument-row-copy"><strong dir="auto">${esc(tool.name)}</strong>
         <small class="instrument-row-meta" dir="auto">${esc(metadata)}</small></span>
+      <span class="instrument-row-arrow" aria-hidden="true">←</span>
     </button>`;
   }).join('');
 }
 
 function instrumentPreviewFields(tool) {
-  const unknown = uiText('לא הוזן');
   const unverified = uiText('נדרש אימות');
   const original = tool.parentId && S.tools.find(item => item.id === tool.parentId);
   const fields = [
     ['תחום', tool.field], ['קבוצה', tool.tableGroup !== tool.field && tool.tableGroup],
-    ['מה הכלי בודק', tool.measures || (!tool.purpose && unknown)], ['מטרה', tool.purpose],
-    ['אוכלוסיית יעד', tool.population || unknown], ['שפה', tool.language || unknown],
-    ['הוראות שימוש וניקוד', tool.instructions || unknown],
+    ['מטרה', tool.purpose],
     ['תיעוד תוקף ומהימנות', tool.validity || unverified], ['הרשאות שימוש', tool.permissions || unverified],
     ['גרסה', tool.version], ['כלי מקור / גרסה קודמת', original?.name], ['תאריך', tool.date]
   ];
@@ -106,15 +153,34 @@ function instrumentPreviewHtml(tool) {
   if (!tool) return `<p class="instrument-empty">${esc(uiText('בחרו כלי מהרשימה כדי לראות את פרטיו.'))}</p>`;
   const linked = instrumentLinkedStudies(tool);
   const verification = tool.verificationStatus || tool.review || uiText('נדרש אימות');
+  const unknown = uiText('לא הוזן');
+  const measures = instrumentTerms(tool.measures);
+  const languages = instrumentTerms(tool.language);
+  const instructions = String(tool.instructions ?? '').trim();
   return `<header class="instrument-preview-head">
-    <span class="instrument-preview-type" dir="auto">${esc(instrumentTypeLabel(tool))}</span>
-    <h3 id="instrument-preview-heading" tabindex="-1" dir="auto">${esc(tool.name)}</h3>
-    <div class="instrument-preview-actions">
-      <button type="button" data-instrument-edit="${esc(tool.id)}">${esc(uiText('פרטים ועריכה'))}</button>
-      <button type="button" data-instrument-adapt="${esc(tool.id)}">${esc(uiText('התאמה / תרגום'))}</button>
+    <div class="instrument-preview-main">
+      <span class="instrument-preview-type" dir="auto">${esc(uiText(instrumentType(tool)))}</span>
+      <h3 id="instrument-preview-heading" tabindex="-1" dir="auto">${esc(tool.name)}</h3>
+      <p class="instrument-measures"><span>${esc(uiText('מה הכלי מודד'))}</span>
+        <strong dir="auto">${esc(measures.join(' · ') || unknown)}</strong></p>
+      <div class="instrument-preview-actions">
+        <button type="button" data-instrument-edit="${esc(tool.id)}">${esc(uiText('פרטים ועריכה'))}</button>
+        <button type="button" data-instrument-adapt="${esc(tool.id)}">${esc(uiText('התאמה / תרגום'))}</button>
+      </div>
     </div>
+    ${instrumentStudioArt()}
   </header>
   <div class="instrument-preview-notes">
+    <dl class="instrument-fit">
+      <div><dt>${esc(uiText('אוכלוסיית יעד'))}</dt><dd dir="auto" data-instrument-population>${esc(String(tool.population ?? '').trim() || unknown)}</dd></div>
+      <div><dt>${esc(uiText('שפות הכלי'))}</dt><dd class="instrument-languages" data-instrument-languages>${
+        languages.length ? languages.map(language => `<span dir="auto">${esc(uiText(language))}</span>`).join('') : esc(unknown)
+      }</dd></div>
+    </dl>
+    <section class="instrument-usage" id="instrument-use" aria-labelledby="instrument-use-heading" hidden>
+      <h4 id="instrument-use-heading">${esc(uiText('הוראות שימוש וניקוד'))}</h4>
+      <p dir="auto">${esc(instructions || uiText('טרם נוספו הנחיות שימוש לכלי הזה.'))}</p>
+    </section>
     ${instrumentPreviewFields(tool)}
     ${instrumentPreviewLinks(tool)}
     <section class="instrument-preview-links">
@@ -128,37 +194,62 @@ function instrumentPreviewHtml(tool) {
   </div>`;
 }
 
-function instrumentRegistry() {
-  const rows = instrumentRegistryRows();
+function instrumentEmptyMessage(tools, study) {
+  if (tools.length) return 'אין כלי מחקר התואמים לסינון';
+  return study ? 'טרם שויכו כלי מחקר למחקר הזה.' : 'טרם נוספו כלי מחקר.';
+}
+
+function instrumentRegistry(study = '') {
+  if (instrumentRegistryStudy !== study) {
+    instrumentRegistryStudy = study;
+    instrumentRegistryQuery = instrumentRegistrySelectedId = instrumentRegistryType = instrumentRegistryMeasure = '';
+    instrumentRegistryReading = false;
+  }
+  const tools = instrumentScopedTools(study);
+  const typeOptions = instrumentFilterOptions(tools, tool => [instrumentType(tool)]);
+  const measureOptions = instrumentFilterOptions(tools, tool => instrumentTerms(tool.measures));
+  if (!typeOptions.some(([key]) => key === instrumentRegistryType)) instrumentRegistryType = '';
+  if (!measureOptions.some(([key]) => key === instrumentRegistryMeasure)) instrumentRegistryMeasure = '';
+  const rows = instrumentRegistryRows(tools);
   const current = currentInstrument(rows);
+  if (!current) instrumentRegistryReading = false;
   const search = esc(uiText('חיפוש בכלי מחקר'));
   const match = esc(uiText('התאמת כלי מחקר'));
-  return `<section class="instrument-studio" aria-labelledby="instrument-hero-title">
+  const hasFilter = instrumentRegistryQuery || instrumentRegistryType || instrumentRegistryMeasure;
+  return `<section class="instrument-studio" aria-labelledby="instrument-hero-title" ${current && instrumentRegistryReading ? 'data-instrument-reading' : ''}>
     <header class="instrument-hero">
-      <div class="instrument-hero-copy">
-        <h2 id="instrument-hero-title">${esc(uiText('מאגר כלי מחקר'))}</h2>
-        <p>${esc(uiText('חפשו שאלונים, מדריכי ריאיון וכלי תצפית ועיינו בפרטי המקור שלהם.'))}</p>
-        <div class="instrument-hero-controls">
+      <div class="instrument-hero-copy"><h2 id="instrument-hero-title">${esc(uiText('מאגר כלי מחקר'))}</h2></div>
+      <div class="instrument-hero-controls">
+        <button type="button" class="primary" data-instrument-add>${esc(uiText('＋ כלי מחקר חדש'))}</button>
+        <button type="button" class="instrument-open-match" data-instrument-open-match aria-controls="instrument-match-disclosure" aria-expanded="false">${match}</button>
+      </div>
+    </header>
+    <div class="instrument-library">
+      <article class="instrument-preview" id="instrument-preview" data-instrument-preview aria-label="${esc(uiText('פרטי כלי המחקר'))}">
+        <button type="button" class="instrument-back" data-instrument-back><span aria-hidden="true">→</span> ${esc(uiText('חזרה לכלי המחקר'))}</button>
+        <div data-instrument-detail>${instrumentPreviewHtml(current)}</div>
+      </article>
+      <section class="instrument-list" aria-labelledby="instrument-list-heading">
+        <header class="instrument-list-head">
+          <h3 id="instrument-list-heading">${esc(uiText('כלי מחקר במאגר'))}</h3>
+          <span class="instrument-list-count" data-instrument-count aria-live="polite">${new Intl.NumberFormat(uiLocale()).format(rows.length)}</span>
           <label class="instrument-search">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
             <input type="search" data-instrument-query dir="auto" value="${esc(instrumentRegistryQuery)}"
               aria-label="${search}" aria-controls="instrument-results" placeholder="${search}">
           </label>
-          <button type="button" class="primary" data-instrument-add>${esc(uiText('＋ כלי מחקר חדש'))}</button>
-          <button type="button" class="instrument-open-match" data-instrument-open-match aria-controls="instrument-match-disclosure" aria-expanded="false">${match}</button>
+        </header>
+        <div class="instrument-filters">
+          <label class="instrument-filter ${instrumentRegistryType ? 'has-value' : ''}">
+            <span>${esc(uiText('סוג הכלי'))}</span><select data-instrument-type aria-controls="instrument-results">${instrumentSelectOptions(typeOptions, instrumentRegistryType, 'כל סוגי הכלים')}</select>
+          </label>
+          <label class="instrument-filter ${instrumentRegistryMeasure ? 'has-value' : ''}">
+            <span>${esc(uiText('מה הכלי מודד'))}</span><select data-instrument-measure aria-controls="instrument-results">${instrumentSelectOptions(measureOptions, instrumentRegistryMeasure, 'כל המדדים')}</select>
+          </label>
+          <button type="button" data-instrument-reset ${hasFilter ? '' : 'hidden'}>${esc(uiText('ניקוי סינון'))}</button>
         </div>
-      </div>
-      ${instrumentStudioArt()}
-    </header>
-    <div class="instrument-library">
-      <section class="instrument-list" aria-labelledby="instrument-list-heading">
-        <header class="instrument-list-head"><h3 id="instrument-list-heading">${esc(uiText('כלי מחקר במאגר'))}</h3>
-          <span class="instrument-list-count" data-instrument-count aria-live="polite">${new Intl.NumberFormat(uiLocale()).format(rows.length)}</span></header>
-        <div class="instrument-results" id="instrument-results" data-instrument-results>${instrumentRowsHtml(rows, current)}</div>
+        <div class="instrument-results" id="instrument-results" data-instrument-results>${instrumentRowsHtml(rows, current, instrumentEmptyMessage(tools, study))}</div>
       </section>
-      <article class="instrument-preview" id="instrument-preview" data-instrument-preview aria-label="${esc(uiText('פרטי כלי המחקר'))}">
-        ${instrumentPreviewHtml(current)}
-      </article>
     </div>
     <details class="instrument-match-disclosure" id="instrument-match-disclosure">
       <summary>${match}</summary>${instrumentMatchPanel()}
@@ -166,45 +257,88 @@ function instrumentRegistry() {
   </section>`;
 }
 
-function bindInstrumentRegistry(root) {
+function bindInstrumentRegistry(root, study = '') {
   const studio = root?.matches('.instrument-studio') ? root : root?.querySelector('.instrument-studio');
   if (!studio) return;
+  const library = studio.querySelector('.instrument-library');
   const query = studio.querySelector('[data-instrument-query]');
+  const type = studio.querySelector('[data-instrument-type]');
+  const measure = studio.querySelector('[data-instrument-measure]');
+  const reset = studio.querySelector('[data-instrument-reset]');
   const results = studio.querySelector('[data-instrument-results]');
   const preview = studio.querySelector('[data-instrument-preview]');
+  const detail = studio.querySelector('[data-instrument-detail]');
   const count = studio.querySelector('[data-instrument-count]');
   const matcher = studio.querySelector('.instrument-match-disclosure');
   const openMatch = studio.querySelector('[data-instrument-open-match]');
   const number = new Intl.NumberFormat(uiLocale());
-  matcher.addEventListener('toggle', () => openMatch.setAttribute('aria-expanded', String(matcher.open)));
+  const tools = instrumentScopedTools(study);
 
-  query.addEventListener('input', () => {
+  function showDetail(tool) {
+    detail.innerHTML = instrumentPreviewHtml(tool);
+    bindInstrumentStudioMotion(studio);
+  }
+
+  function filterInstruments() {
+    instrumentRegistryReading = false;
+    studio.removeAttribute('data-instrument-reading');
     instrumentRegistryQuery = query.value;
-    const rows = instrumentRegistryRows();
+    instrumentRegistryType = type.value;
+    instrumentRegistryMeasure = measure.value;
+    type.closest('label').classList.toggle('has-value', Boolean(type.value));
+    measure.closest('label').classList.toggle('has-value', Boolean(measure.value));
+    reset.hidden = !(query.value || type.value || measure.value);
+    const rows = instrumentRegistryRows(tools);
     const current = currentInstrument(rows);
     count.textContent = number.format(rows.length);
-    results.innerHTML = instrumentRowsHtml(rows, current);
-    preview.innerHTML = instrumentPreviewHtml(current);
+    results.innerHTML = instrumentRowsHtml(rows, current, instrumentEmptyMessage(tools, study));
+    results.scrollTop = 0;
+    showDetail(current);
+  }
+
+  query.addEventListener('input', filterInstruments);
+  type.addEventListener('change', filterInstruments);
+  measure.addEventListener('change', filterInstruments);
+  reset.addEventListener('click', () => {
+    query.value = type.value = measure.value = '';
+    filterInstruments();
+    query.focus({preventScroll:true});
   });
+  matcher.addEventListener('toggle', () => openMatch.setAttribute('aria-expanded', String(matcher.open)));
+
   studio.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
     const {instrumentId, instrumentEdit, instrumentAdapt, instrumentStudy} = button.dataset;
     if (instrumentId) {
-      const tool = S.tools.find(item => String(item.id) === instrumentId);
+      const tool = tools.find(item => String(item.id) === instrumentId);
       if (!tool) return;
       instrumentRegistrySelectedId = instrumentId;
       results.querySelector('[aria-current="true"]')?.removeAttribute('aria-current');
       button.setAttribute('aria-current', 'true');
-      preview.innerHTML = instrumentPreviewHtml(tool);
-      if (matchMedia('(max-width: 770px)').matches) {
-        preview.querySelector('h3')?.focus({preventScroll:true});
+      showDetail(tool);
+      if (getComputedStyle(library).getPropertyValue('--instrument-flow').trim() === 'stacked') {
+        instrumentRegistryScroll = { list: results.scrollTop, page: window.scrollY };
+        instrumentRegistryReading = true;
+        studio.setAttribute('data-instrument-reading', '');
+        detail.querySelector('h3')?.focus({preventScroll:true});
         preview.scrollIntoView({block:'start'});
       }
+    } else if (button.hasAttribute('data-instrument-use')) {
+      const usage = detail.querySelector('#instrument-use');
+      usage.hidden = !usage.hidden;
+      button.setAttribute('aria-expanded', String(!usage.hidden));
+      if (!usage.hidden) usage.scrollIntoView({block:'nearest'});
+    } else if (button.hasAttribute('data-instrument-back')) {
+      instrumentRegistryReading = false;
+      studio.removeAttribute('data-instrument-reading');
+      results.scrollTop = instrumentRegistryScroll.list;
+      results.querySelector('[aria-current="true"]')?.focus({preventScroll:true});
+      window.scrollTo({top:instrumentRegistryScroll.page, behavior:'instant'});
     } else if (instrumentEdit) edit('tools', instrumentEdit);
     else if (instrumentAdapt) adapt(instrumentAdapt);
     else if (instrumentStudy) openPaper(instrumentStudy);
-    else if (button.hasAttribute('data-instrument-add')) edit('tools');
+    else if (button.hasAttribute('data-instrument-add')) edit('tools', null, study ? {paperIds:[study]} : {});
     else if (button === openMatch) {
       matcher.open = true;
       matcher.querySelector('summary').focus({preventScroll:true});

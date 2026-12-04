@@ -1,6 +1,6 @@
-function createStatisticsDraft(paperId = '', approach = 'quant') {
+function createStatisticsDraft(paperId = '', approach = 'quant', planId = '') {
   return {
-    paperId, approach, file:null, fileLabel:'', savedFileId:'', rows:[], headers:[],
+    paperId, approach, planId, planColumns:{}, planMappingApplied:false, file:null, fileLabel:'', savedFileId:'', rows:[], headers:[],
     quality:null, analysis:null, parseError:'', attachmentOnly:false, loading:false,
     variableMap:[], mappingKey:'', mappingSearch:'', method:'', analysisX:'',
     analysisY:'', groupIndex:'', groupA:'', groupB:'', analysisQuestion:'',
@@ -14,6 +14,149 @@ const statisticsSteps = [
   ['data', 'נתונים'], ['mapping', 'מיפוי משתנים'],
   ['analysis', 'ניתוח'], ['results', 'תוצאות']
 ];
+
+Object.assign(window.MerhavMessages ||= {}, {
+  'תוכנית הניתוח שנבחרה': ['Selected analysis plan', 'خطة التحليل المختارة'],
+  'משתנה להשוואה או להסבר': ['Comparison or explanatory variable', 'متغير للمقارنة أو التفسير'],
+  'חזרה לתכנון ניתוחים': ['Back to analysis planning', 'العودة إلى تخطيط التحليل'],
+  'התאמת התוכנית לעמודות הקובץ': ['Match the plan to file columns', 'مطابقة الخطة مع أعمدة الملف'],
+  'ודאו שכל משתנה משויך לעמודה הנכונה לפני שממשיכים לניתוח.': ['Check that each variable is assigned to the correct column before continuing.', 'تأكدوا من ربط كل متغير بالعمود الصحيح قبل المتابعة.'],
+  'בחרו עמודה': ['Choose a column', 'اختاروا عمودًا'],
+  'אישור מיפוי והמשך לניתוח': ['Confirm mapping and continue to analysis', 'تأكيد التعيين والمتابعة إلى التحليل'],
+  'התוכנית אינה זמינה או שהמחקר המשויך אליה חסר.': ['This plan or its linked study is unavailable.', 'الخطة أو الدراسة المرتبطة بها غير متاحة.'],
+  'בחרו שתי עמודות שונות מהקובץ.': ['Choose two different columns from the file.', 'اختاروا عمودين مختلفين من الملف.'],
+  'עמודה שנבחרה כבר ממופה לסולם או לתפקיד אחר. בדקו את ספר הקידוד.': ['A selected column already has a different scale or role. Check the codebook.', 'العمود المختار مرتبط بمقياس أو دور مختلف. راجعوا دليل الترميز.'],
+  'העמודה שנבחרה לסולם רווח או מנה אינה מספרית. בחרו עמודה מתאימה.': ['The selected interval or ratio column is not numeric. Choose a suitable column.', 'العمود المحدد لمقياس الفاصل أو النسبة ليس عدديًا. اختاروا عمودًا مناسبًا.'],
+  'הקובץ אינו משויך למחקר של התוכנית או שהועבר לארכיון.': ['This file is outside the plan’s study or has been archived.', 'الملف غير مرتبط بدراسة الخطة أو نُقل إلى الأرشيف.'],
+  'סולמות העמודות אינם מתאימים לשיטה שבתוכנית. בדקו את המיפוי והתוכנית.': ['The column scales do not match the planned method. Review the mapping and plan.', 'مقاييس الأعمدة لا تناسب الطريقة المخططة. راجعوا التعيين والخطة.'],
+  'אשרו את מיפוי משתני התוכנית כדי להמשיך.': ['Confirm the plan variable mapping to continue.', 'أكدوا تعيين متغيرات الخطة للمتابعة.']
+});
+
+function findStatisticsPlan(id) {
+  if (!id) return null;
+  return S.analyses.find(record => record.id === id &&
+    !String(record.type || '').startsWith('statistics_') && record.type !== 'analysis_workbench_state' &&
+    S.papers.some(paper => paper.id === record.paperId)) || null;
+}
+
+function statisticsPlan() {
+  return findStatisticsPlan(statisticsDraft.planId);
+}
+
+function setStatisticsWorkspacePlan(id) {
+  const plan = findStatisticsPlan(id);
+  if (!plan && !statisticsDraft.planId) return;
+  statisticsDraft = createStatisticsDraft(plan?.paperId, plan?.approach, plan?.id);
+  statisticsStage = 'data';
+  showArchivedStatisticsDatasets = false;
+}
+
+function openStatisticsFromAnalysisPlan(plan) {
+  const saved = findStatisticsPlan(typeof plan === 'string' ? plan : plan?.id);
+  if (!saved) {
+    toast(uiText('התוכנית אינה זמינה או שהמחקר המשויך אליה חסר.'), true);
+    return false;
+  }
+  go('statistics', '', {statisticsPlanId:saved.id});
+  return true;
+}
+
+function statisticsWorkspaceHash() {
+  return statisticsDraft.planId ? '#statistics/plan/' + encodeURIComponent(statisticsDraft.planId) : '#statistics';
+}
+
+function statisticsPlanCard(plan) {
+  const fields = [
+    ['משתנה תוצאה', plan.outcome],
+    ['משתנה להשוואה או להסבר', plan.predictor],
+    ['שיטת ניתוח', plan.method]
+  ].filter(([, value]) => value);
+  return `<section class="statistics-plan-context" data-statistics-plan aria-label="${esc(uiText('תוכנית הניתוח שנבחרה'))}">
+    <header>
+      <div><small>${esc(uiText('תוכנית הניתוח שנבחרה'))}</small><h3 dir="auto">${esc(plan.title || plan.questionText || plan.method)}</h3></div>
+      <button type="button" data-statistics-return-plan>${esc(uiText('חזרה לתכנון ניתוחים'))}</button>
+    </header>
+    ${plan.questionText && plan.questionText !== plan.title ? `<p dir="auto">${esc(plan.questionText)}</p>` : ''}
+    ${fields.length ? `<dl>${fields.map(([label, value]) =>
+      `<div><dt>${esc(uiText(label))}</dt><dd dir="auto">${esc(value)}</dd></div>`).join('')}</dl>` : ''}
+  </section>`;
+}
+
+function statisticsPlanColumnOptions(role, name) {
+  const draft = statisticsDraft;
+  const normalized = value => String(value || '').trim().normalize('NFC');
+  const matches = draft.headers.filter(header => normalized(header) === normalized(name));
+  const selected = draft.planColumns[role] ?? (matches.length === 1 ? matches[0] : '');
+  return `<option value="">${esc(uiText('בחרו עמודה'))}</option>` + draft.headers.map(header =>
+    `<option value="${esc(header)}" ${header === selected ? 'selected' : ''}>${esc(header)}</option>`).join('');
+}
+
+function statisticsPlanMapping(plan) {
+  return `<section class="statistics-plan-mapping" aria-labelledby="statistics-plan-mapping-heading">
+    <h3 id="statistics-plan-mapping-heading">${esc(uiText('התאמת התוכנית לעמודות הקובץ'))}</h3>
+    <p>${esc(uiText('ודאו שכל משתנה משויך לעמודה הנכונה לפני שממשיכים לניתוח.'))}</p>
+    <div class="statistics-plan-columns">
+      <label for="statistics-plan-outcome">${esc(uiText('משתנה תוצאה'))} · <bdi>${esc(plan.outcome)}</bdi>
+        <select id="statistics-plan-outcome" data-statistics-plan-column="outcome">${statisticsPlanColumnOptions('outcome', plan.outcome)}</select>
+      </label>
+      <label for="statistics-plan-predictor">${esc(uiText('משתנה להשוואה או להסבר'))} · <bdi>${esc(plan.predictor)}</bdi>
+        <select id="statistics-plan-predictor" data-statistics-plan-column="predictor">${statisticsPlanColumnOptions('predictor', plan.predictor)}</select>
+      </label>
+    </div>
+    <button type="button" class="primary statistics-studio-primary" data-statistics-apply-plan>${esc(uiText('אישור מיפוי והמשך לניתוח'))}</button>
+  </section>`;
+}
+
+function applyStatisticsPlanMapping(root) {
+  const plan = statisticsPlan();
+  const draft = statisticsDraft;
+  if (!plan || !draft.savedFileId || !draft.headers.length) return;
+  if (draft.paperId !== plan.paperId || !S.files.some(file => file.id === draft.savedFileId && file.paperId === plan.paperId)) {
+    return toast(uiText('הקובץ אינו משויך למחקר של התוכנית או שהועבר לארכיון.'), true);
+  }
+  const outcome = draft.headers.indexOf(root.querySelector('#statistics-plan-outcome')?.value);
+  const predictor = draft.headers.indexOf(root.querySelector('#statistics-plan-predictor')?.value);
+  if (outcome < 0 || predictor < 0 || outcome === predictor) return toast(uiText('בחרו שתי עמודות שונות מהקובץ.'), true);
+  initializeStatisticsMapping();
+  const grouped = ['welch','mannwhitney','anova'].includes(plan.statisticsTest) ||
+    (!plan.statisticsTest && plan.predictorScale === 'nominal');
+  const assignments = [
+    [outcome, plan.outcomeScale, 'outcome'],
+    [predictor, plan.predictorScale, grouped ? 'group' : 'predictor']
+  ].map(([index, scale, role]) => {
+    const map = draft.variableMap[index];
+    return {index, map, scale:statisticsScaleOptions.some(([key]) => key === scale) ? scale : '', role};
+  });
+  const numericScales = ['interval','ratio'];
+  const orderedScales = ['ordinal', ...numericScales];
+  if (assignments.some(({map, scale, role}) =>
+      (map.scale && scale && map.scale !== scale) || (map.role && map.role !== role))) {
+    return toast(uiText('עמודה שנבחרה כבר ממופה לסולם או לתפקיד אחר. בדקו את ספר הקידוד.'), true);
+  }
+  if (assignments.some(({index, map, scale}) => numericScales.includes(scale || map.scale) &&
+      draft.analysis.variables[index]?.type !== 'numeric')) {
+    return toast(uiText('העמודה שנבחרה לסולם רווח או מנה אינה מספרית. בחרו עמודה מתאימה.'), true);
+  }
+  const [outcomeScale, predictorScale] = assignments.map(({map, scale}) => scale || map.scale);
+  const groupScales = ['nominal','ordinal'];
+  const methodRequirements = {
+    pearson:[numericScales,numericScales], spearman:[orderedScales,orderedScales],
+    welch:[numericScales,groupScales], mannwhitney:[orderedScales,groupScales], anova:[numericScales,groupScales]
+  };
+  const method = Object.hasOwn(methodRequirements, plan.statisticsTest) ? plan.statisticsTest : '';
+  if (method && (!methodRequirements[method][0].includes(outcomeScale) || !methodRequirements[method][1].includes(predictorScale))) {
+    return toast(uiText('סולמות העמודות אינם מתאימים לשיטה שבתוכנית. בדקו את המיפוי והתוכנית.'), true);
+  }
+  for (const {map, scale, role} of assignments) Object.assign(map, {scale:scale || map.scale, role});
+  draft.planColumns = {outcome:draft.headers[outcome], predictor:draft.headers[predictor]};
+  Object.assign(draft, {
+    method, analysisY:String(outcome), analysisX:grouped ? '' : String(predictor),
+    groupIndex:grouped ? String(predictor) : '', groupA:'', groupB:'',
+    analysisQuestion:plan.questionText || plan.question || draft.analysisQuestion,
+    assumptionsAcknowledged:false, inferenceResult:null, planMappingApplied:true
+  });
+  setStatisticsStage('analysis');
+}
 
 function statisticsContinueLabel(current, save = false) {
   const language = window.MerhavUI?.language || 'he';
@@ -34,6 +177,7 @@ function statisticFrequencyHtml(c){return c.frequencies.map(([v,n])=>'<span>'+es
 function statisticsDataStage() {
   const draft = statisticsDraft;
   const currentFile = draft.file || S.files.find(file => file.id === draft.savedFileId);
+  const plan = statisticsPlan();
   const studies = S.papers.map(paper =>
     `<option value="${esc(paper.id)}" ${draft.paperId === paper.id ? 'selected' : ''}>${esc(paper.code ? paper.code+' — '+paper.title : paper.title)}</option>`
   ).join('');
@@ -56,7 +200,7 @@ function statisticsDataStage() {
     <h2 id="statistics-stage-heading" tabindex="-1">${uiText('טעינת נתונים')}</h2>
     <p>${uiText('טענו קובץ CSV כדי לבדוק את הנתונים, למפות משתנים ולבחור ניתוח.')}</p>
     <label class="statistics-studio-study">${uiText('מחקר משויך')}
-      <select id="statistics-paper"><option value="">${uiText('בחרו מחקר')}</option>${studies}</select>
+      <select id="statistics-paper" ${plan ? 'disabled' : ''}><option value="">${uiText('בחרו מחקר')}</option>${studies}</select>
     </label>
     <label class="statistics-studio-file" for="statistics-file">
       <input id="statistics-file" type="file" ${uploadDisabled} aria-label="${esc(fileAction)}" aria-describedby="statistics-file-help">
@@ -71,7 +215,7 @@ function statisticsDataStage() {
     ${draft.analysis || draft.attachmentOnly ? footer : ''}
     <details class="statistics-studio-source-footer" ${draft.approach !== 'quant' ? 'open' : ''}>
       <summary>${uiText('גישת המחקר')}</summary>
-      <select id="statistics-approach" aria-label="${uiText('גישת המחקר')}">${approaches}</select>
+      <select id="statistics-approach" ${plan ? 'disabled' : ''} aria-label="${uiText('גישת המחקר')}">${approaches}</select>
     </details>
     <div class="statistics-studio-source-actions">
       <button type="button" onclick="openAnalysisWizard()">${uiText('פתיחת עוזר לבחירת שיטה')}</button>
@@ -88,6 +232,12 @@ function statisticsSaveCsvAction() {
 
 function setStatisticsStage(stage, focus = true) {
   if (!statisticsSteps.some(([id]) => id === stage)) return;
+  const plan = statisticsPlan();
+  if ((stage === 'analysis' || stage === 'results') && plan?.outcome && plan?.predictor &&
+      statisticsDraft.savedFileId && statisticsDraft.analysis && !statisticsDraft.planMappingApplied) {
+    toast(uiText('אשרו את מיפוי משתני התוכנית כדי להמשיך.'), true);
+    return setStatisticsStage('mapping', focus);
+  }
   statisticsStage = stage;
   renderBody();
   if (focus) document.querySelector('#statistics-stage-heading')?.focus();
@@ -111,9 +261,11 @@ function statisticsPage() {
   const renderStage = statisticsStage === 'data' || (statisticsDraft.analysis && statisticsDraft.savedFileId)
     ? viewFor[statisticsStage] : statisticsWaitingStage;
   const savedAction = `<button type="button" data-statistics-saved>${uiText('ניתוח שמור')}</button>`;
-  return `<div class="statistics-workspace statistics-studio" data-active-statistics-stage="${statisticsStage}">
+  const plan = statisticsPlan();
+  return `<div class="statistics-workspace statistics-studio" data-active-statistics-stage="${statisticsStage}" ${plan ? 'data-statistics-plan-context' : ''}>
     ${statisticsStudioHeader(savedAction)}
     ${statisticsStudioSteps(statisticsSteps, statisticsStage)}
+    ${plan ? statisticsPlanCard(plan) : ''}
     ${renderStage()}
     ${statisticsSavedSection()}
   </div>`;
@@ -132,9 +284,18 @@ function renderStatistics() {
   root.querySelector('#statistics-approach')?.addEventListener('change', ({target}) => { statisticsDraft.approach = target.value; });
   root.querySelector('#statistics-file')?.addEventListener('change', ({target}) => previewResearchCsv(target.files?.[0]));
   root.querySelector('[data-statistics-label]')?.addEventListener('input', ({target}) => { statisticsDraft.fileLabel = target.value; });
+  root.addEventListener('change', ({target}) => {
+    const role = target.dataset.statisticsPlanColumn;
+    if (!role) return;
+    statisticsDraft.planColumns[role] = target.value;
+    statisticsDraft.planMappingApplied = false;
+    statisticsDraft.inferenceResult = null;
+  });
   root.addEventListener('click', ({target}) => {
     const button = target.closest('button');
     if (!button) return;
+    if (button.hasAttribute('data-statistics-return-plan')) return go('analyses');
+    if (button.hasAttribute('data-statistics-apply-plan')) return applyStatisticsPlanMapping(root);
     const stage = button.dataset.statisticsStage || button.dataset.statisticsNext;
     if (stage) setStatisticsStage(stage);
     if (button.hasAttribute('data-statistics-saved')) root.querySelector('#statistics-saved-datasets')?.focus();
@@ -142,8 +303,8 @@ function renderStatistics() {
 }
 
 async function previewResearchCsv(file) {
-  const {paperId, approach} = statisticsDraft;
-  const draft = createStatisticsDraft(paperId, approach);
+  const {paperId, approach, planId} = statisticsDraft;
+  const draft = createStatisticsDraft(paperId, approach, planId);
   statisticsDraft = draft;
   draft.file = file || null;
   if (!file) return renderBody();
@@ -218,7 +379,7 @@ async function saveStatisticsAttachment() {
   const saved = await saveStatisticsFileRecord(draft, record, $('.statistics-attachment-save'));
   if (!saved) return;
   if (statisticsDraft === draft && draft.file === file && draft.paperId === paperId) {
-    statisticsDraft = createStatisticsDraft(paperId, approach);
+    statisticsDraft = createStatisticsDraft(paperId, approach, draft.planId);
   }
   renderBody();
   toast('קובץ העזר נשמר במאמר '+paper.title+'; לא בוצע בו ניתוח אוטומטי');
@@ -227,7 +388,12 @@ async function saveStatisticsAttachment() {
 async function openSavedResearchData(fileId) {
   const entry = S.analyses.find(record => record.type === 'statistics_dataset' && record.fileId === decodeURIComponent(fileId));
   if (!entry) return toast(uiText('לא נמצאה רשומת הנתונים'));
-  const draft = createStatisticsDraft(entry.paperId, entry.approach || 'other');
+  const plan = statisticsPlan();
+  if (plan && (entry.paperId !== plan.paperId || entry.archivedAt ||
+      !S.files.some(file => file.id === entry.fileId && file.paperId === plan.paperId))) {
+    return toast(uiText('הקובץ אינו משויך למחקר של התוכנית או שהועבר לארכיון.'), true);
+  }
+  const draft = createStatisticsDraft(entry.paperId, plan?.approach || entry.approach || 'other', plan?.id);
   draft.savedFileId = entry.fileId;
   draft.loading = true;
   statisticsDraft = draft;
@@ -257,7 +423,9 @@ async function openSavedResearchData(fileId) {
 let showArchivedStatisticsDatasets = false;
 
 function statisticsSavedSection() {
-  const all = S.analyses.filter(record => ['statistics_dataset','statistics_attachment'].includes(record.type));
+  const plan = statisticsPlan();
+  const all = S.analyses.filter(record => ['statistics_dataset','statistics_attachment'].includes(record.type) &&
+    (!plan || (record.paperId === plan.paperId && S.files.some(file => file.id === record.fileId && file.paperId === plan.paperId))));
   const active = all.filter(record => !record.archivedAt);
   const archived = all.filter(record => record.archivedAt);
   const rows = (showArchivedStatisticsDatasets ? archived : active).sort((a,b) => String(b.updated || '').localeCompare(String(a.updated || '')));

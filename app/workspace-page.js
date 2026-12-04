@@ -1,9 +1,5 @@
 
 const workspacePageDetails = {
-  analyses:{scene:'planning',description:'בוחרים שיטת ניתוח לפי שאלת המחקר וסוג הנתונים.'},
-  opportunities:{scene:'publishing',description:'רואים לאן אפשר להגיש, מה התנאים ומתי נסגרת ההגשה.'},
-  activity:{scene:'activity',description:'רואים מה השתנה במחקר, מתי ובאיזה חלק של העבודה.'},
-  chat:{scene:'chat',description:'שואלים על המחקר הפעיל ופותחים את המקור לצד התשובה.'},
   settings:{scene:'backup',description:'בוחרים מה לגבות ורואים מה החבילה כוללת.'},
 };
 

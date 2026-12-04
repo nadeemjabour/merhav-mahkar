@@ -88,6 +88,7 @@ function researchCarousel(papers) {
         </div></div>
         <div class="gallery-task"><span>${uiText('הצעד הבא:')}</span><strong dir="auto">${esc(task)}</strong></div>
         <footer class="gallery-actions"><button type="button" data-gallery-action="open">${uiText('פתיחת מחקר ←')}</button>
+          ${onDesk ? `<button type="button" data-gallery-action="materials">${esc(uiText('חומרי המחקר'))}</button>` : ''}
           <button type="button" data-gallery-action="edit">${uiText('✎ עריכת מחקר')}</button>
           ${onDesk ? `<button type="button" data-gallery-action="task">${uiText('＋ משימה')}</button>` : ''}</footer>
       </article>
@@ -146,6 +147,7 @@ function galleryClick(event) {
   if (button.dataset.galleryAction === 'task') edit('tasks',null,{paperId:id});
   if (button.dataset.galleryAction === 'progress') openDeskProgress(id, button);
   if (button.dataset.galleryAction === 'tasks') openDeskStudyTasks(id);
+  if (button.dataset.galleryAction === 'materials') openMaterialsLibrary(id);
 }
 
 function galleryKey(event) {

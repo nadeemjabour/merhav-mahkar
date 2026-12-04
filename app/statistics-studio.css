@@ -468,3 +468,44 @@ html body .statistics-studio .analysis-back-top {
   .statistics-studio .statistics-studio-metrics dt { font-size: .85rem; }
   .statistics-studio .statistics-studio-preview :is(th, td) { padding: .4rem; }
 }
+
+
+.statistics-studio :is(.statistics-plan-context, .statistics-plan-mapping) {
+  display: grid;
+  gap: .65rem;
+  min-inline-size: 0;
+  padding: clamp(.85rem, 2vw, 1.35rem);
+  border: 1px solid var(--stats-border);
+  border-inline-start: 3px solid #9d5068;
+  border-radius: .9rem;
+  background: var(--stats-tint);
+  color: var(--stats-ink);
+}
+.statistics-studio .statistics-plan-context header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: .6rem;
+  flex-wrap: wrap;
+}
+.statistics-studio :is(.statistics-plan-context, .statistics-plan-mapping) :is(h3, p, dl, dd) { margin: 0; overflow-wrap: anywhere; }
+.statistics-studio .statistics-plan-context :is(small, dt) { color: var(--stats-muted); }
+.statistics-studio .statistics-plan-context dl,
+.statistics-studio .statistics-plan-columns {
+  display: grid;
+  gap: .55rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+}
+.statistics-studio .statistics-plan-columns label { display: grid; gap: .35rem; min-inline-size: 0; }
+.statistics-studio .statistics-plan-columns select { width: 100%; }
+.statistics-studio .statistics-plan-mapping button { justify-self: start; }
+.statistics-studio[data-statistics-plan-context] :is(button, select):not(:disabled):focus-visible {
+  outline: 2px solid #9d5068;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .statistics-studio[data-statistics-plan-context] :is(button, select):not(:disabled):hover {
+    outline: 2px solid #9d5068;
+    outline-offset: 3px;
+  }
+}
