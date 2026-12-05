@@ -3,6 +3,8 @@ let researchVoiceAngle = 0;
 let researchSpeech = null;
 let researchSpeechNotice = '';
 let researchAudioContext = null;
+const researchSpeechUnavailable = 'לא ניתן להקריא בשפה שנבחרה. אפשר לבחור שפת קול אחרת באפשרויות הקול.';
+const researchSpeechNotStarted = 'ההקראה לא התחילה. בדקו שהשמע מופעל בדפדפן ונסו שוב.';
 
 Object.assign(window.MerhavMessages ||= {}, {
   'עוזר המחקר': ['Research assistant', 'مساعد البحث'],
@@ -13,9 +15,13 @@ Object.assign(window.MerhavMessages ||= {}, {
   'מקריא את תשובת העוזר': ['Reading the assistant’s answer', 'يقرأ إجابة المساعد'],
   'ההקראה נעצרה': ['Playback stopped', 'توقفت القراءة'],
   'ההקראה הסתיימה': ['Playback finished', 'انتهت القراءة'],
-  'לא ניתן להקריא בשפה שנבחרה. אפשר לבחור שפת קול אחרת באפשרויות הקול.': [
+  [researchSpeechUnavailable]: [
     'The selected reading language is unavailable. Choose another voice language in Voice options.',
     'لغة القراءة المحددة غير متاحة. اختر لغة صوت أخرى من خيارات الصوت.'
+  ],
+  [researchSpeechNotStarted]: [
+    'Reading did not start. Check that sound is enabled in the browser, then try again.',
+    'لم تبدأ القراءة. تأكد من تشغيل الصوت في المتصفح ثم حاول مرة أخرى.'
   ],
   'זווית הפסל': ['Sculpture angle', 'زاوية المنحوتة'],
   'איפוס זווית': ['Reset angle', 'إعادة ضبط الزاوية'],
@@ -177,13 +183,11 @@ function stopSpeech(showNotice = true) {
   updateResearchVoicePanel();
 }
 
-function finishResearchSpeech(playback, error) {
+function finishResearchSpeech(playback, error = '') {
   if (researchSpeech !== playback) return;
   const resume = !error && voiceMode === 'conversation' && voiceSession && view === 'chat' && chatPaperId === playback.study;
   clearResearchSpeech(playback);
-  researchSpeechNotice = error
-    ? 'לא ניתן להקריא בשפה שנבחרה. אפשר לבחור שפת קול אחרת באפשרויות הקול.'
-    : 'ההקראה הסתיימה';
+  researchSpeechNotice = error || 'ההקראה הסתיימה';
   if (error) voiceSession = false;
   updateResearchVoicePanel();
   if (resume) {
@@ -239,13 +243,15 @@ async function playLocalResearchSpeech(playback, date) {
     startResearchSpeech(playback);
     if (playback.analyser) trackResearchSpeechEnergy(playback);
   };
-  audio.onended = () => finishResearchSpeech(playback, false);
+  audio.onended = () => finishResearchSpeech(playback);
   await audio.play();
-  if (researchSpeech === playback) audio.onerror = () => finishResearchSpeech(playback, true);
+  if (researchSpeech === playback) audio.onerror = () => finishResearchSpeech(playback, researchSpeechUnavailable);
 }
 
 function playBrowserResearchSpeech(playback, message) {
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return finishResearchSpeech(playback, true);
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    return finishResearchSpeech(playback, researchSpeechUnavailable);
+  }
   const utterance = playback.utterance = new SpeechSynthesisUtterance(message.text);
   utterance.lang = playback.language;
   const language = playback.language.slice(0,2);
@@ -266,8 +272,8 @@ function playBrowserResearchSpeech(playback, message) {
     }
     playback.frame = requestAnimationFrame(decay);
   };
-  utterance.onend = () => finishResearchSpeech(playback, false);
-  utterance.onerror = () => finishResearchSpeech(playback, true);
+  utterance.onend = () => finishResearchSpeech(playback, playback.phase === 'speaking' ? '' : researchSpeechNotStarted);
+  utterance.onerror = () => finishResearchSpeech(playback, researchSpeechUnavailable);
   window.speechSynthesis.speak(utterance);
 }
 
@@ -278,7 +284,7 @@ async function speakLastAnswer() {
   const playback = researchSpeech = {
     study:chatPaperId, language:voiceLanguage, phase:'preparing', abort:new AbortController()
   };
-  playback.startTimer = setTimeout(() => finishResearchSpeech(playback, true), 20000);
+  playback.startTimer = setTimeout(() => finishResearchSpeech(playback, researchSpeechNotStarted), 20000);
   updateResearchVoicePanel();
   if (hasLocalResearchSpeech() && message.date) {
     prepareResearchAudio();
@@ -294,6 +300,6 @@ async function speakLastAnswer() {
   try {
     playBrowserResearchSpeech(playback, message);
   } catch {
-    finishResearchSpeech(playback, true);
+    finishResearchSpeech(playback, researchSpeechUnavailable);
   }
 }
