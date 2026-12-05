@@ -1,11 +1,155 @@
-let voiceMode='text',voiceLanguage='he-IL',voiceRecognition=null,voiceActive=false,voiceDraft='',voicePending='',voiceStatus='',spokenAt='',conversationStarted=false,voiceSession=false;
-const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-function voiceControls(){return ("<section class=\"voice-toolbar\"><label>" + uiText("מצב שיחה") + "<select aria-label=\"" + uiText("מצב שיחה") + "\" onchange=\"setVoiceMode(this.value)\"><option value=\"text\" ")+(voiceMode==='text'?'selected':'')+(">" + uiText("טקסט") + "</option><option value=\"dictation\" ")+(voiceMode==='dictation'?'selected':'')+(">" + uiText("הכתבה ועריכה") + "</option><option value=\"conversation\" ")+(voiceMode==='conversation'?'selected':'')+' '+(!Recognition||!window.speechSynthesis?'disabled':'')+(">" + uiText("שיחה קולית מלאה") + "</option></select></label><label>" + uiText("שפה") + "<select aria-label=\"" + uiText("שפת קול") + "\" onchange=\"voiceLanguage=this.value;stopVoice()\"><option value=\"he-IL\">" + uiText("עברית") + "</option><option value=\"ar-SA\" ")+(voiceLanguage==='ar-SA'?'selected':'')+'>العربية</option><option value="en-US" '+(voiceLanguage==='en-US'?'selected':'')+'>English</option></select></label>'+action(voiceActive?uiText('■ עצירת הכתבה'):uiText('🎙 התחלת הכתבה'),'toggleVoice()',voiceActive?'danger':'')+(voiceMode==='conversation'?action(uiText('הקראת התשובה האחרונה'),'speakLastAnswer()')+action(uiText('עצירת הקראה'),'stopSpeech()'):'')+'<span class="voice-status" role="status">'+esc(uiText(voiceStatus||(!Recognition?'הדפדפן הזה אינו תומך בהכתבה. אפשר להשתמש בטקסט או לפתוח בדפדפן Chrome/Edge.':'בהכתבה עורכים לפני שליחה. בשיחה קולית מלאה השאלה נשלחת בסיום הדיבור, התשובה מוקראת והמיקרופון חוזר להקשיב.')))+("</span></section><p class=\"voice-notice\">" + uiText("זיהוי הדיבור מופעל דרך הדפדפן ועשוי להשתמש בשירות של יצרן הדפדפן. הפעלה דורשת הרשאת מיקרופון; הקלטת שמע אינה נשמרת באפליקציה. השיחה עונה מתוך נתוני המחקר השמורים.") + "</p>")}
-function captureVoiceDraft(){const input=$('#research-question');if(input)voiceDraft=input.value}
-function setVoiceMode(mode){captureVoiceDraft();stopVoice();stopSpeech();voiceMode=mode;voiceStatus='';renderBody()}
-function stopVoice(cancelSession=true){if(cancelSession)voiceSession=false;voiceActive=false;if(voiceRecognition){voiceRecognition.onend=null;voiceRecognition.stop();voiceRecognition=null}}
-function stopSpeech(){voiceSession=false;window.speechSynthesis?.cancel()}
-function toggleVoice(){if(voiceActive){stopVoice();voiceStatus='ההכתבה נעצרה. אפשר לערוך ולשלוח.';captureVoiceDraft();renderBody();return}if(!Recognition){toast(uiText('הכתבה אינה נתמכת בדפדפן זה'),true);return}captureVoiceDraft();if(voiceMode==='conversation')voiceSession=true;const base=voiceDraft;let finalText='';voiceRecognition=new Recognition();voiceRecognition.lang=voiceLanguage;voiceRecognition.continuous=true;voiceRecognition.interimResults=true;voiceRecognition.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+' ';else interim+=e.results[i][0].transcript;voiceDraft=(base+' '+finalText+interim).trim();const box=$('#research-question');if(box)box.value=voiceDraft};voiceRecognition.onerror=e=>{voiceStatus=e.error==='not-allowed'?'לא ניתנה הרשאת מיקרופון. אפשר להמשיך בטקסט.':uiText('ההכתבה הופסקה:')+' '+e.error;voiceActive=false;voiceSession=false;voiceRecognition=null;captureVoiceDraft();renderBody()};voiceRecognition.onspeechend=()=>{if(voiceMode==='conversation'&&voiceRecognition)voiceRecognition.stop()};voiceRecognition.onend=()=>{voiceActive=false;voiceRecognition=null;captureVoiceDraft();if(voiceMode==='conversation'&&voiceSession&&voiceDraft.trim()){document.querySelector('#research-chat-form')?.requestSubmit();return}voiceStatus='ההכתבה הסתיימה. בדקו וערכו לפני שליחה.';renderBody()};try{voiceRecognition.start();voiceActive=true;voiceStatus=voiceMode==='conversation'?'מקשיב לשאלה; בסיום הדיבור היא תישלח ותוקרא תשובה. לחצו עצירה לסיום השיחה.':'מקשיב… לסיום לחצו עצירה, ערכו ולחצו שליחה.';renderBody()}catch(e){voiceStatus=e.message;toast(e.message,true)}}
-function speakLastAnswer(){const m=[...(chatConversation.messages||[])].reverse().find(m=>m.role==='assistant');if(!m||!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m.text);u.lang=voiceLanguage;const available=window.speechSynthesis.getVoices(),voice=available.find(v=>v.lang.toLowerCase().startsWith(voiceLanguage.slice(0,2)));if(voice)u.voice=voice;u.onend=()=>{if(voiceMode==='conversation'&&voiceSession&&view==='chat'){voiceDraft='';const box=document.querySelector('#research-question');if(box)box.value='';toggleVoice();return}voiceStatus='התשובה הסתיימה. אפשר להפעיל מיקרופון לשאלה הבאה.';const el=$('.voice-status');if(el)el.textContent=uiText(voiceStatus)};window.speechSynthesis.speak(u)}
-const novemberGo=go;go=function(...args){stopVoice();stopSpeech();captureVoiceDraft();return novemberGo(...args)};
-const novemberOpenPaper=openPaper;openPaper=function(id,section){stopVoice();stopSpeech();return novemberOpenPaper(id,section)};
+let voiceMode = 'text';
+let voiceLanguage = 'he-IL';
+let voiceRecognition = null;
+let voiceActive = false;
+let voiceDraft = '';
+let voiceStatus = '';
+let voiceSession = false;
+
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const voiceModes = [
+  ['text', 'טקסט'],
+  ['dictation', 'הכתבה ועריכה'],
+  ['conversation', 'שיחה קולית מלאה']
+];
+const voiceLanguages = [['he-IL', 'עברית'], ['ar-SA', 'العربية'], ['en-US', 'English']];
+
+function voiceControls() {
+  const hint = !Recognition
+    ? 'הדפדפן הזה אינו תומך בהכתבה. אפשר להשתמש בטקסט או לפתוח בדפדפן Chrome/Edge.'
+    : 'בהכתבה עורכים לפני שליחה. בשיחה קולית מלאה השאלה נשלחת בסיום הדיבור, התשובה מוקראת והמיקרופון חוזר להקשיב.';
+  return `<section class="voice-toolbar">
+    <label>${uiText('מצב שיחה')}
+      <select aria-label="${uiText('מצב שיחה')}" onchange="setVoiceMode(this.value)">
+        ${voiceModes.map(([mode,label]) => `<option value="${mode}" ${mode === voiceMode ? 'selected' : ''}
+          ${mode === 'conversation' && (!Recognition || !canReadResearchAnswer()) ? 'disabled' : ''}>${uiText(label)}</option>`).join('')}
+      </select>
+    </label>
+    <label>${uiText('שפה')}
+      <select aria-label="${uiText('שפת קול')}" onchange="setVoiceLanguage(this.value)">
+        ${voiceLanguages.map(([language,label]) => `<option value="${language}" ${language === voiceLanguage ? 'selected' : ''}>${uiText(label)}</option>`).join('')}
+      </select>
+    </label>
+    ${action(voiceActive ? uiText('■ עצירת הכתבה') : uiText('🎙 התחלת הכתבה'), 'toggleVoice()', voiceActive ? 'danger' : '')}
+    <span class="voice-status" role="status">${esc(uiText(voiceStatus || hint))}</span>
+  </section>
+  <p class="voice-notice">${uiText('זיהוי הדיבור מופעל דרך הדפדפן ועשוי להשתמש בשירות של יצרן הדפדפן. הפעלה דורשת הרשאת מיקרופון; הקלטת שמע אינה נשמרת באפליקציה. השיחה עונה מתוך נתוני המחקר השמורים.')}</p>`;
+}
+
+function captureVoiceDraft() {
+  const input = $('#research-question');
+  if (input) voiceDraft = input.value;
+}
+
+function setVoiceMode(mode) {
+  captureVoiceDraft();
+  stopVoice();
+  stopSpeech(false);
+  voiceMode = mode;
+  voiceStatus = '';
+  renderBody();
+}
+
+function setVoiceLanguage(language) {
+  captureVoiceDraft();
+  stopVoice();
+  stopSpeech(false);
+  voiceLanguage = language;
+  voiceStatus = '';
+  renderBody();
+}
+
+function stopVoice(cancelSession = true) {
+  if (cancelSession) voiceSession = false;
+  voiceActive = false;
+  if (!voiceRecognition) return;
+  const recognition = voiceRecognition;
+  voiceRecognition = null;
+  recognition.onend = recognition.onerror = recognition.onresult = recognition.onspeechend = null;
+  recognition.abort();
+}
+
+function toggleVoice() {
+  captureVoiceDraft();
+  if (voiceActive) {
+    stopVoice();
+    voiceStatus = 'ההכתבה נעצרה. אפשר לערוך ולשלוח.';
+    renderBody();
+    return;
+  }
+  if (!Recognition) {
+    toast(uiText('הכתבה אינה נתמכת בדפדפן זה'), true);
+    return;
+  }
+  if (chatLoading || chatLoadFailed || pendingChatSends.has(chatPaperId)) return;
+  stopSpeech(false);
+  voiceSession = voiceMode === 'conversation';
+  if (voiceSession) prepareResearchAudio();
+  const base = voiceDraft;
+  let finalText = '';
+  const recognition = voiceRecognition = new Recognition();
+  recognition.lang = voiceLanguage;
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.onresult = event => {
+    let interim = '';
+    for (let index = event.resultIndex; index < event.results.length; index++) {
+      const result = event.results[index];
+      if (result.isFinal) finalText += result[0].transcript + ' ';
+      else interim += result[0].transcript;
+    }
+    voiceDraft = (base + ' ' + finalText + interim).trim();
+    const input = $('#research-question');
+    if (input) input.value = voiceDraft;
+  };
+  recognition.onerror = event => {
+    stopVoice();
+    voiceStatus = event.error === 'not-allowed'
+      ? 'לא ניתנה הרשאת מיקרופון. אפשר להמשיך בטקסט.'
+      : uiText('ההכתבה הופסקה:') + ' ' + event.error;
+    captureVoiceDraft();
+    renderBody();
+  };
+  recognition.onspeechend = () => {
+    if (voiceMode === 'conversation') recognition.stop();
+  };
+  recognition.onend = () => {
+    voiceActive = false;
+    voiceRecognition = null;
+    captureVoiceDraft();
+    if (voiceMode === 'conversation' && voiceSession && voiceDraft.trim()) {
+      $('#research-chat-form')?.requestSubmit();
+      return;
+    }
+    voiceSession = false;
+    voiceStatus = 'ההכתבה הסתיימה. בדקו וערכו לפני שליחה.';
+    renderBody();
+  };
+  try {
+    recognition.start();
+    voiceActive = true;
+    voiceStatus = voiceSession
+      ? 'מקשיב לשאלה; בסיום הדיבור היא תישלח ותוקרא תשובה. לחצו עצירה לסיום השיחה.'
+      : 'מקשיב… לסיום לחצו עצירה, ערכו ולחצו שליחה.';
+    renderBody();
+  } catch (error) {
+    voiceRecognition = null;
+    voiceActive = voiceSession = false;
+    toast(error.message, true);
+  }
+}
+
+const voiceWorkspaceGo = go;
+go = function (...args) {
+  captureVoiceDraft();
+  stopVoice();
+  stopSpeech(false);
+  return voiceWorkspaceGo(...args);
+};
+
+const voiceWorkspaceOpenPaper = openPaper;
+openPaper = function (...args) {
+  stopVoice();
+  stopSpeech(false);
+  return voiceWorkspaceOpenPaper(...args);
+};

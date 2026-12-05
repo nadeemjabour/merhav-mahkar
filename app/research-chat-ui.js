@@ -41,7 +41,7 @@ function resetChatReader() {
 async function openResearchChat(pid = currentChatStudy()) {
   const version = ++chatLoadVersion;
   stopVoice();
-  stopSpeech();
+  stopSpeech(false);
   voiceDraft = '';
   chatPaperId = pid;
   chatLibraryExpanded = false;
@@ -300,23 +300,9 @@ function chatMotionPaused() {
   return chatMotionOverride ?? chatMotionPreference.matches;
 }
 
-function updateChatMotion() {
-  const study = document.querySelector('.conversation-workspace .active-study');
-  if (!study) return;
-  const paused = chatMotionPaused();
-  study.toggleAttribute('data-paused',paused);
-  study.toggleAttribute('data-motion-override',chatMotionOverride === false);
-  study.querySelector('[data-chat-motion] b').textContent = uiText(paused?'הפעלת תנועה':'השהיית תנועה');
-}
-
-function toggleChatMotion() {
-  chatMotionOverride = !chatMotionPaused();
-  updateChatMotion();
-}
-
 chatMotionPreference.addEventListener('change', () => {
   chatMotionOverride = null;
-  updateChatMotion();
+  updateResearchVoicePanel();
 });
 
 function handleChatEscape(event) {
@@ -357,23 +343,16 @@ function researchChat() {
   else if (chatLoadFailed) log = `<div class="chat-status"><p>${uiText('לא ניתן לטעון את השיחה.')}</p>
     <button type="button" onclick="openResearchChat(chatPaperId)">${uiText('טעינה מחדש')}</button></div>`;
   else log = messages.length ? messages.map(chatMessage).join('') : chatWelcome();
-  const paused = chatMotionPaused();
-  return `<div class="conversation-workspace" onkeydown="handleChatEscape(event)" ${chatMobilePanel ? `data-mobile-panel="${chatMobilePanel}"`:''} onkeydown="handleChatEscape(event)">
+  return `<div class="conversation-workspace" onkeydown="handleChatEscape(event)" ${chatMobilePanel ? `data-mobile-panel="${chatMobilePanel}"`:''}>
     <header class="conversation-title"><h2>${uiText('שיחה על המחקרים')}</h2></header>
-    <section class="conversation-study active-study" aria-label="${uiText('המחקר הפעיל')}"
-      ${paused?'data-paused':''} ${chatMotionOverride === false?'data-motion-override':''}>
+    <section class="conversation-study active-study" aria-label="${uiText('המחקר הפעיל')}">
       <label for="chat-study"><span>${uiText('המחקר הפעיל')}</span>
         <select id="chat-study" title="${esc(selectedPaper)}" onchange="openResearchChat(this.value)">
           <option value="">${uiText('כל המאמרים')}</option>
           ${S.papers.map(p=>`<option value="${esc(p.id)}" ${p.id===chatPaperId?'selected':''}>${esc(chatPaperLabel(p))}</option>`).join('')}
         </select></label>
-      <div class="orbit-presentation">
-        <div class="scene" aria-hidden="true"><div class="ellipse"></div><div class="ellipse second"></div>
-          <div class="orb"></div><div class="track"><span class="satellite"></span></div></div>
-        <button type="button" class="active-motion" data-chat-motion onclick="toggleChatMotion()">
-          <i aria-hidden="true"></i><b>${uiText(paused?'הפעלת תנועה':'השהיית תנועה')}</b></button>
-      </div>
     </section>
+    ${renderResearchVoicePanel()}
     <div class="conversation-columns research-chat-layout">
       <section class="conversation-main" aria-labelledby="chat-conversation-title">
         <header class="conversation-panel-head"><h3 id="chat-conversation-title">${uiText('השיחה')}</h3>
@@ -411,12 +390,14 @@ async function sendResearchQuestion(event) {
   if (!question || chatLoading || chatLoadFailed || pendingChatSends.has(pid)) return;
   captureVoiceDraft();
   stopVoice(false);
+  if (researchSpeech) stopSpeech(false);
   input.disabled = true;
   const submit = event.target.querySelector('[type=submit]');
   submit.disabled = true;
   submit.textContent = uiText('מכין תשובה…');
   const pending = api('/api/chat',{paperId:pid,question,language:document.documentElement.lang});
   pendingChatSends.set(pid,pending);
+  updateResearchVoicePanel();
   try {
     const conversation = await pending;
     if (view!=='chat' || version!==chatLoadVersion) return;
@@ -426,7 +407,7 @@ async function sendResearchQuestion(event) {
       chatEvidenceMode = '';
     }
     voiceDraft = '';
-    if (voiceMode==='conversation') speakLastAnswer();
+    if (voiceMode==='conversation' && voiceSession) speakLastAnswer();
   } catch (error) {
     if (view==='chat' && version===chatLoadVersion) toast(error.message,true);
   } finally {

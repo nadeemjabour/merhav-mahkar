@@ -4,7 +4,7 @@ const path = require('node:path');
 const scalableType = require('./scalable-type.cjs');
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 
-module.exports = function renderWorkspace({legacyInterface = false, writingDraftScope = ''} = {}) {
+module.exports = function renderWorkspace({legacyInterface = false, writingDraftScope = '', localChatSpeech = false} = {}) {
   const template = read('index.html');
   const baseStyleMarker = '/* workspace-base */';
   const runtimeMarker = '/* workspace-runtime */';
@@ -41,11 +41,14 @@ module.exports = function renderWorkspace({legacyInterface = false, writingDraft
     'file-workflow.js',
     'activity-calendar.js',
     'research-chat-voice.js',
+    'research-voice-sculpture.js',
+    'research-voice-playback.js',
     'research-planner.js',
     'analysis-planner-page.js',
     'questionnaire-workflow.js',
     'statistics-studio.js',
-    'statistics-workspace.js'
+    'statistics-workspace.js',
+    'data-analysis.js'
   ].map(read);
   const runtime = [
     ...featureScripts,
@@ -88,7 +91,10 @@ module.exports = function renderWorkspace({legacyInterface = false, writingDraft
     'materials-library.css',
     'analysis-planner.css',
     'publication-orbit.css',
-    'activity-log.css'
+    'activity-log.css',
+    'data-analysis.css',
+    'spectral-sidebar.css',
+    'research-voice-sculpture.css'
   ]
     .map(name => {
       let css = read(name);
@@ -103,6 +109,7 @@ module.exports = function renderWorkspace({legacyInterface = false, writingDraft
     .map(name => '<script id="' + name.replace('.js', '') + '">\n' + read(name) + '\n</script>');
   return html
     .replace('<body>', '<body' + (legacyInterface ? ' data-legacy-interface' : '') +
+      (localChatSpeech ? ' data-local-chat-speech' : '') +
       (/^[\w-]+$/.test(writingDraftScope) ? ' data-writing-draft-scope="' + writingDraftScope + '"' : '') + '>')
     .replace(headMarker, () => [...styles, ...preferences].join('\n'))
     .replace(scriptMarker, () => [

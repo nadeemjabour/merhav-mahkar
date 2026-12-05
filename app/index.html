@@ -2,6 +2,28 @@
 <style>/* workspace-base */</style>
 <!-- workspace-theme -->
 <body>
-<aside><div class="sidebar-brand"><span class="sidebar-brandmark" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect width="40" height="40" rx="13" fill="#374963"/><g transform="rotate(-28 20 20)"><ellipse cx="20" cy="20" rx="16" ry="8" fill="none" stroke="#aabfda" stroke-width="1.4"/><circle cx="20" cy="20" r="6.4" fill="#f6b1ce"/><path d="M4 20a16 8 0 0 0 32 0" fill="none" stroke="#e395af" stroke-width="1.7"/><circle cx="32.6" cy="15.2" r="2.1" fill="#f5eff8"/></g></svg></span><div><h2>מרחב המחקר</h2><p>פוסט דוקטורט ומאמרים</p></div></div><div id="workspace-project"></div><div class="workspace-sidebar-tools" data-ui-aria="פעולות במרחב המחקר" aria-label="פעולות במרחב המחקר"><div class="workspace-header-actions"><!-- signed-in-account --><div class="statusbar" id="saved">טוען נתונים…</div><button id="quickAdd" class="primary" onclick="quick()">＋ הוספה מהירה</button></div></div><nav id="nav" aria-label="אזורי עבודה"></nav><button type="button" id="workspace-nav-toggle" data-ui-aria="אזורי עבודה" data-ui-title="אזורי עבודה" aria-label="אזורי עבודה" title="אזורי עבודה" class="workspace-nav-toggle" aria-controls="nav" aria-expanded="false" onclick="toggleWorkspaceMenu(this)"><span aria-hidden="true">⋯</span><span>עוד</span></button><footer class="workspace-sidebar-footer"><div class="workspace-storage-actions"><span class="workspace-storage">אחסון מקומי במחשב</span><button type="button" data-ui-text="שמירה וגיבוי" onclick="go('settings')">שמירה וגיבוי</button></div><button type="button" id="workspace-logout" data-workspace-logout onclick="signOut()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-4-4 4 4-4 4"/></svg><span data-ui-text="יציאה">יציאה</span></button></footer></aside><main aria-labelledby="title"><h1 id="title" class="workspace-view-title" tabindex="-1"></h1><div id="app"></div></main><dialog id="modal" aria-label="פעולות במרחב המחקר"></dialog><dialog id="aurora-evidence" aria-labelledby="evidence-sheet-title"></dialog><input hidden id="upload" type="file"><input hidden id="restore" type="file" accept=".zip">
+<aside class="spectral-rail" id="workspace-sidebar" aria-label="מרחב המחקר" data-ui-aria="מרחב המחקר">
+  <div class="sidebar-brand">
+    <span class="sidebar-brandmark" aria-hidden="true">
+      <svg viewBox="0 0 40 40" fill="none" focusable="false"><rect x="1" y="1" width="38" height="38" rx="11" fill="url(#spectral-brand-gradient)"/><defs><linearGradient id="spectral-brand-gradient" x1="3" y1="1" x2="36" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#c6acfa"/><stop offset="1" stop-color="#5a38a2"/></linearGradient></defs><rect x="12" y="9" width="15" height="22" rx="2.5" transform="rotate(36 20 20)" stroke="#fffaf3" stroke-width="1.4"/><rect x="13" y="11" width="14" height="20" rx="2.5" transform="translate(-3 2) rotate(36 20 20)" stroke="#ffb486" stroke-width="1.4"/></svg>
+    </span>
+    <div><h2>מרחב המחקר</h2></div>
+  </div>
+  <button type="button" id="workspace-nav-toggle" data-ui-aria="אזורי עבודה" data-ui-title="אזורי עבודה" aria-label="אזורי עבודה" title="אזורי עבודה" class="workspace-nav-toggle" aria-controls="nav" aria-expanded="false" onclick="toggleWorkspaceMenu(this)"><span aria-hidden="true">⋯</span><span>תפריט</span></button>
+  <nav id="nav" aria-label="אזורי עבודה"></nav>
+  <div id="workspace-project"></div>
+  <div class="workspace-sidebar-tools" data-ui-aria="פעולות במרחב המחקר" aria-label="פעולות במרחב המחקר">
+    <div class="workspace-header-actions"><!-- signed-in-account --><div class="statusbar" id="saved">טוען נתונים…</div><button id="quickAdd" class="primary" onclick="quick()">＋ הוספה מהירה</button></div>
+  </div>
+  <footer class="workspace-sidebar-footer">
+    <details id="workspace-more">
+      <summary aria-label="עוד" data-ui-aria="עוד"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span data-ui-text="עוד">עוד</span></summary>
+      <div id="workspace-secondary-nav"></div>
+    </details>
+    <button type="button" id="workspace-logout" data-workspace-logout onclick="signOut()" aria-label="יציאה" data-ui-aria="יציאה"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-4-4 4 4-4 4"/></svg><span data-ui-text="יציאה">יציאה</span></button>
+    <button type="button" id="workspace-rail-pin" aria-pressed="false" aria-label="קיבוע הסיידבר"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4 5 5m-3-3-5 5v3l-2 2-4-4 2-2h3l5-5M8 16l-4 4"/></svg><span>קיבוע הסיידבר</span></button>
+  </footer>
+</aside>
+<main aria-labelledby="title"><h1 id="title" class="workspace-view-title" tabindex="-1"></h1><div id="app"></div></main><dialog id="modal" aria-label="פעולות במרחב המחקר"></dialog><dialog id="aurora-evidence" aria-labelledby="evidence-sheet-title"></dialog><input hidden id="upload" type="file"><input hidden id="restore" type="file" accept=".zip">
 <script>/* workspace-runtime */</script></html>
 

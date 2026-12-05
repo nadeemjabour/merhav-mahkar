@@ -1,8 +1,5 @@
 function statisticsStudioHeader(savedAction) {
-  return `<header class="statistics-studio-header">
-    <h2>${esc(uiText('סטטיסטיקה ונתונים'))}</h2>
-    <div class="statistics-studio-header-actions">${savedAction}</div>
-  </header>`;
+  return `<div class="statistics-studio-header"><div class="statistics-studio-header-actions">${savedAction}</div></div>`;
 }
 
 function statisticsStudioSteps(steps, active, control = 'data-statistics-stage') {

@@ -15,4 +15,37 @@ function organize(s,ids=s.papers.map(p=>p.id)){
  }
  return s;
 }
-module.exports={titles,organize};
+/**
+ * Traverse the outline used by the editor. A chapter's order is relative to
+ * its siblings, including when the stored record uses older global numbers.
+ */
+function orderedChapters(chapters, rootChapter) {
+  const rows = [...chapters].sort((a,b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  const ids = new Set(rows.map(chapter => chapter.id));
+  const children = new Map();
+  const visited = new Set();
+  const ordered = [];
+  for (const chapter of rows) {
+    const parent = chapter.parentId !== chapter.id && ids.has(chapter.parentId) ? chapter.parentId : null;
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent).push(chapter);
+  }
+
+  function visit(chapter) {
+    if (visited.has(chapter.id)) return;
+    visited.add(chapter.id);
+    ordered.push(chapter);
+    for (const child of children.get(chapter.id) || []) visit(child);
+  }
+
+  if (rootChapter) {
+    visit(rootChapter);
+  } else {
+    for (const chapter of children.get(null) || []) visit(chapter);
+    // Keep older records with broken parent links accessible, as in the editor.
+    for (const chapter of rows) visit(chapter);
+  }
+  return ordered;
+}
+
+module.exports={titles,organize,orderedChapters};

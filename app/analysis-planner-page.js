@@ -12,7 +12,7 @@ const analysisPlanMethods = {
   spearman: 'מתאם Spearman'
 };
 const analysisPlanner = {
-  draft: null, baseline: null, step: 'variables', saving: false, motion: null
+  draft: null, baseline: null, step: 'variables', saving: false
 };
 const analysisPlannerFields = ['paperId', 'outcome', 'predictor', 'outcomeScale', 'predictorScale', 'title', 'questionText', 'statisticsTest'];
 
@@ -120,14 +120,7 @@ function plannerMotionArt() {
     <header class="orbit-head">
       <div><h2 id="planner-map-title">${analysisPlanText('מפת המשתנים')}</h2>
         <p>${analysisPlanText('בחירת המשתנים מעדכנת את המפה.')}</p></div>
-      <button type="button" class="motion" data-motion><span aria-hidden="true"></span><b>${analysisPlanText('השהיית תנועה')}</b></button>
     </header>
-    <div class="scene" aria-hidden="true">
-      <div class="ribbon"></div><div class="ribbon second"></div><div class="ribbon third"></div><div class="relation"></div>
-      <div class="planet"><b dir="auto" data-orbit-value="predictor"></b></div>
-      <div class="planet outcome"><b dir="auto" data-orbit-value="outcome"></b></div>
-      <div class="moon"><span class="satellite"></span></div>
-    </div>
     <dl class="readout" aria-live="polite">
       <div><dt><i class="role" aria-hidden="true"></i>${analysisPlanText('משתנה תוצאה')}</dt><dd dir="auto" data-readout="outcome"></dd></div>
       <div><dt><i class="role factor" aria-hidden="true"></i>${analysisPlanText('משתנה להשוואה או להסבר')}</dt><dd dir="auto" data-readout="predictor"></dd></div>
@@ -170,11 +163,10 @@ function renderAnalysisPlanning() {
   const planOptions = plannerMethodsFor(draft).map(key => [key, uiText(analysisPlanMethods[key])]);
   const nav = [['variables','בחירת משתנים'], ['plan','תוכנית ניתוח'], ['analysis','מעבר לניתוח']];
   return `<div class="analysis-planner">
-    <header class="heading"><div><h2>${analysisPlanText('תכנון ניתוחים')}</h2><p>${analysisPlanText('בחירת משתנים ובניית תוכנית לניתוח הנתונים')}</p></div>
-      <label class="dataset"><span>${analysisPlanText('מחקר פעיל')}</span>
+    <div class="heading"><label class="dataset"><span>${analysisPlanText('מחקר פעיל')}</span>
         <select name="paperId" required aria-label="${analysisPlanText('מחקר פעיל')}" ${baseline ? 'disabled' : ''}>
           ${plannerOptions(S.papers.map(paper => [paper.id, paper.title]), draft.paperId, 'בחרו מאמר')}
-        </select></label></header>
+        </select></label></div>
     <nav class="steps" aria-label="${analysisPlanText('שלבי הניתוח')}">
       ${nav.map(([id, label], index) => `<button type="button" class="step" data-planner-step="${id}"
         ${id === step ? 'aria-current="step"' : ''} ${id === 'analysis' && !plannerSavedMatchesDraft() ? 'disabled' : ''}>
@@ -232,24 +224,14 @@ function bindAnalysisPlanning(root) {
   const method = form.elements.statisticsTest;
   const analysisStep = root.querySelector('[data-planner-step="analysis"]');
   const error = form.querySelector('[data-plan-error]');
-  const motion = root.querySelector('[data-motion]');
   const orbit = root.querySelector('[data-orbit]');
-  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 
   function refreshReadout() {
     const fallback = uiText('לא הוזן');
     for (const key of ['outcome', 'predictor']) {
       const value = analysisPlanner.draft[key] || fallback;
       orbit.querySelector(`[data-readout="${key}"]`).textContent = value;
-      orbit.querySelector(`[data-orbit-value="${key}"]`).textContent = value;
     }
-  }
-
-  function refreshMotion() {
-    const paused = analysisPlanner.motion ?? motionPreference.matches;
-    orbit.toggleAttribute('data-paused', paused);
-    orbit.toggleAttribute('data-motion-override', analysisPlanner.motion === false);
-    motion.querySelector('b').textContent = uiText(paused ? 'הפעלת תנועה' : 'השהיית תנועה');
   }
 
   function rememberInputs() {
@@ -320,6 +302,7 @@ function bindAnalysisPlanning(root) {
       draft.questionText = form.elements.questionText.value = next.questionText;
     }
     draft.paperId = study.value;
+    setDataAnalysisStudy(study.value);
     root.querySelector('datalist').replaceChildren(...plannerVariableNames(draft.paperId).map(name => new Option('', name)));
     if (!draft.paperId) showStep('variables', false);
   });
@@ -373,10 +356,7 @@ function bindAnalysisPlanning(root) {
     if (!button || analysisPlanner.saving) return;
     const data = button.dataset;
     const saved = S.analyses.find(record => record.id === (data.editAnalysisPlan || data.openAnalysisPlan));
-    if (button === motion) {
-      analysisPlanner.motion = !(analysisPlanner.motion ?? motionPreference.matches);
-      refreshMotion();
-    } else if (data.plannerStep === 'variables') {
+    if (data.plannerStep === 'variables') {
       showStep('variables');
     } else if (data.plannerStep === 'plan') {
       buildPlan();
@@ -409,5 +389,4 @@ function bindAnalysisPlanning(root) {
     }
   });
   refreshReadout();
-  refreshMotion();
 }

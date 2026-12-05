@@ -12,7 +12,18 @@ s=await (await request('/api/workspace',{action:'activity',day:'2026-11-10',mess
 const parent=s.chapters[0];s=await (await request('/api/save-record',{kind:'chapters',data:{id:'child1',paperId:'paper1',parentId:parent.id,title:'שאלת מחקר',content:'תוכן תת פרק',order:1},baseline:{}})).json();assert.equal(s.chapters.find(c=>c.id==='child1').parentId,parent.id);
 const cyclic=await worker.fetch(new Request('https://example.test/api/save-record',{method:'POST',body:JSON.stringify({kind:'chapters',data:{...parent,parentId:'child1'},baseline:parent})}),env);assert.equal(cyclic.status,400);
 const chat=await (await request('/api/chat',{paperId:'paper1',question:'מה חסר להשלמה?'})).json();assert.equal(chat.messages.length,2);
-const ex=await (await request('/api/export-writing',{paperId:'paper1',format:'docx'})).json();assert(ex.file.size>1000);
+// Export order follows the tree even when subsection order starts at 1 under each parent.
+const newSibling={id:'child2',paperId:'paper1',parentId:parent.id,title:'בדיקת סדר אחים',content:'תוכן הסעיף השני',order:2};
+s=await (await request('/api/save-record',{kind:'chapters',data:newSibling,baseline:{}})).json();
+s=await (await request('/api/save-record',{kind:'chapters',data:{id:'nested-child',paperId:'paper1',parentId:'child1',title:'בדיקת סדר מקונן',content:'תוכן הסעיף המקונן',order:1},baseline:{}})).json();
+s=await (await request('/api/save-record',{kind:'chapters',data:{...newSibling,order:0},baseline:newSibling})).json();
+const ex=await (await request('/api/export-writing',{paperId:'paper1',format:'docx'})).json();
+assert(ex.file.size>1000);
+const exportedWord=await JSZip.loadAsync(await (await request('/api/file/'+ex.file.id)).arrayBuffer());
+const exportedXml=await exportedWord.file('word/document.xml').async('string');
+const expectedOrder=[parent.title,newSibling.title,'שאלת מחקר','בדיקת סדר מקונן','מבוא'];
+const actualOrder=Array.from(exportedXml.matchAll(/<w:t(?: [^>]*)?>(.*?)<\/w:t>/g),match=>match[1]).filter(title=>expectedOrder.includes(title));
+assert.deepEqual(actualOrder,expectedOrder);
 const backup=Buffer.from(await (await request('/api/backup')).arrayBuffer());const zip=await JSZip.loadAsync(backup);assert.equal(await zip.file('files/'+f.id).async('string'),'hello');
 let restored=await worker.fetch(new Request('https://example.test/api/restore',{method:'POST',headers:{'Content-Type':'application/zip'},body:backup}),env);assert.equal(restored.status,200,await restored.clone().text());assert.equal(await (await request('/api/file/'+f.id)).text(),'hello');
 // A paper ZIP must restore its chat and recycled files without replacing the workspace chat.

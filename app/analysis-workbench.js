@@ -209,11 +209,20 @@
     return statisticsStudioEmptyStage('statistics-analysis-stage-heading', title, message, action);
   }
 
+  function moveAnalysisStage(stage) {
+    if (A.restorePending || !stages.some(([id]) => id === stage)) return;
+    activeStage = stage;
+    A.existingFilesOpen = false;
+    renderBody();
+    focusStage();
+  }
+
   function renderAnalysis() {
     const body=document.querySelector(view==='statistics'?'#statistics-analysis-workbench':'#body');if(!body)return;
     body.inert = A.restorePending;
     const papers=(S?.papers||[]), files=(S?.files||[]).filter(f=>/\.csv$/i.test(f.name||'')), savedAnalyses=(S?.analyses||[]).filter(x=>x.type==='analysis_workbench_state').sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
-    const navigation = statisticsStudioSteps(stages,activeStage,'data-analysis-stage');
+    const navigation = activeStage === 'source' || activeStage === 'variables'
+      ? statisticsStudioSteps(stages.slice(0, 2), activeStage, 'data-analysis-stage') : '';
     const renderStage = {
       source: () => renderSourceStage(papers,files,savedAnalyses),
       variables: A.name && renderVariables,
@@ -226,11 +235,8 @@
       ${activeStage === 'source' || !renderStage ? '' : renderStageActions()}
       ${renderStage ? renderStage() : renderWaitingAnalysisStage()}
       ${A.name?("<button type=\"button\" class=\"analysis-back-top\" onclick=\"window.scrollTo({top:0,behavior:'smooth'})\" aria-label=\"" + uiText("חזרה לראש המסך") + "\">↑ <span>" + uiText("חזרה למעלה") + "</span></button><div class=\"analysis-scroll-rail\" aria-label=\"" + uiText("סרגל גלילה לעמוד") + "\"><div class=\"analysis-scroll-track\" role=\"scrollbar\" aria-label=\"" + uiText("גלילה אנכית") + "\" aria-orientation=\"vertical\" tabindex=\"0\"><div class=\"analysis-scroll-thumb\" aria-hidden=\"true\"></div></div></div><button type=\"button\" class=\"analysis-scroll-to-bottom\" aria-label=\"" + uiText("גלילה לסוף העמוד") + "\" title=\"" + uiText("גלילה לסוף העמוד") + "\">↓</button>"):''}<div class="analysis-footnote">${uiText("המערכת אינה מסיקה שערכי 99 הם חסרים. לא נוצרים ציונים או ניתוחים עד שתבחרו משתנים, תאשרו את הכללים ותלחצו על חישוב.")}</div>`;
-    body.querySelectorAll('[data-analysis-stage]').forEach(button => button.onclick = () => {
-      activeStage = button.dataset.analysisStage;
-      A.existingFilesOpen = false;
-      renderBody();
-      focusStage();
+    body.querySelectorAll('[data-analysis-stage]').forEach(button => {
+      button.onclick = () => moveAnalysisStage(button.dataset.analysisStage);
     });
     const search = body.querySelector('#analysis-variable-query');
     if (search) {
@@ -461,9 +467,29 @@
   const statisticsHeader=()=>`<div class="statistics-workspace statistics-studio"><div id="statistics-analysis-workbench"></div></div>`;
   window.analysisJumpTo=id=>{if(id==='analysis-article-context'&&A.results?.length&&activeStage!=='results'){activeStage='results';renderBody()}const target=document.getElementById(id);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});else toast(uiText('האזור יופיע כאן לאחר טעינת קובץ וחישוב מדדים.'))};
   const layoutStyle=document.createElement('style');layoutStyle.textContent='.statistics-workspace{gap:12px}.analysis-jumpbar{display:flex;flex-wrap:wrap;gap:8px;padding:0 2px}.analysis-jumpbar button{border:1px solid #d0dceb;border-radius:10px;padding:8px 13px;background:#f4f7fc;color:#40526d;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.analysis-jumpbar button:hover{background:#ebf0f8}.statistics-workspace .analysis-panel{border-color:#d6e1ee;background:linear-gradient(150deg,#fff,#f8fafd);box-shadow:0 5px 18px #2d3a500b}.statistics-workspace .analysis-field select,.statistics-workspace .analysis-field input{border-color:#d0dceb;border-radius:9px;background:#fff}.analysis-results-panel .analysis-panel-title{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(0,2fr);align-items:center;gap:12px}.analysis-results-actions{flex-wrap:nowrap;overflow-x:auto;min-width:0;padding:2px 0 5px;scrollbar-width:thin}.analysis-results-actions button{flex:0 0 auto;white-space:nowrap;font-size:12px;padding:8px 11px}.analysis-results-panel .analysis-word-report{padding:9px 12px}.analysis-results-panel .analysis-result-tabs button{white-space:nowrap}.analysis-results-panel,#analysis-article-context{scroll-margin-top:18px}@media(max-width:900px){.analysis-results-panel .analysis-panel-title{grid-template-columns:1fr}.analysis-results-actions{flex-wrap:wrap}}@media(max-width:600px){.analysis-jumpbar{display:grid;grid-template-columns:1fr 1fr}.analysis-jumpbar button{padding:8px 7px}.analysis-results-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;overflow:visible}.analysis-results-actions button{white-space:normal}.analysis-results-actions .analysis-word-report{padding:9px}.analysis-result-tabs{display:grid;grid-template-columns:1fr}.analysis-result-tabs button{width:100%}}';document.head.append(layoutStyle);
-  const renderStatisticsWorkbench=()=>{if(!document.querySelector('#statistics-analysis-workbench'))$('#body').innerHTML=statisticsHeader();renderAnalysis();bindMeasureControls();bindResultControls();document.querySelector('#statistics-top-assistant')?.remove();const globalHeader=document.querySelector('main>header');if(globalHeader)globalHeader.style.display='none'};
+  function renderStatisticsWorkbench() {
+    const phase = activeStage === 'measures' ? 'analysis' : activeStage === 'results' ? 'results' : 'data';
+    renderDataAnalysisSurface(statisticsHeader(), {
+      phase, studyId:A.paperId, onStage:changeDataAnalysisStage, busy:A.restorePending
+    });
+    renderAnalysis();
+    bindMeasureControls();
+    bindResultControls();
+    document.querySelector('#statistics-top-assistant')?.remove();
+  }
   hostedStatisticsView = {
     render: renderStatisticsWorkbench,
+    studyId: () => A.paperId,
+    setStudy(studyId) {
+      if (studyId === A.paperId) return;
+      if (A.persistTimer) void persistAnalysisNow();
+      clearLoadedAnalysis();
+      A.paperId = studyId;
+    },
+    selectStage(phase) {
+      const stage = {data:'source', analysis:'measures', results:'results'}[phase];
+      moveAnalysisStage(stage);
+    },
     updateChrome(active) {
       const globalHeader = document.querySelector('main>header');
       if (globalHeader) globalHeader.style.display = active ? 'none' : '';

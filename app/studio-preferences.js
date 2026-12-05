@@ -30,6 +30,7 @@
     'מאגר כלי מחקר': ['Research instruments', 'أدوات البحث'],
     'תכנון ניתוחים': ['Analysis planning', 'تخطيط التحليلات'],
     'סטטיסטיקה ונתונים': ['Statistics and data', 'الإحصاء والبيانات'],
+    'נתונים וניתוח': ['Data and analysis', 'البيانات والتحليل'],
     'הזדמנויות לפרסום': ['Publication opportunities', 'فرص النشر'],
     'יומן פעילות': ['Activity log', 'سجل النشاط'],
     'שיחה על המחקרים': ['Research chat', 'محادثات البحث'],
@@ -38,6 +39,8 @@
     'נתונים שמורים באתר הפרטי': ['Saved to private workspace', 'محفوظ في مساحة البحث الخاصة'],
     'שמירה מקומית': ['Local save', 'حفظ محلي'],
     'עוד': ['More', 'المزيد'],
+    'קיבוע הסיידבר': ['Pin sidebar', 'تثبيت الشريط الجانبي'],
+    'ביטול קיבוע הסיידבר': ['Unpin sidebar', 'إلغاء تثبيت الشريط الجانبي'],
     '＋ הוספה מהירה': ['＋ Quick add', '＋ إضافة سريعة'],
     'המחקר הפעיל': ['Active project', 'البحث النشط'],
     'מחקר פעיל': ['Active research', 'البحث النشط'],
@@ -55,8 +58,8 @@
   };
   const sectionNames = {
     dashboard: 'שולחן המחקר', papers: 'המחקרים שלי', tasks: 'משימות', gantt: 'גאנט מחקרים',
-    sources: 'מקורות וקריאה', files: 'קבצים וגרסאות', analyses: 'תכנון ניתוחים',
-    statistics: 'סטטיסטיקה ונתונים', tools: 'מאגר כלי מחקר', opportunities: 'הזדמנויות לפרסום',
+    sources: 'מקורות וקריאה', files: 'קבצים וגרסאות', analyses: 'נתונים וניתוח',
+    statistics: 'נתונים וניתוח', tools: 'מאגר כלי מחקר', opportunities: 'הזדמנויות לפרסום',
     activity: 'יומן פעילות', chat: 'שיחה על המחקרים', settings: 'שמירה וגיבוי'
   };
   const page = document.documentElement;

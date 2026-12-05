@@ -2,6 +2,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const {DatabaseSync}=require('node:sqlite');
 if(fs.existsSync('.env.local'))process.loadEnvFile('.env.local');
 const renderWorkspace=require('./render-workspace.cjs');
+const {synthesizeLocalSpeech,speechLanguages}=require('./research-chat-speech.cjs');
 const {versionFamily, versionUpload, appendVersion, repairVersionHeads, reassignFileFamily} = require('./file-versions.cjs');
 const authenticationConfigured=Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_PUBLISHABLE_KEY);
 const authHandler=import('../api/workspace.mjs').then(({createHandler})=>createHandler({authorizeOnly:true,discoverWorkspace:true}));
@@ -24,10 +25,52 @@ function log(s,message,paperId){s.activity.unshift({id:crypto.randomUUID(),date:
 const id=()=>crypto.randomUUID();
 async function legacyWord(p,chapters){const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,PageNumber,Footer}=docx;const rtl=p.language!=='English';const font=p.language==='العربية'?'Arial':rtl?'David':'Times New Roman';const para=(text,heading)=>new Paragraph({bidirectional:rtl,alignment:rtl?AlignmentType.RIGHT:AlignmentType.LEFT,heading,spacing:{line:360,after:120},children:[new TextRun({text:String(text||'לא הוזן'),rightToLeft:rtl,font})]});const children=[para(p.title,HeadingLevel.TITLE)];for(let c of chapters){children.push(para(c.title,HeadingLevel.HEADING_1));for(let line of (c.content||'לא הוזן').split('\n'))children.push(para(line));}return Packer.toBuffer(new Document({styles:{default:{document:{run:{font,size:24},paragraph:{spacing:{line:360}}}},heading1:{run:{font,size:32,color:'345B83'}},heading2:{run:{font,size:28,color:'345B83'}}},sections:[{properties:{page:{margin:{top:1440,bottom:1440,left:1440,right:1440}}},footers:{default:new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({children:[PageNumber.CURRENT]})]})]})},children}]}));}
 const word=require('./word.cjs');
+const {orderedChapters}=require('./chapter-structure.cjs');
 const sessions=new Set();let port=Number(process.env.PORT||4317);
 function json(res,code,data){res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data))}
 async function rawBody(req){let chunks=[],size=0;for await(let c of req){size+=c.length;if(size>2*1024*1024*1024)throw Error('הגיבוי גדול מ־2GB');chunks.push(c)}return Buffer.concat(chunks)}
 async function body(req){let parts=[],size=0;for await(let c of req){size+=c.length;if(size>80*1024*1024)throw Error('הקובץ גדול מדי (עד 50MB)');parts.push(c)}return JSON.parse(Buffer.concat(parts).toString()||'{}')}
+async function serveChatSpeech(req,res){
+ if(req.method!=='POST')return json(res,405,{error:'פעולה לא נתמכת',code:'method_not_allowed'});
+ if(process.platform!=='win32')return json(res,501,{error:'הקראה מקומית זמינה ב־Windows.',code:'local_voice_unsupported'});
+ const chunks=[];
+ let size=0;
+ for await(const chunk of req.iterator({destroyOnReturn:false})){
+  size+=chunk.length;
+  if(size>2048){
+   req.resume();
+   return json(res,413,{error:'הבקשה גדולה מדי.',code:'request_too_large'});
+  }
+  chunks.push(chunk);
+ }
+ let selection;
+ try{selection=JSON.parse(Buffer.concat(chunks).toString('utf8'))}
+ catch{return json(res,400,{error:'בקשת ההקראה אינה תקינה.',code:'invalid_request'})}
+ const {paperId,date,language}=selection||{};
+ if(typeof paperId!=='string'||paperId.length>128||typeof date!=='string'||!date||date.length>40||!speechLanguages.has(language)){
+  return json(res,400,{error:'בקשת ההקראה אינה תקינה.',code:'invalid_request'});
+ }
+ if(paperId&&!read().papers.some(paper=>paper.id===paperId)){
+  return json(res,404,{error:'השיחה לא נמצאה.',code:'chat_not_found'});
+ }
+ const row=db.prepare('SELECT json FROM research_chats WHERE id=?').get('research-chat:'+paperId);
+ const chat=row&&JSON.parse(row.json);
+ const answer=(chat?.paperId===paperId&&Array.isArray(chat.messages))
+  ?chat.messages.findLast(message=>message?.role==='assistant'&&message.date===date):null;
+ if(!answer)return json(res,404,{error:'תשובה שמורה לא נמצאה בשיחה.',code:'answer_not_found'});
+ if(res.destroyed)return;
+ const controller=new AbortController();
+ const cancel=()=>controller.abort();
+ res.once('close',cancel);
+ try{
+  const wav=await synthesizeLocalSpeech(answer.text,language,controller.signal);
+  if(res.destroyed)return;
+  res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+  return res.end(wav);
+ }catch(error){
+  if(!res.destroyed)return json(res,error.status||503,{error:error.status?error.message:'לא ניתן היה להפעיל את ההקראה המקומית.',code:error.status?error.code:'local_voice_failed'});
+ }finally{res.off('close',cancel)}
+}
 function saveUploadedVersion(input) {
  const data = Buffer.from(input.data, 'base64');
  if (data.length > 50 * 1024 * 1024) throw Error('עד 50MB לקובץ');
@@ -139,9 +182,10 @@ if(u.pathname==='/'){
  res.setHeader('Content-Type','text/html; charset=utf-8');
  res.setHeader('Cache-Control','no-store');
  const legacyInterface=fs.existsSync(path.join(__dirname,'legacy','index.html'));
- return res.end(renderWorkspace({legacyInterface,writingDraftScope}));
+ return res.end(renderWorkspace({legacyInterface,writingDraftScope,localChatSpeech:process.platform==='win32'}));
 }
 if(!authenticationConfigured&&!sessions.has((req.headers.cookie||'').match(/postdoc=([a-f0-9]+)/)?.[1]))return json(res,403,{error:'פתחו את האפליקציה מחדש'});
+if(u.pathname==='/api/chat/speech')return await serveChatSpeech(req,res);
 if(req.method==='GET'&&u.pathname.startsWith('/legacy/')){let name=u.pathname.slice('/legacy/'.length)||'index.html';if(!['index.html','style.css','app.js','seed.js'].includes(name))throw Error('לא נמצא');res.setHeader('Content-Type',name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'legacy',name)))}
 if(req.method==='POST'&&u.pathname==='/api/import-legacy'){let b=await body(req),s=read();let defaults=[];let source=path.join(__dirname,'legacy','app.js');if(fs.existsSync(source))defaults=JSON.parse(fs.readFileSync(source,'utf8').match(/const DEFAULT_RESEARCH_PLANS=(\[[^\n]+\]);/)[1]);require('./migrate-legacy.cjs')(s,b.backup,defaults);for(let p of s.papers)paperDir(p);return json(res,200,save(s,s.rev))}
 if(req.method==='POST'&&u.pathname==='/api/open-window'){const result=await require('./standalone-window.cjs')('http://127.0.0.1:'+port+'/');return json(res,200,result)}
@@ -161,7 +205,7 @@ if(req.method==='POST'&&u.pathname==='/api/upload'){let b=await body(req);
  let s=read();let p=s.papers.find(p=>p.id===b.paperId),cat=categories.includes(b.category)?b.category:'טיוטות ופרקים';if(b.paperId&&!p)throw Error('מאמר לא נמצא');if(b.chapterId&&!s.chapters.some(c=>c.id===b.chapterId&&c.paperId===b.paperId))throw Error('הפרק אינו שייך למאמר שנבחר');const buf=Buffer.from(b.data,'base64');if(buf.length>50*1024*1024)throw Error('עד 50MB לקובץ');let fid=id(),base=p?path.join(paperDir(p),cat):path.join(folder,'כללי'),uploadFolder=require('./folder-upload.cjs')(base,b,safe);fs.mkdirSync(uploadFolder.directory,{recursive:true});let dest=path.join(uploadFolder.directory,uploadFolder.relativePath?safe(b.name):fid+'_'+safe(b.name));if(uploadFolder.relativePath){let existing=s.files.find(f=>f.folderUploadId===b.folderId&&f.relativePath===uploadFolder.relativePath);if(existing){if(!fs.readFileSync(location(existing)).equals(buf))throw Error('קובץ קיים בתוכן אחר; לא נדרס דבר');return json(res,200,b.returnFile===true?{state:s,file:existing}:s)}}fs.writeFileSync(dest,buf,{flag:'wx'});let f={id:fid,name:b.name,paperId:p?.id||'',chapterId:b.chapterId||'',category:cat,storage:path.relative(root,dest),date:new Date().toISOString(),size:buf.length,latest:true,relativePath:uploadFolder.relativePath||undefined,folderName:uploadFolder.folderName||undefined,folderUploadId:uploadFolder.folderId||undefined,sensitive:!!b.sensitive};s.files.push(f);if(cat==='כלי מחקר'&&p&&!b.sensitive){let hash=crypto.createHash('sha256').update(buf).digest('hex'),tool=s.tools.find(t=>t.contentHash===hash);if(tool){tool.paperIds=[...new Set([...(tool.paperIds||[]),p.id])]}else{s.tools.push({id:id(),name:b.name,fileId:fid,paperIds:[p.id],contentHash:hash,review:'הסבר אוטומטי – טעון בדיקה',purpose:/\.(txt|csv)$/i.test(b.name)?'קטע מתוך הקובץ, טעון בדיקה: '+buf.toString('utf8').slice(0,350):'לא הופק הסבר: פורמט הקובץ מחייב קריאה והזנה ידנית.',validity:'נדרש אימות',date:new Date().toISOString(),updated:new Date().toISOString()})}}log(s,b.sensitive?'צורף חומר פנימי למחקר':'צורף קובץ: '+b.name,p?.id);const state=save(s,s.rev);return json(res,200,b.returnFile===true?{state,file:f}:state)}
 if(req.method==='GET'&&u.pathname.startsWith('/api/file/')){let f=read().files.find(x=>x.id===u.pathname.split('/').pop());if(!f)throw Error('קובץ לא נמצא');res.setHeader('Content-Type','application/octet-stream');res.setHeader('Content-Disposition',`attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`);return res.end(fs.readFileSync(location(f)))}
 if(req.method==='POST'&&u.pathname==='/api/export-writing'){let b=await body(req),s=read(),file=await require('./chapter-exports.cjs')({s,paperId:b.paperId,chapterId:b.chapterId,format:b.format,root,paperDir,word});log(s,'יוצא ונשמר קובץ '+b.format+': '+file.name,b.paperId);return json(res,200,{state:save(s,s.rev),file})}
-if(req.method==='POST'&&u.pathname==='/api/session'){let b=await body(req),s=read(),p=s.papers.find(x=>x.id===b.paperId);if(!p)throw Error('מאמר לא נמצא');let chapters=s.chapters.filter(c=>c.paperId===p.id).sort((a,b)=>a.order-b.order);if(!chapters.length)throw Error('הוסיפו פרק לפני הפקת Word');let changed=chapters.filter(c=>!c.exportedAt||c.updated>c.exportedAt),date=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',day:'2-digit',month:'2-digit',year:'2-digit'}).format(new Date()).replaceAll('/','.');let outputs=[];for(let c of [...changed,{id:'full',title:'מאמר-מלא'}]){let base=p.code+'_'+safe(c.title).replaceAll(' ','-')+'_'+date,n=1,name=base+'.docx',dir=path.join(paperDir(p),'טיוטות ופרקים');while(fs.existsSync(path.join(dir,name)))name=base+'_v'+(++n)+'.docx';let dest=path.join(dir,name),buffer=await word(p,c.id==='full'?chapters:[c]);fs.writeFileSync(dest,buffer,{flag:'wx'});for(let old of s.files.filter(f=>f.paperId===p.id&&f.chapterId===c.id&&f.generated))old.latest=false;let f={id:id(),name,paperId:p.id,chapterId:c.id,category:'טיוטות ופרקים',storage:path.relative(root,dest),date:new Date().toISOString(),size:buffer.length,latest:true,generated:true};s.files.push(f);outputs.push(f);if(c.id!=='full')c.exportedAt=new Date().toISOString();}log(s,'סיום מפגש: הופקו '+outputs.length+' קובצי Word',p.id);return json(res,200,{state:save(s,s.rev),outputs})}
+if(req.method==='POST'&&u.pathname==='/api/session'){let b=await body(req),s=read(),p=s.papers.find(x=>x.id===b.paperId);if(!p)throw Error('מאמר לא נמצא');let chapters=orderedChapters(s.chapters.filter(c=>c.paperId===p.id));if(!chapters.length)throw Error('הוסיפו פרק לפני הפקת Word');let changed=chapters.filter(c=>!c.exportedAt||c.updated>c.exportedAt),date=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',day:'2-digit',month:'2-digit',year:'2-digit'}).format(new Date()).replaceAll('/','.');let outputs=[];for(let c of [...changed,{id:'full',title:'מאמר-מלא'}]){let base=p.code+'_'+safe(c.title).replaceAll(' ','-')+'_'+date,n=1,name=base+'.docx',dir=path.join(paperDir(p),'טיוטות ופרקים');while(fs.existsSync(path.join(dir,name)))name=base+'_v'+(++n)+'.docx';let dest=path.join(dir,name),buffer=await word(p,c.id==='full'?chapters:[c]);fs.writeFileSync(dest,buffer,{flag:'wx'});for(let old of s.files.filter(f=>f.paperId===p.id&&f.chapterId===c.id&&f.generated))old.latest=false;let f={id:id(),name,paperId:p.id,chapterId:c.id,category:'טיוטות ופרקים',storage:path.relative(root,dest),date:new Date().toISOString(),size:buffer.length,latest:true,generated:true};s.files.push(f);outputs.push(f);if(c.id!=='full')c.exportedAt=new Date().toISOString();}log(s,'סיום מפגש: הופקו '+outputs.length+' קובצי Word',p.id);return json(res,200,{state:save(s,s.rev),outputs})}
 if(req.method==='GET'&&u.pathname==='/api/backup'){let s={...read(),conversations:readChats()},scope=u.searchParams.get('paperId'),manifest={formatVersion:1,scope:scope?'paper':'all',paperId:scope||null,createdAt:new Date().toISOString()};if(scope){s=require('./paper-backup.cjs').selectPaperBackup(s,scope);manifest.title=s.papers[0].title}let zip=new JSZip();zip.file('state.json',JSON.stringify(s,null,2));zip.file('backup.json',JSON.stringify(manifest,null,2));for(let f of [...s.files,...(s.deletedFiles||[]).filter(file=>file.versionGroupId)]){const file=location(f);fs.accessSync(file,fs.constants.R_OK);zip.file('files/'+f.id,fs.createReadStream(file));}res.setHeader('Content-Type','application/zip');res.setHeader('Content-Disposition','attachment; filename="'+(scope?'postdoc-article-backup':'postdoc-backup')+'.zip"');const stream=zip.generateNodeStream({streamFiles:true,compression:'STORE'});stream.on('error',e=>{console.error(e.message);res.destroy(e)});return stream.pipe(res)}
 if(req.method==='POST'&&u.pathname==='/api/restore'){let binary=req.headers['content-type']==='application/zip',payload=binary?await rawBody(req):Buffer.from((await body(req)).data,'base64'),zip=await JSZip.loadAsync(payload),s=JSON.parse(await zip.file('state.json').async('string'));for(let k of Object.keys(blank()))if(!Array.isArray(s[k]))throw Error('גיבוי לא תקין');if(s.conversations!==undefined&&!Array.isArray(s.conversations))throw Error('היסטוריית שיחה לא תקינה');let staged=[];for(let f of [...s.files,...(s.deletedFiles||[]).filter(file=>file.versionGroupId&&zip.file('files/'+file.id))]){if(!/^[a-f0-9-]+$/.test(f.id))throw Error('מזהה לא תקין');let entry=zip.file('files/'+f.id);if(!entry)throw Error('חסר קובץ בגיבוי');let dest=location(f),buf=await entry.async('nodebuffer');if(fs.existsSync(dest)&&!fs.readFileSync(dest).equals(buf))throw Error('התנגשות קבצים: לא בוצע שחזור');staged.push([dest,buf]);}const old=read(),manifest=zip.file('backup.json')?JSON.parse(await zip.file('backup.json').async('string')):{scope:'all'};if(manifest.scope==='paper')s=require('./paper-backup.cjs').mergePaperBackup(old,s,manifest.paperId);repairVersionHeads(s);fs.writeFileSync(path.join(root,'before-restore-'+Date.now()+'.json'),JSON.stringify({...old,conversations:readChats()}));for(let [dest,buf] of staged){fs.mkdirSync(path.dirname(dest),{recursive:true});if(!fs.existsSync(dest))fs.writeFileSync(dest,buf,{flag:'wx'});}log(s,manifest.scope==='paper'?'שוחזר ומוזג גיבוי מאמר':'שוחזר גיבוי',manifest.paperId);let restoredChats=s.conversations;delete s.conversations;db.exec('BEGIN IMMEDIATE');try{let result=save(s,old.rev);if(Array.isArray(restoredChats)){if(manifest.scope!=='paper')db.exec('DELETE FROM research_chats');for(let chat of restoredChats){if(manifest.scope==='paper'&&chat.paperId!==manifest.paperId)throw Error('שיחה אינה שייכת למאמר בגיבוי');if(typeof chat.id!=='string'||!Array.isArray(chat.messages))throw Error('שיחה בגיבוי אינה תקינה');db.prepare('INSERT INTO research_chats(id,json) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET json=excluded.json').run(chat.id,JSON.stringify(chat))}}db.exec('COMMIT');return json(res,200,result)}catch(e){db.exec('ROLLBACK');throw e}}
 return json(res,404,{error:'לא נמצא'});
