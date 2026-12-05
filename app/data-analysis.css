@@ -1,0 +1,827 @@
+/* Shared planning and statistics surface */
+.spectral-analysis {
+  --analysis-paper: #fffaf0;
+  --analysis-card: #fffdf7;
+  --analysis-field: #fffaf4;
+  --analysis-ink: #241632;
+  --analysis-muted: #5f4f6b;
+  --analysis-line: #ded2e6;
+  --analysis-purple: #592cdb;
+  --analysis-accent-ink: #4d287b;
+  --analysis-active: #eee1fe;
+  --analysis-lilac: #b295fa;
+  --analysis-orange: #ff9b62;
+  --analysis-button-text: #341d24;
+  --analysis-button-line: #bb663c;
+  --analysis-outline: #a84626;
+  --analysis-glow: #ff9b6253;
+  --analysis-wash: #efdcff;
+  --analysis-shadow: 0 12px 30px #6b4e8314;
+  --workspace-ink: var(--analysis-ink);
+  --workspace-muted: var(--analysis-muted);
+  --workspace-surface: var(--analysis-card);
+  --workspace-canvas: var(--analysis-paper);
+  --workspace-border: var(--analysis-line);
+  --workspace-accent: var(--analysis-purple);
+  --workspace-accent-deep: var(--analysis-accent-ink);
+  --workspace-tint: var(--analysis-active);
+  --workspace-low: var(--analysis-field);
+  --workspace-high: var(--analysis-active);
+  box-sizing: border-box;
+  container: spectral-analysis / inline-size;
+  inline-size: 100%;
+  max-inline-size: 87rem;
+  min-inline-size: 0;
+  margin: 0 auto;
+  padding: clamp(.85rem, 2.8vw, 2rem);
+  border: 1px solid var(--analysis-line);
+  border-radius: 1.3rem;
+  color: var(--analysis-ink);
+  background: radial-gradient(ellipse at 5% 0%, var(--analysis-wash), transparent 35rem), var(--analysis-paper);
+  box-shadow: var(--analysis-shadow);
+}
+
+html[data-theme="dark"] .spectral-analysis {
+  --analysis-paper: #20162d;
+  --analysis-card: #2c203d;
+  --analysis-field: #312444;
+  --analysis-ink: #f8efff;
+  --analysis-muted: #d6c4e4;
+  --analysis-line: #72598b;
+  --analysis-purple: #c6aaff;
+  --analysis-accent-ink: #eadbff;
+  --analysis-active: #503674;
+  --analysis-lilac: #bb99f5;
+  --analysis-orange: #ffae7d;
+  --analysis-button-line: #df8b60;
+  --analysis-outline: #ffbd91;
+  --analysis-glow: #ff9b6248;
+  --analysis-wash: #3d2352;
+  --analysis-shadow: 0 12px 30px #0f091b75;
+}
+
+html body main .spectral-analysis .spectral-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  min-inline-size: 0;
+  gap: .65rem 1.2rem;
+  margin: 0 0 clamp(.75rem, 1.8cqi, 1.25rem);
+  padding: 0 0 .85rem;
+  border: 0;
+  border-block-end: 1px solid var(--analysis-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.spectral-analysis .spectral-title { min-inline-size: 0; }
+
+html body main .spectral-analysis .spectral-title h2 {
+  margin: 0;
+  color: var(--analysis-ink);
+  font-family: var(--orbital-font, system-ui);
+  font-size: clamp(1.75rem, 5cqi, 4rem);
+  font-weight: 780;
+  letter-spacing: -.045em;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+}
+
+.spectral-analysis .spectral-title p {
+  display: flex;
+  align-items: center;
+  gap: .52rem;
+  margin: .42rem 0 0;
+  color: var(--analysis-muted);
+  font-size: clamp(.78rem, 1.5cqi, 1rem);
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.spectral-analysis .spectral-title p::before {
+  content: "";
+  flex: none;
+  inline-size: .46rem;
+  block-size: .46rem;
+  border-radius: 50%;
+  background: var(--analysis-purple);
+  box-shadow: 0 0 0 3px var(--analysis-active);
+}
+
+.spectral-analysis .spectral-sample {
+  color: var(--analysis-muted);
+  font-size: .79rem;
+  overflow-wrap: anywhere;
+}
+
+.spectral-analysis .spectral-studio {
+  display: grid;
+  grid-template-columns: minmax(13rem, .72fr) minmax(0, 1.35fr);
+  align-items: stretch;
+  gap: clamp(.75rem, 1.9cqi, 1.3rem);
+  min-inline-size: 0;
+}
+
+.spectral-analysis .spectral-journey {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  margin: 0;
+  padding: .9rem 0;
+  border-block-start: 3px solid var(--analysis-purple);
+  border-block-end: 1px solid var(--analysis-line);
+}
+
+html body main .spectral-analysis .spectral-journey h3 {
+  margin: 0 .83rem .48rem;
+  color: var(--analysis-muted);
+  font-size: .82rem;
+  font-weight: 740;
+}
+
+.spectral-analysis .spectral-steps {
+  position: relative;
+  display: grid;
+  gap: .25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spectral-analysis .spectral-steps::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 1.88rem;
+  inset-block: 1.55rem;
+  inline-size: 2px;
+  background: linear-gradient(var(--analysis-lilac), var(--analysis-line));
+  pointer-events: none;
+}
+
+.spectral-analysis .spectral-steps li { min-inline-size: 0; }
+
+html body main .spectral-analysis .spectral-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 3.5rem;
+  margin: 0;
+  padding: .38rem .82rem;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  color: var(--analysis-ink);
+  background: transparent;
+  box-shadow: none;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: background-color .2s, border-color .2s;
+}
+
+html body main .spectral-analysis .spectral-step[aria-current="step"] {
+  border-color: var(--analysis-lilac);
+  border-inline-start: 3px solid var(--analysis-purple);
+  padding-inline-start: calc(.82rem - 2px);
+  color: var(--analysis-ink);
+  background: var(--analysis-active);
+}
+
+.spectral-analysis .spectral-step-marker {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.06rem;
+  block-size: 2.06rem;
+  border: 1px solid var(--analysis-lilac);
+  border-radius: .5rem;
+  color: var(--analysis-accent-ink);
+  background: var(--analysis-card);
+  font-size: .8rem;
+  font-weight: 760;
+  transform: rotate(-7deg);
+  transition: background-color .26s, border-color .26s, transform .26s;
+}
+
+.spectral-analysis .spectral-step-marker svg { inline-size: 1rem; block-size: 1rem; }
+
+.spectral-analysis .spectral-step[data-done] .spectral-step-marker { background: var(--analysis-active); }
+
+.spectral-analysis .spectral-step[aria-current="step"] .spectral-step-marker {
+  color: var(--analysis-button-text);
+  background: var(--analysis-orange);
+  border-color: var(--analysis-button-line);
+  box-shadow: 0 2px 8px #a75d2c2d;
+  transform: rotate(0);
+}
+
+.spectral-analysis .spectral-step strong,
+.spectral-analysis .spectral-step small { display: block; min-inline-size: 0; }
+
+.spectral-analysis .spectral-step strong { font-size: .98rem; font-weight: 750; line-height: 1.22; }
+
+.spectral-analysis .spectral-step small {
+  margin-block-start: .18rem;
+  color: var(--analysis-muted);
+  font-size: .76rem;
+  line-height: 1.35;
+}
+
+.spectral-analysis .spectral-specimen {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-inline-size: 0;
+  border: 1px solid #6c4995;
+  border-radius: 1.65rem .42rem 1.8rem .42rem;
+  background: #25143c;
+  box-shadow: 0 16px 30px #33214b29;
+}
+
+.spectral-analysis .spectral-readout {
+  position: absolute;
+  z-index: 4;
+  inset-block-end: .92rem;
+  inset-inline-start: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .52rem;
+  max-inline-size: calc(100% - 2rem);
+  margin: 0;
+  padding: .44rem .65rem;
+  border: 1px solid #ecc3fe60;
+  border-radius: .4rem;
+  color: #fff2e8;
+  background: #271537ed;
+  font-size: .8rem;
+  font-weight: 720;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.spectral-analysis .spectral-readout::before {
+  content: "";
+  flex: none;
+  inline-size: .43rem;
+  block-size: .43rem;
+  border-radius: 50%;
+  background: var(--analysis-orange);
+  box-shadow: 0 0 12px #ffb082;
+}
+
+.spectral-analysis .spectral-readout > span[aria-hidden="true"] { display: none; }
+
+html body main .spectral-analysis :is(.spectral-motion, [data-analysis-motion], [data-spectral-motion]) {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: .72rem;
+  inset-inline-end: .8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-block-size: 2.65rem;
+  margin: 0;
+  padding: .44rem .6rem;
+  border: 1px solid #c7a2e7ad;
+  border-radius: .42rem;
+  color: #fff2e8;
+  background: #271537ed;
+  box-shadow: none;
+  font-size: .76rem;
+  line-height: 1.18;
+}
+
+.spectral-analysis .spectral-surface {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+
+html .spectral-analysis .analysis-planner {
+  --planner-ink: var(--analysis-ink);
+  --planner-muted: var(--analysis-muted);
+  --planner-line: var(--analysis-line);
+  --planner-paper: var(--analysis-card);
+  --planner-field: var(--analysis-field);
+  --planner-tint: var(--analysis-active);
+  --planner-steps: var(--analysis-field);
+  --planner-ice: var(--analysis-active);
+  --planner-blue: var(--analysis-button-line);
+  --planner-on-blue: var(--analysis-button-text);
+  --planner-primary: linear-gradient(150deg, #ffbe8b, var(--analysis-orange));
+  --planner-pink: var(--analysis-orange);
+  --planner-ring: var(--analysis-outline);
+  --planner-shadow: var(--analysis-shadow);
+  gap: clamp(.55rem, 1.2cqi, .9rem);
+  inline-size: 100%;
+  padding-block-end: .15rem;
+}
+
+html body main .spectral-analysis .analysis-planner .heading {
+  align-items: center;
+  gap: .35rem .7rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.spectral-analysis .analysis-planner .heading .dataset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .36rem .65rem;
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+html body main .spectral-analysis .analysis-planner .heading .dataset select {
+  inline-size: min(24rem, 100%);
+  min-block-size: 2.5rem;
+}
+
+html body main .spectral-analysis .analysis-planner .heading :is(h1, h2),
+html body main .spectral-analysis .statistics-studio .statistics-studio-header h2 { font-size: clamp(1.28rem, 2.6cqi, 2rem); }
+
+html body main .spectral-analysis .analysis-planner .controls {
+  min-block-size: 0;
+  border-block-start: 2px solid var(--analysis-lilac);
+  border-radius: .55rem .55rem 1.15rem .55rem;
+}
+
+.spectral-analysis .analysis-planner .workspace {
+  grid-template-columns: minmax(0, 1.25fr) minmax(12rem, .62fr);
+  align-items: stretch;
+}
+
+html body main .spectral-analysis .analysis-planner .orbit {
+  --planner-ring: var(--analysis-outline);
+  min-block-size: 0;
+  gap: .85rem;
+  border-color: var(--analysis-line);
+  border-radius: .55rem .55rem 1.15rem .55rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-active);
+  box-shadow: var(--analysis-shadow);
+}
+
+.spectral-analysis .analysis-planner .orbit::before,
+.spectral-analysis .analysis-planner .orbit :is(.scene, .motion),
+.spectral-analysis .statistics-studio .statistics-studio-art { display: none; }
+
+html body main .spectral-analysis .analysis-planner .orbit-head {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html body main .spectral-analysis .analysis-planner .orbit-head h2 {
+  color: var(--analysis-ink);
+  font-size: clamp(1rem, 1.85cqi, 1.26rem);
+}
+
+.spectral-analysis .analysis-planner .orbit-head p { display: none; }
+
+.spectral-analysis .analysis-planner .readout { grid-template-columns: 1fr; }
+
+.spectral-analysis .analysis-planner .readout > div {
+  border-color: var(--analysis-line);
+  color: var(--analysis-ink);
+  background: var(--analysis-card);
+}
+
+html body main .spectral-analysis .analysis-planner .readout dt { color: var(--analysis-muted); }
+html body main .spectral-analysis .analysis-planner .readout dd { color: var(--analysis-ink); }
+.spectral-analysis .analysis-planner .role { background: var(--analysis-orange); }
+.spectral-analysis .analysis-planner :is(.role.factor, .readout .role.factor) { background: var(--analysis-purple); }
+.spectral-analysis .analysis-planner .selection { border-inline-start-color: var(--analysis-purple); }
+html body main .spectral-analysis .analysis-planner .step[aria-current="step"] {
+  box-shadow: inset 0 -2px var(--analysis-purple);
+}
+
+html .spectral-analysis .statistics-workspace.statistics-studio {
+  --stats-surface: var(--analysis-card);
+  --stats-tint: var(--analysis-active);
+  --stats-border: var(--analysis-line);
+  --stats-ink: var(--analysis-ink);
+  --stats-muted: var(--analysis-muted);
+  --stats-blue: var(--analysis-purple);
+  --stats-active: var(--analysis-active);
+  --stats-active-ink: var(--analysis-accent-ink);
+  --stats-shadow: var(--analysis-shadow);
+}
+
+.spectral-analysis .statistics-studio .statistics-studio-hero {
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 0;
+  border-block-start: 2px solid var(--analysis-lilac);
+  border-radius: .55rem .55rem 1.15rem .55rem;
+}
+
+.spectral-analysis .statistics-studio .statistics-studio-source {
+  padding: clamp(.85rem, 2.6cqi, 1.7rem);
+  align-content: start;
+}
+
+.spectral-analysis .statistics-studio .statistics-studio-header {
+  justify-content: flex-end;
+  padding: 0;
+}
+
+html body main .spectral-analysis .statistics-studio :is(
+  .statistics-studio-saved-action, .statistics-studio-header-actions > button, .analysis-back-top
+) {
+  border-color: var(--analysis-line);
+  border-radius: .55rem;
+  color: var(--analysis-accent-ink);
+  background: var(--analysis-active);
+}
+
+.spectral-analysis .statistics-studio :is(.statistics-plan-context, .statistics-plan-mapping) {
+  border-inline-start-color: var(--analysis-purple);
+}
+
+html body main .spectral-analysis .statistics-studio .statistics-plan-context header {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.spectral-analysis .statistics-studio .statistics-studio-steps {
+  inline-size: 100%;
+  border-radius: .75rem;
+}
+
+.spectral-analysis .statistics-studio .statistics-studio-steps:has(> button:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html body main .spectral-analysis .statistics-studio .statistics-studio-steps button { border-radius: .45rem; }
+
+html body main .spectral-analysis .statistics-workspace.statistics-studio .statistics-studio-primary,
+html body main .spectral-analysis .statistics-workspace :is(button, .button).primary:not(:disabled) {
+  border-color: var(--analysis-button-line);
+  color: var(--analysis-button-text);
+  background: linear-gradient(150deg, #ffbe8b, var(--analysis-orange));
+  box-shadow: 0 3px 0 #cc744e65;
+}
+
+.spectral-analysis .statistics-workspace :is(
+  .statistics-analysis-main, .statistics-dataset, .statistics-mapping-row, .statistics-results,
+  .statistics-guided, .statistics-method-guide, .statistics-method-card,
+  .statistics-method-explanation, .statistics-inference-output, .statistics-draft-section
+) {
+  border-color: var(--analysis-line);
+  color: var(--analysis-ink);
+  background: var(--analysis-card);
+}
+
+.spectral-analysis .statistics-workspace :is(.statistics-guided, .statistics-inference-output) { border-inline-start-color: var(--analysis-purple); }
+.spectral-analysis .statistics-workspace :is(.statistics-inference-output, .statistics-method-explanation) :is(b, strong, p) { color: var(--analysis-ink); }
+.spectral-analysis .statistics-workspace :is(.statistics-inference-output, .statistics-method-explanation) small { color: var(--analysis-muted); }
+
+.spectral-analysis .statistics-studio .statistics-studio-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.spectral-analysis .statistics-studio .statistics-studio-panel > *,
+.spectral-analysis .statistics-workspace :is(.statistics-table-wrap, .statistics-studio-table-scroll) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.spectral-analysis .statistics-workspace :is(.statistics-table-wrap, .statistics-studio-table-scroll) {
+  overflow: auto;
+}
+
+html body main .spectral-analysis :is(button, a, select, summary, input, textarea):not(:disabled):focus-visible,
+html body main .spectral-analysis .statistics-studio .statistics-studio-file:focus-within {
+  outline: 2px solid var(--analysis-outline);
+  outline-offset: 3px;
+}
+
+html body main .spectral-analysis :is(.spectral-step, .spectral-motion):focus-visible {
+  z-index: 5;
+  box-shadow: 0 0 0 5px var(--analysis-glow);
+}
+
+@media (hover: hover) {
+  html body main .spectral-analysis :is(button, a, select, summary):not(:disabled):hover,
+  html body main .spectral-analysis .statistics-studio .statistics-studio-file:hover {
+    outline: 2px solid var(--analysis-outline);
+    outline-offset: 2px;
+  }
+  html body main .spectral-analysis :is(.spectral-step, .spectral-motion):hover {
+    z-index: 5;
+    box-shadow: 0 0 0 5px var(--analysis-glow);
+  }
+}
+
+@container spectral-analysis (max-width: 41rem) {
+  .spectral-analysis .spectral-studio { grid-template-columns: minmax(0, 1fr); }
+  .spectral-analysis .spectral-journey { padding: 0; border: 0; }
+  html body main .spectral-analysis .spectral-journey h3 {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .spectral-analysis .spectral-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .18rem;
+    border-block-end: 1px solid var(--analysis-line);
+  }
+  .spectral-analysis .spectral-steps::before { display: none; }
+  html body main .spectral-analysis .spectral-step {
+    justify-content: center;
+    gap: .32rem;
+    min-block-size: 2.75rem;
+    padding: .3rem .16rem;
+    border-radius: .4rem .4rem 0 0;
+  }
+  html body main .spectral-analysis .spectral-step[aria-current="step"] {
+    padding-inline-start: .16rem;
+    border-inline-start-width: 1px;
+    border-block-end: 2px solid var(--analysis-purple);
+  }
+  .spectral-analysis .spectral-step-marker {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    border-radius: .32rem;
+    font-size: .67rem;
+  }
+  .spectral-analysis .spectral-step-marker svg { inline-size: .8rem; block-size: .8rem; }
+  .spectral-analysis .spectral-step strong { font-size: .76rem; }
+  .spectral-analysis .spectral-step small { display: none; }
+  .spectral-analysis .spectral-specimen { border-radius: 1.1rem .35rem 1.2rem .35rem; }
+  .spectral-analysis .spectral-readout {
+    inset-block-end: .55rem;
+    inset-inline-start: .64rem;
+    font-size: .72rem;
+  }
+  .spectral-analysis .analysis-planner .workspace { grid-template-columns: minmax(0, 1fr); }
+  .spectral-analysis .analysis-planner .readout { grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); }
+  .spectral-analysis .statistics-studio .statistics-plan-context dl {
+    grid-template-columns: repeat(auto-fit, minmax(min(7.4rem, 100%), 1fr));
+  }
+}
+
+@container spectral-analysis (max-width: 24rem) {
+  html body main .spectral-analysis .spectral-step { flex-direction: column; }
+}
+
+/* Spectral glass scene */
+.spectral-analysis .prism-scene {
+  --prism-hot: #ff9b42;
+  --prism-electric: #9c62ff;
+  --prism-beam-angle: 17deg;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: block;
+  min-inline-size: 0;
+  min-block-size: clamp(17rem, 28cqi, 21.5rem);
+  perspective: 840px;
+  background: radial-gradient(ellipse at 50% 38%,#5d2e8c 0%,#321c55 38%,#211333 68%,#170f23 100%);
+  color: #efe3ff;
+  container-type: inline-size;
+}
+
+.spectral-analysis .prism-scene::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: .47;
+  background: radial-gradient(circle,#d3adff85 .6px,transparent .95px) 9px 6px / 17px 17px;
+  mask-image: radial-gradient(ellipse at center,transparent 9%,#0008 54%,#000);
+}
+
+.spectral-analysis .prism-scene::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 16px;
+  pointer-events: none;
+  background:
+    linear-gradient(#d6bfff80,#d6bfff80) top left / 14px 1px,
+    linear-gradient(#d6bfff80,#d6bfff80) top left / 1px 14px,
+    linear-gradient(#d6bfff70,#d6bfff70) top right / 14px 1px,
+    linear-gradient(#d6bfff70,#d6bfff70) top right / 1px 14px,
+    linear-gradient(#d6bfff65,#d6bfff65) bottom right / 14px 1px,
+    linear-gradient(#d6bfff65,#d6bfff65) bottom right / 1px 14px,
+    linear-gradient(#d6bfff65,#d6bfff65) bottom left / 14px 1px,
+    linear-gradient(#d6bfff65,#d6bfff65) bottom left / 1px 14px;
+  background-repeat: no-repeat;
+}
+
+.spectral-analysis[data-stage="data"] .prism-scene { --prism-hot: #ffc06d; --prism-electric: #ba75ff; --prism-beam-angle: 8deg; }
+.spectral-analysis[data-stage="analysis"] .prism-scene { --prism-hot: #ff7939; --prism-electric: #c396ff; --prism-beam-angle: -8deg; }
+.spectral-analysis[data-stage="results"] .prism-scene { --prism-hot: #ffd08a; --prism-electric: #d3aaff; --prism-beam-angle: -17deg; }
+
+.spectral-analysis .prism-grid {
+  position: absolute;
+  z-index: -1;
+  inset: 50% -22% -82%;
+  transform-origin: center top;
+  transform: rotateX(58deg);
+  background-image: linear-gradient(#ae8bd043 1px,transparent 1px),linear-gradient(90deg,#ae8bd03d 1px,transparent 1px);
+  background-size: 32px 29px;
+  mask-image: radial-gradient(ellipse at 50% 8%,#000 4%,#0009 53%,transparent 74%);
+}
+
+.spectral-analysis .prism-light {
+  position: absolute;
+  z-index: 0;
+  inset: -15%;
+  opacity: .75;
+  background:
+    radial-gradient(ellipse at 54% 47%,#d48aff69 0%,transparent 25%),
+    radial-gradient(ellipse at 38% 64%,#b255e97d 0%,transparent 28%),
+    radial-gradient(ellipse at 73% 47%,#ff8d3b49 0%,transparent 23%);
+}
+
+.spectral-analysis .prism-light::before,
+.spectral-analysis .prism-light::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  inline-size: 74%;
+  block-size: 54px;
+  transform-origin: center;
+  transform: translate(-50%,-50%) rotate(var(--prism-beam-angle));
+  transition: transform .75s cubic-bezier(.2,.75,.25,1);
+}
+
+.spectral-analysis .prism-light::before {
+  background: linear-gradient(90deg,transparent 0%,#d56eff5f 17%,#dfc1ff 45%,#fff2d9 51%,var(--prism-hot) 74%,transparent 100%);
+  clip-path: polygon(0 41%,44% 47%,51% 45%,100% 3%,100% 96%,50% 55%,0 59%);
+  filter: blur(1.2px);
+  animation: prism-luminance 7s ease-in-out infinite;
+}
+
+.spectral-analysis .prism-light::after {
+  block-size: 3px;
+  background: linear-gradient(90deg,transparent,var(--prism-electric) 26%,#fff1e9 48%,var(--prism-hot) 67%,transparent);
+  box-shadow: 0 0 33px 4px #d88dff28;
+}
+
+.spectral-analysis .prism-object {
+  position: absolute;
+  z-index: 2;
+  top: 46%;
+  left: 49%;
+  inline-size: min(66%, 265px);
+  aspect-ratio: 1.24;
+  translate: -50% -50%;
+  transform-style: preserve-3d;
+  transform: rotateX(54deg) rotateY(-24deg) rotateZ(-34deg);
+  animation: prism-tilt 9s ease-in-out infinite;
+}
+
+.spectral-analysis .prism-plate {
+  --z: 0px;
+  --slide: 0px;
+  position: absolute;
+  inset: 0;
+  display: block;
+  border: 1px solid #e3bcff;
+  border-radius: clamp(13px,5.5cqw,28px);
+  background:
+    linear-gradient(150deg,#f7e0ff94 0%,#d19bff2b 14%,transparent 30%),
+    linear-gradient(135deg,#27153753 16%,#a259ee57 49%,#dcaaff31 61%,#e1a7ff49 70%,#c388ff92 100%);
+  box-shadow:
+    inset 0 0 0 6px #b981f22e,
+    inset 0 0 0 7px #eee1ff38,
+    inset -8px -9px 19px #773cd71f,
+    inset 3px 5px 17px #f3d9ff69,
+    0 0 20px #ac69f748;
+  transform-style: preserve-3d;
+  transform: translate3d(var(--slide),0,var(--z));
+  transition: transform .8s cubic-bezier(.22,.75,.26,1), border-color .6s, box-shadow .6s;
+}
+
+.spectral-analysis .prism-plate:nth-child(1) { --z: -56px; background-color: #49246c3b; opacity: .72; }
+.spectral-analysis .prism-plate:nth-child(2) { --z: -21px; --slide: -3px; opacity: .81; }
+.spectral-analysis .prism-plate:nth-child(3) { --z: 16px; --slide: -6px; opacity: .91; }
+.spectral-analysis .prism-plate:nth-child(4) {
+  --z: 55px;
+  --slide: -9px;
+  border-color: #ffe2ff;
+  box-shadow: inset 0 0 0 7px #c894f14f, inset 0 0 0 8px #fbe9ff63, inset 0 0 32px #c896ff66, 0 0 23px #c37dff72;
+}
+
+.spectral-analysis[data-stage="data"] .prism-plate:nth-child(2) { --slide: -14px; }
+.spectral-analysis[data-stage="data"] .prism-plate:nth-child(3) { --slide: -23px; }
+.spectral-analysis[data-stage="analysis"] .prism-plate:nth-child(1) { --z: -72px; }
+.spectral-analysis[data-stage="analysis"] .prism-plate:nth-child(4) { --z: 74px; }
+.spectral-analysis[data-stage="results"] .prism-plate:nth-child(4) { border-color: #ffdeb5; box-shadow: inset 0 0 0 7px #e6b4e449, inset 0 0 0 8px #fff0df86, inset 0 0 34px #e8b87353, 0 0 24px #f9c18b69; }
+
+.spectral-analysis .prism-plate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateZ(-5px);
+  border: 1px solid #8e52d9b3;
+  border-radius: inherit;
+  background: linear-gradient(135deg,#743dc746,transparent 54%,#7136c360);
+  box-shadow: -2px 6px 10px #2912366b;
+}
+
+.spectral-analysis .prism-plate::after {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border-radius: 19px;
+  background: linear-gradient(105deg,transparent 25%,#ffd9ff00 40%,#fce3ff6c 48%,#fff4ff42 49%,transparent 53%);
+  transform: translateZ(1px);
+  background-size: 260% 100%;
+  animation: prism-plate-scan 7s linear infinite;
+}
+
+.spectral-analysis .prism-core {
+  position: absolute;
+  display: block;
+  inset: 28% 30%;
+  translate: -8px 0;
+  transform: translateZ(60px);
+  border-radius: 15%;
+  background: conic-gradient(from 40deg,#ffc690,#fe8f44,#9160f2,#d4aaff,#ffbc8f,#ffc690);
+  box-shadow: 0 0 36px 7px #d596ff5b, 0 0 16px #ffe5cf7a;
+  clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 0,16% 17%,16% 83%,84% 83%,84% 17%,16% 17%);
+}
+
+.spectral-analysis .prism-glint {
+  position: absolute;
+  z-index: 3;
+  top: 29%;
+  left: 66%;
+  inline-size: 44px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle,#fff5e5 0 3%,#ffdcb0a8 7%,#faad7926 35%,transparent 64%);
+  mix-blend-mode: screen;
+  animation: prism-glint 7s ease-in-out infinite;
+}
+
+.spectral-analysis .prism-glint::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background:
+    linear-gradient(90deg,transparent,#ffddbfbc,transparent) center / 100% 1px no-repeat,
+    linear-gradient(transparent,#fff0d4a1,transparent) center / 1px 100% no-repeat;
+  rotate: -14deg;
+}
+
+@keyframes prism-tilt {
+  0%,100% { transform: rotateX(54deg) rotateY(-24deg) rotateZ(-34deg); }
+  50% { transform: rotateX(58deg) rotateY(-19deg) rotateZ(-30deg) translateY(-5px); }
+}
+
+@keyframes prism-luminance { 0%,100% { opacity: .77; } 50% { opacity: 1; } }
+@keyframes prism-plate-scan { from { background-position: 145% 50%; } to { background-position: -43% 50%; } }
+@keyframes prism-glint { 0%,100% { scale: .66; opacity: .55; } 50% { scale: 1.14; opacity: .95; } }
+
+@container spectral-analysis (max-width: 41rem) {
+  .spectral-analysis .prism-scene { min-block-size: 208px; }
+  .spectral-analysis .prism-scene::after { inset: 11px; }
+  .spectral-analysis .prism-object { top: 46%; inline-size: min(58%,187px); }
+  .spectral-analysis .prism-plate:nth-child(1) { --z: -42px; }
+  .spectral-analysis .prism-plate:nth-child(2) { --z: -16px; }
+  .spectral-analysis .prism-plate:nth-child(3) { --z: 11px; }
+  .spectral-analysis .prism-plate:nth-child(4) { --z: 38px; }
+  .spectral-analysis[data-stage="analysis"] .prism-plate:nth-child(1) { --z: -53px; }
+  .spectral-analysis[data-stage="analysis"] .prism-plate:nth-child(4) { --z: 48px; }
+  .spectral-analysis .prism-core { transform: translateZ(41px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spectral-analysis:not([data-motion-resumed]) :is(.prism-object, .prism-glint),
+  .spectral-analysis:not([data-motion-resumed]) .prism-light::before,
+  .spectral-analysis:not([data-motion-resumed]) .prism-plate::after { animation: none; }
+  .spectral-analysis .prism-plate, .spectral-analysis .prism-light::before, .spectral-analysis .prism-light::after { transition: none; }
+}
+
+.spectral-analysis[data-motion-paused]:not([data-motion-paused="false"]) :is(.prism-object, .prism-glint),
+.spectral-analysis .spectral-specimen[data-motion-paused]:not([data-motion-paused="false"]) :is(.prism-object, .prism-glint),
+.spectral-analysis[data-motion-paused]:not([data-motion-paused="false"]) .prism-light::before,
+.spectral-analysis[data-motion-paused]:not([data-motion-paused="false"]) .prism-plate::after,
+.spectral-analysis .spectral-specimen[data-motion-paused]:not([data-motion-paused="false"]) .prism-light::before,
+.spectral-analysis .spectral-specimen[data-motion-paused]:not([data-motion-paused="false"]) .prism-plate::after {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spectral-analysis :is(.spectral-step, .spectral-step-marker) { transition: none; }
+}

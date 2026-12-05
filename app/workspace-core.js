@@ -77,11 +77,26 @@ function uiPaperLanguage(value) {
 }
 function matches(x){return JSON.stringify(x).toLowerCase().includes(q.toLowerCase())&&(!filter||Object.values(x).some(v=>Array.isArray(v)?v.includes(filter):v===filter))}function sorted(a){return a.filter(matches).sort((a,b)=>sort==='title'?(a.title||a.name||'').localeCompare(b.title||b.name||'','he'):sort==='due'?(a.due||'9999').localeCompare(b.due||'9999'):(b.updated||b.date||'').localeCompare(a.updated||a.date||''))}
 menus.library = '▧  ספריית המחקר';
-const workspaceNavigation = [
-  'dashboard', 'tasks', 'library', 'statistics',
-  'analyses', 'opportunities', 'activity', 'chat', 'settings'
-];
+const workspaceNavigation = ['dashboard', 'tasks', 'library', 'statistics', 'chat'];
+const workspaceSecondaryNavigation = ['opportunities', 'activity', 'settings'];
 let hostedStatisticsView;
+
+function selectWorkspaceArea(key) {
+  if (key !== 'statistics') return go(key);
+  if (view !== 'statistics' && view !== 'analyses') return go('analyses');
+  const toggle = $('#workspace-nav-toggle');
+  if (toggle?.getAttribute('aria-expanded') === 'true') toggleWorkspaceMenu(toggle);
+}
+
+function workspaceNavigationButton(key, inLibrary) {
+  const item = menus[key];
+  const label = uiText(key === 'statistics' ? 'נתונים וניתוח' : item.slice(3));
+  const active = view === key || (key === 'dashboard' && view === 'papers') ||
+    (key === 'library' && inLibrary) || (key === 'statistics' && view === 'analyses');
+  const marker = key === 'statistics' ? 'data-statistics="true"' : 'data-workspace-section="' + key + '"';
+  const icon = workspaceIcon(key === 'library' ? 'sources' : key === 'statistics' ? 'analyses' : key, item[0]);
+  return `<button type="button" ${marker} class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''} aria-label="${esc(label)}" onclick="selectWorkspaceArea('${key}')"><span class="nav-category-icon" aria-hidden="true">${icon}</span><span class="nav-category-label">${esc(label)}</span></button>`;
+}
 
 function render() {
   releaseWorkspacePageBanner?.();
@@ -93,13 +108,12 @@ function render() {
   if (view !== 'statistics') $('#statistics-top-assistant')?.remove();
 
   const inLibrary = !paperId && materialsLibrarySections.includes(view);
-  $('#nav').innerHTML = workspaceNavigation.filter(key => menus[key]).map(key => {
-    const item = menus[key];
-    const active = view === key || (key === 'dashboard' && view === 'papers') || (key === 'library' && inLibrary);
-    const marker = key === 'statistics' ? 'data-statistics="true"' : 'data-workspace-section="' + key + '"';
-    const icon = workspaceIcon(key === 'library' ? 'sources' : key === 'statistics' ? 'analyses' : key, item[0]);
-    return `<button type="button" ${marker} class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''} onclick="go('${key}')"><span class="nav-category-icon" aria-hidden="true">${icon}</span> <span class="nav-category-label">${uiText(item.slice(3))}</span></button>`;
-  }).join('');
+  $('#nav').innerHTML = workspaceNavigation.filter(key => menus[key]).map(key => workspaceNavigationButton(key, inLibrary)).join('');
+  const secondary = $('#workspace-secondary-nav');
+  if (secondary) {
+    secondary.innerHTML = workspaceSecondaryNavigation.map(key => workspaceNavigationButton(key, false)).join('');
+    $('#workspace-more').open = false;
+  }
   $('#title').textContent = paperId ? S.papers.find(paper => paper.id === paperId)?.title : uiText(menus[view].slice(3));
   $('#saved').textContent = uiText('שמירה מקומית');
   renderWorkspaceProject();
@@ -135,6 +149,11 @@ function ganttWorkspaceData(scope = '') {
 
 function renderBody() {
   const topLevel = !paperId;
+  disposeResearchVoicePanel();
+  if ((!topLevel || view !== 'chat') && (voiceActive || voiceSession || researchSpeech)) {
+    stopVoice();
+    stopSpeech(false);
+  }
   document.body.classList.toggle('gantt-page', topLevel && view === 'gantt');
   disposeTaskOrbit();
 
@@ -143,6 +162,16 @@ function renderBody() {
     updateHostedStorageLabel();
     if (hostedStatisticsView && !statisticsPlan()) hostedStatisticsView.render();
     else renderStatistics();
+    return;
+  }
+  if (topLevel && view === 'analyses') {
+    const planning = workspaceViews.analyses();
+    renderDataAnalysisSurface(planning, {
+      phase:'plan', studyId:analysisPlanner.draft?.paperId, onStage:changeDataAnalysisStage,
+      busy:analysisPlanner.saving
+    });
+    bindAnalysisPlanning($('#body').querySelector('.analysis-planner'));
+    updateHostedStorageLabel();
     return;
   }
   if (topLevel && view === 'tasks') {
@@ -164,6 +193,7 @@ function renderBody() {
     return;
   }
   content.innerHTML = topLevel ? renderView() : paper();
+  if (topLevel && view === 'chat') bindResearchVoicePanel(content);
   if (topLevel && view === 'sources') {
     sourceLibrary.bind($('#body').querySelector('.source-library-workspace'), {
       sources: S.sources,
@@ -173,7 +203,6 @@ function renderBody() {
       openPreview: openEvidenceSheet
     });
   }
-  if (topLevel && view === 'analyses') bindAnalysisPlanning($('#body').querySelector('.analysis-planner'));
   if (topLevel && view === 'activity') bindActivityTimeline(content.querySelector('.activity-log'));
   if (topLevel && view === 'opportunities') bindPublicationOpportunities(content.querySelector('.publication-workspace'));
   if (topLevel && view === 'tools') bindInstrumentRegistry(content.querySelector('.instrument-studio'), libraryStudyId);

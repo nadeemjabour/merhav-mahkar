@@ -1,8 +1,15 @@
 function dashboardWritingWorkbench() {
   const papers = new Map(S.papers.filter(p => !p.archived && !p.archivedAt).map(p => [p.id, p]));
-  const chapters = S.chapters.filter(c => papers.has(c.paperId)).sort((a, b) =>
-    Number(a.status === 'הושלם') - Number(b.status === 'הושלם') ||
-    String(b.updated || '').localeCompare(String(a.updated || '')) ||
+  const chapters = S.chapters.filter(c => papers.has(c.paperId));
+  const drafts = new Map(chapters.map(chapter => [chapter.id, chapterWritingDraft(chapter)]));
+  const priority = chapter => {
+    if (drafts.get(chapter.id)) return 0;
+    return chapter.status === 'הושלם' ? 2 : 1;
+  };
+  const writingDate = chapter => drafts.get(chapter.id)?.date || String(chapter.updated || '');
+  chapters.sort((a, b) =>
+    priority(a) - priority(b) ||
+    writingDate(b).localeCompare(writingDate(a)) ||
     (a.order || 0) - (b.order || 0)
   );
   const chapter = chapters.find(c => String(c.id) === workspaceChapterId) || chapters[0];
@@ -10,8 +17,10 @@ function dashboardWritingWorkbench() {
   const paper = papers.get(chapter.paperId);
   const outline = chapters.filter(c => c.paperId === paper.id).sort((a,b) => (a.order || 0) - (b.order || 0));
   const roots = outline.filter(c => !c.parentId);
-  const status = chapter.updated ? uiText('נשמר') + ' ' + date(chapter.updated) : displayChoice(chapter.status,work,'פרק במחקר');
-  const text = String(chapter.content || '').trim();
+  const draft = drafts.get(chapter.id);
+  const updated = writingDate(chapter);
+  const status = updated ? uiText(draft ? 'טיוטה' : 'נשמר') + ' ' + date(updated) : displayChoice(chapter.status,work,'פרק במחקר');
+  const text = String(draft?.data.content ?? chapter.content ?? '').trim();
   const excerpt = text.length > 560 ? text.slice(0,560).trimEnd() + '…' : text;
   return `<section class="writing-workbench" id="writing-workbench" aria-labelledby="writing-workbench-title">
     <div class="writing-banner">

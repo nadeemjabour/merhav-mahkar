@@ -1,6 +1,6 @@
-function createStatisticsDraft(paperId = '', approach = 'quant', planId = '') {
+function createStatisticsDraft(paperId = '', approach = 'quant', planId = '', planRevision = '') {
   return {
-    paperId, approach, planId, planColumns:{}, planMappingApplied:false, file:null, fileLabel:'', savedFileId:'', rows:[], headers:[],
+    paperId, approach, planId, planRevision, planColumns:{}, planMappingApplied:false, file:null, fileLabel:'', savedFileId:'', rows:[], headers:[],
     quality:null, analysis:null, parseError:'', attachmentOnly:false, loading:false,
     variableMap:[], mappingKey:'', mappingSearch:'', method:'', analysisX:'',
     analysisY:'', groupIndex:'', groupA:'', groupB:'', analysisQuestion:'',
@@ -43,10 +43,12 @@ function statisticsPlan() {
   return findStatisticsPlan(statisticsDraft.planId);
 }
 
-function setStatisticsWorkspacePlan(id) {
+function setStatisticsWorkspacePlan(id, studyId = '') {
   const plan = findStatisticsPlan(id);
-  if (!plan && !statisticsDraft.planId) return;
-  statisticsDraft = createStatisticsDraft(plan?.paperId, plan?.approach, plan?.id);
+  const paperId = S.papers.find(paper => paper.id === studyId)?.id;
+  if (plan && statisticsDraft.planId === plan.id && statisticsDraft.planRevision === (plan.updated || '')) return;
+  if (!plan && !statisticsDraft.planId && (!paperId || paperId === statisticsDraft.paperId)) return;
+  statisticsDraft = createStatisticsDraft(plan?.paperId || paperId, plan?.approach, plan?.id, plan?.updated);
   statisticsStage = 'data';
   showArchivedStatisticsDatasets = false;
 }
@@ -264,7 +266,7 @@ function statisticsPage() {
   const plan = statisticsPlan();
   return `<div class="statistics-workspace statistics-studio" data-active-statistics-stage="${statisticsStage}" ${plan ? 'data-statistics-plan-context' : ''}>
     ${statisticsStudioHeader(savedAction)}
-    ${statisticsStudioSteps(statisticsSteps, statisticsStage)}
+    ${statisticsStage === 'data' || statisticsStage === 'mapping' ? statisticsStudioSteps(statisticsSteps.slice(0, 2), statisticsStage) : ''}
     ${plan ? statisticsPlanCard(plan) : ''}
     ${renderStage()}
     ${statisticsSavedSection()}
@@ -272,7 +274,10 @@ function statisticsPage() {
 }
 
 function renderStatistics() {
-  $('#body').innerHTML = statisticsPage();
+  renderDataAnalysisSurface(statisticsPage(), {
+    phase:statisticsStage === 'mapping' ? 'data' : statisticsStage,
+    studyId:statisticsDraft.paperId, onStage:changeDataAnalysisStage
+  });
   const root = $('.statistics-studio');
   if (!root) return;
   root.querySelector('#statistics-paper')?.addEventListener('change', ({target}) => {
@@ -294,7 +299,7 @@ function renderStatistics() {
   root.addEventListener('click', ({target}) => {
     const button = target.closest('button');
     if (!button) return;
-    if (button.hasAttribute('data-statistics-return-plan')) return go('analyses');
+    if (button.hasAttribute('data-statistics-return-plan')) return openDataAnalysisPlan(statisticsPlan(), statisticsDraft.paperId);
     if (button.hasAttribute('data-statistics-apply-plan')) return applyStatisticsPlanMapping(root);
     const stage = button.dataset.statisticsStage || button.dataset.statisticsNext;
     if (stage) setStatisticsStage(stage);
@@ -379,7 +384,7 @@ async function saveStatisticsAttachment() {
   const saved = await saveStatisticsFileRecord(draft, record, $('.statistics-attachment-save'));
   if (!saved) return;
   if (statisticsDraft === draft && draft.file === file && draft.paperId === paperId) {
-    statisticsDraft = createStatisticsDraft(paperId, approach, draft.planId);
+    statisticsDraft = createStatisticsDraft(paperId, approach, draft.planId, draft.planRevision);
   }
   renderBody();
   toast('קובץ העזר נשמר במאמר '+paper.title+'; לא בוצע בו ניתוח אוטומטי');
@@ -393,7 +398,7 @@ async function openSavedResearchData(fileId) {
       !S.files.some(file => file.id === entry.fileId && file.paperId === plan.paperId))) {
     return toast(uiText('הקובץ אינו משויך למחקר של התוכנית או שהועבר לארכיון.'), true);
   }
-  const draft = createStatisticsDraft(entry.paperId, plan?.approach || entry.approach || 'other', plan?.id);
+  const draft = createStatisticsDraft(entry.paperId, plan?.approach || entry.approach || 'other', plan?.id, plan?.updated);
   draft.savedFileId = entry.fileId;
   draft.loading = true;
   statisticsDraft = draft;

@@ -183,3 +183,48 @@ for (const [completed,total,expected] of [[0,0,0],[0,4,0],[2,3,67],[2,4,50],[4,4
   assert.match(html,new RegExp('--fill:'+expected+'%'));
 }
 console.log('PASS: the 3D globe exposes and fills to the actual completion percentage.');
+
+// Resuming writing uses the latest draft for the requested study, even after its text was cleared.
+run(`S.chapters=[
+  {id:'root-a',paperId:'p1',title:'Methods',content:'Saved methods A',updated:'2026-11-28',order:1},
+  {id:'child-a',paperId:'p1',parentId:'root-a',title:'Participants',content:'Saved participants A',updated:'2026-11-24',order:1},
+  {id:'root-b',paperId:'p2',title:'Methods',content:'Saved methods B',updated:'2026-11-25',order:1},
+  {id:'child-b',paperId:'p2',parentId:'root-b',title:'Participants',content:'Saved participants B',updated:'2026-11-24',order:1}
+];
+S.drafts=[
+  {key:'chapter-writing:p1:child-a',date:'2026-11-26',data:{content:''}},
+  {key:'chapter-writing:p2:child-b',date:'2026-11-27',data:{content:'Unsaved participants B'}}
+];
+workspaceChapterId='';`);
+assert.equal(run("preferredWritingChapter('p1').id"),'child-a');
+assert.equal(run("preferredWritingChapter('p2').id"),'child-b');
+assert.equal(run("chapterWritingPreview(S.chapters[1])"),'');
+const writingHtml = run('dashboardWritingWorkbench()');
+assert.match(writingHtml,/Unsaved participants B/);
+assert.match(writingHtml,/data-paper="p2" data-chapter="child-b"/);
+run("workspaceChapterId='child-a'");
+const clearedWritingHtml = run('dashboardWritingWorkbench()');
+assert.match(clearedWritingHtml,/data-paper="p1" data-chapter="child-a"/);
+assert.doesNotMatch(clearedWritingHtml,/Saved participants A|Unsaved participants B/);
+console.log('PASS: Continue writing and the desk reopen the correct chapter drafts across studies.');
+
+run(`S.analyses=[
+  {id:'plan-a',type:'analysis_plan',paperId:'p1',updated:'2026-11-27',statisticsTest:'pearson'},
+  {id:'plan-b',type:'analysis_plan',paperId:'p2',updated:'2026-11-27',statisticsTest:'welch'}
+];
+setStatisticsWorkspacePlan('plan-a');
+statisticsDraft.savedFileId='csv-a';
+setStatisticsWorkspacePlan('plan-a');`);
+assert.equal(run('statisticsDraft.savedFileId'),'csv-a');
+run("S.analyses[0].updated='2026-11-28'; setStatisticsWorkspacePlan('plan-a')");
+assert.equal(run('statisticsDraft.savedFileId'),'');
+run("setStatisticsWorkspacePlan('plan-b')");
+assert.equal(run('statisticsDraft.paperId'),'p2');
+assert.equal(run('statisticsPlan().statisticsTest'),'welch');
+run("setStatisticsWorkspacePlan('', 'p1'); view='analyses'; paperId=''; render()");
+assert.equal(run('statisticsDraft.paperId'),'p1');
+const analysisNav = node('#nav').innerHTML;
+assert.equal((analysisNav.match(/<button /g) || []).length,5);
+assert.match(analysisNav,/data-statistics="true"[^>]*aria-current="page"/);
+assert.match(node('#body').innerHTML,/data-stage="plan"[\s\S]*data-spectral-stage="results"/);
+console.log('PASS: the unified analysis entry preserves files only for the same unchanged plan.');

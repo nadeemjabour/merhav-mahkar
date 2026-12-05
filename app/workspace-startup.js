@@ -13,6 +13,13 @@ function applyWorkspaceDeepRoute() {
     if (!openStatisticsFromAnalysisPlan(saved)) go('statistics');
     return 'statistics';
   }
+  const planning = hash.match(/^#analyses\/plan\/([^/]+)$/);
+  if (planning) {
+    const plan = S.analyses.find(record => record.type === 'analysis_plan' &&
+      encodeURIComponent(record.id) === planning[1] && S.papers.some(paper => paper.id === record.paperId));
+    openDataAnalysisPlan(plan);
+    return 'analyses';
+  }
   if (Object.hasOwn(workspaceDeepRoutes, hash)) {
     const route = workspaceDeepRoutes[hash];
     go(route);

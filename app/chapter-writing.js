@@ -56,9 +56,10 @@ function preferredWritingChapter(researchId) {
   const chapters = S.chapters.filter(chapter => chapter.paperId === researchId);
   const recent = chapters.map(chapter => {
     const draft = chapterWritingDraft(chapter);
-    return {chapter, content: draft?.data.content ?? chapter.content, updated: draft?.date ?? chapter.updated ?? ''};
-  }).filter(item => item.content?.trim())
-    .sort((a, b) => b.updated.localeCompare(a.updated));
+    return {chapter, draft, updated: draft?.date ?? chapter.updated ?? ''};
+  }).filter(item => item.draft || item.chapter.content?.trim())
+    .sort((a, b) => Number(Boolean(b.draft)) - Number(Boolean(a.draft)) ||
+      b.updated.localeCompare(a.updated));
   return recent[0]?.chapter ?? chapters.sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))[0];
 }
 

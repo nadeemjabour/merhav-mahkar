@@ -229,7 +229,10 @@ go = function(nextView, studyId = '', {statisticsPlanId = ''} = {}) {
   const inLibrary = materialsLibrarySections.includes(nextView);
   libraryStudyId = inLibrary && S.papers.some(paper => String(paper.id) === String(studyId)) ? String(studyId) : '';
   if (inLibrary) history.replaceState(null, '', materialsLibraryHash(nextView, libraryStudyId));
-  if (nextView === 'statistics') setStatisticsWorkspacePlan(statisticsPlanId);
+  if (nextView === 'statistics') {
+    setStatisticsWorkspacePlan(statisticsPlanId, studyId);
+    if (!statisticsPlan() && S.papers.some(paper => paper.id === studyId)) hostedStatisticsView?.setStudy(studyId);
+  }
   const result = originalGo(nextView);
   if (!inLibrary && nextView !== 'chat') {
     history.replaceState(null, '', nextView === 'statistics' ? statisticsWorkspaceHash() : (workspaceRouteHashes[nextView] || '/'));

@@ -1,0 +1,356 @@
+/* The voice scene and its companion research conversation. */
+.conversation-workspace:has(> .research-voice-panel) {
+  --chat-line: #e2d5e7;
+  --chat-surface: #fffcfe;
+  --chat-rail: #faf3fc;
+  --chat-head: #f6edf9;
+  --chat-faint: #eee0f9;
+  --chat-soft: #f4ebfc;
+  --chat-note: #fff5f1;
+  --chat-muted: #604f6b;
+  --chat-ink: #2c1939;
+  --chat-pen: #63397d;
+  --chat-action: #4e2d71;
+}
+
+html[data-theme="dark"] .conversation-workspace:has(> .research-voice-panel) {
+  --chat-line: #765e88;
+  --chat-surface: #2b2037;
+  --chat-rail: #30243e;
+  --chat-head: #3c2c4c;
+  --chat-faint: #49375e;
+  --chat-soft: #40314f;
+  --chat-note: #402e45;
+  --chat-muted: #ddcce8;
+  --chat-ink: #fbf3ff;
+  --chat-pen: #d5b4f5;
+  --chat-action: #ead9ff;
+}
+
+html body main .conversation-workspace:has(> .research-voice-panel) .conversation-study.active-study {
+  --chat-hover: #9d5068;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+  min-block-size: 0;
+  padding: .62rem .82rem;
+  border-color: var(--chat-line);
+  border-radius: .72rem;
+  color: var(--chat-ink);
+  background: var(--chat-rail);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] body main .conversation-workspace:has(> .research-voice-panel) .conversation-study.active-study {
+  --chat-hover: #f6b1ce;
+}
+
+.conversation-workspace:has(> .research-voice-panel) .active-study::before { content: none; }
+
+html body main .conversation-workspace:has(> .research-voice-panel) .active-study label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .38rem .7rem;
+}
+
+html body main .conversation-workspace:has(> .research-voice-panel) .active-study label > span {
+  color: var(--chat-muted);
+}
+
+html body main .conversation-workspace:has(> .research-voice-panel) .active-study select {
+  inline-size: min(100%, 26rem);
+  min-block-size: 2.65rem;
+  padding: .38rem .6rem;
+  border-color: var(--chat-line);
+  border-radius: .48rem;
+  color: var(--chat-ink);
+  background: var(--chat-surface);
+  font-family: inherit;
+  font-size: .95rem;
+}
+
+html body main .conversation-workspace .research-voice-panel {
+  --voice-paper: #fff6ff;
+  --voice-muted: #e1cee8;
+  --voice-edge: #8c719f;
+  --voice-ink: #1d1027;
+  --voice-dim: #160c20;
+  --voice-talk: #ffaf83;
+  --voice-lilac: #d8beff;
+  --chat-hover: #f6b1ce;
+  display: grid;
+  grid-template-columns: minmax(15rem, .85fr) minmax(0, 1.48fr);
+  min-inline-size: 0;
+  min-block-size: clamp(18.5rem, 28cqi, 23rem);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--voice-edge);
+  border-radius: 1.18rem;
+  color: var(--voice-paper);
+  background:
+    radial-gradient(ellipse at 18% 55%, #52377778, transparent 55%),
+    radial-gradient(ellipse at 95% 7%, #4c285d86, transparent 57%),
+    var(--voice-dim);
+  box-shadow: 0 17px 48px #32204038;
+}
+
+.conversation-workspace .research-voice-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: .53rem;
+  min-inline-size: 0;
+  padding: clamp(1rem, 3.7cqi, 3.3rem);
+}
+
+html body main .conversation-workspace .research-voice-copy h3 {
+  max-inline-size: 100%;
+  margin: 0;
+  color: var(--voice-paper);
+  font-family: var(--orbital-font, system-ui);
+  font-size: clamp(1.95rem, 4.4cqi, 3.75rem);
+  font-weight: 760;
+  letter-spacing: -.05em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.conversation-workspace .research-voice-copy p {
+  max-inline-size: 37ch;
+  margin: 0;
+  color: var(--voice-muted);
+  font-size: .93rem;
+  line-height: 1.59;
+  overflow-wrap: anywhere;
+}
+
+html body main .conversation-workspace .research-voice-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .43rem;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: .29rem .47rem;
+  border: 1px solid #a58aba96;
+  border-radius: .34rem;
+  color: #f4e4ff;
+  background: #402952bf;
+  font-size: .78rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.conversation-workspace .research-voice-status::before {
+  content: "";
+  flex: none;
+  inline-size: .39rem;
+  block-size: .39rem;
+  border-radius: 50%;
+  background: var(--voice-lilac);
+  box-shadow: 0 0 11px #c6a6ff85;
+}
+
+.conversation-workspace .research-voice-panel[data-voice-state="listening"] .research-voice-status::before {
+  background: #e0e6ff;
+  box-shadow: 0 0 13px #bac1ff;
+}
+
+.conversation-workspace .research-voice-panel[data-voice-state="speaking"] .research-voice-status::before {
+  background: var(--voice-talk);
+  box-shadow: 0 0 12px #ffaf83;
+}
+
+.conversation-workspace .research-voice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .52rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-block-start: .39rem;
+}
+
+html body main .conversation-workspace .research-voice-panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .39rem;
+  min-inline-size: 0;
+  min-block-size: 2.7rem;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: .38rem .62rem;
+  border: 1px solid #9c81b0;
+  border-radius: .48rem;
+  color: var(--voice-paper);
+  background: #362345;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: .84rem;
+  font-weight: 730;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: background .18s, box-shadow .18s;
+}
+
+html body main .conversation-workspace .research-voice-panel :is(.research-voice-read, .research-voice-actions .primary, [data-research-voice-read]) {
+  border-color: #d88e74;
+  color: var(--voice-ink);
+  background: linear-gradient(145deg, #ffc8ad, var(--voice-talk));
+  box-shadow: 0 2px 0 #f1a07f60;
+}
+
+html body main .conversation-workspace .research-voice-panel button:disabled {
+  border-color: #8b7498;
+  color: #d2bddb;
+  background: #3c2a49;
+  box-shadow: none;
+  cursor: default;
+}
+
+.conversation-workspace .research-voice-panel button svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.conversation-workspace .research-voice-art {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  border-inline-start: 1px solid #ab86bd4e;
+}
+
+.conversation-workspace .research-voice-art::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .62;
+  background: radial-gradient(circle, #e3c1ed39 .7px, transparent .88px) 0 0 / 16px 16px;
+  mask-image: radial-gradient(ellipse, #000 10%, transparent 79%);
+}
+
+.conversation-workspace [data-research-voice-canvas] {
+  display: block;
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  contain: size;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.conversation-workspace [data-research-voice-canvas]:active { cursor: grabbing; }
+
+.conversation-workspace [data-research-voice-canvas]:focus-visible {
+  outline: 2px solid var(--chat-hover);
+  outline-offset: -3px;
+}
+
+.conversation-workspace .research-voice-controls {
+  display: flex;
+  grid-row: 2;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .38rem;
+  min-inline-size: 0;
+  padding: .44rem .68rem;
+  border-block-start: 1px solid #b398bd52;
+  color: var(--voice-muted);
+  background: #201226c9;
+  font-size: .77rem;
+}
+
+.conversation-workspace .research-voice-controls label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+  color: inherit;
+  line-height: 1.3;
+}
+
+html body main .conversation-workspace .research-voice-controls input[type="range"] {
+  inline-size: clamp(4.6rem, 15cqi, 9.2rem);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 2.1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  direction: ltr;
+  accent-color: var(--voice-talk);
+}
+
+html body main .conversation-workspace .research-voice-controls button {
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+  padding: .32rem .45rem;
+}
+
+html body main .conversation-workspace .research-voice-panel :is(button, input[type="range"]):not(:disabled):focus-visible {
+  outline: 2px solid var(--chat-hover);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  html body main .conversation-workspace .research-voice-panel :is(button, input[type="range"]):not(:disabled):hover {
+    outline: 2px solid var(--chat-hover);
+    outline-offset: 2px;
+  }
+}
+
+@container research-chat (max-width: 45rem) {
+  html body main .conversation-workspace .research-voice-panel {
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 0;
+    border-radius: .74rem;
+  }
+  .conversation-workspace .research-voice-copy {
+    gap: .34rem;
+    padding: .74rem .78rem .68rem;
+  }
+  html body main .conversation-workspace .research-voice-copy h3 { font-size: clamp(1.5rem, 8cqi, 2rem); }
+  .conversation-workspace .research-voice-copy p { font-size: .83rem; }
+  html body main .conversation-workspace .research-voice-status { font-size: .74rem; }
+  .conversation-workspace .research-voice-actions { margin-block-start: .16rem; }
+  .conversation-workspace .research-voice-art {
+    grid-template-rows: clamp(9rem, 43cqi, 12.1rem) auto;
+    border-inline-start: 0;
+    border-block-start: 1px solid #b398bd52;
+  }
+  .conversation-workspace .research-voice-controls {
+    justify-content: flex-start;
+    gap: .38rem;
+    padding: .36rem .5rem;
+  }
+  html body main .conversation-workspace .research-voice-controls button {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+  html body main .conversation-workspace[data-mobile-panel] .research-voice-panel { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conversation-workspace .research-voice-panel button { transition: none; }
+}

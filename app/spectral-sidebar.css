@@ -1,0 +1,179 @@
+@media screen {
+  html body > aside.spectral-rail {
+    --rail-ink:#fff6f0;
+    --rail-muted:#ebdcff;
+    --rail-edge:#ad89d653;
+    --rail-border:#77519b;
+    --rail-panel:#332049;
+    --rail-active:#633bd0;
+    --rail-hover:#513173;
+    --rail-ring:#ff9b62;
+    background:radial-gradient(ellipse at 88% 2%,#6942a8,transparent 19rem),linear-gradient(154deg,#39244f,#211235 74%);
+    color:var(--rail-ink);
+    border:1px solid #634480;
+    box-shadow:0 15px 34px #39245136,inset 0 1px #bf9ee23b;
+  }
+
+  html body > aside.spectral-rail :is(.sidebar-brand,#nav,#workspace-project,.workspace-sidebar-tools,.workspace-sidebar-footer) { min-inline-size:0; }
+  html body > aside.spectral-rail .sidebar-brand { padding:0 0 11px; margin:0; border-block-end:1px solid var(--rail-edge); }
+  html body > aside.spectral-rail .sidebar-brandmark { inline-size:38px; block-size:38px; flex:0 0 38px; border-radius:11px; animation:none; }
+  html body > aside.spectral-rail .sidebar-brand h2 { margin:0; color:var(--rail-ink); font-weight:770; }
+  html body > aside.spectral-rail #nav { gap:4px; flex:0 0 auto; overflow:visible; padding:0; }
+  html body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button,
+  html body > aside.spectral-rail :is(#workspace-more > summary,#workspace-rail-pin,#workspace-logout) {
+    box-sizing:border-box; display:flex; align-items:center; gap:8px; justify-content:flex-start;
+    min-inline-size:0; inline-size:100%; min-block-size:44px; margin:0; padding:6px 9px;
+    color:var(--rail-muted); background:transparent; border:1px solid transparent; border-radius:10px;
+    box-shadow:none; font:inherit; text-align:start; cursor:pointer;
+    transition:background-color .18s,color .18s,border-color .18s,box-shadow .18s;
+  }
+  html body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) .nav-category-icon {
+    display:grid; place-items:center; flex:0 0 21px; inline-size:21px; block-size:21px;
+    color:inherit; border:0; background:none;
+  }
+  html body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) .nav-category-label,
+  html body > aside.spectral-rail :is(#workspace-more > summary,#workspace-logout,#workspace-rail-pin) span {
+    font-size:.87rem; font-weight:640; line-height:1.28;
+  }
+  html body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button[aria-current="page"] {
+    color:#fffaf5; background:var(--rail-active); border-color:#b08cf5;
+    box-shadow:inset 2px 0 var(--rail-ring),inset 0 1px #cfb3fd70;
+  }
+  html[dir="ltr"] body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button[aria-current="page"] {
+    box-shadow:inset -2px 0 var(--rail-ring),inset 0 1px #cfb3fd70;
+  }
+  html body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button:not([aria-current]):hover,
+  html body > aside.spectral-rail :is(#workspace-more > summary,#workspace-rail-pin,#workspace-logout):hover {
+    color:#fffaf5; background:var(--rail-hover);
+  }
+  html body > aside.spectral-rail :is(button,summary,select):is(:hover,:focus-visible),
+  html body > aside.spectral-rail .studio-language:has(select:focus-visible) {
+    outline:2px solid var(--rail-ring); outline-offset:-2px;
+  }
+  html body > aside.spectral-rail #workspace-more[open] > summary,
+  html body > aside.spectral-rail #workspace-more:has([aria-current="page"]) > summary,
+  html body > aside.spectral-rail #workspace-rail-pin[aria-pressed="true"] {
+    color:#fffaf5; background:var(--rail-hover);
+  }
+  .spectral-rail #workspace-more > summary { list-style:none; }
+  .spectral-rail #workspace-more > summary::-webkit-details-marker { display:none; }
+  .spectral-rail #workspace-secondary-nav {
+    display:grid; gap:3px; margin-block:3px 5px; padding-inline-start:7px;
+    border-inline-start:1px solid var(--rail-edge);
+  }
+  .spectral-rail #workspace-secondary-nav:not(:has(button)) { display:none; }
+  html body > aside.spectral-rail .workspace-sidebar-footer {
+    display:grid; flex:0 0 auto; align-content:start; gap:4px;
+    padding:8px 0 0; border-block-start:1px solid var(--rail-edge); color:var(--rail-ink);
+  }
+  html body > aside.spectral-rail .workspace-sidebar-tools { padding-block:0 8px; border-color:var(--rail-edge); }
+  html body > aside.spectral-rail .workspace-header-actions .studio-icon {
+    color:var(--rail-muted); background:var(--rail-panel); border-color:var(--rail-border);
+  }
+  html body > aside.spectral-rail .workspace-header-actions .studio-icon:is(:hover,:focus-visible) { background:var(--rail-hover); border-color:var(--rail-ring); }
+  html body > aside.spectral-rail .workspace-header-actions #quickAdd.studio-icon { color:#311732;background:var(--rail-ring);border-color:#ffc7a4; }
+  html body > aside.spectral-rail :is(.workspace-project,.workspace-project select) {
+    color:var(--rail-ink); background:var(--rail-panel); border-color:var(--rail-border);
+  }
+  html body > aside.spectral-rail .workspace-project { margin:0; min-width:0; padding:6px 8px; }
+  html body > aside.spectral-rail .workspace-project select { max-width:100%; }
+  html body > aside.spectral-rail #workspace-project:empty { display:none; }
+}
+
+@media screen and (min-width:851px) {
+  html body:has(> aside.spectral-rail) {
+    --spectral-closed:72px;
+    --spectral-expanded:clamp(224px,19vw,254px);
+    --spectral-rail-width:var(--spectral-closed);
+    --spectral-rail-gap:12px;
+    --spectral-content-inset:calc(var(--spectral-closed) + 2 * var(--spectral-rail-gap));
+  }
+  html body:has(> aside.spectral-rail[data-pinned], > aside.spectral-rail :focus-visible, > aside.spectral-rail details[open]) {
+    --spectral-rail-width:var(--spectral-expanded);
+  }
+  html body > aside.spectral-rail {
+    position:fixed; z-index:40; inset:auto;
+    inset-block:var(--spectral-rail-gap); inset-inline-start:var(--spectral-rail-gap);
+    box-sizing:border-box; inline-size:var(--spectral-rail-width); block-size:auto; max-block-size:none;
+    display:flex; flex-direction:column; align-items:stretch; gap:8px; overflow:hidden auto; overscroll-behavior:contain;
+    padding:12px; margin:0; border-radius:23px;
+    scrollbar-width:thin; scrollbar-color:#ad89d6 transparent;
+    transition:inline-size .28s cubic-bezier(.2,.72,.24,1);
+  }
+  html body:has(> aside.spectral-rail) > main,
+  html body:has(> aside.spectral-rail).dashboard-view > main,
+  html body:has(> aside.spectral-rail) > div:has(> button[onclick*="/auth/logout"]) {
+    margin-inline-start:var(--spectral-content-inset);
+    transition:margin-inline-start .28s cubic-bezier(.2,.72,.24,1);
+  }
+  html body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button,
+  html body > aside.spectral-rail :is(#workspace-more > summary,#workspace-rail-pin,#workspace-logout) {
+    display:grid; grid-template-columns:28px minmax(0,1fr); gap:8px; padding-inline:8px; justify-items:start;
+  }
+  html body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) .nav-category-icon,
+  html body > aside.spectral-rail :is(#workspace-more > summary,#workspace-rail-pin,#workspace-logout) svg { justify-self:center; }
+  html body > aside.spectral-rail .sidebar-brand { column-gap:8px; }
+  html body > aside.spectral-rail .sidebar-brandmark { margin-inline-start:4px; }
+  html body > aside.spectral-rail :is(.sidebar-brand > div,.nav-category-label,#workspace-more > summary span,#workspace-logout span,#workspace-rail-pin span) {
+    min-inline-size:0; visibility:hidden; opacity:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+    transition:opacity .18s,visibility .18s;
+  }
+  html body > aside.spectral-rail :is(#workspace-project,.workspace-sidebar-tools) { display:none; }
+  html body > aside.spectral-rail:is([data-pinned],:has(:focus-visible),:has(details[open])) :is(.sidebar-brand > div,.nav-category-label,#workspace-more > summary span,#workspace-logout span,#workspace-rail-pin span) {
+    visibility:visible; opacity:1;
+  }
+  html body > aside.spectral-rail:is([data-pinned],:has(:focus-visible),:has(details[open])) :is(#workspace-project:not(:empty),.workspace-sidebar-tools) {
+    display:block;
+  }
+}
+
+@media screen and (min-width:851px) and (hover:hover) and (pointer:fine) {
+  html body:has(> aside.spectral-rail:hover) { --spectral-rail-width:var(--spectral-expanded); }
+  html body > aside.spectral-rail:hover :is(.sidebar-brand > div,.nav-category-label,#workspace-more > summary span,#workspace-logout span,#workspace-rail-pin span) {
+    visibility:visible; opacity:1;
+  }
+  html body > aside.spectral-rail:hover :is(#workspace-project:not(:empty),.workspace-sidebar-tools) { display:block; }
+}
+
+@media screen and (min-width:1031px) {
+  html body:has(> aside.spectral-rail) { --spectral-content-inset:calc(var(--spectral-rail-width) + 2 * var(--spectral-rail-gap)); }
+}
+
+@media screen and (max-width:850px) {
+  html body:not(.workspace-nav-open) > aside.spectral-rail {
+    gap:8px; padding:7px 12px; border:0; border-block-end:1px solid #d9c4ed;
+    background:#fffaf0; box-shadow:none;
+  }
+  html[data-theme="dark"] body:not(.workspace-nav-open) > aside.spectral-rail { background:#241932; border-color:#51346c; }
+  html body:not(.workspace-nav-open) > aside.spectral-rail .sidebar-brand { padding:0; border:0; }
+  html body:not(.workspace-nav-open) > aside.spectral-rail .sidebar-brand h2 { color:#241632; }
+  html[data-theme="dark"] body:not(.workspace-nav-open) > aside.spectral-rail .sidebar-brand h2 { color:#fff6f0; }
+  html body:not(.workspace-nav-open) > aside.spectral-rail .sidebar-brandmark { inline-size:33px; block-size:33px; flex-basis:33px; }
+  html body:not(.workspace-nav-open) > aside.spectral-rail .workspace-sidebar-footer { display:none; }
+  html body > aside.spectral-rail #workspace-nav-toggle {
+    inline-size:44px; min-block-size:44px; color:#472471; background:#f0e4ff; border:1px solid #d2b7ed; border-radius:10px; box-shadow:none;
+  }
+  html body.workspace-nav-open > aside.spectral-rail {
+    z-index:41; gap:9px; max-inline-size:calc(100vw - 20px); inline-size:min(82vw,315px); padding:13px 12px 16px;
+    border:0; border-inline-end:1px solid #77519b; box-shadow:0 20px 50px #2112356b;
+  }
+  html body.workspace-nav-open > aside.spectral-rail .sidebar-brand {
+    position:absolute; inset-inline-start:14px; inset-block-start:14px; max-inline-size:calc(100% - 76px);
+    padding:0; border:0; min-block-size:44px;
+  }
+  html body.workspace-nav-open > aside.spectral-rail #workspace-nav-toggle {
+    align-self:flex-end; color:var(--rail-ink); background:var(--rail-panel); border-color:var(--rail-border);
+  }
+  html body.workspace-nav-open .studio-nav-scrim { z-index:40; background:#21123588; }
+  html body > aside.spectral-rail #workspace-rail-pin { display:none; }
+  html body.workspace-nav-open > aside.spectral-rail #nav {
+    padding-block:9px 0; border-block-start:1px solid var(--rail-edge); gap:4px;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  html body > aside.spectral-rail, html body > aside.spectral-rail :is(button,summary),
+  html body:has(> aside.spectral-rail) > main, html body:has(> aside.spectral-rail).dashboard-view > main {
+    transition:none; animation:none;
+  }
+}
