@@ -1,7 +1,7 @@
 import mcp from '../mcp-tasks.cjs';
 import records from '../app/record-saving.cjs';
 import {createMcpDatabase} from '../server/mcp-database.mjs';
-import {jsonPrivate, mcpConfig, oauthRole, oauthScope, uuidPattern} from '../server/mcp-resource.mjs';
+import {isMcpScope, jsonPrivate, mcpConfig, oauthRole, oauthScope, uuidPattern} from '../server/mcp-resource.mjs';
 
 const protocols = ['2025-11-25','2025-06-18','2025-03-26','2026-07-28'];
 const roles = new Set(['viewer','editor','owner']);
@@ -15,13 +15,14 @@ function tokenFrom(request, config) {
     // Claims here only reject unsuitable tokens. Supabase Auth verifies the
     // signature and identity on the original bearer before any data is read.
     const claims = JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'));
+    const client = config.clients.find(entry => entry.id === claims.client_id);
     const audiences = claims.aud;
-    if (claims.iss !== config.issuer || !Array.isArray(audiences) || audiences[0] !== 'authenticated' ||
-        audiences.length !== 2 || audiences[1] !== config.resource || claims.client_id !== config.clientId ||
-        claims.scope !== oauthScope || claims.role !== oauthRole || claims.is_anonymous !== false ||
+    if (!client || claims.iss !== config.issuer || !Array.isArray(audiences) || audiences[0] !== 'authenticated' ||
+        audiences.length !== 2 || audiences[1] !== config.resource ||
+        !isMcpScope(claims.scope) || claims.role !== oauthRole || claims.is_anonymous !== false ||
         typeof claims.sub !== 'string' || !uuidPattern.test(claims.sub) ||
         !Number.isSafeInteger(claims.exp) || claims.exp <= Date.now() / 1000) return null;
-    return {token, subject:claims.sub};
+    return {token, subject:claims.sub, client};
   } catch {
     return null;
   }
@@ -63,7 +64,7 @@ export function createVercelMcpHandler({env = process.env, fetcher = fetch, data
     const config = mcpConfig(env);
     if (!config || new URL(request.url).origin !== config.origin) return jsonPrivate({error:'Not found'},404);
     const origin = request.headers.get('Origin');
-    if (origin && origin !== config.origin && origin !== 'https://chatgpt.com') {
+    if (origin && origin !== config.origin && !config.clients.some(client => origin === client.callback.origin)) {
       return jsonPrivate({error:'Origin not allowed'},403);
     }
     if (request.method !== 'POST') return jsonPrivate({error:'Use POST for MCP'},405,{Allow:'POST'});
@@ -71,6 +72,9 @@ export function createVercelMcpHandler({env = process.env, fetcher = fetch, data
 
     const credential = tokenFrom(request,config);
     if (!credential) return needsAuthorization(config);
+    if (origin && origin !== config.origin && origin !== credential.client.callback.origin) {
+      return jsonPrivate({error:'Origin not allowed for this OAuth client'},403);
+    }
     try {
       const verification = await fetcher(config.issuer+'/user',{
         cache:'no-store',redirect:'error',headers:{

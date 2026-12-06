@@ -11,11 +11,16 @@ const issuer = supabase + '/auth/v1';
 const subject = randomUUID();
 const workspace = randomUUID();
 const clientId = randomUUID();
+const claudeId = randomUUID();
+const claudeOrigin = 'https://claude.ai';
 const env = {
   APP_URL:origin,SUPABASE_URL:supabase,SUPABASE_PUBLISHABLE_KEY:'test-only',
   RESEARCH_WORKSPACE_ID:workspace,MCP_OAUTH_CLIENT_ID:clientId,
   MCP_OAUTH_REDIRECT_URI:'https://chatgpt.com/connector/oauth/test-app',
   MCP_DATABASE_URL:'postgresql://research_mcp_vercel:test@db.example/postgres'
+};
+const claudeOnly = {
+  ...env,MCP_OAUTH_CLIENT_ID:'',MCP_OAUTH_REDIRECT_URI:'',MCP_CLAUDE_OAUTH_CLIENT_ID:claudeId
 };
 
 function fixtureToken(changes = {}) {
@@ -35,7 +40,7 @@ function request(method, params = {}, options = {}) {
   });
 }
 
-function fixture(initialRole = 'viewer') {
+function fixture(initialRole = 'viewer', {configuration = env, oauthClient = clientId, scope = 'email', from} = {}) {
   let role = initialRole;
   let etag = randomUUID();
   let state = {
@@ -64,7 +69,7 @@ function fixture(initialRole = 'viewer') {
       return {etag};
     }
   };
-  const verifiedToken = fixtureToken();
+  const verifiedToken = fixtureToken({client_id:oauthClient,scope});
   const fetcher = async (url,options) => {
     calls.verification++;
     assert.equal(url,issuer + '/user');
@@ -72,9 +77,11 @@ function fixture(initialRole = 'viewer') {
     if (options.headers.Authorization !== 'Bearer '+verifiedToken) return Response.json({}, {status:401});
     return Response.json({id:subject,email_confirmed_at:'2026-11-01T00:00:00Z'});
   };
-  const handler = createVercelMcpHandler({env,fetcher,database});
+  const handler = createVercelMcpHandler({env:configuration,fetcher,database});
   const execute = async (name,args) => {
-    const result = await handler(request('tools/call',{name,arguments:args},{token:verifiedToken}));
+    const result = await handler(request('tools/call',{name,arguments:args},{
+      token:verifiedToken,headers:from ? {Origin:from} : {}
+    }));
     assert.equal(result.status,200);
     return (await result.json()).result;
   };
@@ -102,7 +109,7 @@ test('requires a verified OAuth token for this client and gives access only to a
   const {handler,verifiedToken,setRole,calls} = fixture(null);
   for (const changes of [
     {client_id:randomUUID()},{aud:['authenticated']},{iss:origin},{role:'authenticated'},
-    {scope:'openid email'},{exp:1},{is_anonymous:true}
+    {scope:'openid email'},{scope:'offline_access'},{exp:1},{is_anonymous:true}
   ]) {
     assert.equal((await handler(request('tools/list',{}, {token:fixtureToken(changes)}))).status,401);
   }
@@ -164,4 +171,78 @@ test('editor can create and update research and tasks, and a fresh read returns 
   assert.equal(getState().tasks[0].priority,'גבוהה');
   assert.equal(calls.write,3);
   assert.deepEqual(getState().notes,[{id:'n1',text:'Preserved note'}]);
+});
+
+test('Claude alone can discover OAuth and use MCP, with writes limited to approved editors', async () => {
+  const {handler,verifiedToken,execute,getState,setRole,calls} = fixture('editor',{
+    configuration:claudeOnly,oauthClient:claudeId,scope:'offline_access email',from:claudeOrigin
+  });
+  const headers = {Origin:claudeOrigin,Accept:'application/json, text/event-stream'};
+  const initialize = {protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'Claude test',version:'1'}};
+  const connect = await handler(request('initialize',initialize,{token:'',headers}));
+  assert.equal(connect.status,401);
+  assert.match(connect.headers.get('www-authenticate'),/scope="email"/);
+  const discovery = connect.headers.get('www-authenticate').match(/resource_metadata="([^"]+)"/)[1];
+  const metadata = await createMcpMetadataHandler(claudeOnly)(new Request(discovery));
+  assert.equal((await metadata.json()).resource,resource);
+  const start = await handler(request('initialize',initialize,{token:verifiedToken,headers}));
+  assert.equal((await start.json()).result.protocolVersion,'2025-11-25');
+
+  const original = getState();
+  const projectArgs = {title:'Claude sample project',idempotency_key:'claude-fixture-project'};
+  const {saved,project} = (await execute('create_research_project',projectArgs)).structuredContent;
+  assert.equal(saved,true);
+  assert.equal((await execute('create_research_project',projectArgs)).structuredContent.replayed,true);
+  const taskIds = [];
+  for (const [title,due] of [['Prepare questionnaire','2026-12-15'],['Review questionnaire','2026-12-16']]) {
+    const result = await execute('create_research_task',{
+      research_project_id:project.id,title,due_date:due,idempotency_key:'claude-fixture-'+due
+    });
+    assert.equal(result.structuredContent.saved,true);
+    taskIds.push(result.structuredContent.task.id);
+  }
+  assert.equal(calls.write,3);
+  const savedState = getState();
+  assert.deepEqual(savedState.papers.find(paper=>paper.id==='paper-1'),original.papers[0]);
+  assert.deepEqual(savedState.tasks.find(task=>task.id==='task-1'),original.tasks[0]);
+
+  setRole('viewer');
+  const list = await handler(request('tools/list',{}, {token:verifiedToken,headers}));
+  assert((await list.json()).result.tools.every(tool=>tool.annotations.readOnlyHint));
+  const read = await execute('get_research_project',{research_project_id:project.id});
+  assert.equal(read.structuredContent.project.title,projectArgs.title);
+  const tasks = await execute('list_research_tasks',{research_project_id:project.id});
+  assert.deepEqual(tasks.structuredContent.tasks.map(task=>task.id),taskIds);
+  assert.deepEqual(tasks.structuredContent.tasks.map(task=>task.due_date),['2026-12-15','2026-12-16']);
+  for (const name of ['create_research_project','create_research_task','update_research_project','update_research_task']) {
+    const denied = await execute(name,{});
+    assert.equal(denied.structuredContent.error_code,'READ_ONLY');
+  }
+  assert.deepEqual(getState(),savedState);
+  assert.equal(calls.write,3);
+  setRole(null);
+  const revoked = await handler(request('tools/list',{}, {token:verifiedToken,headers}));
+  assert.equal(revoked.status,403);
+});
+
+test('Claude and ChatGPT use separate registered OAuth clients on the same endpoint',async () => {
+  const configuration = {...env,MCP_CLAUDE_OAUTH_CLIENT_ID:claudeId};
+  const claude = fixture('viewer',{configuration,oauthClient:claudeId});
+  const chatgpt = fixture('viewer',{configuration});
+  const otherOrigin = await claude.handler(request('tools/list',{}, {
+    token:claude.verifiedToken,headers:{Origin:'https://chatgpt.com'}
+  }));
+  assert.equal(otherOrigin.status,403);
+  assert.equal(claude.calls.verification,0);
+  assert.equal((await claude.handler(request('tools/list',{}, {
+    token:claude.verifiedToken,headers:{Origin:claudeOrigin}
+  }))).status,200);
+  assert.equal((await chatgpt.handler(request('tools/list',{}, {
+    token:chatgpt.verifiedToken,headers:{Origin:'https://chatgpt.com'}
+  }))).status,200);
+
+  const duplicate = createVercelMcpHandler({env:{...configuration,MCP_CLAUDE_OAUTH_CLIENT_ID:clientId}});
+  assert.equal((await duplicate(request('tools/list',{},{
+    token:chatgpt.verifiedToken,headers:{Origin:claudeOrigin}
+  }))).status,403);
 });

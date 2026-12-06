@@ -4,14 +4,17 @@ import {createHandler} from './api/workspace.mjs';
 
 const origin = 'https://workspace.example';
 const callback = 'https://chatgpt.com/connector/oauth/test-callback';
+const claudeCallback = 'https://claude.ai/api/mcp/auth_callback';
 const id = 'a0123456789abcdef';
 const actor = {id:'approved-person',email:'researcher@example.com'};
 const clientId = 'f89c2a1b-43cc-4dcf-a70b-cf96efba6090';
+const claudeId = '23db2672-117a-43c6-a915-e4a260e53f13';
 const consent = '/oauth/consent?authorization_id=' + id;
 const details = {
   authorization_id:id, client:{id:clientId}, user:{id:actor.id},
   redirect_uri:callback, scope:'email'
 };
+const claudeDetails = {...details,client:{id:claudeId},redirect_uri:claudeCallback,scope:'email offline_access'};
 const env = {
   APP_URL:origin, SUPABASE_URL:'https://test.supabase.co', SUPABASE_PUBLISHABLE_KEY:'public-test',
   RESEARCH_WORKSPACE_ID:'10000000-0000-4000-8000-000000000000', MCP_OAUTH_CLIENT_ID:clientId,
@@ -60,10 +63,10 @@ function fixture({role='viewer', setup={}, providerDetails, providerCallback}={}
   return {handle,calls};
 }
 
-async function openConsent(handle) {
+async function openConsent(handle, destination = 'https://chatgpt.com') {
   const page = await handle(request(consent,{headers:browser}));
   assert.equal(page.status,200);
-  assert.match(page.headers.get('Content-Security-Policy'),/form-action 'self' https:\/\/chatgpt\.com;/);
+  assert.ok(page.headers.get('Content-Security-Policy').includes("form-action 'self' " + destination + ';'));
   const markup = await page.text();
   assert.match(markup,/אישור החיבור/);
   const nonce = markup.match(/name="nonce" value="([a-f0-9]{64})"/)?.[1];
@@ -71,7 +74,7 @@ async function openConsent(handle) {
   const cookie = page.headers.getSetCookie()[0];
   assert.match(cookie,/HttpOnly; SameSite=Lax; Secure/);
   assert.match(cookie,/Path=\/oauth\/consent/);
-  return {cookie:cookie.split(';')[0],nonce};
+  return {cookie:cookie.split(';')[0],nonce,markup};
 }
 
 const submit = ({cookie,nonce}, action='approve', from=origin) => request(consent,{
@@ -153,4 +156,43 @@ test('a prior provider approval is only redirected to the exact callback',async(
   const result = await foreign.handle(request(consent,{headers:browser}));
   assert.equal(result.status,403);
   assert.equal(result.headers.get('location'),null);
+});
+
+test('approved researchers can consent to Claude with the registered client and exact callback',async()=>{
+  const {handle,calls} = fixture({
+    role:'editor',setup:{MCP_CLAUDE_OAUTH_CLIENT_ID:claudeId,MCP_OAUTH_CLIENT_ID:''},
+    providerDetails:claudeDetails,providerCallback:claudeCallback+'?code=issued-code&state=claude-state'
+  });
+  const form = await openConsent(handle,'https://claude.ai');
+  assert.match(form.markup,/חיבור Claude למרחב המחקר/);
+  assert.match(form.markup,/<bdi>claude\.ai<\/bdi>/);
+  const approved = await handle(submit(form));
+  assert.equal(approved.status,303);
+  assert.equal(approved.headers.get('location'),claudeCallback+'?code=issued-code&state=claude-state');
+  assert.equal(consentWrites(calls).length,1);
+});
+
+test('Claude consent rejects unapproved researchers and mismatched clients or callbacks',async()=>{
+  const setup = {MCP_CLAUDE_OAUTH_CLIENT_ID:claudeId};
+  const unapproved = fixture({role:null,setup,providerDetails:claudeDetails});
+  assert.equal((await unapproved.handle(request(consent,{headers:browser}))).status,403);
+  assert.ok(!unapproved.calls.some(call=>call.url.includes('/oauth/authorizations/')));
+  for (const providerDetails of [
+    {...claudeDetails,redirect_uri:callback},
+    {...claudeDetails,client:{id:clientId}},
+    {...claudeDetails,redirect_uri:claudeCallback+'?redirect=elsewhere'}
+  ]) {
+    const attempt = fixture({setup,providerDetails});
+    const result = await attempt.handle(request(consent,{headers:browser}));
+    assert.equal(result.status,403);
+    assert.equal(result.headers.get('location'),null);
+    assert.equal(consentWrites(attempt.calls).length,0);
+  }
+
+  const mismatchedResponse = fixture({
+    setup,providerDetails:claudeDetails,providerCallback:callback+'?code=issued-code&state=claude-state'
+  });
+  const refused = await mismatchedResponse.handle(submit(await openConsent(mismatchedResponse.handle,'https://claude.ai')));
+  assert.equal(refused.status,400);
+  assert.equal(refused.headers.get('location'),null);
 });
