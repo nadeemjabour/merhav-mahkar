@@ -1,6 +1,7 @@
 import {randomBytes,createHash} from 'node:crypto';
 import {SupabaseBucket} from '../server/supabase-bucket.mjs';
 import {authPage,escapeHtml} from '../server/auth-page.mjs';
+import {consentUnavailable,handleMcpConsent,mcpConsentConfig,startConsentLogin,takeConsentContinuation,validAuthorizationId} from '../server/mcp-consent.mjs';
 
 const json=(data,status=200)=>Response.json(data,{status});
 export function createHandler({env=process.env,fetcher=fetch,loadWorker=()=>import('../dist/server/workspace.mjs'),authorizeOnly=false,discoverWorkspace=false}={}) {
@@ -14,6 +15,7 @@ export function createHandler({env=process.env,fetcher=fetch,loadWorker=()=>impo
     request = new Request(url, request);
   }
   const path = url.pathname;
+  const consent = path === '/oauth/consent';
   const cookies=new Map((request.headers.get('cookie')||'').split(';').map(s=>s.trim().split(/=(.*)/s)).filter(x=>x[0]).map(([k,v])=>[k,decodeURIComponent(v||'')]));
   const setCookies=[];
   const secure=url.protocol==='https:'?'; Secure':'';
@@ -38,6 +40,16 @@ export function createHandler({env=process.env,fetcher=fetch,loadWorker=()=>impo
    const {SUPABASE_URL:base,SUPABASE_PUBLISHABLE_KEY:key,RESEARCH_WORKSPACE_ID:configuredWorkspace}=env;
    let workspace=configuredWorkspace;
    if(!base||!key||(!workspace&&!discoverWorkspace))return finish(json({error:'חיבור המרחב עדיין לא הוגדר'},503));
+   let consentConfig, consentId;
+   if(consent) {
+    consentConfig=mcpConsentConfig(env,url.origin);
+    if(!consentConfig||!configuredWorkspace||authorizeOnly)return finish(consentUnavailable('החיבור למרחב עדיין לא הוגדר.',503));
+    if(!['GET','POST'].includes(request.method))return finish(new Response(null,{status:405,headers:{Allow:'GET, POST'}}));
+    consentId=url.searchParams.get('authorization_id');
+    if(!validAuthorizationId(consentId)||url.searchParams.getAll('authorization_id').length!==1) {
+     return finish(consentUnavailable('פתחו בקשת חיבור חדשה מתוך ChatGPT.',400));
+    }
+   }
    const auth=async(endpoint,body,token)=>{
     const r=await fetcher(base+'/auth/v1/'+endpoint,{method:body?'POST':'GET',headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
     const data=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,data};
@@ -74,7 +86,7 @@ export function createHandler({env=process.env,fetcher=fetch,loadWorker=()=>impo
     const exchanged=await auth('token?grant_type=pkce',{auth_code:code,code_verifier:verifier}).catch(()=>null);
     if(!exchanged?.ok||!exchanged.data.access_token||!exchanged.data.refresh_token)return failure('google-failed');
     setSession(exchanged.data);
-    return finish(new Response(null,{status:303,headers:{Location:'/'}}));
+    return finish(new Response(null,{status:303,headers:{Location:takeConsentContinuation(cookies,setCookies,secure)}}));
    }
    if(path==='/auth/login'||path==='/auth/signup') {
     if(googleOnly)return finish(json({error:'הכניסה למרחב זמינה באמצעות Google בלבד.'},403));
@@ -86,13 +98,14 @@ export function createHandler({env=process.env,fetcher=fetch,loadWorker=()=>impo
     // preapproved address may subsequently claim a workspace membership.
     const r=await auth(signup?'signup?redirect_to='+encodeURIComponent((env.APP_URL||url.origin)+'/auth/confirmed'):'token?grant_type=password',{email,password});
     if(!r.ok)return finish(json({error:r.status===429?'בוצעו ניסיונות רבים. נסו שוב בעוד מספר דקות.':signup?'לא ניתן ליצור חשבון כרגע. בדקו את הכתובת והסיסמה.':'הכניסה לא הצליחה. בדקו את הפרטים ואמתו את כתובת הדוא״ל.'},r.status===429?429:400));
-    if(r.data.access_token){setSession(r.data);return finish(json({redirect:'/'}));}
+    if(r.data.access_token){setSession(r.data);return finish(json({redirect:takeConsentContinuation(cookies,setCookies,secure)}));}
     return finish(json({message:'בדקו את הדוא״ל, אשרו את הכתובת, ואז חזרו לכאן לכניסה.'}));
    }
    if(path==='/auth/confirmed')return finish(page({confirmed:true}));
    if(path==='/auth/logout') {
     if(request.method!=='POST')return finish(json({error:'Method not allowed'},405));
     if(cookies.get('rw-access'))await auth('logout?scope=local',{},cookies.get('rw-access'));
+    takeConsentContinuation(cookies,setCookies,secure);
     setSession(null);return finish(json({redirect:'/auth/login'}));
    }
    let token=cookies.get('rw-access'),identity=token?await auth('user',null,token):null;
@@ -100,7 +113,11 @@ export function createHandler({env=process.env,fetcher=fetch,loadWorker=()=>impo
     const refreshed=await auth('token?grant_type=refresh_token',{refresh_token:cookies.get('rw-refresh')});
     if(refreshed.ok&&refreshed.data.access_token){setSession(refreshed.data);token=refreshed.data.access_token;identity=await auth('user',null,token);}else setSession(null);
    }
-   if(!identity?.ok)return finish(path==='/'?page():json({error:'יש להתחבר למרחב המחקר מחדש'},401));
+   if(!identity?.ok) {
+    if(consent)return finish(request.method==='GET'?startConsentLogin(consentId,setCookies,secure):
+     consentUnavailable('התחברו למרחב המחקר והתחילו את החיבור מחדש מתוך ChatGPT.',401));
+    return finish(path==='/'?page():json({error:'יש להתחבר למרחב המחקר מחדש'},401));
+   }
    if(!workspace && discoverWorkspace) {
     const access=new SupabaseBucket({url:base,key,token,fetcher});
     const query=new URLSearchParams({user_id:'eq.'+identity.data.id,select:'workspace_id',limit:'2'});
@@ -129,6 +146,10 @@ export function createHandler({env=process.env,fetcher=fetch,loadWorker=()=>impo
     membership=await bucket.request('/rest/v1/workspace_members?'+new URLSearchParams({workspace_id:'eq.'+workspace,user_id:'eq.'+identity.data.id,select:'role'}));
     if(!membership.ok)throw Error('בדיקת ההרשאה נכשלה');
     members=await membership.json();
+   }
+   if(consent) {
+    return finish(await handleMcpConsent({request,id:consentId,config:consentConfig,user:identity.data,
+     role:members[0]?.role,token,auth,cookies,setCookies,secure}));
    }
    if(!members.length)return finish(path==='/'?page({pending:true,email:identity.data.email}):json({error:'אין לחשבון זה הרשאה למרחב'},403));
    if(request.method==='POST'&&!['owner','editor'].includes(members[0].role))return finish(json({error:'לחשבון זה הרשאת צפייה בלבד'},403));

@@ -1,35 +1,50 @@
-# Private research task MCP
+# Private research workspace MCP
 
-`POST /mcp` implements stateless JSON-RPC, with MCP 2026-07-28 discovery and compatibility initialization. The hosting manifest preserves the existing project ID, R2 binding and audience and adds only the `mcp` capability.
+The production Vercel website uses the OAuth connection described in [Connect ChatGPT to the production research workspace](docs/vercel-chatgpt-mcp.md). The tool descriptions below apply to both adapters.
+
+The private Sites Worker serves the existing stateless JSON-RPC endpoint at `POST /mcp`. It uses the configured Sites project, audience, and R2 binding.
 
 ## Current records
 
-The adapter calls the same `load(env)` function as `/api/state` on every data request. It reads `BUCKET.get('state.json')`, including `tasks`, `papers` and `rev`. Creation uses the app's `saveRecord` task builder and conditional `save` function on that same object. No migration, browser-storage dependency, separate task copy or cached task index is introduced. Test snapshots are outside this repository and never used by the deployed Worker.
+Every data call reads the same state as the website's `/api/state` route. Writes use the workspace's record saver and conditional R2 write. A project created through MCP gets a project code, the standard chapter outline, and an activity entry in the same save.
 
 ## Tools
 
-- `list_research_projects`: IDs/names to use in filters.
-- `list_research_tasks`: project ID/name, status, priority, exact due date, inclusive date range, dated/undated, limit and offset.
-- `search_research_tasks`: the same filters plus an AND text query over title, description and project name.
-- `get_research_task`: one exact ID.
-- `create_research_task`: only for an explicit user request, with an existing project ID, title, optional description/date/priority/initial status, and a required idempotency key. English aliases and stored Hebrew values are accepted; defaults are normal priority and todo status. Description is stored in the app's existing remaining-work field, or completed-work field for completed tasks, so it is visible in the task editor.
+| Tool | Purpose |
+| --- | --- |
+| `list_research_projects` | Find the project ID by title or code. |
+| `get_research_project` | Read the project profile by `research_project_id`, including description, objectives, questions, partners, stage, methodology, and submission details. |
+| `create_research_project` | Create a project with a title and optional profile fields. The initial stage defaults to idea. |
+| `update_research_project` | Edit the supplied fields on a project by `research_project_id`. |
+| `list_research_tasks` | Filter by project, status, priority, and due date, with limit and offset. |
+| `search_research_tasks` | Search title, description, and project name with the task filters. |
+| `get_research_task` | Read a task by `task_id`. |
+| `create_research_task` | Create a task within an existing project. |
+| `update_research_task` | Edit a task's title, description, status, due date, or priority by `task_id`. |
 
-Task output is an explicit field allowlist: ID/title, project ID/name, due date, priority/status, available description, start date, work status, assignee, chapter/dependency IDs and update timestamp. Empty fields are null. Results include the current state revision. The four read tools remain read-only. Creation is annotated as a non-destructive, idempotent write; no edit/delete operation is registered.
+Objectives, research questions, and partner names are lists. An empty list clears the corresponding field. Send a date as YYYY-MM-DD or use `null` to clear a due date in an update. Status and priority accept both the English aliases available in the tool schemas and the stored Hebrew labels. Task descriptions use the existing remaining work or completed work field, according to the task status. Tasks can be completed when their prerequisites are complete.
 
-## Idempotent creation
+## Duplicate prevention and save confirmation
 
-The receipt and task are committed in one conditional ETag write to `state.json`. Receipt keys are SHA-256 hashes scoped to the verified Site user ID, email and caller-provided operation key; the canonical payload fingerprint and resulting task ID are stored in `mcpTaskCreates`. Normal retries never expire or evict receipts. Same key and equivalent normalized inputs returns the existing task; a changed payload is rejected. Concurrent app edits trigger a fresh read and bounded retry without overwriting their work. A missing original task is reported rather than recreated. If a write acknowledgement is lost, the reader checks the receipt; if the outcome cannot be confirmed, the caller is instructed to retry with the same key. Successful responses distinguish `created` and `replayed`.
+Each write requires an `idempotency_key`. Generate a fresh key for a new operation and reuse it with the same inputs if a save times out. A successful response includes `saved`, the current revision, and the stored project or task. Repeated calls with the original key return the current record with `replayed` set to true. The receipt and record are committed in the same conditional write. Receipts for existing task creations remain readable by the updated adapter.
 
-Receipts are part of the existing state and full backup. As with research records themselves, explicitly restoring a backup predating an operation can rewind its receipt history; this does not add a second receipt database or alter existing restore behavior.
+Project creation and renaming check for an existing title after Unicode normalization, whitespace folding, and case folding. A duplicate response includes the matching project IDs. Updates only apply the supplied fields. Clients can pass the record's `updated_at` as `expected_updated_at` to check for a change since the last read. When a concurrent save changes a different field, the adapter retries with that edit included. A conflicting edit to the same field requires reading the record again.
+
+Full backup restoration can rewind both the research records and their associated receipts to the restored version.
 
 ## Identity
 
-Sites dispatch authenticates requests and enforces the existing Site audience. Data calls additionally require a Site-scoped `oai-authenticated-user-id` and verified `oai-authenticated-user-email` matching the owner configured in the `MCP_OWNER_EMAIL` runtime secret. The task responsibility field is not treated as account ownership: these are the authenticated owner's private Site records. Missing identity, another account, or an unset owner configuration fails closed.
+Sites dispatch authenticates requests and enforces the configured Site audience. Data calls require a Site-scoped authenticated user ID and verified email matching the `MCP_OWNER_EMAIL` runtime secret. Missing or mismatched identity and an unset secret result in an access error before storage is called.
 
-Discovery and tool schemas contain no research data and do not read storage. Identity-less service access cannot call a task data tool. The runtime owner secret is managed through Sites, never included in client HTML or this repository. Sites authentication headers are trusted only behind Sites dispatch.
+Serve this endpoint through Sites dispatch, which supplies the identity headers. The separate Vercel deployment uses Supabase sign-in and disables the Sites-specific endpoint.
 
 ## Validation
 
-Run `node build.cjs`, `node test-mcp.cjs`, `node test-create-mcp.cjs` and `node test-cloud.cjs`. Read tests cover filters, inclusive dates, undated tasks, pagination, invalid dates, unknown IDs/tools, missing/wrong owner and live reload. Creation tests use isolated in-memory R2 storage only: app visibility, defaults, input validation, status/description mapping, repeated and 12 simultaneous same-key requests, different-key concurrency, changed-payload rejection, concurrent app edits, outage/recovery, acknowledgement loss and owner rejection. No live test task is created. Optional `RESEARCH_MCP_SNAPSHOT` points to a local current-record snapshot for read verification only.
+Run the bundled Worker against isolated test storage.
 
-Publication provisions/refreshes the Site plugin. Successful publication alone does not prove installation or connection in ChatGPT; verify a call through the actual plugin before claiming connection.
+    node build.cjs
+    node test-mcp.cjs
+    node test-create-mcp.cjs
+    node test-cloud.cjs
+
+After publishing to the private Site, refresh the tools in the connected app and verify a read through ChatGPT before using the new writes with research records.
