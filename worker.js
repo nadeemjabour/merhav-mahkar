@@ -62,7 +62,9 @@ async function saveUploadedVersion(env, input) {
 
 export default {async fetch(request,env){try{
  const u=new URL(request.url),route=u.pathname,post=request.method==='POST';
- if(route==='/mcp')return researchMcp.handleMcp(request,env,()=>load(env),(s,etag)=>save(env,s,etag),(s,data)=>require('./record-saving.cjs').saveRecord(s,{kind:'tasks',data,baseline:{}}));
+ if(route==='/mcp')return researchMcp.handleMcp(
+  request,env,()=>load(env),(s,etag)=>save(env,s,etag),require('./record-saving.cjs').saveRecord
+ );
  // Sites dispatch enforces owner-only access before requests reach this Worker.
  if(request.headers.has('Origin')&&request.headers.get('Origin')!==u.origin)return json({error:'מקור לא מורשה'},403);
  if(route==='/')return new Response(HTML,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});

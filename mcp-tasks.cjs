@@ -1,69 +1,462 @@
-// Stateless MCP adapter. Reads and creates tasks through the app's existing state storage.
+// Stateless MCP adapter for the private research workspace.
 const VERSION='2026-07-28';
 const filters={research_project_id:{type:'string',description:'Exact project ID; use list_research_projects to discover IDs.'},research_project_name:{type:'string',description:'Case-insensitive substring of the research project name.'},status:{type:'string',description:'Exact stored status or todo, in_progress, waiting, completed.'},priority:{type:'string',description:'Exact stored priority or normal, high, urgent.'},due_date:{type:'string',format:'date',description:'Exact due date YYYY-MM-DD.'},due_from:{type:'string',format:'date',description:'Inclusive earliest due date YYYY-MM-DD.'},due_to:{type:'string',format:'date',description:'Inclusive latest due date YYYY-MM-DD.'},has_due_date:{type:'boolean'},limit:{type:'integer',minimum:1,maximum:100,default:50},offset:{type:'integer',minimum:0,maximum:100000,default:0}};
-const object=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
+const object=(properties,required=[],constraints={})=>({type:'object',properties,required,additionalProperties:false,...constraints});
 const annotations={readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false};
+const createAnnotations={...annotations,readOnlyHint:false};
+const updateAnnotations={...createAnnotations,destructiveHint:true};
+const statusAliases={todo:'לביצוע',in_progress:'בעבודה',waiting:'ממתין לשותף',completed:'הושלם'};
+const priorityAliases={normal:'רגילה',high:'גבוהה',urgent:'דחופה'};
+const projectStages={
+ idea:'רעיון', planning:'תכנון', data_collection:'איסוף נתונים', analysis:'ניתוח', writing:'כתיבה',
+ partner_review:'בבדיקת שותפים', submitted:'הוגש', revisions:'בתיקונים', accepted:'התקבל', published:'פורסם'
+};
+const workStatuses={
+ not_started:'טרם התחיל', needs_substantial_work:'נדרשת עבודה משמעותית',
+ needs_revision:'דרוש עדכון או תיקון', completed:'הושלם'
+};
+const writingLanguages={he:'עברית',ar:'العربية',en:'English'};
+const string=(maxLength,description,minLength)=>({type:'string',maxLength,description,...(minLength?{minLength}:{})});
+const choice=(aliases,description,defaultValue)=>({
+ type:'string',enum:[...Object.keys(aliases),...Object.values(aliases)],description,
+ ...(defaultValue?{default:defaultValue}:{})
+});
+const list=(maxItems,description,items)=>({type:'array',maxItems,description,items});
+const lines={type:'string',minLength:1,maxLength:1000,pattern:'^[^\\r\\n]+$'};
+const dueDate={type:'string',format:'date',description:'Due date in YYYY-MM-DD format.'};
+const nullableDueDate={...dueDate,type:['string','null'],description:'Due date in YYYY-MM-DD format. Pass null to remove the due date.'};
+const projectId=string(300,'Exact ID from list_research_projects.',1);
+const taskId=string(300,'Exact ID from list_research_tasks, search_research_tasks or get_research_task.',1);
+const title=string(300,'Title as it should appear in the workspace.',1);
+const idempotencyKey={
+ ...string(200,'Unique operation key, e.g. a UUID. Generate once per write and reuse with the same inputs on retries.',8),
+ pattern:'^[A-Za-z0-9_.:-]+$'
+};
+const expectedUpdatedAt=string(100,'Optional updated_at value from the record you read. Rejects the update if the record has since changed.',1);
+const taskStatus=choice(statusAliases,'Task status, in English or Hebrew.');
+const taskPriority=choice(priorityAliases,'Task priority, in English or Hebrew.');
+
+// Map the tool vocabulary to the fields used by the workspace editor.
+const projectFields={
+ title:['title',title],
+ description:['abstract',string(12000,'Research description or abstract.')],
+ objectives:['goal',list(20,'Research objectives, one per item. Pass [] to clear them.',lines)],
+ research_questions:['questions',list(20,'Research questions, one per item. Pass [] to clear them.',lines)],
+ partners:['partners',list(40,'Names of research partners, one per item. Pass [] to clear them.',{
+  type:'string',minLength:1,maxLength:150,pattern:'^[^,،\\r\\n]+$'
+ })],
+ status:['status',choice(projectStages,'Research stage, in English or Hebrew.')],
+ topic:['topic',string(500,'Research topic.')],
+ language:['language',choice(writingLanguages,'Writing language: he, ar, en, or the stored language name.')],
+ work_status:['work',choice(workStatuses,'Assessment of how much work remains.')],
+ priority:['priority',choice(priorityAliases,'Research priority.')],
+ due_date:['due',nullableDueDate],
+ methodology:['method',string(5000,'Research methodology.')],
+ expected_contribution:['contribution',string(5000,'Expected contribution of the research.')],
+ completed_work:['done',string(5000,'Summary of completed work.')],
+ remaining_work:['missing',string(5000,'What remains and which files are needed.')],
+ decisions:['decisions',string(5000,'Decisions and open questions.')],
+ target_journal:['journal',string(500,'Target journal.')],
+ submission_requirements:['requirements',string(5000,'Submission requirements and dates.')]
+};
+const projectProperties=Object.fromEntries(Object.entries(projectFields).map(([name,[,schema]])=>[name,schema]));
+const taskUpdateProperties={
+ title,
+ description:string(5000,'Replace the description in the remaining-work field (completed-work for a completed task).'),
+ status:taskStatus,
+ due_date:nullableDueDate,
+ priority:taskPriority
+};
+const requiresChange=fields=>({anyOf:Object.keys(fields).map(name=>({required:[name]}))});
+const retryInstructions='If the outcome is uncertain, retry with the same idempotency_key and unchanged inputs.';
 const TOOLS=[
  {name:'list_research_projects',description:'Read research project IDs and names from the current private Site records. Does not change data.',inputSchema:object({}),annotations},
  {name:'list_research_tasks',description:'List current research tasks, optionally filtered by project, status, priority and inclusive due dates. Sorted by due date then ID; tasks without a due date are last. Pagination is over a fresh live snapshot per call.',inputSchema:object(filters),annotations},
  {name:'search_research_tasks',description:'Search current task titles, descriptions and research project names. All whitespace-separated search terms must match. Supports the same task filters. No data changes.',inputSchema:object({query:{type:'string',minLength:1,maxLength:500},...filters},['query']),annotations},
- {name:'get_research_task',description:'Read one current task by its exact task ID, with description and available scheduling details. Does not change data.',inputSchema:object({task_id:{type:'string',minLength:1,maxLength:300}},['task_id']),annotations},
- {name:'create_research_task',description:'Create one task ONLY when the user explicitly asks to create a research task. Do not use for suggestions, drafts, reading, summaries or testing live records. Requires an existing research project. Keep the same idempotency_key and inputs on every retry, including after a timeout or ambiguous result. Same key with changed inputs is rejected. Returns the saved task; no editing or deletion is supported.',inputSchema:object({research_project_id:{type:'string',minLength:1,maxLength:300},title:{type:'string',minLength:1,maxLength:300},description:{type:'string',maxLength:5000},due_date:{type:'string',format:'date'},priority:{type:'string',enum:['normal','high','urgent','רגילה','גבוהה','דחופה'],default:'normal'},initial_status:{type:'string',enum:['todo','in_progress','waiting','completed','לביצוע','בעבודה','ממתין לשותף','הושלם'],default:'todo'},idempotency_key:{type:'string',minLength:8,maxLength:200,pattern:'^[A-Za-z0-9_.:-]+$',description:'Unique operation key, e.g. a UUID. Generate once and reuse unchanged for retries.'}},['research_project_id','title','idempotency_key']),annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}}
+ {name:'get_research_task',description:'Read one current task by its exact task ID, with description and available scheduling details. Does not change data.',inputSchema:object({task_id:taskId},['task_id']),annotations},
+ {
+  name:'create_research_task',
+  description:'Create one task in an existing project when the user explicitly asks to create it. Returns the saved task. '+retryInstructions,
+  inputSchema:object({
+   research_project_id:projectId,title,description:string(5000,'Task description.'),due_date:dueDate,
+   priority:{...taskPriority,default:'normal'},initial_status:{...taskStatus,default:'todo'},idempotency_key:idempotencyKey
+  },['research_project_id','title','idempotency_key']),
+  annotations:createAnnotations
+ },
+ {
+  name:'get_research_project',
+  description:'Read the current profile of one research project by exact ID, including its description, objectives, questions, partners, status, and other research details.',
+  inputSchema:object({research_project_id:projectId},['research_project_id']),
+  annotations
+ },
+ {
+  name:'create_research_project',
+  description:'Create a research project when the user explicitly asks for one. Checks for an existing project with the same title. Returns the saved profile and ID. '+retryInstructions,
+  inputSchema:object({
+   ...projectProperties,status:{...projectProperties.status,default:'idea'},idempotency_key:idempotencyKey
+  },['title','idempotency_key']),
+  annotations:createAnnotations
+ },
+ {
+  name:'update_research_project',
+  description:'Update the specified fields of an existing project when the user requests it. Use the exact project ID and omit unchanged fields. Returns the saved project. '+retryInstructions,
+  inputSchema:object({
+   research_project_id:projectId,...projectProperties,expected_updated_at:expectedUpdatedAt,idempotency_key:idempotencyKey
+  },['research_project_id','idempotency_key'],requiresChange(projectProperties)),
+  annotations:updateAnnotations
+ },
+ {
+  name:'update_research_task',
+  description:'Update an existing task when the user requests it. Use the exact task ID and supply only the title, description, status, due date or priority to change. Returns the saved task. '+retryInstructions,
+  inputSchema:object({
+   task_id:taskId,...taskUpdateProperties,expected_updated_at:expectedUpdatedAt,idempotency_key:idempotencyKey
+  },['task_id','idempotency_key'],requiresChange(taskUpdateProperties)),
+  annotations:updateAnnotations
+ }
 ];
 const fold=s=>String(s??'').normalize('NFKC').trim().toLocaleLowerCase();
-const statusAliases={todo:'לביצוע',in_progress:'בעבודה',waiting:'ממתין לשותף',completed:'הושלם'};
-const priorityAliases={normal:'רגילה',high:'גבוהה',urgent:'דחופה'};
+const alias=(values,value)=>Object.hasOwn(values,value)?values[value]:value;
 function validDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value}
-function argsFor(tool,args){if(args===undefined)args={};if(!args||typeof args!=='object'||Array.isArray(args))throw Error('Arguments must be an object.');const schema=tool.inputSchema;
- for(const k of Object.keys(args)){const p=schema.properties[k];if(!p)throw Error('Unknown argument: '+k);const v=args[k];if(p.type==='string'&&(typeof v!=='string'||p.minLength&&v.trim().length<p.minLength||v.length>(p.maxLength||1000)))throw Error('Invalid string: '+k);if(p.format==='date'&&!validDate(v))throw Error('Invalid YYYY-MM-DD date: '+k);if(p.type==='integer'&&(!Number.isInteger(v)||v<p.minimum||v>p.maximum))throw Error('Invalid integer: '+k);if(p.type==='boolean'&&typeof v!=='boolean')throw Error('Invalid boolean: '+k)}
- for(const [k,p]of Object.entries(schema.properties))if(args[k]!==undefined){if(p.enum&&!p.enum.includes(args[k]))throw Error('Invalid value: '+k);if(p.pattern&&!new RegExp(p.pattern).test(args[k]))throw Error('Invalid format: '+k)}
- for(const k of schema.required)if(args[k]===undefined)throw Error('Missing argument: '+k);if(args.due_from&&args.due_to&&args.due_from>args.due_to)throw Error('due_from must not be after due_to.');return args;
+
+class McpError extends Error {
+ constructor(code,message,details={}) {
+  super(message);
+  this.code=code;
+  this.details=details;
+ }
+}
+
+function validateValue(schema,value,field) {
+ const types=Array.isArray(schema.type)?schema.type:[schema.type];
+ if(value===null && types.includes('null'))return;
+ const invalid=message=>{throw new McpError('VALIDATION_ERROR',message+': '+field);};
+ if(types.includes('string')) {
+  if(typeof value!=='string'||value.trim().length<(schema.minLength??0)||value.length>(schema.maxLength??1000))invalid('Invalid string');
+  if(schema.format==='date'&&!validDate(value))invalid('Invalid YYYY-MM-DD date');
+  if(schema.enum&&!schema.enum.includes(value))invalid('Invalid value');
+  if(schema.pattern&&!new RegExp(schema.pattern,'u').test(value))invalid('Invalid format');
+ } else if(types.includes('integer')) {
+  if(!Number.isInteger(value)||value<schema.minimum||value>schema.maximum)invalid('Invalid integer');
+ } else if(types.includes('boolean')) {
+  if(typeof value!=='boolean')invalid('Invalid boolean');
+ } else if(types.includes('array')) {
+  if(!Array.isArray(value)||value.length>schema.maxItems)invalid('Invalid list');
+  value.forEach((item,index)=>validateValue(schema.items,item,field+'['+index+']'));
+ }
+}
+
+function argsFor(tool,args={}) {
+ if(!args||typeof args!=='object'||Array.isArray(args))throw new McpError('VALIDATION_ERROR','Arguments must be an object.');
+ const schema=tool.inputSchema;
+ for(const [field,value] of Object.entries(args)) {
+  if(!Object.hasOwn(schema.properties,field))throw new McpError('VALIDATION_ERROR','Unknown argument: '+field);
+  validateValue(schema.properties[field],value,field);
+ }
+ for(const field of schema.required) {
+  if(!Object.hasOwn(args,field))throw new McpError('VALIDATION_ERROR','Missing argument: '+field);
+ }
+ if(schema.anyOf&&!schema.anyOf.some(option=>option.required.every(field=>Object.hasOwn(args,field)))) {
+  throw new McpError('VALIDATION_ERROR','Provide at least one field to update.');
+ }
+ if(args.due_from&&args.due_to&&args.due_from>args.due_to)throw new McpError('VALIDATION_ERROR','due_from must not be after due_to.');
+ return args;
 }
 function taskRecord(t,state){const p=(state.papers||[]).find(p=>p.id===t.paperId);const description=[['Description',t.description],['Notes',t.notes||t.note],['Completed work',t.done],['Remaining work',t.remaining]].filter(([,s])=>typeof s==='string'&&s.trim()).map(([k,s])=>k+': '+s.trim()).join('\n');
  return {id:t.id,title:t.title||'',research_project_id:t.paperId||null,research_project_name:p?.title||null,due_date:t.due||null,priority:t.priority||null,status:t.status||null,description:description||null,start_date:t.start||null,work_status:t.work||null,assigned_to:t.owner||null,chapter_id:t.chapterId||null,dependency_task_id:t.dependency||null,updated_at:t.updated||null};
 }
+
+function projectRecord(project) {
+ const fields={};
+ for(const [name,[key,schema]] of Object.entries(projectFields)) {
+  const value=project[key];
+  if(schema.type==='array') {
+   const stored=Array.isArray(value)?value:String(value??'').split(name==='partners'?/[,،\r\n]+/:/\r?\n/);
+   fields[name]=stored.map(item=>String(item).trim()).filter(Boolean);
+  } else {
+   fields[name]=value||null;
+  }
+ }
+ return {
+  id:project.id,code:project.code||null,...fields,title:project.title||'',
+  word_format:{
+   font:project.font||null,font_size:project.fontSize||null,
+   line_spacing:project.lineSpacing||null,margin_cm:project.marginCm||null
+  },
+  created_at:project.createdAt||null,updated_at:project.updated||null
+ };
+}
+
 function callReadTool(state,name,input){const tool=TOOLS.find(t=>t.name===name&&t.annotations.readOnlyHint);if(!tool)throw Error('Unknown read-only tool.');const a=argsFor(tool,input);const meta={snapshot_revision:state.rev??null,read_at:new Date().toISOString()};
  if(name==='list_research_projects')return {...meta,projects:(state.papers||[]).map(p=>({id:p.id,name:p.title||'',code:p.code||null}))};
- if(name==='get_research_task'){const t=(state.tasks||[]).find(t=>t.id===a.task_id);if(!t)throw Error('Task not found.');return {...meta,task:taskRecord(t,state)}}
- const terms=fold(a.query||'').split(/\s+/).filter(Boolean),status=statusAliases[a.status]||a.status,priority=priorityAliases[a.priority]||a.priority;
+ if(name==='get_research_project') {
+  const project=(state.papers||[]).find(item=>item.id===a.research_project_id.trim());
+  if(!project)throw new McpError('PROJECT_NOT_FOUND','Research project not found. Use list_research_projects to find its current ID.');
+  return {...meta,project:projectRecord(project)};
+ }
+ if(name==='get_research_task'){const t=(state.tasks||[]).find(t=>t.id===a.task_id);if(!t)throw new McpError('TASK_NOT_FOUND','Task not found.');return {...meta,task:taskRecord(t,state)}}
+ const terms=fold(a.query||'').split(/\s+/).filter(Boolean),status=alias(statusAliases,a.status),priority=alias(priorityAliases,a.priority);
  const matched=(state.tasks||[]).map(t=>taskRecord(t,state)).filter(t=>(!a.research_project_id||t.research_project_id===a.research_project_id)&&(!a.research_project_name||fold(t.research_project_name).includes(fold(a.research_project_name)))&&(!status||fold(t.status)===fold(status))&&(!priority||fold(t.priority)===fold(priority))&&(!a.due_date||t.due_date===a.due_date)&&(!a.due_from||t.due_date&&t.due_date>=a.due_from)&&(!a.due_to||t.due_date&&t.due_date<=a.due_to)&&(a.has_due_date===undefined||Boolean(t.due_date)===a.has_due_date)&&terms.every(term=>fold([t.title,t.description,t.research_project_name].join(' ')).includes(term))).sort((a,b)=>(a.due_date||'9999').localeCompare(b.due_date||'9999')||String(a.id).localeCompare(String(b.id)));
  const offset=a.offset??0,limit=a.limit??50;return {...meta,total:matched.length,offset,limit,next_offset:offset+limit<matched.length?offset+limit:null,tasks:matched.slice(offset,offset+limit)};
 }
 const response=(body,status=200,headers={})=>new Response(body===null?null:JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
-class CreateError extends Error{constructor(code,message){super(message);this.code=code}}
 const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).map(b=>b.toString(16).padStart(2,'0')).join('');
-async function createTask(input,identity,readState,writeState,saveTask){
- let a;try{a=argsFor(TOOLS.find(t=>t.name==='create_research_task'),input)}catch(e){throw new CreateError('VALIDATION_ERROR',e.message)}
- if(typeof writeState!=='function'||typeof saveTask!=='function')throw new CreateError('SAVE_UNAVAILABLE','Task creation is unavailable. No task was created.');
- const payload={paperId:a.research_project_id.trim(),title:a.title.trim(),description:(a.description||'').trim(),due:a.due_date||'',priority:priorityAliases[a.priority]||a.priority||'רגילה',status:statusAliases[a.initial_status]||a.initial_status||'לביצוע'};
- const key=await digest(identity.id+'\0'+identity.email+'\0'+a.idempotency_key),fingerprint=await digest(JSON.stringify(payload));
- const replay=s=>{const entry=s.mcpTaskCreates?.[key];if(!entry)return null;if(entry.fingerprint!==fingerprint)throw new CreateError('IDEMPOTENCY_CONFLICT','This idempotency key was already used with different task inputs.');const task=s.tasks.find(t=>t.id===entry.taskId);if(!task)throw new CreateError('IDEMPOTENCY_RESULT_MISSING','The original task is no longer present. This key will not create it again.');return {created:false,replayed:true,idempotency_key:a.idempotency_key,snapshot_revision:s.rev,task:taskRecord(task,s)}};
- for(let attempt=0;attempt<5;attempt++){
-  const snapshot=await readState(),s=snapshot.s||snapshot;const prior=replay(s);if(prior)return prior;
-  if(!s.papers.some(p=>p.id===payload.paperId))throw new CreateError('PROJECT_NOT_FOUND','Choose an existing research project ID. No task was created.');
-  if(s.mcpTaskCreates!==undefined&&(!s.mcpTaskCreates||typeof s.mcpTaskCreates!=='object'||Array.isArray(s.mcpTaskCreates)))throw new CreateError('INVALID_RECEIPT_STORAGE','Task creation receipts are invalid; no task was created.');
-  const stamp=new Date().toISOString(),task={id:crypto.randomUUID(),paperId:payload.paperId,title:payload.title,due:payload.due,priority:payload.priority,status:payload.status,work:payload.status==='הושלם'?'הושלם':'טרם התחיל',done:payload.status==='הושלם'?payload.description:'',remaining:payload.status==='הושלם'?'':payload.description,updated:stamp,createdAt:stamp};
-  saveTask(s,task);s.mcpTaskCreates={...(s.mcpTaskCreates||{}),[key]:{taskId:task.id,fingerprint,createdAt:stamp}};
-  try{const saved=await writeState(s,snapshot.etag);const persisted=saved.tasks.find(t=>t.id===task.id);if(!persisted)throw Error('Saved task could not be confirmed');return {created:true,replayed:false,idempotency_key:a.idempotency_key,snapshot_revision:saved.rev,task:taskRecord(persisted,saved)}}
-  catch(e){if(e.code==='STATE_CONFLICT')continue;try{const check=await readState(),confirmed=replay(check.s||check);if(confirmed)return confirmed}catch(checkError){if(checkError instanceof CreateError)throw checkError}throw new CreateError('SAVE_UNCONFIRMED','The save could not be confirmed. Retry with exactly the same idempotency key and inputs; do not assume the task was not created.');}
+
+function projectChanges(args) {
+ const fields={};
+ const aliases={status:projectStages,work_status:workStatuses,language:writingLanguages,priority:priorityAliases};
+ for(const [name,[key]] of Object.entries(projectFields)) {
+  if(!Object.hasOwn(args,name))continue;
+  const value=args[name];
+  if(Array.isArray(value)) {
+   fields[key]=value.map(item=>item.trim()).join(name==='partners'?', ':'\n');
+  } else {
+   fields[key]=Object.hasOwn(aliases,name)?alias(aliases[name],value):value?.trim()??'';
+  }
  }
- throw new CreateError('RETRYABLE_CONFLICT','Concurrent changes prevented a confirmed save. Retry with the same idempotency key and inputs.');
+ return fields;
 }
-async function handleMcp(request,env,readState,writeState,saveTask){
+
+function taskChanges(args) {
+ const fields={};
+ if(Object.hasOwn(args,'title'))fields.title=args.title.trim();
+ if(Object.hasOwn(args,'description'))fields.description=args.description.trim();
+ if(Object.hasOwn(args,'status'))fields.status=alias(statusAliases,args.status);
+ if(Object.hasOwn(args,'due_date'))fields.due=args.due_date??'';
+ if(Object.hasOwn(args,'priority'))fields.priority=alias(priorityAliases,args.priority);
+ return fields;
+}
+
+function taskCreatePayload(args) {
+ // Retain the canonical payload used by previously persisted task receipts.
+ return {
+  paperId:args.research_project_id.trim(),title:args.title.trim(),description:(args.description||'').trim(),
+  due:args.due_date||'',priority:alias(priorityAliases,args.priority)||'רגילה',
+  status:alias(statusAliases,args.initial_status)||'לביצוע'
+ };
+}
+
+const duplicateTitle=title=>fold(title).replace(/\s+/gu,' ');
+function rejectDuplicateProject(state,title,current) {
+ if(title===undefined||duplicateTitle(title)===duplicateTitle(current?.title))return;
+ const matches=state.papers.filter(p=>p.id!==current?.id&&duplicateTitle(p.title)===duplicateTitle(title));
+ if(matches.length) {
+  throw new McpError('DUPLICATE_PROJECT','A project with that title already exists. Use its ID to read or update it.',{
+   existing_research_project_ids:matches.map(p=>p.id)
+  });
+ }
+}
+
+function nextProjectCode(papers) {
+ const latest=papers.reduce((max,p)=>{
+  const number=Number(/^מאמר(\d+)$/.exec(String(p.code||'').trim())?.[1]);
+  return Number.isSafeInteger(number)?Math.max(max,number):max;
+ },0);
+ if(!Number.isSafeInteger(latest+1))throw new McpError('PROJECT_CODE_UNAVAILABLE','Could not assign a new project code.');
+ return 'מאמר'+String(latest+1).padStart(2,'0');
+}
+
+function newRecord(state,kind,fields,stamp) {
+ const id=crypto.randomUUID();
+ if(kind==='papers') {
+  rejectDuplicateProject(state,fields.title);
+  return {
+   status:projectStages.idea,language:writingLanguages.he,work:workStatuses.not_started,priority:priorityAliases.normal,
+   ...fields,id,code:nextProjectCode(state.papers),folderName:fields.title,createdAt:stamp
+  };
+ }
+ if(!state.papers.some(p=>p.id===fields.paperId)) {
+  throw new McpError('PROJECT_NOT_FOUND','Choose an existing research project ID before creating a task.');
+ }
+ const {description,...task}=fields;
+ const completed=task.status===statusAliases.completed;
+ return {
+  ...task,id,work:completed?workStatuses.completed:workStatuses.not_started,
+  done:completed?description:'',remaining:completed?'':description,createdAt:stamp
+ };
+}
+
+function updateRecord(state,kind,id,fields,expected,baseline) {
+ const current=state[kind].find(record=>record.id===id);
+ if(!current) {
+  if(kind==='papers')throw new McpError('PROJECT_NOT_FOUND','Research project not found. Use list_research_projects to find its current ID.');
+  throw new McpError('TASK_NOT_FOUND','Research task not found. Use list_research_tasks or search_research_tasks to find its current ID.');
+ }
+ const conflict=()=>{throw new McpError('RECORD_CHANGED','The record changed while you were updating it. Read it again before deciding on a new update.');};
+ if(expected!==undefined && current.updated!==expected)conflict();
+ const patch={...fields};
+ if(kind==='papers') {
+  rejectDuplicateProject(state,patch.title,current);
+ } else {
+  if(patch.due&&current.start&&patch.due<current.start) {
+   throw new McpError('INVALID_TASK_DATES','The due date cannot be earlier than the task start date.');
+  }
+  if(patch.status===statusAliases.completed) {
+   if(current.status!==patch.status && current.dependency &&
+      state.tasks.find(task=>task.id===current.dependency)?.status!==statusAliases.completed) {
+    throw new McpError('TASK_DEPENDENCY_INCOMPLETE','Complete the prerequisite task before completing this task.',{
+     dependency_task_id:current.dependency
+    });
+   }
+   patch.work=workStatuses.completed;
+  }
+  if(Object.hasOwn(patch,'description')) {
+   if(baseline&&!Object.hasOwn(patch,'status')&&current.status!==baseline.status)conflict();
+   const status=patch.status??current.status;
+   patch[status===statusAliases.completed?'done':'remaining']=patch.description;
+   delete patch.description;
+  }
+ }
+ // Apply only the requested fields, merging unrelated edits across a storage retry.
+ const comparable=value=>value??'';
+ if(baseline&&Object.entries(patch).some(([key,value])=>
+  comparable(current[key])!==comparable(baseline[key])&&comparable(current[key])!==value))conflict();
+ const changed=Object.entries(patch).some(([key,value])=>comparable(current[key])!==value);
+ return {data:{id,...patch},current,changed};
+}
+
+async function loadSnapshot(readState) {
+ try {
+  const snapshot=await readState();
+  return {state:snapshot.s??snapshot,etag:snapshot.etag};
+ } catch {
+  throw new McpError('STORAGE_UNAVAILABLE','The saved workspace could not be read. Try again shortly.');
+ }
+}
+
+function receiptMap(state,store) {
+ const receipts=state[store];
+ if(receipts===undefined)return {};
+ if(!receipts||typeof receipts!=='object'||Array.isArray(receipts)) {
+  throw new McpError('INVALID_RECEIPT_STORAGE','The operation receipts could not be read. The change was not attempted.');
+ }
+ return receipts;
+}
+
+async function writeResearchRecord(tool,args,identity,readState,writeState,saveRecord) {
+ if(typeof writeState!=='function'||typeof saveRecord!=='function') {
+  throw new McpError('SAVE_UNAVAILABLE','Saving is unavailable for this workspace.');
+ }
+ const legacyTaskCreate=tool.name==='create_research_task';
+ const create=tool.name.startsWith('create_');
+ const project=tool.name.endsWith('_project');
+ const kind=project?'papers':'tasks';
+ const fields=project?projectChanges(args):legacyTaskCreate?taskCreatePayload(args):taskChanges(args);
+ const id=create?null:(project?args.research_project_id:args.task_id).trim();
+ const expected=args.expected_updated_at?.trim();
+ const store=legacyTaskCreate?'mcpTaskCreates':'mcpResearchWrites';
+ const recordKey=legacyTaskCreate?'taskId':'recordId';
+ const key=await digest(identity.id+'\0'+identity.email+'\0'+args.idempotency_key);
+ const fingerprint=await digest(JSON.stringify(legacyTaskCreate?fields:{tool:tool.name,id,fields,expected}));
+ const resultFor=(state,replayed)=>{
+  const receipt=receiptMap(state,store)[key];
+  if(!receipt)return null;
+  if(receipt.fingerprint!==fingerprint) {
+   throw new McpError('IDEMPOTENCY_CONFLICT','This idempotency key was already used with different inputs.');
+  }
+  const record=state[kind].find(row=>row.id===receipt[recordKey]);
+  if(!record) {
+   throw new McpError('IDEMPOTENCY_RESULT_MISSING','The original record is no longer present. This retry will not recreate it.');
+  }
+  return {
+   saved:true,replayed,idempotency_key:args.idempotency_key,snapshot_revision:state.rev??null,
+   ...(create?{created:!replayed}:{updated:!replayed&&receipt.changed}),
+   ...(project?{project:projectRecord(record)}:{task:taskRecord(record,state)})
+  };
+ };
+
+ let baseline;
+ for(let attempt=0;attempt<5;attempt++) {
+  const {state,etag}=await loadSnapshot(readState);
+  const prior=resultFor(state,true);
+  if(prior)return prior;
+  const stamp=new Date().toISOString();
+  const {data,current,changed}=create
+   ? {data:newRecord(state,kind,fields,stamp),current:undefined,changed:true}
+   : updateRecord(state,kind,id,fields,expected,baseline);
+  baseline??=current;
+  if(changed)saveRecord(state,{kind,data,baseline:current??{}});
+  // Commit the receipt with the record. Even a no-op gets a receipt so a later
+  // retry cannot reapply the update after an intervening edit.
+  state[store]={...receiptMap(state,store),[key]:{
+   [recordKey]:data.id,fingerprint,createdAt:stamp,...(create?{}:{changed})
+  }};
+  try {
+   const saved=await writeState(state,etag);
+   const confirmed=resultFor(saved,false);
+   if(confirmed)return confirmed;
+  } catch(error) {
+   if(error.code==='STATE_CONFLICT')continue;
+  }
+  const check=await loadSnapshot(readState).catch(()=>null);
+  const confirmed=check&&resultFor(check.state,true);
+  if(confirmed)return confirmed;
+  throw new McpError('SAVE_UNCONFIRMED','The save could not be confirmed. '+retryInstructions);
+ }
+ throw new McpError('RETRYABLE_CONFLICT','Concurrent changes prevented a confirmed save. '+retryInstructions);
+}
+
+async function createTask(input,identity,readState,writeState,saveTask) {
+ const tool=TOOLS.find(t=>t.name==='create_research_task');
+ const save=typeof saveTask==='function'?(state,{data})=>saveTask(state,data):undefined;
+ return writeResearchRecord(tool,argsFor(tool,input),identity,readState,writeState,save);
+}
+
+async function dispatchMcp(request,principal,{readState,writeState,saveRecord,protocols=[VERSION],oauthScope}){
  if(request.method!=='POST')return response({error:'Use POST for the stateless MCP endpoint.'},405,{Allow:'POST'});
  let rpc;try{const text=await request.text();if(text.length>65536)throw Error();rpc=JSON.parse(text)}catch{return response({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON-RPC request.'}},400)}
  if(!rpc||Array.isArray(rpc)||rpc.jsonrpc!=='2.0'||typeof rpc.method!=='string'||rpc.id!==undefined&&typeof rpc.id!=='string'&&typeof rpc.id!=='number'&&rpc.id!==null)return response({jsonrpc:'2.0',id:null,error:{code:-32600,message:'Invalid Request'}},400);
  const id=rpc.id??null,success=result=>response({jsonrpc:'2.0',id,result});
- if(rpc.method==='server/discover')return success({supportedVersions:[VERSION],capabilities:{tools:{}}});
- if(rpc.method==='initialize')return success({protocolVersion:VERSION,capabilities:{tools:{}},serverInfo:{name:'research-workspace',version:'1.1.0'}});
+ if(rpc.method==='server/discover')return success({supportedVersions:protocols,capabilities:{tools:{}}});
+ if(rpc.method==='initialize'){
+  const requested=rpc.params?.protocolVersion;
+  const protocolVersion=protocols.includes(requested)?requested:protocols[0];
+  return success({protocolVersion,capabilities:{tools:{}},serverInfo:{name:'research-workspace',version:'1.2.0'}});
+ }
  if(rpc.method==='notifications/initialized')return response(null,202);
  if(rpc.method==='ping')return success({});
- if(rpc.method==='tools/list')return success({tools:TOOLS});
+ if(rpc.method==='tools/list'){
+  const tools=oauthScope?TOOLS.filter(tool=>principal?.canWrite||tool.annotations.readOnlyHint).map(tool=>{
+   const securitySchemes=[{type:'oauth2',scopes:[oauthScope]}];
+   return {...tool,securitySchemes,_meta:{securitySchemes}};
+  }):TOOLS;
+  return success({tools});
+ }
  if(rpc.method!=='tools/call')return response({jsonrpc:'2.0',id,error:{code:-32601,message:'Method not found'}});
- // Discovery exposes schemas only. Access to records additionally requires verified owner identity.
- const callerId=request.headers.get('oai-authenticated-user-id'),email=fold(request.headers.get('oai-authenticated-user-email')),owner=fold(env.MCP_OWNER_EMAIL);
- if(!callerId||!email||!owner||email!==owner)return response({jsonrpc:'2.0',id,error:{code:-32001,message:'Authenticated Site owner required.'}},403);
- try{if(!rpc.params||typeof rpc.params.name!=='string')throw Error('Tool name is required.');if(!TOOLS.some(t=>t.name===rpc.params.name))throw Error('Unknown tool. No edit or delete tools are exposed.');let result;if(rpc.params.name==='create_research_task')result=await createTask(rpc.params.arguments,{id:callerId,email},readState,writeState,saveTask);else {const snapshot=await readState();result=callReadTool(snapshot.s||snapshot,rpc.params.name,rpc.params.arguments)}return success({content:[{type:'text',text:JSON.stringify(result)}],structuredContent:result,isError:false})}
- catch(e){return success({content:[{type:'text',text:e.message||'Operation failed.'}],structuredContent:{error_code:e.code||'TOOL_ERROR',message:e.message||'Operation failed.'},isError:true})}
+ if(!principal)return response({jsonrpc:'2.0',id,error:{code:-32001,message:'Authenticated Site owner required.'}},403);
+ try {
+  if(typeof rpc.params?.name!=='string')throw new McpError('VALIDATION_ERROR','Tool name is required.');
+  const tool=TOOLS.find(t=>t.name===rpc.params.name);
+  if(!tool)throw new McpError('UNKNOWN_TOOL','Unknown research workspace tool.');
+  if(!tool.annotations.readOnlyHint&&!principal.canWrite) {
+   throw new McpError('READ_ONLY','This workspace membership only permits reading. An editor or owner can make this change.');
+  }
+  let result;
+  if(tool.annotations.readOnlyHint) {
+   const {state}=await loadSnapshot(readState);
+   result=callReadTool(state,tool.name,rpc.params.arguments);
+  } else {
+   const args=argsFor(tool,rpc.params.arguments);
+   result=await writeResearchRecord(tool,args,principal,readState,writeState,saveRecord);
+  }
+  return success({content:[{type:'text',text:JSON.stringify(result)}],structuredContent:result,isError:false});
+ } catch(error) {
+  const known=error instanceof McpError;
+  const message=known?error.message:'The workspace operation could not be completed.';
+  return success({
+   content:[{type:'text',text:message}],
+   structuredContent:{error_code:known?error.code:'TOOL_ERROR',message,...(known?error.details:{})},
+   isError:true
+  });
+ }
 }
-module.exports={handleMcp,callReadTool,createTask,TOOLS,VERSION};
+
+// The original private endpoint is isolated from the Vercel OAuth endpoint.
+function handleMcp(request,env,readState,writeState,saveRecord){
+ const id=request.headers.get('oai-authenticated-user-id');
+ const email=fold(request.headers.get('oai-authenticated-user-email'));
+ const owner=fold(env.MCP_OWNER_EMAIL);
+ const principal=id&&email&&owner===email?{id,email,canWrite:true}:null;
+ return dispatchMcp(request,principal,{readState,writeState,saveRecord});
+}
+
+module.exports={handleMcp,dispatchMcp,callReadTool,createTask,TOOLS,VERSION};

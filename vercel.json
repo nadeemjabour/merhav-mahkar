@@ -10,6 +10,14 @@
   },
   "routes": [
     {
+      "src": "/mcp/?",
+      "dest": "/api/mcp"
+    },
+    {
+      "src": "/\\.well-known/oauth-protected-resource(?:/mcp)?",
+      "dest": "/api/mcp-resource"
+    },
+    {
       "src": "/media/login-bg\\.mp4",
       "dest": "/media/login-bg.mp4"
     },
