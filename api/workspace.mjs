@@ -47,7 +47,7 @@ export function createHandler({env=process.env,fetcher=fetch,loadWorker=()=>impo
     if(!['GET','POST'].includes(request.method))return finish(new Response(null,{status:405,headers:{Allow:'GET, POST'}}));
     consentId=url.searchParams.get('authorization_id');
     if(!validAuthorizationId(consentId)||url.searchParams.getAll('authorization_id').length!==1) {
-     return finish(consentUnavailable('פתחו בקשת חיבור חדשה מתוך ChatGPT.',400));
+     return finish(consentUnavailable('פתחו בקשת חיבור חדשה מתוך העוזר.',400));
     }
    }
    const auth=async(endpoint,body,token)=>{
@@ -115,7 +115,7 @@ export function createHandler({env=process.env,fetcher=fetch,loadWorker=()=>impo
    }
    if(!identity?.ok) {
     if(consent)return finish(request.method==='GET'?startConsentLogin(consentId,setCookies,secure):
-     consentUnavailable('התחברו למרחב המחקר והתחילו את החיבור מחדש מתוך ChatGPT.',401));
+     consentUnavailable('התחברו למרחב המחקר והתחילו את החיבור מחדש מתוך העוזר.',401));
     return finish(path==='/'?page():json({error:'יש להתחבר למרחב המחקר מחדש'},401));
    }
    if(!workspace && discoverWorkspace) {

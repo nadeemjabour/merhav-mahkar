@@ -1,6 +1,6 @@
 import {randomBytes, timingSafeEqual} from 'node:crypto';
 import {escapeHtml} from './auth-page.mjs';
-import {mcpConfig} from './mcp-resource.mjs';
+import {isMcpScope, mcpConfig} from './mcp-resource.mjs';
 
 const consentPath = '/oauth/consent';
 const loginCookie = 'rw-mcp-login';
@@ -12,7 +12,7 @@ export const validAuthorizationId = id => typeof id === 'string' && /^[A-Za-z0-9
 export function mcpConsentConfig(env, origin) {
   const config = mcpConfig(env);
   if (!config?.configured || config.origin !== origin) return null;
-  return {clientId:config.clientId, callback:new URL(config.redirect)};
+  return config;
 }
 
 const continuation = id => consentPath + '?authorization_id=' + encodeURIComponent(id);
@@ -38,7 +38,7 @@ function consentPage({heading, message, form = '', callbackOrigin}, status = 200
   // Chromium and WebKit apply form-action to the redirect after the form POST.
   const formAction = callbackOrigin ? "'self' " + callbackOrigin : "'none'";
   return new Response(`<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>חיבור ChatGPT למרחב המחקר</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(heading)}</title>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#f1f5fa;color:#223650}
 main{box-sizing:border-box;width:min(92vw,36rem);padding:clamp(1.3rem,5vw,2.5rem);border:1px solid #bdcde2;border-radius:1.25rem;background:#fff}
@@ -54,7 +54,7 @@ button[value=approve]{background:#293e68;color:white}button:focus-visible,a:focu
 }
 
 export const consentUnavailable = (message, status) =>
-  consentPage({heading:'לא ניתן לחבר את ChatGPT', message}, status);
+  consentPage({heading:'החיבור למרחב המחקר לא הושלם', message}, status);
 
 function validateCallback(value, expected, action) {
   if (typeof value !== 'string') return null;
@@ -80,13 +80,13 @@ function confirmedNonce(cookie, userId, nonce) {
 }
 
 export async function handleMcpConsent({request, id, config, user, role, token, auth, cookies, setCookies, secure}) {
-  if (!roles.has(role)) return consentUnavailable('גישה ל־ChatGPT זמינה רק לחוקרים שאושרו למרחב הזה.',403);
+  if (!roles.has(role)) return consentUnavailable('החיבור זמין רק לחוקרים שאושרו למרחב הזה.',403);
   const decision = request.method === 'POST';
   if (!decision && request.method !== 'GET') return new Response(null,{status:405,headers:{Allow:'GET, POST'}});
   let action;
   if (decision) {
     if (request.headers.get('content-type')?.split(';',1)[0] !== 'application/x-www-form-urlencoded') {
-      return consentUnavailable('פתחו שוב את חלון האישור מתוך ChatGPT.',400);
+      return consentUnavailable('פתחו שוב את בקשת החיבור מתוך העוזר.',400);
     }
     const body = await request.text();
     if (body.length > 2048) return consentUnavailable('הבקשה גדולה מדי.',413);
@@ -94,40 +94,44 @@ export async function handleMcpConsent({request, id, config, user, role, token, 
     action = fields.get('action');
     if (!['approve','deny'].includes(action) || fields.getAll('action').length !== 1 ||
         fields.getAll('nonce').length !== 1 || !confirmedNonce(cookies.get(nonceCookie(id)),user.id,fields.get('nonce'))) {
-      return consentUnavailable('פתחו שוב את חלון האישור מתוך ChatGPT.',403);
+      return consentUnavailable('פתחו שוב את בקשת החיבור מתוך העוזר.',403);
     }
   }
 
   const endpoint = 'oauth/authorizations/' + encodeURIComponent(id);
   const details = await auth(endpoint,null,token);
-  if (!details.ok) return consentUnavailable('הבקשה אינה זמינה. התחילו את החיבור מחדש מתוך ChatGPT.',400);
+  if (!details.ok) return consentUnavailable('פתחו בקשת חיבור חדשה מתוך העוזר.',400);
   const {data} = details;
   if (!decision && data.redirect_url && !data.client) {
     // GoTrue returns only a callback when it reuses previously granted consent.
-    const priorConsent = validateCallback(data.redirect_url,config.callback,'approve');
-    if (priorConsent) return redirect(priorConsent);
+    for (const client of config.clients) {
+      const priorConsent = validateCallback(data.redirect_url,client.callback,'approve');
+      if (priorConsent) return redirect(priorConsent);
+    }
   }
-  if (data.authorization_id !== id || data.client?.id !== config.clientId || data.redirect_uri !== config.callback.href ||
-      data.user?.id !== user.id || data.scope !== 'email') {
-    return consentUnavailable('בקשת החיבור אינה תואמת לחיבור ChatGPT שהוגדר למרחב.',403);
+  const client = config.clients.find(entry => entry.id === data.client?.id);
+  if (!client || data.authorization_id !== id || data.redirect_uri !== client.callback.href ||
+      data.user?.id !== user.id || !isMcpScope(data.scope)) {
+    return consentUnavailable('בקשת החיבור אינה תואמת להגדרות המרחב.',403);
   }
 
   if (!decision) {
     const nonce = randomBytes(32).toString('hex');
     setCookie(setCookies,nonceCookie(id),user.id + ':' + nonce,consentPath,secure,600);
     const message = role === 'viewer'
-      ? 'ChatGPT מבקש לקרוא את המחקרים והמשימות שהורשית לצפות בהם במרחב הזה.'
-      : 'ChatGPT מבקש לקרוא, ליצור ולעדכן מחקרים ומשימות במרחב הזה לפי הרשאת העריכה שלך.';
-    const form = `<form method="post" action="${escapeHtml(continuation(id))}">
+      ? client.name + ' מבקש לקרוא את המחקרים והמשימות שהורשית לצפות בהם במרחב הזה.'
+      : client.name + ' מבקש לקרוא, ליצור ולעדכן מחקרים ומשימות במרחב הזה לפי הרשאת העריכה שלך.';
+    const form = `<p>בסיום האישור תועברו אל <bdi>${escapeHtml(client.callback.hostname)}</bdi>.</p>
+<form method="post" action="${escapeHtml(continuation(id))}">
 <input type="hidden" name="nonce" value="${nonce}">
 <button type="submit" name="action" value="approve">אישור החיבור</button>
 <button type="submit" name="action" value="deny">ביטול</button></form>`;
-    return consentPage({heading:'חיבור ChatGPT למרחב המחקר',message,form,callbackOrigin:config.callback.origin});
+    return consentPage({heading:'חיבור ' + client.name + ' למרחב המחקר',message,form,callbackOrigin:client.callback.origin});
   }
 
   const result = await auth(endpoint+'/consent',{action},token);
-  const callback = result.ok && validateCallback(result.data.redirect_url,config.callback,action);
-  if (!callback) return consentUnavailable('החיבור לא הושלם. התחילו מחדש מתוך ChatGPT.',400);
+  const callback = result.ok && validateCallback(result.data.redirect_url,client.callback,action);
+  if (!callback) return consentUnavailable('פתחו בקשת חיבור חדשה מתוך העוזר.',400);
   setCookie(setCookies,nonceCookie(id),'',consentPath,secure,0);
   return redirect(callback);
 }

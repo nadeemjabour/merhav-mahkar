@@ -2,6 +2,15 @@ export const resourceMetadataPath = '/.well-known/oauth-protected-resource/mcp';
 export const oauthScope = 'email';
 export const oauthRole = 'research_mcp_oauth';
 export const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const claudeCallback = 'https://claude.ai/api/mcp/auth_callback';
+
+export function isMcpScope(scope) {
+  if (scope === oauthScope) return true;
+  if (typeof scope !== 'string') return false;
+  // Claude requests a refresh token when Supabase advertises offline_access.
+  const requested = scope.split(' ');
+  return requested.length === 2 && requested.includes(oauthScope) && requested.includes('offline_access');
+}
 
 function httpsOrigin(value) {
   try {
@@ -16,14 +25,22 @@ export function mcpConfig(env) {
   const supabase = httpsOrigin(env.SUPABASE_URL);
   if (!origin || !supabase) return null;
   const resource = origin + '/mcp';
-  const clientId = env.MCP_OAUTH_CLIENT_ID;
-  const redirect = env.MCP_OAUTH_REDIRECT_URI || '';
-  const configured = uuidPattern.test(clientId || '') &&
-    /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{1,200}$/.test(redirect) &&
+  const clients = [];
+  const chatgptId = (env.MCP_OAUTH_CLIENT_ID || '').toLowerCase();
+  const chatgptCallback = env.MCP_OAUTH_REDIRECT_URI || '';
+  if (uuidPattern.test(chatgptId) &&
+      /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{1,200}$/.test(chatgptCallback)) {
+    clients.push({id:chatgptId,name:'ChatGPT',callback:new URL(chatgptCallback)});
+  }
+  const claudeId = (env.MCP_CLAUDE_OAUTH_CLIENT_ID || '').toLowerCase();
+  if (uuidPattern.test(claudeId) && claudeId !== chatgptId) {
+    clients.push({id:claudeId,name:'Claude',callback:new URL(claudeCallback)});
+  }
+  const configured = clients.length > 0 &&
     uuidPattern.test(env.RESEARCH_WORKSPACE_ID || '') &&
     Boolean(env.SUPABASE_PUBLISHABLE_KEY && env.MCP_DATABASE_URL);
   return {
-    origin, supabase, resource, clientId, configured, redirect,
+    origin, resource, clients, configured,
     issuer: supabase + '/auth/v1',
     metadataUrl: origin + resourceMetadataPath
   };

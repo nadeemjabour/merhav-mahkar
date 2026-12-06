@@ -1,6 +1,6 @@
 # Private research workspace MCP
 
-The production Vercel website uses the OAuth connection described in [Connect ChatGPT to the production research workspace](docs/vercel-chatgpt-mcp.md). The tool descriptions below apply to both adapters.
+The production Vercel website uses the OAuth connections described in [Connect Claude to the production research workspace](docs/vercel-claude-mcp.md) and [Connect ChatGPT to the production research workspace](docs/vercel-chatgpt-mcp.md). The tool descriptions below apply to the Vercel endpoint and the private Sites Worker.
 
 The private Sites Worker serves the existing stateless JSON-RPC endpoint at `POST /mcp`. It uses the configured Sites project, audience, and R2 binding.
 
