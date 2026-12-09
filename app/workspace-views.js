@@ -31,6 +31,10 @@ function workspaceIcon(key, fallback='') {
 function renderWorkspaceProject() {
   const slot = $('#workspace-project');
   if (!slot) return;
+  if (view === 'qualitative') {
+    slot.innerHTML = '';
+    return;
+  }
   if (view === 'chat') {
     slot.innerHTML = `<label class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select onchange="openResearchChat(this.value)">
       <option value="">${uiText('כל המאמרים')}</option>
@@ -218,11 +222,11 @@ openPaper = function(id, section = 'overview') {
 };
 const workspaceRouteHashes = {
   settings:'#backup', files:'#files', sources:'#sources', tasks:'#tasks', tools:'#tools',
-  gantt:'#tasks/timeline', statistics:'#statistics', analyses:'#analyses',
+  gantt:'#tasks/timeline', statistics:'#statistics', analyses:'#analyses', qualitative:'#analyses/qualitative',
   opportunities:'#opportunities', activity:'#activity'
 };
 const originalGo = go;
-go = function(nextView, studyId = '', {statisticsPlanId = ''} = {}) {
+go = function(nextView, studyId = '', {statisticsPlanId = '', interviews = null} = {}) {
   const previousView = view;
   const previousScope = libraryStudyId;
   if (nextView === 'library') nextView = 'sources';
@@ -233,13 +237,19 @@ go = function(nextView, studyId = '', {statisticsPlanId = ''} = {}) {
     setStatisticsWorkspacePlan(statisticsPlanId, studyId);
     if (!statisticsPlan() && S.papers.some(paper => paper.id === studyId)) hostedStatisticsView?.setStudy(studyId);
   }
+  if (nextView === 'qualitative') {
+    setQualitativeStudy(studyId);
+    qualitativeInterviewRoute = interviews;
+  }
   const result = originalGo(nextView);
   if (!inLibrary && nextView !== 'chat') {
-    history.replaceState(null, '', nextView === 'statistics' ? statisticsWorkspaceHash() : (workspaceRouteHashes[nextView] || '/'));
+    const hash = nextView === 'statistics' ? statisticsWorkspaceHash()
+      : nextView === 'qualitative' ? qualitativeHash() : workspaceRouteHashes[nextView] || '/';
+    history.replaceState(null, '', hash);
   }
   if ((inLibrary && (view !== previousView || libraryStudyId !== previousScope)) ||
       (nextView === 'statistics' && statisticsPlanId) ||
-      (view !== previousView && (view === 'analyses' || view === 'opportunities' || view === 'activity' || Object.hasOwn(workspacePageDetails,view)))) window.scrollTo(0,0);
+      (view !== previousView && (['analyses','qualitative','opportunities','activity'].includes(view) || Object.hasOwn(workspacePageDetails,view)))) window.scrollTo(0,0);
   return result;
 };
 

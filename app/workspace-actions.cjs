@@ -27,6 +27,10 @@ function deleteTask(state, {taskId, expectedTitle, expectedUpdated}) {
 
 module.exports=function workspaceAction(s,b){
  if(b.action==='delete-task')return deleteTask(s,b);
+ if(b.action==='save-qualitative-setup'){
+  require('./qualitative-setup.cjs').save(s,b,new Date().toISOString());
+  return s;
+ }
  const stamp=new Date().toISOString();s.deletedFiles??=[];
  if(b.action==='delete-file'){
   const i=s.files.findIndex(f=>f.id===b.fileId);if(i<0)throw Error('הקובץ לא נמצא');const [f]=s.files.splice(i,1);s.deletedFiles.push({...f,deletedAt:stamp});
