@@ -1,0 +1,154 @@
+.qualitative-workspace .qualitative-stage-title {
+  margin: 0 0 .8rem;
+  font-size: 1.15rem;
+}
+
+.qualitative-workspace .interview-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem;
+  margin-block-start: .85rem;
+}
+
+html body main .qualitative-workspace button.interview-tile {
+  display: grid;
+  justify-items: start;
+  gap: .3rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: .8rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .7rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-field);
+  box-shadow: 0 2px 0 var(--analysis-line);
+  text-align: start;
+}
+
+.interview-tile > span {
+  color: var(--analysis-muted);
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace .interview-badge {
+  width: fit-content;
+  max-inline-size: 100%;
+  padding: .25rem .55rem;
+  border-radius: .5rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-active);
+  font-size: .825rem;
+  font-weight: 650;
+}
+
+.qualitative-workspace .interview-badge[data-approved="true"] {
+  color: var(--analysis-accent-ink);
+  border: 1px solid var(--analysis-line);
+}
+
+.qualitative-workspace .interview-import {
+  display: grid;
+  gap: .9rem;
+}
+
+html body main .qualitative-workspace .interview-import input:not([type="checkbox"]) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: .5rem .65rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .5rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-field);
+  font: inherit;
+  font-weight: 400;
+}
+
+.qualitative-workspace label.interview-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 500;
+}
+
+.qualitative-workspace .interview-checkbox input {
+  flex: none;
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  margin: 0;
+  accent-color: var(--analysis-purple);
+}
+
+.qualitative-workspace .interview-title {
+  margin-block: .55rem .25rem;
+}
+
+.qualitative-workspace .interview-source {
+  padding: .7rem .85rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .6rem;
+  background: var(--analysis-field);
+}
+
+.qualitative-workspace .interview-source summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.qualitative-workspace .interview-source[open] .interview-copy {
+  max-block-size: 18rem;
+  margin-block: .7rem 0;
+  overflow: auto;
+}
+
+.qualitative-workspace .interview-copy {
+  margin-block: .55rem 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  text-align: start;
+}
+
+.qualitative-workspace .interview-segments {
+  display: grid;
+  gap: .55rem;
+  margin: .7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qualitative-workspace .interview-segment {
+  min-inline-size: 0;
+  padding: .7rem .85rem;
+  border: 1px solid var(--analysis-line);
+  border-inline-start: .2rem solid var(--analysis-purple);
+  border-radius: .6rem;
+  background: var(--analysis-field);
+}
+
+.qualitative-workspace .interview-segment:focus {
+  outline: 2px solid var(--analysis-outline);
+  outline-offset: 2px;
+}
+
+.qualitative-workspace .interview-line-editor {
+  margin-block-start: .45rem;
+}
+
+.qualitative-workspace .interview-link {
+  color: var(--analysis-accent-ink);
+  text-underline-offset: .2em;
+}
+
+.qualitative-workspace .interview-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+  margin-block-start: .65rem;
+}
+
+.qualitative-workspace [data-interview-feedback] {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--analysis-outline);
+}

@@ -31,7 +31,7 @@ function renderDataAnalysisSurface(content, {phase, studyId, onStage, busy = fal
   body.innerHTML = `<section class="spectral-analysis" data-stage="${phase}" aria-label="${text('נתונים וניתוח')}">
     <header class="spectral-header"><div class="spectral-title">
       <h2>${text('נתונים וניתוח')}</h2><p data-spectral-study dir="auto"></p>
-    </div></header>
+    </div>${dataAnalysisTrackControls('quantitative')}</header>
     <div class="spectral-studio">
       <nav class="spectral-journey" aria-labelledby="spectral-steps-title">
         <h3 id="spectral-steps-title">${text('שלבי הניתוח')}</h3>

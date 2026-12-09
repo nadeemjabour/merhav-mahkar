@@ -48,9 +48,15 @@ module.exports = function renderWorkspace({legacyInterface = false, writingDraft
     'questionnaire-workflow.js',
     'statistics-studio.js',
     'statistics-workspace.js',
-    'data-analysis.js'
+    'data-analysis.js',
+    'qualitative-workspace.js',
+    'qualitative-interviews.js'
   ].map(read);
+  const qualitativeSetup = 'const QualitativeSetup = (() => {\n'
+    + 'const module = {exports:{}};\n' + read('qualitative-setup.cjs')
+    + '\nreturn module.exports;\n})();';
   const runtime = [
+    qualitativeSetup,
     ...featureScripts,
     statisticsEngine,
     ...['statistics-guided-analysis.js', 'instrument-studio-art.js', 'instrument-registry.js', 'workspace-startup.js'].map(read)
@@ -93,6 +99,8 @@ module.exports = function renderWorkspace({legacyInterface = false, writingDraft
     'publication-orbit.css',
     'activity-log.css',
     'data-analysis.css',
+    'qualitative-workspace.css',
+    'qualitative-interviews.css',
     'spectral-sidebar.css',
     'research-voice-sculpture.css'
   ]

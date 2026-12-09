@@ -83,7 +83,7 @@ let hostedStatisticsView;
 
 function selectWorkspaceArea(key) {
   if (key !== 'statistics') return go(key);
-  if (view !== 'statistics' && view !== 'analyses') return go('analyses');
+  if (!['statistics','analyses','qualitative'].includes(view)) return go('analyses');
   const toggle = $('#workspace-nav-toggle');
   if (toggle?.getAttribute('aria-expanded') === 'true') toggleWorkspaceMenu(toggle);
 }
@@ -92,7 +92,7 @@ function workspaceNavigationButton(key, inLibrary) {
   const item = menus[key];
   const label = uiText(key === 'statistics' ? 'נתונים וניתוח' : item.slice(3));
   const active = view === key || (key === 'dashboard' && view === 'papers') ||
-    (key === 'library' && inLibrary) || (key === 'statistics' && view === 'analyses');
+    (key === 'library' && inLibrary) || (key === 'statistics' && ['analyses','qualitative'].includes(view));
   const marker = key === 'statistics' ? 'data-statistics="true"' : 'data-workspace-section="' + key + '"';
   const icon = workspaceIcon(key === 'library' ? 'sources' : key === 'statistics' ? 'analyses' : key, item[0]);
   return `<button type="button" ${marker} class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''} aria-label="${esc(label)}" onclick="selectWorkspaceArea('${key}')"><span class="nav-category-icon" aria-hidden="true">${icon}</span><span class="nav-category-label">${esc(label)}</span></button>`;
@@ -171,6 +171,11 @@ function renderBody() {
       busy:analysisPlanner.saving
     });
     bindAnalysisPlanning($('#body').querySelector('.analysis-planner'));
+    updateHostedStorageLabel();
+    return;
+  }
+  if (topLevel && view === 'qualitative') {
+    renderQualitativeWorkspace();
     updateHostedStorageLabel();
     return;
   }

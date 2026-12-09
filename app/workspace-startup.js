@@ -7,6 +7,14 @@ function applyWorkspaceDeepRoute() {
   const hash = location.hash;
   const materials = materialsLibraryRoute(hash);
   if (materials) return materials;
+  const qualitativeRoute = hash.match(/^#analyses\/qualitative(?:\/([^/]+)(?:\/(interviews)(?:\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?)?)?)?$/);
+  if (qualitativeRoute) {
+    const study = S.papers.find(paper => encodeURIComponent(paper.id) === qualitativeRoute[1]);
+    const interviews = study && qualitativeRoute[2] ?
+      {interviewId:qualitativeRoute[3],versionId:qualitativeRoute[4],segmentId:qualitativeRoute[5]} : null;
+    go('qualitative',study?.id,{interviews});
+    return 'qualitative';
+  }
   const analysisPlan = hash.match(/^#statistics\/plan\/([^/]+)$/);
   if (analysisPlan) {
     const saved = S.analyses.find(record => encodeURIComponent(record.id) === analysisPlan[1]);

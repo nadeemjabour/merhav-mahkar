@@ -5,6 +5,9 @@ function saveRecord(s,{kind,data,baseline={},draftKey,expectExisting=false}){
  if(!kinds.has(kind)||!data||typeof data.id!=='string'||!data.id)throw Error('רשומה לא תקינה');
  let index=s[kind].findIndex(x=>x.id===data.id),current=index<0?null:s[kind][index],next=current?{...current}:{},changed=false;
  if(!current&&(expectExisting||(kind==='tasks'&&baseline?.id===data.id)))throw Error(kind==='chapters'?'הפרק לא נמצא':'המשימה לא נמצאה');
+ if(kind==='papers'&&Object.hasOwn(data,'qualitativeSetup')&&!equal(data.qualitativeSetup,current?.qualitativeSetup)){
+  throw Error('יש לשמור את ההגדרה מתוך מסך הניתוח האיכותני.');
+ }
  if(kind==='chapters'&&expectExisting&&current.paperId!==baseline.paperId)throw Error('הפרק לא נמצא');
  for(let [key,value]of Object.entries(data)){if(['__proto__','prototype','constructor'].includes(key))throw Error('שדה לא תקין');if(key==='updated')continue;if(current&&equal(value,baseline[key]))continue;if(current&&!equal(current[key],baseline[key])&&!equal(current[key],value))throw Error('אותו שדה עודכן בחלון אחר. הטיוטה שלך נשמרה; יש לפתוח מחדש את העריכה ולבדוק את השינוי.');next[key]=value;changed=true}
  if(expectExisting&&kind==='tasks'&&(!next.start||!next.due||next.start>next.due))throw Error('מועד הסיום קודם להתחלה או שחסר תאריך');

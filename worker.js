@@ -2,7 +2,8 @@ const keys=['papers','chapters','tasks','notes','files','tools','sources','oppor
 const blank=()=>Object.fromEntries(keys.map(k=>[k,[]]));
 const safe=s=>String(s||'ללא שם').replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').slice(0,100);
 const categories=['טיוטות ופרקים','מקורות','כלי מחקר','נתונים וניתוח','הגשות'];
-const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});
+const qualitativeInterviews=require('./qualitative-interviews.cjs');
+const json=(data,status=200)=>new Response(JSON.stringify(qualitativeInterviews.publicResponse(data)),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});
 const fail=m=>{throw Error(m)};
 const log=(s,message,paperId)=>s.activity.unshift({id:crypto.randomUUID(),date:new Date().toISOString(),message,paperId});
 const fileKey=f=>f.cloudKey||'files/'+f.id;
@@ -71,6 +72,13 @@ export default {async fetch(request,env){try{
  if(!env.BUCKET)return json({error:'אחסון האתר לא חובר'},503);
  if(route==='/api/health')return json({ok:true,storage:'R2',private:true});
  const {s,etag}=await load(env);
+ if(route==='/api/qualitative-interviews'){
+  if(request.method==='GET')return json(qualitativeInterviews.read(s,Object.fromEntries(u.searchParams)));
+  if(!post)return json({error:'פעולה לא נתמכת'},405);
+  const input=await request.json(),changed=qualitativeInterviews.save(s,input,new Date().toISOString());
+  const saved=changed?await save(env,s,etag):s;
+  return json({state:saved,...qualitativeInterviews.read(saved,{paperId:input.paperId,interviewId:input.interviewId})});
+ }
  if(post&&route==='/api/instrument-match'){
   const input=await request.json();
   const result=await require('./instrument-match.cjs')({input,tools:s.tools,apiKey:env.OPENAI_API_KEY});
@@ -109,7 +117,15 @@ export default {async fetch(request,env){try{
   return json({state:await save(env,s,etag),file:out});
  }
  if(post&&route==='/api/draft'){const {draft:d}=await request.json();if(!d||typeof d.key!=='string'||!d.data)fail('טיוטה לא תקינה');let i=s.drafts.findIndex(x=>x.key===d.key);if(i<0)s.drafts.push(d);else s.drafts[i]=d;return json(await save(env,s,etag))}
- if(post&&route==='/api/state'){const b=await request.json(),next=validate(b.state);if(b.rev!==s.rev)fail('הנתונים השתנו בחלון אחר. רעננו לפני שמירה.');if(JSON.stringify(next.files)!==JSON.stringify(s.files))fail('יש לעדכן קבצים דרך פעולת הקבצים');for(const p of next.papers){const prev=s.papers.find(x=>x.id===p.id);if(prev&&(prev.code!==p.code||prev.folderName!==p.folderName))fail('אין לשנות את מזהה תיקיית המאמר')}next.rev=s.rev;log(next,'נשמר עדכון');return json(await save(env,next,etag))}
+ if(post&&route==='/api/state'){
+  const b=await request.json(),next=validate(b.state);
+  if(b.rev!==s.rev)fail('הנתונים השתנו בחלון אחר. רעננו לפני שמירה.');
+  if(JSON.stringify(next.files)!==JSON.stringify(s.files))fail('יש לעדכן קבצים דרך פעולת הקבצים');
+  for(const p of next.papers){const prev=s.papers.find(x=>x.id===p.id);if(prev&&(prev.code!==p.code||prev.folderName!==p.folderName))fail('אין לשנות את מזהה תיקיית המאמר')}
+  require('./qualitative-setup.cjs').preserveOnStateSave(s,next);
+  qualitativeInterviews.preserveOnStateSave(s,next);
+  next.rev=s.rev;log(next,'נשמר עדכון');return json(await save(env,next,etag));
+ }
  if(post&&route==='/api/upload'){
  const b=await request.json();
  if (b.versionOf !== undefined) {
@@ -149,7 +165,7 @@ export default {async fetch(request,env){try{
  const input=request.headers.get('Content-Type')==='application/zip'?request.body:new Response(Buffer.from((await request.json()).data,'base64')).body;
  const reader=new ZipReader(input),prefix='restore/'+crypto.randomUUID()+'/',restored=new Map();let incoming,manifest;
  while(true){const entry=await reader.next();if(!entry)break;if(entry.name==='state.json')incoming=JSON.parse(Buffer.from(entry.data).toString());else if(entry.name==='backup.json')manifest=JSON.parse(Buffer.from(entry.data).toString());else if(/^files\/[a-zA-Z0-9_-]+$/.test(entry.name)){const key=prefix+entry.name;await env.BUCKET.put(key,entry.data);restored.set(entry.name.slice(6),{key,size:entry.data.length})}}
- validate(incoming||{});for(const f of [...incoming.files,...(incoming.deletedFiles||[])]){const staged=restored.get(f.id);if(!staged||staged.size!==f.size)fail('קובץ חסר בגיבוי');f.cloudKey=staged.key}
+ validate(incoming||{});qualitativeInterviews.validateBackup(incoming);for(const f of [...incoming.files,...(incoming.deletedFiles||[])]){const staged=restored.get(f.id);if(!staged||staged.size!==f.size)fail('קובץ חסר בגיבוי');f.cloudKey=staged.key}
  const chats=incoming.conversations;delete incoming.conversations;if(chats&&!Array.isArray(chats))fail('שיחה לא תקינה');const scope=manifest?.scope==='paper',pid=manifest?.paperId;
  let next=scope?require('./paper-backup.cjs').mergePaperBackup(s,incoming,pid):incoming;next.rev=s.rev;
  require('./file-versions.cjs').repairVersionHeads(next);log(next,scope?'שוחזר ומוזג גיבוי מאמר':'שוחזר גיבוי',pid);

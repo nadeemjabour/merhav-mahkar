@@ -96,5 +96,139 @@ const internalVersion = await uploadCopy('internal-revision.txt','internal revis
 });
 assert.equal(internalVersion.file.paperId,'paper1');
 assert.equal(internalVersion.file.sensitive,true);
+const setupModel = require('./app/qualitative-setup.cjs');
+const study = {id:'qualitative-fixture',code:'Q1',title:'Qualitative test study',
+  goal:'  Identify barriers described by learners.  ',questions:'How do learners describe barriers?'};
+await request('/api/save-record',{kind:'papers',data:study});
+const draft = setupModel.createDraft(study);
+const setupAction = (revision, value, approve=false) => ({
+  action:'save-qualitative-setup', paperId:study.id, expectedRevision:revision, draft:value, approve
+});
+const readSetup = async () => {
+  const state = await (await request('/api/state')).json();
+  assert.equal(state.papers.find(paper=>paper.id==='paper1').qualitativeSetup,undefined);
+  return state.papers.find(paper=>paper.id===study.id).qualitativeSetup;
+};
+const rejectedSetup = async payload => {
+  const reply = await worker.fetch(new Request('https://example.test/api/workspace',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+  }),env);
+  assert.equal(reply.status,400);
+};
+
+await rejectedSetup(setupAction(0,draft,true));
+await request('/api/workspace',setupAction(0,draft));
+assert.equal((await readSetup()).current.status,'draft');
+assert.deepEqual((await readSetup()).current.items.map(item=>item.original),[study.goal,study.questions]);
+for (const item of draft.items) {
+  Object.assign(item,{classification:'qualitative',rationale:'Participant experiences',
+    requiredEvidence:'Interview transcripts',availableEvidence:'Planned interviews',scope:'partial'});
+}
+const mixed = draft.items[1];
+mixed.classification = 'mixed';
+mixed.qualitativeComponent = 'Reported experiences';
+await rejectedSetup(setupAction(1,draft,true));
+mixed.quantitativeComponent = 'Survey scores';
+draft.method = {name:'reflexive-thematic',approach:'inductive',depth:'semantic',
+  justification:'Identify shared and divergent accounts',adaptation:'Review the patterns against the transcripts'};
+await request('/api/workspace',setupAction(1,draft,true));
+const approved = (await readSetup()).current;
+assert.equal(approved.status,'approved');
+assert.equal(approved.items[1].quantitativeComponent,'Survey scores');
+await rejectedSetup(setupAction(1,draft));
+
+const updatedStudy = {...study,questions:'How do learners describe support?'};
+await request('/api/save-record',{kind:'papers',data:{id:study.id,questions:updatedStudy.questions},baseline:study});
+await rejectedSetup(setupAction(2,draft));
+const synced = setupModel.syncSource(draft,updatedStudy);
+assert.equal(synced.items[0].id,draft.items[0].id);
+assert.notEqual(synced.items[1].id,draft.items[1].id);
+await request('/api/workspace',setupAction(2,synced));
+let storedSetup = await readSetup();
+assert.equal(storedSetup.current.version,2);
+assert.deepEqual(storedSetup.history,[approved]);
+
+const genericState = await (await request('/api/state')).json();
+delete genericState.papers.find(paper=>paper.id===study.id).qualitativeSetup;
+await request('/api/state',{state:genericState,rev:genericState.rev});
+assert.deepEqual(await readSetup(),storedSetup);
+console.log('PASS qualitative setup: exact source wording, draft, mixed-method approval, concurrency, study scope and version history');
+const interviewsApi = '/api/qualitative-interviews';
+const readInterviews = async (paperId, params={}) =>
+  (await request(interviewsApi+'?'+new URLSearchParams({paperId,...params}))).json();
+const writeInterview = async payload => (await request(interviewsApi,payload)).json();
+const expectInterviewError = async (payload,status) => {
+  const reply = await worker.fetch(new Request('https://example.test'+interviewsApi,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+  }),env);
+  assert.equal(reply.status,status,await reply.text());
+};
+const intake = {action:'import',paperId:study.id,interviewId:crypto.randomUUID(),
+  participantCode:'P01',language:'עברית וערבית',date:'2026-12-01',consent:true,
+  sourceText:'  מראיינת: מה זכור לך?\r\n\r\nמשתתפת: [לא ברור] ثم عدت.  '};
+await expectInterviewError({...intake,consent:false},400);
+let transcript = await writeInterview(intake);
+const firstVersionId = transcript.interview.selected.id;
+assert.equal(transcript.interview.sourceText,intake.sourceText);
+assert.equal(transcript.interview.selected.segments.length,2);
+assert.equal(transcript.interview.selected.segments[1].review,true);
+assert.equal(transcript.setupApproved,false);
+assert.equal(transcript.state.qualitativeInterviews,undefined);
+assert.equal((await writeInterview(intake)).interviews.length,1);
+const otherIntake={...intake,paperId:'paper1',interviewId:crypto.randomUUID(),sourceText:'סיפור של מחקר נפרד'};
+await writeInterview(otherIntake);
+assert.deepEqual((await readInterviews('paper1')).interviews.map(row=>row.id),[otherIntake.interviewId]);
+assert.deepEqual((await readInterviews(study.id)).interviews.map(row=>row.id),[intake.interviewId]);
+const foreignRead=await worker.fetch(new Request('https://example.test'+interviewsApi+'?paperId=paper1&interviewId='+intake.interviewId),env);
+assert.equal(foreignRead.status,400);
+
+const confirmation = {action:'save-version',paperId:study.id,interviewId:intake.interviewId,
+  expectedRevision:1,segments:transcript.interview.selected.segments,memo:'סקירת הריאיון',approve:true};
+await expectInterviewError(confirmation,400);
+await expectInterviewError({...confirmation,paperId:'paper1'},400);
+confirmation.segments[1] = {...confirmation.segments[1],text:'משתתפת: ואז חזרתי. ثم عدت.',review:false};
+transcript = await writeInterview(confirmation);
+assert.equal(transcript.interview.selected.status,'approved');
+assert.equal(transcript.interview.selected.id,firstVersionId);
+assert.equal(transcript.setupApproved,false);
+const approvedSegments = transcript.interview.selected.segments;
+
+const setupReadyDraft=setupModel.createDraft(updatedStudy,storedSetup.current);
+Object.assign(setupReadyDraft.items[1],{
+  classification:'qualitative',rationale:'Reported support',
+  requiredEvidence:'Approved transcripts',scope:'partial'
+});
+await request('/api/workspace',setupAction(3,setupReadyDraft,true));
+assert.equal((await readInterviews(study.id)).setupApproved,true);
+
+const revised = {...confirmation,expectedRevision:2,approve:false,
+  segments:approvedSegments.map((segment,i)=>i ? {...segment,text:segment.text+' שוב.'} : segment)};
+transcript = await writeInterview(revised);
+assert.equal(transcript.interview.selected.number,2);
+assert.equal(transcript.interview.selected.status,'draft');
+assert.deepEqual(transcript.interview.selected.segments.map(line=>line.id),approvedSegments.map(line=>line.id));
+await expectInterviewError(revised,409);
+const archived = await readInterviews(study.id,{interviewId:intake.interviewId,versionId:firstVersionId});
+assert.deepEqual(archived.interview.selected.segments,approvedSegments);
+assert.equal(archived.interview.selected.status,'approved');
+assert.equal(archived.interview.sourceText,intake.sourceText);
+
+const stateAfterInterviews = await (await request('/api/state')).json();
+assert.equal(stateAfterInterviews.qualitativeInterviews,undefined);
+assert.ok(!JSON.stringify(stateAfterInterviews).includes(intake.sourceText));
+await request('/api/state',{rev:stateAfterInterviews.rev,state:{...stateAfterInterviews,qualitativeInterviews:[]}});
+assert.equal((await readInterviews(study.id)).interviews.length,1);
+const transcriptBackupBytes = await (await request('/api/backup?paperId='+study.id)).arrayBuffer();
+const transcriptBackup = await JSZip.loadAsync(transcriptBackupBytes);
+const transcriptSnapshot = JSON.parse(await transcriptBackup.file('state.json').async('string'));
+assert.deepEqual(transcriptSnapshot.qualitativeInterviews.map(row=>row.id),[intake.interviewId]);
+assert.equal(transcriptSnapshot.qualitativeInterviews[0].sourceText,intake.sourceText);
+const restoredTranscript = await worker.fetch(new Request('https://example.test/api/restore',{
+  method:'POST',headers:{'Content-Type':'application/zip'},body:transcriptBackupBytes
+}),env);
+assert.equal(restoredTranscript.status,200,await restoredTranscript.text());
+assert.equal((await readInterviews(study.id,{interviewId:intake.interviewId})).interview.selected.number,2);
+assert.deepEqual((await readInterviews('paper1')).interviews.map(row=>row.id),[otherIntake.interviewId]);
+console.log('PASS qualitative transcripts: consent, source preservation, study scope, readiness, versioning, conflicted saves, private reads and scoped backup');
 console.log('PASS cloud: records, chapters, file recovery, scoped conversations, Word export, full and paper ZIP restore');
 })().catch(e=>{console.error(e.message.slice(0,1200));process.exit(1)});

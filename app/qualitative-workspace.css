@@ -1,0 +1,177 @@
+.spectral-analysis .analysis-track-switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding: .25rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .8rem;
+  background: var(--analysis-card);
+}
+
+html body main .spectral-analysis .analysis-track-switch button {
+  min-block-size: 2.65rem;
+  margin: 0;
+  inline-size: auto;
+  padding: .45rem .75rem;
+  border: 1px solid transparent;
+  border-radius: .6rem;
+  color: var(--analysis-muted);
+  background: transparent;
+}
+
+html body main .spectral-analysis .analysis-track-switch button[aria-pressed="true"] {
+  border-color: var(--analysis-line);
+  color: var(--analysis-accent-ink);
+  background: var(--analysis-active);
+  font-weight: 700;
+}
+
+.qualitative-workspace :is(.qualitative-heading, .qualitative-summary, .qualitative-section-header, .qualitative-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .7rem 1rem;
+}
+
+.qualitative-workspace .qualitative-heading {
+  margin-block: 1rem;
+}
+
+.qualitative-workspace :is(.qualitative-heading h3, .qualitative-section h3, .qualitative-help) {
+  margin: 0;
+}
+
+.qualitative-workspace .qualitative-summary {
+  border-block: 1px solid var(--analysis-line);
+  padding-block: .75rem;
+  color: var(--analysis-muted);
+}
+
+.qualitative-workspace .qualitative-status {
+  color: var(--analysis-accent-ink);
+}
+
+.qualitative-workspace .qualitative-summary time {
+  margin-inline-start: .75rem;
+}
+
+.qualitative-workspace :is(.qualitative-form, .qualitative-form-fields, .qualitative-items) {
+  display: grid;
+  gap: .9rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.qualitative-workspace .qualitative-form {
+  margin-block-start: 1rem;
+}
+
+.qualitative-workspace .qualitative-section {
+  min-inline-size: 0;
+  padding: .9rem 1rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .85rem;
+  background: var(--analysis-card);
+}
+
+.qualitative-workspace details[data-qual-context] > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.qualitative-workspace .qualitative-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: .8rem;
+  margin-block-start: .8rem;
+}
+
+.qualitative-workspace .qualitative-items {
+  margin-block-start: .8rem;
+}
+
+.qualitative-workspace .qualitative-item {
+  min-inline-size: 0;
+  margin: 0;
+  padding: .65rem .85rem .85rem;
+  border: 1px solid var(--analysis-line);
+  border-inline-start: .25rem solid var(--analysis-purple);
+  border-radius: .7rem;
+}
+
+.qualitative-workspace .qualitative-item legend {
+  padding-inline: .4rem;
+  color: var(--analysis-accent-ink);
+  font-weight: 700;
+}
+
+.qualitative-workspace :is(.qualitative-original, .qualitative-notice) {
+  padding: .65rem .8rem;
+  border-radius: .55rem;
+  background: var(--analysis-active);
+}
+
+.qualitative-workspace .qualitative-original p {
+  margin: .25rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace :is(.qualitative-help, .qualitative-original span) {
+  color: var(--analysis-muted);
+}
+
+.qualitative-workspace .qualitative-item .qualitative-help {
+  margin-block-start: .55rem;
+}
+
+.qualitative-workspace label {
+  display: grid;
+  gap: .35rem;
+  align-content: start;
+  min-inline-size: 0;
+  font-weight: 600;
+}
+
+html body main .qualitative-workspace :is(textarea, select) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  padding: .5rem .65rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .5rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-field);
+  font: inherit;
+  font-weight: 400;
+}
+
+.qualitative-workspace textarea {
+  resize: vertical;
+}
+
+.qualitative-workspace .qualitative-footer {
+  justify-content: flex-end;
+}
+
+.qualitative-workspace [data-qual-feedback] {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--analysis-outline);
+}
+
+.qualitative-workspace [hidden] {
+  display: none !important;
+}
+
+@container spectral-analysis (max-width: 42rem) {
+  .qualitative-workspace .qualitative-fields { grid-template-columns: minmax(0,1fr); }
+  .qualitative-workspace .qualitative-heading > label { inline-size: 100%; }
+  .qualitative-workspace .qualitative-footer { justify-content: flex-start; }
+}
