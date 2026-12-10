@@ -43,6 +43,13 @@ function applyWorkspaceDeepRoute() {
   const research = paperDeep && S.papers.find(paper => encodeURIComponent(paper.id) === paperDeep[1]);
   if (research) {
     const section = paperDeep[2] || 'overview';
+    if (section === 'tasks' && paperDeep[3]) {
+      const task = S.tasks.find(item => item.paperId === research.id && encodeURIComponent(item.id) === paperDeep[3]);
+      openPaperTab(research.id, 'tasks');
+      if (task) edit('tasks', task.id);
+      else toast(uiText('המשימה לא נמצאה'), true);
+      return 'papers';
+    }
     const chapter = section === 'chapters' && paperDeep[3] && S.chapters.find(item =>
       item.paperId === research.id && encodeURIComponent(item.id) === paperDeep[3]);
     if (!chapter || !openChapterWriting(research.id, chapter.id, {fromRoute:true})) {

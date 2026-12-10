@@ -134,10 +134,11 @@ test('viewer can read and cannot invoke any write tools',async () => {
   const list = await handler(request('tools/list',{}, {token:verifiedToken}));
   const {tools} = (await list.json()).result;
   assert(tools.some(tool => tool.name === 'get_research_project'));
+  assert(tools.some(tool => tool.name === 'get_research_context'));
   assert(tools.every(tool => tool.annotations.readOnlyHint));
   const read = await execute('get_research_project',{research_project_id:'paper-1'});
   assert.equal(read.structuredContent.project.title,'Existing research');
-  for (const tool of ['create_research_project','update_research_project','create_research_task','update_research_task']) {
+  for (const tool of ['create_research_project','update_research_project','create_research_task','update_research_task','create_research_draft']) {
     const denied = await execute(tool,{});
     assert.equal(denied.structuredContent.error_code,'READ_ONLY');
   }
@@ -214,7 +215,7 @@ test('Claude alone can discover OAuth and use MCP, with writes limited to approv
   const tasks = await execute('list_research_tasks',{research_project_id:project.id});
   assert.deepEqual(tasks.structuredContent.tasks.map(task=>task.id),taskIds);
   assert.deepEqual(tasks.structuredContent.tasks.map(task=>task.due_date),['2026-12-15','2026-12-16']);
-  for (const name of ['create_research_project','create_research_task','update_research_project','update_research_task']) {
+  for (const name of ['create_research_project','create_research_task','update_research_project','update_research_task','create_research_draft']) {
     const denied = await execute(name,{});
     assert.equal(denied.structuredContent.error_code,'READ_ONLY');
   }
@@ -259,3 +260,81 @@ test('rejects additional or duplicate scopes',async () => {
     assert.equal((await handler(request('tools/list',{}, {token:fixtureToken({scope})}))).status,401);
   }
 });
+
+for (const [client, oauth] of [
+  ['ChatGPT', {scope:'openid email offline_access',from:'https://chatgpt.com'}],
+  ['Claude', {configuration:claudeOnly,oauthClient:claudeId,scope:'email offline_access',from:claudeOrigin}]
+]) {
+  test(client+' keeps task changes, summary inputs and new writing in the selected research project', async () => {
+    const {execute,getState,setRole,calls} = fixture('editor',oauth);
+    const original = getState();
+    const selected = (await execute('create_research_project',{
+      title:'Selected study',description:'An isolated study of reading habits.',
+      research_questions:['How often do participants read?'],idempotency_key:'selected-study-create'
+    })).structuredContent.project.id;
+    const scope = {research_project_id:selected};
+    const task = (await execute('create_research_task',{
+      ...scope,title:'Review reading diaries',idempotency_key:'reading-task-create'
+    })).structuredContent.task;
+    const update = await execute('update_research_task',{
+      ...scope,task_id:task.id,status:'completed',due_date:'2026-12-20',idempotency_key:'reading-task-update'
+    });
+    assert.equal(update.structuredContent.saved,true);
+    const completed = (await execute('get_research_task',{...scope,task_id:task.id})).structuredContent.task;
+    assert.equal(completed.status,'הושלם');
+    assert.equal(completed.due_date,'2026-12-20');
+    assert.deepEqual((await execute('list_research_tasks',scope)).structuredContent.tasks.map(item=>item.id),[task.id]);
+
+    assert.equal(update.structuredContent.workspace_links.task,origin+'/#paper/'+selected+'/tasks/'+task.id);
+    const overview = (await execute('get_research_context',scope)).structuredContent;
+    assert.equal(overview.workspace_links.tasks,origin+'/#paper/'+selected+'/tasks');
+    assert.equal(overview.research_project_id,selected);
+    assert.equal(overview.profile.description,'An isolated study of reading habits.');
+    assert.deepEqual(overview.profile.research_questions,['How often do participants read?']);
+    assert.equal(overview.counts.tasks,1);
+    assert.equal(overview.counts.completed_tasks,1);
+
+    const otherTask = {...scope,task_id:'task-1'};
+    const beforeInvalid = getState();
+    assert.equal((await execute('get_research_task',otherTask)).structuredContent.error_code,'TASK_NOT_FOUND');
+    assert.equal((await execute('update_research_task',{
+      ...otherTask,status:'completed',idempotency_key:'wrong-project-update'
+    })).structuredContent.error_code,'TASK_NOT_FOUND');
+    assert.deepEqual(getState(),beforeInvalid);
+
+    const draftInput = {...scope,title:'Reading diaries summary',content:'We have reviewed the reading diaries.',
+      idempotency_key:'reading-draft-create'};
+    const draft = (await execute('create_research_draft',draftInput)).structuredContent;
+    assert.equal(draft.saved,true);
+    assert.equal(draft.workspace_links.chapter,origin+draft.chapter.editor_path);
+    assert.equal(draft.chapter.research_project_id,selected);
+    const writesAfterDraft = calls.write;
+    const replay = (await execute('create_research_draft',draftInput)).structuredContent;
+    assert.equal(replay.replayed,true);
+    assert.equal(replay.chapter.id,draft.chapter.id);
+    assert.equal(calls.write,writesAfterDraft);
+    const chapter = {section:'chapters',chapter_id:draft.chapter.id};
+    const saved = (await execute('get_research_context',{...scope,...chapter})).structuredContent.chapters;
+    assert.deepEqual(saved.map(item=>[item.id,item.content]),[[draft.chapter.id,draftInput.content]]);
+    assert.equal((await execute('get_research_context',{
+      research_project_id:'paper-1',...chapter
+    })).structuredContent.error_code,'CHAPTER_NOT_FOUND');
+    assert.equal((await execute('create_research_draft',{
+      ...draftInput,research_project_id:'paper-1',parent_chapter_id:draft.chapter.id,
+      idempotency_key:'wrong-project-parent'
+    })).structuredContent.error_code,'CHAPTER_NOT_FOUND');
+    const state = getState();
+    assert.deepEqual(state.papers.find(item=>item.id==='paper-1'),original.papers[0]);
+    assert.deepEqual(state.tasks.find(item=>item.id==='task-1'),original.tasks[0]);
+    assert.deepEqual(state.chapters.filter(item=>item.paperId==='paper-1'),[]);
+    assert.equal(state.chapters.filter(item=>item.id===draft.chapter.id).length,1);
+
+    setRole('viewer');
+    const view = (await execute('get_research_context',{...scope,...chapter})).structuredContent;
+    assert.equal(view.chapters[0].content,draftInput.content);
+    const denied = await execute('create_research_draft',{...draftInput,idempotency_key:'viewer-draft-create'});
+    assert.equal(denied.structuredContent.error_code,'READ_ONLY');
+    assert.equal(calls.write,writesAfterDraft);
+    assert.deepEqual(getState(),state);
+  });
+}

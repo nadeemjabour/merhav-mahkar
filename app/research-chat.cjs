@@ -40,7 +40,7 @@ function questionIntent(q) {
   if (/מקורות|ביבליוגרפ|مراجع|sources/.test(q)) return 'sources';
   if (/משימ|לקדם|הבא|לעשות|مهام|tasks|next/.test(q)) return 'tasks';
   if (/פרקים|פרק|فصول|chapters/.test(q)) return 'chapters';
-  if (/תמונ|מצב|שלב|עומד|מתקדם|סיכום|סקירה כללית|התקדמות|ملخص|حالة|summary|status|overview/.test(q)) return 'summary';
+  if (/תמונ|מצב|שלב|עומד|מתקדם|סיכום|(?:^|\s)(?:תסכם|תסכמי|סכם|סכמי)(?:\s|$)|סקירה כללית|התקדמות|ملخص|لخص|حالة|summar(?:y|iz|is)|status|overview/.test(q)) return 'summary';
   return 'search';
 }
 

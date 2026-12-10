@@ -93,7 +93,7 @@ export function createVercelMcpHandler({env = process.env, fetcher = fetch, data
       if (!roles.has(role)) return jsonPrivate({error:'Workspace access required'},403);
       const principal = {id:user.id,email:'',canWrite:role !== 'viewer'};
       return await mcp.dispatchMcp(request,principal,{
-        ...stateStorage(database,workspaceId,user.id),saveRecord:records.saveRecord,protocols,oauthScope
+        ...stateStorage(database,workspaceId,user.id),saveRecord:records.saveRecord,protocols,oauthScope,workspaceOrigin:config.origin
       });
     } catch {
       return jsonPrivate({error:'MCP service temporarily unavailable'},503);

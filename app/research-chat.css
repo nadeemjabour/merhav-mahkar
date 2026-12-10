@@ -63,6 +63,23 @@ html body main .conversation-workspace .active-study {
   box-shadow: inset 0 1px #b4c9e08a,0 14px 25px -21px #152a4baf;
 }
 
+.conversation-workspace .active-study .chat-study-assistant {
+  justify-self: start;
+  max-inline-size: 100%;
+  border: 1px solid #adc1dd;
+  color: #fff;
+  background: #294666;
+}
+.chat-assistant-handoff .chat-handoff-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-block: .8rem;
+}
+.chat-assistant-handoff .field[hidden] { display: none; }
+.chat-assistant-handoff [data-copy-status]:empty { display: none; }
+
 .conversation-workspace .active-study::before {
   content: "";
   position: absolute;

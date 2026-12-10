@@ -45,3 +45,11 @@ const customAnswer = answerResearchQuestion(customSource, sourceQuestion, 'study
 assert.ok(customAnswer.text.includes(userTitle));
 assert.equal(customAnswer.links[0].label,userTitle);
 console.log('PASS: English and Arabic shortcuts give localized answers, scoped to the paper and preserving record titles.');
+
+const scopedSummary = answerResearchQuestion(fixture,'תסכם לי','study-b','study-a');
+assert.equal(scopedSummary.contextPaperId,'study-b');
+assert.deepEqual(scopedSummary.links.map(link=>link.paperId),['study-b']);
+assert.match(scopedSummary.text,/Fieldwork B/);
+assert.doesNotMatch(scopedSummary.text,/Fieldwork A|Interview follow-up/);
+const scopedTasks = answerResearchQuestion(fixture,'תפתח לי את המשימות','study-b','study-a');
+assert.doesNotMatch(scopedTasks.text,/Interview follow-up/);
