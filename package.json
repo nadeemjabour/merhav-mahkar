@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "node build-vercel.cjs",
-    "test:vercel": "node --test test-vercel.mjs test-mcp-consent.mjs test-vercel-mcp.mjs test-project-actions.cjs"
+    "test:vercel": "node --test test-vercel.mjs test-mcp-consent.mjs test-vercel-mcp.mjs test-project-actions.cjs test-mcp-analysis.cjs test-mcp-research-resources.cjs test-mcp-expanded.cjs test-mcp-study-work.cjs"
   },
   "dependencies": {
     "pg": "8.23.1"
