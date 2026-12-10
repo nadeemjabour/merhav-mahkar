@@ -45,7 +45,11 @@ function concurrentBucket(state) {
  for(const name of ['edit_research_task','delete_research_task'])assert((await call({},owner,b,name)).body.result.isError);
  const complete=new Bucket();const done=await call({...base,initial_status:'completed'},owner,complete);assert.equal(done.body.result.structuredContent.task.work_status,'הושלם');assert.equal(complete.state().tasks[0].done,base.description);
  const defaults=new Bucket();const defaultResult=await call({research_project_id:'p1',title:'Default task',idempotency_key:'default-0001'},owner,defaults);assert.equal(defaultResult.body.result.structuredContent.task.priority,'רגילה');assert.equal(defaultResult.body.result.structuredContent.task.status,'לביצוע');assert.equal(defaultResult.body.result.structuredContent.task.due_date,null);
- const info=await worker.fetch(new Request('https://example.test/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})}),env);const list=(await info.json()).result.tools;assert.equal(list.length,11);assert.equal(list.filter(t=>t.annotations.readOnlyHint).length,6);assert(!list.find(t=>/^(edit|delete)_/.test(t.name)));
+ const info=await worker.fetch(new Request('https://example.test/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})}),env);
+ const list=(await info.json()).result.tools;
+ assert.deepEqual(list,require('./mcp-tasks.cjs').TOOLS,'Bundled worker must publish the same tools and schemas as Vercel');
+ const note=await call({research_project_id:'p1',title:'Lab note',content:'Exercise the bundled writer.',idempotency_key:'worker-note-key'},owner,new Bucket(),'create_research_note');
+ assert.equal(note.body.result.isError,false,'Study write should work inside the bundled Web Crypto runtime');
  console.log('PASS create MCP (isolated storage only): app visibility, defaults/mapping, exact and concurrent retries, conflicting keys, concurrent app edits, outage/recovery, lost acknowledgement, validation, ownership, and completion.');
  await checkResearchWrites(call,worker,owner,env);
 })().catch(e=>{console.error(e);process.exitCode=1});

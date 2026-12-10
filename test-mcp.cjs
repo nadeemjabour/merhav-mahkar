@@ -4,8 +4,20 @@ function checkState(s){const before=JSON.stringify(s);const list=callReadTool(s,
 (async()=>{checkState(sample);assert.equal(callReadTool(sample,'list_research_tasks',{status:'completed'}).total,1);assert.equal(callReadTool(sample,'list_research_tasks',{priority:'high'}).total,1);assert.equal(callReadTool(sample,'list_research_tasks',{due_from:'2026-11-05',due_to:'2026-11-05'}).total,1);assert.equal(callReadTool(sample,'list_research_tasks',{has_due_date:false}).total,1);assert.equal(callReadTool(sample,'list_research_tasks',{limit:1}).next_offset,1);assert.throws(()=>callReadTool(sample,'list_research_tasks',{due_date:'2026-02-30'}));assert.throws(()=>callReadTool(sample,'get_research_task',{task_id:'missing'}));assert.throws(()=>callReadTool(sample,'delete_task',{}));
  let reads=0;const env={MCP_OWNER_EMAIL:'owner@example.com'},owner={'oai-authenticated-user-id':'site-owner-id','oai-authenticated-user-email':'owner@example.com'};
  const rpc=async(method,params,headers={})=>handleMcp(new Request('https://site.example/mcp',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env,async()=>{reads++;return {s:sample}});
- assert.equal((await (await rpc('server/discover')).json()).result.supportedVersions[0],'2026-07-28');assert.deepEqual((await (await rpc('tools/list')).json()).result.tools.map(t=>t.name),TOOLS.map(t=>t.name));assert.equal(TOOLS.filter(t=>t.annotations.readOnlyHint).length,6);
- assert.deepEqual(TOOLS.filter(t=>t.annotations.destructiveHint).map(t=>t.name),['update_research_project','update_research_task']);
+ assert.equal((await (await rpc('server/discover')).json()).result.supportedVersions[0],'2026-07-28');
+ const catalog=(await (await rpc('tools/list')).json()).result.tools;
+ assert.deepEqual(catalog.map(t=>t.name),TOOLS.map(t=>t.name));
+ const names=new Map(catalog.map(t=>[t.name,t.annotations]));
+ assert.equal(names.size,catalog.length,'Tool names must be unique');
+ for(const name of ['list_research_projects','list_research_tasks','search_research_tasks','get_research_task',
+   'get_research_project','get_research_context','get_research_analysis','list_research_files','get_research_file_versions',
+   'list_research_sources','get_research_source','list_research_notes','list_research_instruments','list_research_opportunities',
+   'list_research_milestones']) assert.equal(names.get(name)?.readOnlyHint,true,name);
+ for(const name of ['create_research_project','create_research_task','create_research_draft','create_research_analysis_plan',
+   'create_research_source','create_research_note','create_research_instrument','create_research_opportunity'])
+   assert.equal(names.get(name)?.readOnlyHint,false,name);
+ for(const name of ['update_research_project','update_research_task','update_research_source','update_research_note',
+   'update_research_instrument','update_research_opportunity','update_research_draft']) assert.equal(names.get(name)?.destructiveHint,true,name);
  assert.equal((await rpc('tools/call',{name:'list_research_tasks'},{})).status,403);assert.equal((await rpc('tools/call',{name:'list_research_tasks'},{...owner,'oai-authenticated-user-email':'other@example.com'})).status,403);assert.equal(reads,0);
  let good=await (await rpc('tools/call',{name:'get_research_task',arguments:{task_id:'a'}},owner)).json();assert.equal(good.result.structuredContent.task.id,'a');sample.tasks[0].title='Current changed title';good=await (await rpc('tools/call',{name:'get_research_task',arguments:{task_id:'a'}},owner)).json();assert.equal(good.result.structuredContent.task.title,'Current changed title');
  assert((await (await rpc('tools/call',{name:'delete_task'},owner)).json()).result.isError);assert.equal(reads,2);
