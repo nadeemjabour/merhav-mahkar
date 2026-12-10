@@ -9,7 +9,8 @@ export function isMcpScope(scope) {
   if (typeof scope !== 'string') return false;
   // Claude requests a refresh token when Supabase advertises offline_access.
   const requested = scope.split(' ');
-  return requested.length === 2 && requested.includes(oauthScope) && requested.includes('offline_access');
+  if (requested.length === 2) return requested.includes(oauthScope) && requested.includes('offline_access');
+  return requested.length === 3 && requested.includes('openid') && requested.includes(oauthScope) && requested.includes('offline_access');
 }
 
 function httpsOrigin(value) {
