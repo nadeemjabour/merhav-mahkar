@@ -12,12 +12,13 @@ const methods = {
 };
 const textField = maxLength => ({type:'string', minLength:1, maxLength});
 const choice = values => ({type:'string', enum:values});
-function analysisTools({object, projectId, idempotencyKey, annotations, createAnnotations}) {
-  const plan = {
-    research_project_id:projectId, title:textField(300), question:textField(3000),
+function analysisTools({object, projectId, idempotencyKey, expectedUpdatedAt, annotations, createAnnotations, updateAnnotations}) {
+  const fields = {
+    title:textField(300), question:textField(3000),
     outcome:textField(300), predictor:textField(300), outcome_scale:choice(scales),
-    predictor_scale:choice(scales), method:choice(Object.keys(methods)), idempotency_key:idempotencyKey
+    predictor_scale:choice(scales), method:choice(Object.keys(methods))
   };
+  const plan = {research_project_id:projectId, ...fields, idempotency_key:idempotencyKey};
   return [
     {
       name:'get_research_analysis',
@@ -31,6 +32,13 @@ function analysisTools({object, projectId, idempotencyKey, annotations, createAn
       name:'create_research_analysis_plan',
       description:'Save a quantitative analysis plan to the selected study with its question, outcome, predictor, measurement scales, and planned method. This creates a plan visible in Data and Analysis. No test is run. Use this when the researcher asks to save a plan. Retry uncertain writes with the same idempotency_key.',
       inputSchema:object(plan, Object.keys(plan)), annotations:createAnnotations
+    },
+    {
+      name:'update_research_analysis_plan',
+      description:'Edit the supplied fields of an existing quantitative plan in the selected project. First read it with get_research_analysis (section plans). Use its id for plan_id and its updated_at for expected_updated_at. The plan keeps its ID and no test is run. Retry an uncertain save with the original idempotency_key and unchanged inputs.',
+      inputSchema:object({...plan, plan_id:textField(300), expected_updated_at:expectedUpdatedAt},
+        ['research_project_id','plan_id','idempotency_key'], {anyOf:Object.keys(fields).map(key=>({required:[key]}))}),
+      annotations:updateAnnotations
     }
   ];
 }
@@ -50,10 +58,18 @@ function methodSupportsScales(method, outcome, predictor) {
   }
 }
 
+function validatePlanConfiguration(outcome, predictor, outcomeScale, predictorScale, method, McpError) {
+  const name = value => typeof value === 'string' ? value.trim().normalize('NFC').toLowerCase() : '';
+  if (!name(outcome) || !name(predictor) || name(outcome) === name(predictor))
+    throw new McpError('VALIDATION_ERROR','Choose two different, nonempty variables.');
+  if (!scales.includes(outcomeScale) || !scales.includes(predictorScale) ||
+      !methodSupportsScales(method, outcomeScale, predictorScale))
+    throw new McpError('VALIDATION_ERROR','The method is incompatible with the selected variables’ measurement scales.');
+}
+
 function analysisPlanFields(args, McpError) {
   const outcome = args.outcome.trim(), predictor = args.predictor.trim();
-  if (!methodSupportsScales(args.method, args.outcome_scale, args.predictor_scale))
-    throw new McpError('VALIDATION_ERROR','The method is incompatible with the selected variables’ measurement scales.');
+  validatePlanConfiguration(outcome,predictor,args.outcome_scale,args.predictor_scale,args.method,McpError);
   const [method, assumptions] = methods[args.method];
   return {paperId:args.research_project_id.trim(), type:'analysis_plan', title:args.title.trim(),
     questionText:args.question.trim(), approach:'quant', variables:[outcome, predictor].join(' · '),
@@ -68,6 +84,42 @@ function analysisPlanRecord(row) {
     outcome:plain(row.outcome), predictor:plain(row.predictor), outcome_scale:plain(row.outcomeScale),
     predictor_scale:plain(row.predictorScale), method:plain(row.statisticsTest) || (row.type === 'analysis_plan' ? 'descriptive' : null),
     method_label:plain(row.method), assumptions:plain(row.assumptions,1500), updated_at:row.updated || null};
+}
+
+function editablePlan(state, projectId, id) {
+  if (!state.papers?.some(study=>study.id===projectId && !study.sensitive && !study.archived &&
+      !study.archivedAt && !study.deletedAt && !study.trashedAt)) return null;
+  // The record saver locates an analysis by its ID across the entire collection.
+  if (state.analyses?.filter(row=>row.id===id).length!==1) return null;
+  const {records} = analysisScope(state,projectId);
+  return records.find(row=>row.id===id && row.type==='analysis_plan' && (!row.approach || row.approach==='quant'));
+}
+
+function preparePlanUpdate(state, projectId, args, baseline, McpError) {
+  const current = editablePlan(state,projectId,args.plan_id.trim());
+  if (!current) throw new McpError('ANALYSIS_NOT_FOUND','Editable quantitative plan not found in this project.');
+  const conflict = () => {throw new McpError('RECORD_CHANGED','The plan has changed. Read it again before updating it.');};
+  if (args.expected_updated_at && args.expected_updated_at.trim() !== current.updated) conflict();
+  const keys = {title:'title',question:'questionText',outcome:'outcome',predictor:'predictor',
+    outcome_scale:'outcomeScale',predictor_scale:'predictorScale',method:'statisticsTest'};
+  const patch = {};
+  for (const [input, key] of Object.entries(keys)) {
+    if (!Object.hasOwn(args,input)) continue;
+    const value = input==='method' && args.method==='descriptive' ? '' : args[input].trim();
+    if (baseline && current[key]!==baseline[key] && current[key]!==value) conflict();
+    patch[key]=value;
+  }
+  const next = {...current,...patch};
+  const method = next.statisticsTest || 'descriptive';
+  validatePlanConfiguration(next.outcome,next.predictor,next.outcomeScale,next.predictorScale,method,McpError);
+  if (next.outcome!==current.outcome || next.predictor!==current.predictor)
+    patch.variables=[next.outcome,next.predictor].join(' · ');
+  if (method!==(current.statisticsTest || 'descriptive')) {
+    patch.method=methods[method][0];
+    const previousHint=methods[current.statisticsTest || 'descriptive']?.[1];
+    if (!current.assumptions || current.assumptions===previousHint) patch.assumptions=methods[method][1];
+  }
+  return {data:{id:current.id,...patch},current,changed:Object.keys(patch).some(key=>current[key]!==patch[key])};
 }
 
 function datasetRecord(row, file) {
@@ -114,17 +166,22 @@ function resultRecord(row, file) {
     calculated_at:plain(row.calculatedAt),updated_at:plain(row.updated)};
 }
 
+function analysisScope(state, studyId) {
+  const active = row => !row.sensitive && !row.archived && !row.archivedAt && !row.deletedAt && !row.trashedAt;
+  const files = new Map((state.files || []).filter(file=>file.paperId===studyId && active(file)).map(file=>[file.id,file]));
+  const hiddenFiles = new Set((state.analyses || []).filter(row=>row.paperId===studyId && !active(row) &&
+    ['statistics_dataset','statistics_attachment'].includes(row.type)).map(row=>row.fileId));
+  const records=(state.analyses || []).filter(row=>row.paperId===studyId && active(row) &&
+    (!row.fileId || (files.has(row.fileId) && !hiddenFiles.has(row.fileId))));
+  return {files,records};
+}
+
 function readAnalysis(state, args, McpError) {
   const studyId = args.research_project_id.trim();
   if (!(state.papers || []).some(p=>p.id===studyId))
     throw new McpError('PROJECT_NOT_FOUND','Research project not found.');
-  const files = new Map((state.files || []).filter(file=>file.paperId===studyId && !file.sensitive &&
-    !file.archivedAt && !file.trashedAt && !file.deletedAt).map(file=>[file.id,file]));
-  const records=(state.analyses || []).filter(row=>row.paperId===studyId && !row.sensitive && !row.archivedAt && !row.deletedAt && !row.trashedAt);
-  const hiddenFiles = new Set((state.analyses || []).filter(row=>row.paperId===studyId && (row.archivedAt || row.sensitive || row.deletedAt || row.trashedAt) &&
-    ['statistics_dataset','statistics_attachment'].includes(row.type)).map(row=>row.fileId));
+  const {files,records} = analysisScope(state,studyId);
   const inSection = row => {
-    if (row.fileId && (!files.has(row.fileId) || hiddenFiles.has(row.fileId))) return false;
     if (args.section==='plans') return row.type==='analysis_plan' || (!row.type && Boolean(row.method || row.questionText));
     if (!row.fileId) return false;
     if(args.section==='datasets') return ['statistics_dataset','statistics_attachment'].includes(row.type);
@@ -142,4 +199,4 @@ function readAnalysis(state, args, McpError) {
     [args.section]:rows.slice(offset,offset+limit).map(row=>shape(row,files.get(row.fileId)))};
 }
 
-module.exports={analysisTools, readAnalysis, analysisPlanFields, analysisPlanRecord};
+module.exports={analysisTools, readAnalysis, analysisPlanFields, analysisPlanRecord, preparePlanUpdate, editablePlan};

@@ -79,7 +79,7 @@ test('concurrent external chapter changes survive a storage retry even for unsta
 test('sources and analyses use confirmed receipts, respect study scope, and share the viewer/editor boundary',async()=>{
   const db=transport();
   const list=async(principal)=>(await (await db.invoke('tools/list',{},principal)).json()).result.tools;
-  const writeNames=['create_research_source','update_research_source','create_research_analysis_plan','update_research_draft'];
+  const writeNames=['create_research_source','update_research_source','create_research_analysis_plan','update_research_analysis_plan','update_research_draft'];
   const viewerTools=await list(reader),editTools=await list(editor);
   for(const name of writeNames){
     assert(editTools.some(tool=>tool.name===name));
@@ -104,6 +104,64 @@ test('sources and analyses use confirmed receipts, respect study scope, and shar
   assert.equal((await db.call('get_research_analysis',{research_project_id:'two',section:'plans'},reader)).plans.length,0);
   assert.equal(db.writes(),3);
 });
+test('analysis plan updates validate the merged method and variables and leave other records untouched',async()=>{
+  const db=transport();
+  const created=await db.call('create_research_analysis_plan',analysis);
+  const planId=created.analysis_plan.id;
+  const stored=db.state().analyses[0];
+  stored.notes='Researcher notes to retain';
+  stored.assumptions='Researcher-defined inclusion criteria';
+  const untouched=[
+    {...stored,id:'foreign',paperId:'two'}, {...stored,id:'hidden',sensitive:true},
+    {...stored,id:'archived',archivedAt:'2026-01-01'}, {id:'legacy',paperId:'one',method:'ראיונות'},
+    {...stored,id:'result',type:'statistics_result'},
+    {...stored,id:'reused-id',paperId:'two'}, {...stored,id:'reused-id',paperId:'one'}
+  ];
+  db.state().analyses.push(...structuredClone(untouched));
+  const scope={research_project_id:'one',plan_id:planId,idempotency_key:'analysis-update-01'};
+  const update=changes=>db.call('update_research_analysis_plan',{...scope,...changes});
+  for (const id of [...untouched.map(row=>row.id),'absent']) {
+    assert.equal((await update({plan_id:id,title:'Wrong target'})).error_code,'ANALYSIS_NOT_FOUND',id);
+  }
+  assert.equal((await update({research_project_id:'two',title:'Wrong study'})).error_code,'ANALYSIS_NOT_FOUND');
+  for (const changes of [{},{method:'unsupported'},{method:'pearson'},{outcome:analysis.predictor},{predictor:'  '}]) {
+    assert.equal((await update(changes)).error_code,'VALIDATION_ERROR',JSON.stringify(changes));
+  }
+  assert.equal(db.writes(),1);
+  const changes={method:'pearson',predictor_scale:'interval',outcome:'Final score',question:'How are the final scores related?'};
+  const changed=await update(changes);
+  assert.equal(changed.updated,true,JSON.stringify(changed));
+  assert.equal(changed.analysis_plan.id,planId);
+  const read=await db.call('get_research_analysis',{research_project_id:'one',record_id:planId,section:'plans'},reader);
+  assert.deepEqual(read.plans,[changed.analysis_plan]);
+  assert.equal(read.plans[0].method,'pearson');
+  assert.equal(read.plans[0].title,analysis.title);
+  assert.equal(read.plans[0].question,changes.question);
+  assert.equal(read.plans[0].predictor,analysis.predictor);
+  const actual=db.state().analyses.find(row=>row.id===planId);
+  assert.equal(actual.variables,'Final score · rating');
+  assert.equal(actual.statisticsTest,'pearson');
+  assert.equal(actual.notes,'Researcher notes to retain');
+  assert.equal(actual.assumptions,'Researcher-defined inclusion criteria');
+  assert.deepEqual(db.state().analyses.filter(row=>row.id!==planId),untouched);
+  assert.equal((await update(changes)).replayed,true);
+  assert.equal((await update({...changes,question:'Different request'})).error_code,'IDEMPOTENCY_CONFLICT');
+  assert.equal((await update({title:'Stale edit',expected_updated_at:'2020-01-01T00:00:00.000Z',idempotency_key:'stale-analysis-01'})).error_code,'RECORD_CHANGED');
+  assert.equal(db.writes(),2);
+});
+
+test('a retry does not overwrite a concurrent plan edit or edit a plan moved to a different study',async()=>{
+  const db=transport();
+  const created=await db.call('create_research_analysis_plan',analysis);
+  const args={research_project_id:'one',plan_id:created.analysis_plan.id,question:'My change',idempotency_key:'concurrent-plan-edit'};
+  db.onWrite(state=>{state.analyses[0].questionText='Collaborator question';});
+  assert.equal((await db.call('update_research_analysis_plan',args)).error_code,'RECORD_CHANGED');
+  assert.equal(db.state().analyses[0].questionText,'Collaborator question');
+  db.onWrite(state=>{state.analyses[0].paperId='two';});
+  assert.equal((await db.call('update_research_analysis_plan',args)).error_code,'ANALYSIS_NOT_FOUND');
+  assert.equal(db.writes(),1);
+});
+
 test('compiled worker advertises and executes the expanded operations against a fresh private test workspace',async()=>{
   execFileSync(process.execPath,['build.cjs'],{cwd:__dirname,stdio:'pipe'});
   const built=fs.readFileSync(require('node:path').join(__dirname,'dist/server/index.js')).toString('base64');

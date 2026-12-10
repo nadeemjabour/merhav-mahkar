@@ -480,6 +480,14 @@ function writeOperation(tool,args) {
    return row?{chapter:chapterReference(row)}:null;
   }
  };
+ if(name==='update_research_analysis_plan')return {
+  kind:'analyses',payload,
+  prepare:(state,stamp,baseline)=>analysis.preparePlanUpdate(state,projectId,args,baseline,McpError),
+  result:(state,id)=>{
+   const row=analysis.editablePlan(state,projectId,id);
+   return row?{analysis_plan:analysis.analysisPlanRecord(row)}:null;
+  }
+ };
  if(name==='create_research_analysis_plan')return {
   kind:'analyses',payload,
   prepare:(state,stamp)=>{

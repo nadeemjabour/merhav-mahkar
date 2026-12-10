@@ -40,7 +40,7 @@ function request(method, params = {}, options = {}) {
   });
 }
 
-function fixture(initialRole = 'viewer', {configuration = env, oauthClient = clientId, scope = 'email', from} = {}) {
+function fixture(initialRole = 'viewer', {configuration = env, oauthClient = clientId, scope = 'email', from, additionalTokens = []} = {}) {
   let role = initialRole;
   let etag = randomUUID();
   let state = {
@@ -70,17 +70,18 @@ function fixture(initialRole = 'viewer', {configuration = env, oauthClient = cli
     }
   };
   const verifiedToken = fixtureToken({client_id:oauthClient,scope});
+  const acceptedTokens = new Set([verifiedToken,...additionalTokens].map(token=>'Bearer '+token));
   const fetcher = async (url,options) => {
     calls.verification++;
     assert.equal(url,issuer + '/user');
     assert.equal(options.headers.apikey,'test-only');
-    if (options.headers.Authorization !== 'Bearer '+verifiedToken) return Response.json({}, {status:401});
+    if (!acceptedTokens.has(options.headers.Authorization)) return Response.json({}, {status:401});
     return Response.json({id:subject,email_confirmed_at:'2026-11-01T00:00:00Z'});
   };
   const handler = createVercelMcpHandler({env:configuration,fetcher,database});
-  const execute = async (name,args) => {
+  const execute = async (name,args,{token = verifiedToken, origin = from} = {}) => {
     const result = await handler(request('tools/call',{name,arguments:args},{
-      token:verifiedToken,headers:from ? {Origin:from} : {}
+      token,headers:origin ? {Origin:origin} : {}
     }));
     assert.equal(result.status,200);
     return (await result.json()).result;
@@ -246,6 +247,38 @@ test('Claude and ChatGPT use separate registered OAuth clients on the same endpo
   assert.equal((await duplicate(request('tools/list',{},{
     token:chatgpt.verifiedToken,headers:{Origin:claudeOrigin}
   }))).status,403);
+});
+test('ChatGPT and Claude can edit and read the same scoped analysis plan with their own approved tokens',async () => {
+  const claude={token:fixtureToken({client_id:claudeId,scope:'email offline_access'}),origin:claudeOrigin};
+  const {execute,setRole,calls}=fixture('editor',{
+    configuration:{...env,MCP_CLAUDE_OAUTH_CLIENT_ID:claudeId},scope:'openid email offline_access',
+    from:'https://chatgpt.com',additionalTokens:[claude.token]
+  });
+  const project={research_project_id:'paper-1'};
+  const created=(await execute('create_research_analysis_plan',{
+    ...project,title:'Reading plan',question:'How are scores associated?',outcome:'Score',predictor:'Hours',
+    outcome_scale:'interval',predictor_scale:'ratio',method:'spearman',idempotency_key:'chatgpt-plans-create'
+  })).structuredContent;
+  assert.equal(created.saved,true);
+  const plan_id=created.analysis_plan.id;
+  const tool='update_research_analysis_plan';
+  const edit={...project,plan_id,method:'pearson',idempotency_key:'claude-plans-update'};
+  const changed=(await execute(tool,edit,claude)).structuredContent;
+  assert.equal(changed.updated,true,JSON.stringify(changed));
+  const query={...project,record_id:plan_id,section:'plans'};
+  const read=async credentials=>(await execute('get_research_analysis',query,credentials)).structuredContent.plans[0];
+  assert.equal((await read()).method,'pearson');
+  const editTitle={...project,plan_id,title:'Shared plan',idempotency_key:'chatgpt-plans-update'};
+  assert.equal((await execute(tool,editTitle)).structuredContent.updated,true);
+  assert.equal((await read(claude)).title,'Shared plan');
+  assert.equal((await read(claude)).research_project_id,project.research_project_id);
+  const writes=calls.write;
+  setRole('viewer');
+  for (const credentials of [undefined,claude]) {
+    assert.equal((await read(credentials)).title,'Shared plan');
+    assert.equal((await execute(tool,editTitle,credentials)).structuredContent.error_code,'READ_ONLY');
+  }
+  assert.equal(calls.write,writes);
 });
 test('ChatGPT OpenID scope permits approved research reads',async () => {
   const {execute,calls} = fixture('viewer',{scope:'openid email offline_access'});

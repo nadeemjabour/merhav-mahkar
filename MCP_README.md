@@ -21,6 +21,9 @@ Every data call reads the same state as the website's `/api/state` route. Writes
 | `get_research_task` | Read a task by `task_id`. |
 | `create_research_task` | Create a task within an existing project. |
 | `update_research_task` | Edit a task's title, description, status, due date, or priority by `task_id`. |
+| `get_research_analysis` | Read saved plans, dataset metadata or statistical results within a project. |
+| `create_research_analysis_plan` | Save a new quantitative plan for the selected project. |
+| `update_research_analysis_plan` | Edit a saved quantitative plan's name, question, variables, scales or method in place. Pass the project ID, the plan ID and the fields to change. Use the plan's `updated_at` for `expected_updated_at` to detect concurrent edits. |
 
 Objectives, research questions, and partner names are lists. An empty list clears the corresponding field. Send a date as YYYY-MM-DD or use `null` to clear a due date in an update. Status and priority accept both the English aliases available in the tool schemas and the stored Hebrew labels. Task descriptions use the existing remaining work or completed work field, according to the task status. Tasks can be completed when their prerequisites are complete.
 
