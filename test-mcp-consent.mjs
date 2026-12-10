@@ -196,3 +196,9 @@ test('Claude consent rejects unapproved researchers and mismatched clients or ca
   assert.equal(refused.status,400);
   assert.equal(refused.headers.get('location'),null);
 });
+test('ChatGPT OpenID scope reaches consent for an approved researcher',async()=>{
+  const {handle,calls} = fixture({providerDetails:{...details,scope:'openid email offline_access'}});
+  const approved = await handle(submit(await openConsent(handle)));
+  assert.equal(approved.status,303);
+  assert.equal(consentWrites(calls).length,1);
+});
