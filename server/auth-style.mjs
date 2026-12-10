@@ -92,23 +92,34 @@ input::placeholder { color: var(--muted); opacity:.8; }
   .brand svg { width: 1.7rem; }
   .actions { flex-direction: column; }
 }
-/* The film is presented in its native aspect ratio before the form. */
 #entrance { display:none; }
+html[data-entrance="ready"] { overflow:hidden; }
 html[data-entrance] .shell { display:none; }
 html[data-entrance] #entrance {
-  display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:100svh; min-height:100dvh;
-  background:radial-gradient(ellipse at 18% 55%, #344967,transparent 62%),#1d293e; color:#f8f8ff;
-  padding:clamp(16px,3vw,44px) max(clamp(16px,5vw,84px),env(safe-area-inset-right)) max(clamp(16px,3vw,36px),env(safe-area-inset-bottom));
+  position:fixed; inset:0; z-index:30; isolation:isolate;
+  display:block;
+  background:#1d293e; color:#f8f8ff;
+  padding: max(clamp(16px,3vw,32px),env(safe-area-inset-top))
+           max(clamp(16px,4vw,64px),env(safe-area-inset-right))
+           max(clamp(16px,3vw,36px),env(safe-area-inset-bottom))
+           max(clamp(16px,4vw,64px),env(safe-area-inset-left));
 }
-.entrance-bar,.entrance-controls { display:flex; align-items:center; justify-content:space-between; gap:.8rem; }
-.entrance-bar { padding-block:4px 15px; border-bottom:1px solid #aabfda40; }
+.entrance-bar { display:flex; align-items:center; justify-content:space-between; gap:.8rem; }
 #entrance button { cursor:pointer; font:650 .95rem/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; min-height:44px; padding:.65rem 1.15rem; color:inherit; background:transparent; border:1px solid #aabfda80; border-radius:40px; }
 #entrance button:focus-visible { outline:3px solid #f6b1ce; outline-offset:4px; }
 #entrance button:hover { background:#aabfda21; }
-.entrance-stage { display:grid; place-items:center; min-width:0; align-self:center; inline-size:100%; padding-block:clamp(1rem,4vh,3.5rem); }
+.entrance-stage,.entrance-film { position:absolute; inset:0; overflow:hidden; }
+.entrance-stage { z-index:-1; }
+.entrance-stage::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(#131b2cbf,transparent 19% 75%,#131b2cd9);
+}
 .entrance-grade { position:absolute; pointer-events:none; }
-.entrance-film { container-type:inline-size; position:relative; isolation:isolate; overflow:hidden; width:min(100%,calc(68svh * 1460 / 624)); aspect-ratio:1460/624; border-radius:clamp(14px,2.1vw,32px); }
-.entrance-stage video { display:block; width:100%; height:100%; object-fit:contain; filter:grayscale(1) url("#entrance-palette"); }
+.entrance-film { container-type:inline-size; isolation:isolate; }
+.entrance-stage video { display:block; width:100%; height:100%; object-fit:cover; filter:grayscale(1) url("#entrance-palette"); }
+@media (orientation:portrait) {
+  .entrance-stage video { object-position:34% center; }
+}
 .entrance-title {
   position:absolute; right:3%; top:50%; width:61%; transform:translateY(-50%); display:grid; gap:.2em;
   color:#f6b1ce; font:800 clamp(2.8rem,7.5cqw,8.5rem)/1.06 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
@@ -118,29 +129,13 @@ html[data-entrance] #entrance {
 .entrance-title > span[dir="rtl"] { font-family:Arial,"Segoe UI",sans-serif; letter-spacing:-.025em; }
 .entrance-title > span[dir="ltr"] { color:#f7f9ff; font-size:.89em; letter-spacing:-.04em; }
 .entrance-title::before { content:""; position:absolute; inset:-35% -10%; z-index:-1; background:radial-gradient(ellipse,#24354c88,transparent 72%); }
-#entrance[data-needs-start="true"] [data-play] { font-size:1.15rem; min-height:52px; padding:.8rem 1.5rem; }
 @container (max-width:600px) {
-  .entrance-title { right:3%; width:94%; font-size:8.9cqw; gap:.13em; }
+  .entrance-title { right:3%; top:66%; width:94%; font-size:8.9cqw; gap:.13em; }
   .entrance-title > span[dir="ltr"] { font-size:.83em; }
 }
 @media (prefers-reduced-motion:reduce) { .entrance-title > span { will-change:auto; } }
-.entrance-console { width:min(100%,700px); justify-self:center; padding-bottom:3px; }
-.entrance-progress { height:3px; overflow:hidden; border-radius:9px; background:#aabfda42; margin-bottom:1rem; direction:ltr; }
-.entrance-progress i { display:block; height:100%; width:100%; transform:scaleX(0); transform-origin:left; background:#f6b1ce; }
-#entrance [data-play] { display:inline-flex; align-items:center; gap:.6rem; border-color:transparent; color:#2c2431; background:#f6b1ce; }
-#entrance [data-play]:hover { background:#f9cadc; }
-.play-icon { display:block; width:0; height:0; border-block:6px solid transparent; border-left:9px solid currentColor; }
-#entrance[data-playing="true"] .play-icon { width:10px; height:13px; border:0; border-inline:3px solid currentColor; }
-#entrance:not([data-playing="true"]) .when-playing,#entrance[data-playing="true"] .when-paused,
-#entrance:not([data-muted="true"]) .when-muted,#entrance[data-muted="true"] .when-audible { display:none; }
-#entrance [data-sound] { border-color:transparent; text-decoration:underline; text-underline-offset:.2em; }
-@media(max-height:460px) and (orientation:landscape) {
-  html[data-entrance] #entrance { padding-block:6px; }
-  .entrance-stage { padding-block:4px; }
-  .entrance-film { width:min(100%, calc(55svh * 1460 / 624)); }
-  .entrance-bar,.entrance-console { padding-block:0; }
-  .entrance-progress { margin-bottom:3px; }
-}
+#entrance [data-skip] { background:#1d293eb8; }
+#entrance [data-skip]:hover { background:#314561; }
 body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; background:radial-gradient(ellipse at 12% 5%,color-mix(in srgb,#aabfda 29%,transparent),transparent 52%),var(--background); }
 .shell header { border-color:color-mix(in srgb,var(--edge) 70%,transparent); }
 .control,.control.theme { border-radius:50%; width:44px; height:44px; padding:0; justify-content:center; }
@@ -152,16 +147,11 @@ body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
 .action { border-radius:100px; }
 .fields input { border-radius:14px; }
 @media(max-width:760px) { .spread { border-radius:22px; } }
-#entrance:not([data-started]) .when-started,#entrance[data-started] .when-new,#entrance:not([data-started]) [data-sound] { display:none; }
-#entrance [data-sound] { display:grid; place-items:center; padding:0; width:44px; border:1px solid #aabfda80; }
-#entrance [data-sound] > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 
 /* Keep the final frame readable, then dissolve into the sign-in page. */
 html[data-entrance] #entrance { opacity:1; transition:opacity 1.1s ease-in-out; }
 html[data-entrance="leaving"] .shell { display:block; animation:entrance-login-reveal 1.1s ease-in-out both; }
-html[data-entrance="leaving"] #entrance { position:fixed; inset:0; z-index:30; opacity:0; pointer-events:none; }
-#entrance .entrance-controls { transition:opacity .25s ease; }
-#entrance[data-ending] .entrance-controls { opacity:0; pointer-events:none; }
+html[data-entrance="leaving"] #entrance { opacity:0; pointer-events:none; }
 @keyframes entrance-login-reveal { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion:reduce) {
   html[data-entrance] #entrance { transition-duration:.18s; }
