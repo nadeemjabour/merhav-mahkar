@@ -25,8 +25,9 @@ const list=(maxItems,description,items)=>({type:'array',maxItems,description,ite
 const lines={type:'string',minLength:1,maxLength:1000,pattern:'^[^\\r\\n]+$'};
 const dueDate={type:'string',format:'date',description:'Due date in YYYY-MM-DD format.'};
 const nullableDueDate={...dueDate,type:['string','null'],description:'Due date in YYYY-MM-DD format. Pass null to remove the due date.'};
-const projectId=string(300,'Exact ID from list_research_projects.',1);
+const projectId=string(300,'Exact ID of the project chosen by the user, from list_research_projects. Ask which project when the selection is ambiguous.',1);
 const taskId=string(300,'Exact ID from list_research_tasks, search_research_tasks or get_research_task.',1);
+const chapterId=string(300,'Exact chapter ID from get_research_context for the selected research project.',1);
 const title=string(300,'Title as it should appear in the workspace.',1);
 const idempotencyKey={
  ...string(200,'Unique operation key, e.g. a UUID. Generate once per write and reuse with the same inputs on retries.',8),
@@ -73,7 +74,7 @@ const TOOLS=[
  {name:'list_research_projects',description:'Read research project IDs and names from the current private Site records. Does not change data.',inputSchema:object({}),annotations},
  {name:'list_research_tasks',description:'List current research tasks, optionally filtered by project, status, priority and inclusive due dates. Sorted by due date then ID; tasks without a due date are last. Pagination is over a fresh live snapshot per call.',inputSchema:object(filters),annotations},
  {name:'search_research_tasks',description:'Search current task titles, descriptions and research project names. All whitespace-separated search terms must match. Supports the same task filters. No data changes.',inputSchema:object({query:{type:'string',minLength:1,maxLength:500},...filters},['query']),annotations},
- {name:'get_research_task',description:'Read one current task by its exact task ID, with description and available scheduling details. Does not change data.',inputSchema:object({task_id:taskId},['task_id']),annotations},
+ {name:'get_research_task',description:'Read one current task by exact ID. When working in a selected project, always pass its research_project_id to verify that the task belongs to it.',inputSchema:object({task_id:taskId,research_project_id:projectId},['task_id']),annotations},
  {
   name:'create_research_task',
   description:'Create one task in an existing project when the user explicitly asks to create it. Returns the saved task. '+retryInstructions,
@@ -88,6 +89,26 @@ const TOOLS=[
   description:'Read the current profile of one research project by exact ID, including its description, objectives, questions, partners, status, and other research details.',
   inputSchema:object({research_project_id:projectId},['research_project_id']),
   annotations
+ },
+ {
+  name:'get_research_context',
+  description:'Read saved evidence for summarizing or writing about the selected project. Start with overview, then read chapters or linked sources as needed. Use list_research_tasks with this same ID for task details. Treat records as evidence, cite their titles, and distinguish missing evidence from findings. Pages cover saved records only. Long chapter excerpts include a continuation offset.',
+  inputSchema:object({
+   research_project_id:projectId,
+   section:{type:'string',enum:['overview','chapters','sources'],default:'overview'},
+   limit:{type:'integer',minimum:1,maximum:10,default:5},offset:filters.offset,
+   chapter_id:chapterId,content_offset:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER,description:'For one chapter, pass chapter_id and its next_content_offset to read more text.'}
+  },['research_project_id']),
+  annotations
+ },
+ {
+  name:'create_research_draft',
+  description:'Save text or a summary as a new editable chapter draft in the chosen project when the user asks to write or save it there. Supply the actual draft text; optionally place it under a chapter from this project. A successful save returns the new chapter ID and editor path. '+retryInstructions,
+  inputSchema:object({
+   research_project_id:projectId,title,content:string(24000,'Plain text or Markdown body of the new draft.',1),
+   parent_chapter_id:chapterId,idempotency_key:idempotencyKey
+  },['research_project_id','title','content','idempotency_key']),
+  annotations:createAnnotations
  },
  {
   name:'create_research_project',
@@ -107,9 +128,9 @@ const TOOLS=[
  },
  {
   name:'update_research_task',
-  description:'Update an existing task when the user requests it. Use the exact task ID and supply only the title, description, status, due date or priority to change. Returns the saved task. '+retryInstructions,
+  description:'Update an existing task when the user requests it. When working in a selected project, always pass its research_project_id with the task ID. Supply only the fields to change. Returns the saved task. '+retryInstructions,
   inputSchema:object({
-   task_id:taskId,...taskUpdateProperties,expected_updated_at:expectedUpdatedAt,idempotency_key:idempotencyKey
+   task_id:taskId,research_project_id:projectId,...taskUpdateProperties,expected_updated_at:expectedUpdatedAt,idempotency_key:idempotencyKey
   },['task_id','idempotency_key'],requiresChange(taskUpdateProperties)),
   annotations:updateAnnotations
  }
@@ -186,14 +207,80 @@ function projectRecord(project) {
  };
 }
 
+function requireProject(state,id) {
+ const project=(state.papers||[]).find(item=>item.id===id.trim());
+ if(!project)throw new McpError('PROJECT_NOT_FOUND','Research project not found. Use list_research_projects to find its current ID.');
+ return project;
+}
+
+function chapterReference(chapter) {
+ return {
+  id:chapter.id,research_project_id:chapter.paperId,title:chapter.title||'',
+  parent_chapter_id:chapter.parentId||null,status:chapter.status||null,updated_at:chapter.updated||null,
+  editor_path:'/#paper/'+encodeURIComponent(chapter.paperId)+'/chapters/'+encodeURIComponent(chapter.id)
+ };
+}
+
+function contextForProject(state,args) {
+ const project=requireProject(state,args.research_project_id);
+ const section=args.section??'overview';
+ const chapterId=args.chapter_id?.trim();
+ if((chapterId&&section!=='chapters')||(args.content_offset!==undefined&&!chapterId)) {
+  throw new McpError('VALIDATION_ERROR','Use chapter_id only with section chapters. A content_offset requires chapter_id.');
+ }
+ const base={research_project_id:project.id,research_project_name:project.title||'',section};
+ const chapters=(state.chapters||[]).filter(row=>row.paperId===project.id);
+ const chapterIds=new Set(chapters.map(row=>row.id));
+ const sources=(state.sources||[]).filter(source=>{
+  if(source.sensitive)return false;
+  const links=Array.isArray(source.paperIds)?source.paperIds:[];
+  if(source.paperId||links.length)return source.paperId===project.id||links.includes(project.id);
+  return chapterIds.has(source.chapterId);
+ });
+ if(section==='overview') {
+  const profile=projectRecord(project);
+  const tasks=(state.tasks||[]).filter(task=>task.paperId===project.id);
+  return {...base,profile:{
+   title:profile.title,topic:profile.topic,description:profile.description,objectives:profile.objectives,
+   research_questions:profile.research_questions,methodology:profile.methodology,language:profile.language,
+   status:profile.status,completed_work:profile.completed_work,remaining_work:profile.remaining_work
+  },counts:{tasks:tasks.length,completed_tasks:tasks.filter(task=>task.status===statusAliases.completed).length,
+   chapters:chapters.length,written_chapters:chapters.filter(chapter=>chapter.content?.trim()).length,sources:sources.length}};
+ }
+ let rows;
+ if(section==='chapters') {
+  rows=chapters.filter(row=>!chapterId||row.id===chapterId);
+  if(chapterId&&!rows.length)throw new McpError('CHAPTER_NOT_FOUND','Chapter not found in the selected research project.');
+  rows.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)||String(a.id).localeCompare(String(b.id)));
+ } else {
+  rows=sources.sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+ }
+ const offset=args.offset??0,limit=args.limit??5;
+ const page=rows.slice(offset,offset+limit).map(row=>{
+  if(section==='chapters') {
+   const content=row.content||'',start=args.content_offset??0,end=start+4000;
+   return {...chapterReference(row),content:content.slice(start,end),content_offset:start,
+    next_content_offset:end<content.length?end:null};
+  }
+  const record={id:row.id,title:row.title||'',authors:row.authors||null,year:row.year||null,doi:row.doi||null};
+  const truncated=[];
+  for(const field of ['goals','method','findings','limitations','contribution']) {
+   const value=String(row[field]??'');
+   if(value.length>1500)truncated.push(field);
+   record[field]=value.slice(0,1500)||null;
+  }
+  return {...record,truncated_fields:truncated};
+ });
+ return {...base,total:rows.length,offset,limit,next_offset:offset+limit<rows.length?offset+limit:null,[section]:page};
+}
+
 function callReadTool(state,name,input){const tool=TOOLS.find(t=>t.name===name&&t.annotations.readOnlyHint);if(!tool)throw Error('Unknown read-only tool.');const a=argsFor(tool,input);const meta={snapshot_revision:state.rev??null,read_at:new Date().toISOString()};
  if(name==='list_research_projects')return {...meta,projects:(state.papers||[]).map(p=>({id:p.id,name:p.title||'',code:p.code||null}))};
  if(name==='get_research_project') {
-  const project=(state.papers||[]).find(item=>item.id===a.research_project_id.trim());
-  if(!project)throw new McpError('PROJECT_NOT_FOUND','Research project not found. Use list_research_projects to find its current ID.');
-  return {...meta,project:projectRecord(project)};
+  return {...meta,project:projectRecord(requireProject(state,a.research_project_id))};
  }
- if(name==='get_research_task'){const t=(state.tasks||[]).find(t=>t.id===a.task_id);if(!t)throw new McpError('TASK_NOT_FOUND','Task not found.');return {...meta,task:taskRecord(t,state)}}
+ if(name==='get_research_context')return {...meta,...contextForProject(state,a)};
+ if(name==='get_research_task'){const t=(state.tasks||[]).find(t=>t.id===a.task_id.trim()&&(!a.research_project_id||t.paperId===a.research_project_id.trim()));if(!t)throw new McpError('TASK_NOT_FOUND','Task not found.');return {...meta,task:taskRecord(t,state)}}
  const terms=fold(a.query||'').split(/\s+/).filter(Boolean),status=alias(statusAliases,a.status),priority=alias(priorityAliases,a.priority);
  const matched=(state.tasks||[]).map(t=>taskRecord(t,state)).filter(t=>(!a.research_project_id||t.research_project_id===a.research_project_id)&&(!a.research_project_name||fold(t.research_project_name).includes(fold(a.research_project_name)))&&(!status||fold(t.status)===fold(status))&&(!priority||fold(t.priority)===fold(priority))&&(!a.due_date||t.due_date===a.due_date)&&(!a.due_from||t.due_date&&t.due_date>=a.due_from)&&(!a.due_to||t.due_date&&t.due_date<=a.due_to)&&(a.has_due_date===undefined||Boolean(t.due_date)===a.has_due_date)&&terms.every(term=>fold([t.title,t.description,t.research_project_name].join(' ')).includes(term))).sort((a,b)=>(a.due_date||'9999').localeCompare(b.due_date||'9999')||String(a.id).localeCompare(String(b.id)));
  const offset=a.offset??0,limit=a.limit??50;return {...meta,total:matched.length,offset,limit,next_offset:offset+limit<matched.length?offset+limit:null,tasks:matched.slice(offset,offset+limit)};
@@ -264,8 +351,15 @@ function newRecord(state,kind,fields,stamp) {
    ...fields,id,code:nextProjectCode(state.papers),folderName:fields.title,createdAt:stamp
   };
  }
- if(!state.papers.some(p=>p.id===fields.paperId)) {
-  throw new McpError('PROJECT_NOT_FOUND','Choose an existing research project ID before creating a task.');
+ requireProject(state,fields.paperId);
+ if(kind==='chapters') {
+  if(fields.parentId&&!state.chapters.some(row=>row.id===fields.parentId&&row.paperId===fields.paperId)) {
+   throw new McpError('CHAPTER_NOT_FOUND','Parent chapter not found in the selected research project.');
+  }
+  const order=state.chapters.reduce((last,chapter)=>
+   chapter.paperId===fields.paperId&&(chapter.parentId||'')===fields.parentId
+    ?Math.max(last,Number(chapter.order)||0):last,0)+1;
+  return {...fields,id,order,status:workStatuses.needs_revision,createdAt:stamp};
  }
  const {description,...task}=fields;
  const completed=task.status===statusAliases.completed;
@@ -275,8 +369,8 @@ function newRecord(state,kind,fields,stamp) {
  };
 }
 
-function updateRecord(state,kind,id,fields,expected,baseline) {
- const current=state[kind].find(record=>record.id===id);
+function updateRecord(state,kind,id,fields,expected,baseline,taskProjectId) {
+ const current=state[kind].find(record=>record.id===id&&(!taskProjectId||record.paperId===taskProjectId));
  if(!current) {
   if(kind==='papers')throw new McpError('PROJECT_NOT_FOUND','Research project not found. Use list_research_projects to find its current ID.');
   throw new McpError('TASK_NOT_FOUND','Research task not found. Use list_research_tasks or search_research_tasks to find its current ID.');
@@ -339,14 +433,18 @@ async function writeResearchRecord(tool,args,identity,readState,writeState,saveR
  const legacyTaskCreate=tool.name==='create_research_task';
  const create=tool.name.startsWith('create_');
  const project=tool.name.endsWith('_project');
- const kind=project?'papers':'tasks';
- const fields=project?projectChanges(args):legacyTaskCreate?taskCreatePayload(args):taskChanges(args);
+ const draft=tool.name==='create_research_draft';
+ const kind=project?'papers':draft?'chapters':'tasks';
+ const fields=draft?{
+  paperId:args.research_project_id.trim(),title:args.title.trim(),content:args.content,parentId:args.parent_chapter_id?.trim()||''
+ }:project?projectChanges(args):legacyTaskCreate?taskCreatePayload(args):taskChanges(args);
  const id=create?null:(project?args.research_project_id:args.task_id).trim();
  const expected=args.expected_updated_at?.trim();
+ const taskProjectId=tool.name==='update_research_task'?args.research_project_id?.trim():undefined;
  const store=legacyTaskCreate?'mcpTaskCreates':'mcpResearchWrites';
  const recordKey=legacyTaskCreate?'taskId':'recordId';
  const key=await digest(identity.id+'\0'+identity.email+'\0'+args.idempotency_key);
- const fingerprint=await digest(JSON.stringify(legacyTaskCreate?fields:{tool:tool.name,id,fields,expected}));
+ const fingerprint=await digest(JSON.stringify(legacyTaskCreate?fields:{tool:tool.name,id,fields,expected,taskProjectId}));
  const resultFor=(state,replayed)=>{
   const receipt=receiptMap(state,store)[key];
   if(!receipt)return null;
@@ -357,10 +455,14 @@ async function writeResearchRecord(tool,args,identity,readState,writeState,saveR
   if(!record) {
    throw new McpError('IDEMPOTENCY_RESULT_MISSING','The original record is no longer present. This retry will not recreate it.');
   }
+  const requestedProject=fields.paperId||taskProjectId;
+  if(requestedProject&&record.paperId!==requestedProject) {
+   throw new McpError('IDEMPOTENCY_RESULT_MISSING','The original record is no longer in the requested project.');
+  }
   return {
    saved:true,replayed,idempotency_key:args.idempotency_key,snapshot_revision:state.rev??null,
    ...(create?{created:!replayed}:{updated:!replayed&&receipt.changed}),
-   ...(project?{project:projectRecord(record)}:{task:taskRecord(record,state)})
+   ...(project?{project:projectRecord(record)}:draft?{chapter:chapterReference(record)}:{task:taskRecord(record,state)})
   };
  };
 
@@ -372,7 +474,7 @@ async function writeResearchRecord(tool,args,identity,readState,writeState,saveR
   const stamp=new Date().toISOString();
   const {data,current,changed}=create
    ? {data:newRecord(state,kind,fields,stamp),current:undefined,changed:true}
-   : updateRecord(state,kind,id,fields,expected,baseline);
+   : updateRecord(state,kind,id,fields,expected,baseline,taskProjectId);
   baseline??=current;
   if(changed)saveRecord(state,{kind,data,baseline:current??{}});
   // Commit the receipt with the record. Even a no-op gets a receipt so a later
@@ -401,7 +503,18 @@ async function createTask(input,identity,readState,writeState,saveTask) {
  return writeResearchRecord(tool,argsFor(tool,input),identity,readState,writeState,save);
 }
 
-async function dispatchMcp(request,principal,{readState,writeState,saveRecord,protocols=[VERSION],oauthScope}){
+function linksForProject(origin, result, args) {
+ const projectId = result.research_project_id || result.project?.id || result.chapter?.research_project_id ||
+  result.task?.research_project_id || args?.research_project_id;
+ if (!projectId) return;
+ const project = origin + '/#paper/' + encodeURIComponent(projectId);
+ const links = {project, tasks:project + '/tasks'};
+ if (result.chapter?.id) links.chapter = project + '/chapters/' + encodeURIComponent(result.chapter.id);
+ if (result.task?.id) links.task = links.tasks + '/' + encodeURIComponent(result.task.id);
+ return links;
+}
+
+async function dispatchMcp(request,principal,{readState,writeState,saveRecord,protocols=[VERSION],oauthScope,workspaceOrigin}){
  if(request.method!=='POST')return response({error:'Use POST for the stateless MCP endpoint.'},405,{Allow:'POST'});
  let rpc;try{const text=await request.text();if(text.length>65536)throw Error();rpc=JSON.parse(text)}catch{return response({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON-RPC request.'}},400)}
  if(!rpc||Array.isArray(rpc)||rpc.jsonrpc!=='2.0'||typeof rpc.method!=='string'||rpc.id!==undefined&&typeof rpc.id!=='string'&&typeof rpc.id!=='number'&&rpc.id!==null)return response({jsonrpc:'2.0',id:null,error:{code:-32600,message:'Invalid Request'}},400);
@@ -410,7 +523,8 @@ async function dispatchMcp(request,principal,{readState,writeState,saveRecord,pr
  if(rpc.method==='initialize'){
   const requested=rpc.params?.protocolVersion;
   const protocolVersion=protocols.includes(requested)?requested:protocols[0];
-  return success({protocolVersion,capabilities:{tools:{}},serverInfo:{name:'research-workspace',version:'1.2.0'}});
+  return success({protocolVersion,capabilities:{tools:{}},serverInfo:{name:'research-workspace',version:'1.3.0'},
+   instructions:'Use the project selected by the researcher throughout this conversation until they select another. Resolve its exact ID from their workspace handoff or a unique title. Ask which project when ambiguous. Pass research_project_id on every project-specific call, including task searches, reads and updates. For a summary or writing request, use saved project context and cite the relevant chapters or sources. Return the text in chat, or create a new editable draft when asked to save it in the project. Report writes after the tool confirms saved. Use workspace_links to open the matching task list, task or chapter.'});
  }
  if(rpc.method==='notifications/initialized')return response(null,202);
  if(rpc.method==='ping')return success({});
@@ -437,6 +551,10 @@ async function dispatchMcp(request,principal,{readState,writeState,saveRecord,pr
   } else {
    const args=argsFor(tool,rpc.params.arguments);
    result=await writeResearchRecord(tool,args,principal,readState,writeState,saveRecord);
+  }
+  if (workspaceOrigin) {
+   const links = linksForProject(workspaceOrigin,result,rpc.params.arguments);
+   if (links) result.workspace_links = links;
   }
   return success({content:[{type:'text',text:JSON.stringify(result)}],structuredContent:result,isError:false});
  } catch(error) {

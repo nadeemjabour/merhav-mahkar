@@ -15,7 +15,31 @@ const chatMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)
 let chatMotionOverride = null;
 const pendingChatSends = new Map();
 
+const chatAssistantRequests = {
+  readTasks:'הצג את המשימות הפתוחות במחקר לפי עדיפות ותאריך יעד.',
+  planTasks:'קרא מה חסר במחקר, הצע שלוש משימות מעשיות ובדוק אילו כבר קיימות. אחרי שאבחר, צור את המשימות שבחרתי.',
+  summary:'סכם את המחקר לפי החומר השמור. ציין מה הושלם, מה חסר ועל מה מבוסס הסיכום.',
+  draft:'כתוב טיוטת מבוא לפי התוכן השמור במחקר. סמן מידע חסר ושמור את הטיוטה בפרק חדש.'
+};
+
 Object.assign(window.MerhavMessages ||= {}, {
+  'עבודה עם ChatGPT או Claude': ['Work with ChatGPT or Claude', 'العمل مع ChatGPT أو Claude'],
+  'שיחה על המחקר': ['Chat about this study', 'محادثة عن هذا البحث'],
+  'בחרו מחקר כדי להמשיך עם העוזר.': ['Choose a study to continue with the assistant.', 'اختر بحثًا للمتابعة مع المساعد.'],
+  'העתיקו את הבקשה והדביקו אותה בשיחה עם מרחב המחקר המחובר. מזהה המחקר יצורף לבקשה.': ['Copy the request and paste it into a chat with Research Workspace connected. The study ID is included.', 'انسخ الطلب وألصقه في محادثة متصلة بمساحة البحث. يُرفق معرّف البحث بالطلب.'],
+  'הבקשה לעוזר': ['Request for the assistant', 'الطلب للمساعد'],
+  'הצגת משימות': ['View tasks', 'عرض المهام'],
+  'תכנון ויצירת משימות': ['Plan and create tasks', 'تخطيط المهام وإنشاؤها'],
+  'סיכום המחקר': ['Summarize the study', 'تلخيص البحث'],
+  'כתיבת טיוטה': ['Write a draft', 'كتابة مسودة'],
+  'העתקת הבקשה': ['Copy request', 'نسخ الطلب'],
+  'הבקשה הועתקה. אפשר להדביק אותה בשיחה.': ['Request copied. Paste it into the chat.', 'نُسخ الطلب. يمكنك لصقه في المحادثة.'],
+  'סמנו והעתיקו את הטקסט לשיחה.': ['Select and copy the text into the chat.', 'حدّد النص وانسخه إلى المحادثة.'],
+  'השתמש בחיבור Research Workspace. הקריאה והפעולות בבקשה זו מתייחסות רק למחקר עם המזהה הבא. אם הוא אינו זמין, עצור.': ['Use the Research Workspace connector. Read and act only on the study with the following ID for this request. If it is unavailable, stop.', 'استخدم اتصال Research Workspace. اقتصر في القراءة والتنفيذ على البحث ذي المعرّف التالي. إذا لم يكن متاحًا فتوقّف.'],
+  [chatAssistantRequests.readTasks]: ['List the open tasks for this study by priority and due date.', 'اعرض مهام هذا البحث المفتوحة حسب الأولوية وتاريخ الاستحقاق.'],
+  [chatAssistantRequests.planTasks]: ['Read what remains in the study, propose three practical tasks, and check for existing tasks. Once I choose, create the selected tasks.', 'اقرأ ما تبقّى من البحث واقترح ثلاث مهام عملية وتحقّق من المهام القائمة. بعد أن أختار، أنشئ المهام التي اخترتها.'],
+  [chatAssistantRequests.summary]: ['Summarize the saved material. Explain what is complete, what is missing, and what supports the summary.', 'لخّص المواد المحفوظة في البحث ووضّح ما اكتمل وما ينقص وما يستند إليه الملخّص.'],
+  [chatAssistantRequests.draft]: ['Write a draft introduction using the material saved in this study. Flag missing information and save the draft as a new chapter.', 'اكتب مسودة مقدمة استنادًا إلى المواد المحفوظة في البحث. حدّد المعلومات الناقصة واحفظ المسودة في فصل جديد.'],
   'המחקר הפעיל': ['Active study', 'البحث النشط'],
   'השיחה': ['Conversation', 'المحادثة'],
   'חזרה לשיחה': ['Back to conversation', 'العودة إلى المحادثة'],
@@ -30,6 +54,10 @@ Object.assign(window.MerhavMessages ||= {}, {
 
 function currentChatStudy() {
   if (view === 'chat') return chatPaperId;
+  if (view === 'dashboard') {
+    const visiblePaper = document.querySelector('.research-gallery[data-gallery-current]')?.dataset.galleryCurrent;
+    if (visiblePaper) return visiblePaper;
+  }
   return paperId || document.querySelector('#workspace-project select')?.value || '';
 }
 
@@ -333,6 +361,79 @@ function chatPaperLabel(paper) {
   return paper ? [paper.code,paper.title].filter(Boolean).join(' · ') : uiText('כל המאמרים');
 }
 
+function chatAssistantPrompt(paper, request) {
+  if (!paper?.id || !request.trim()) return '';
+  return [uiText('השתמש בחיבור Research Workspace. הקריאה והפעולות בבקשה זו מתייחסות רק למחקר עם המזהה הבא. אם הוא אינו זמין, עצור.'),
+    JSON.stringify({research_project_id:paper.id}), '', request.trim()].join('\n');
+}
+
+function requestsChatWriting(question) {
+  const start = question.trim().toLowerCase().replace(/^(?:בבקשה|please|من فضلك)[,\s]+/u,'');
+  if (/^(?:תכתוב|תכתבי|כתוב|כתבי|תנסח|תנסחי|נסח|נסחי|שמור|שמרי|תשמור|תשמרי|write\b|draft\b|save\b|اكتب|احفظ)/u.test(start)) return true;
+  if (/^(?:תפתח|תפתחי|פתח|פתחי)\s/u.test(start) && /משימ(?:ה|ות)\s+(?:חדש|בשם)/u.test(start)) return true;
+  return /^(?:צור|צרי|תיצור|תיצרי|הוסף|הוסיפי|תוסיף|תוסיפי|עדכן|עדכני|תעדכן|תעדכני|תעשה|תעשי|סמן|סמני|תסמן|תסמני|create\b|add\b|update\b|complete\b|mark\b|أنشئ|أضف|حدّث|أكمل)/u.test(start)
+    && /משימ|מטלה|task|مهم|مهام/u.test(start);
+}
+
+function openChatAssistant(request = '') {
+  const paper = S.papers.find(item => item.id === chatPaperId);
+  if (!paper) {
+    toast(uiText('בחרו מחקר כדי להמשיך עם העוזר.'));
+    document.getElementById('chat-study')?.focus();
+    return;
+  }
+  const modal = document.getElementById('modal');
+  const requestLabels = {readTasks:'הצגת משימות',planTasks:'תכנון ויצירת משימות',summary:'סיכום המחקר',draft:'כתיבת טיוטה'};
+  modal.innerHTML = `<section class="chat-assistant-handoff">
+    <h2>${esc(uiText('עבודה עם ChatGPT או Claude'))}</h2>
+    <strong dir="auto">${esc(chatPaperLabel(paper))}</strong>
+    <p>${esc(uiText('העתיקו את הבקשה והדביקו אותה בשיחה עם מרחב המחקר המחובר. מזהה המחקר יצורף לבקשה.'))}</p>
+    <div class="chat-handoff-options">${Object.entries(requestLabels).map(([key,label]) =>
+      `<button type="button" data-request="${key}">${esc(uiText(label))}</button>`).join('')}</div>
+    <label class="field">${esc(uiText('הבקשה לעוזר'))}
+      <textarea data-request-body dir="auto" rows="3">${esc(request || uiText(chatAssistantRequests.readTasks))}</textarea>
+    </label>
+    <label class="field" data-manual-copy hidden>${esc(uiText('סמנו והעתיקו את הטקסט לשיחה.'))}
+      <textarea readonly dir="auto" rows="5"></textarea></label>
+    <div class="chat-handoff-options"><button class="primary" type="button" data-copy-request>${esc(uiText('העתקת הבקשה'))}</button>
+      <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a>
+      <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude ↗</a></div>
+    <p role="status" aria-live="polite" data-copy-status></p>
+    <button type="button" data-close-handoff>${esc(uiText('חזרה לשיחה'))}</button></section>`;
+  const input = modal.querySelector('[data-request-body]');
+  const copy = modal.querySelector('[data-copy-request]');
+  const status = modal.querySelector('[data-copy-status]');
+  const manual = modal.querySelector('[data-manual-copy]');
+  input.oninput = () => {
+    copy.disabled = !input.value.trim();
+    status.textContent = '';
+    manual.hidden = true;
+  };
+  modal.querySelectorAll('[data-request]').forEach(button => {
+    button.onclick = () => {
+      input.value = uiText(chatAssistantRequests[button.dataset.request]);
+      input.oninput();
+      input.focus();
+    };
+  });
+  copy.onclick = async () => {
+    if (view !== 'chat' || chatPaperId !== paper.id || !S.papers.some(item => item.id === paper.id)) return modal.close();
+    const prompt = chatAssistantPrompt(paper, input.value);
+    if (!prompt) return;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      status.textContent = uiText('הבקשה הועתקה. אפשר להדביק אותה בשיחה.');
+    } catch {
+      manual.hidden = false;
+      const area = manual.querySelector('textarea');
+      area.value = prompt;
+      area.select();
+    }
+  };
+  modal.querySelector('[data-close-handoff]').onclick = () => modal.close();
+  if (!modal.open) modal.showModal();
+}
+
 function researchChat() {
   const selectedPaper = chatPaperLabel(S.papers.find(paper=>paper.id===chatPaperId));
   const pending = pendingChatSends.has(chatPaperId);
@@ -351,6 +452,7 @@ function researchChat() {
           <option value="">${uiText('כל המאמרים')}</option>
           ${S.papers.map(p=>`<option value="${esc(p.id)}" ${p.id===chatPaperId?'selected':''}>${esc(chatPaperLabel(p))}</option>`).join('')}
         </select></label>
+      <button type="button" class="chat-study-assistant" onclick="openChatAssistant(document.getElementById('research-question')?.value.trim())">${esc(uiText('עבודה עם ChatGPT או Claude'))}</button>
     </section>
     ${renderResearchVoicePanel()}
     <div class="conversation-columns research-chat-layout">
@@ -391,6 +493,7 @@ async function sendResearchQuestion(event) {
   captureVoiceDraft();
   stopVoice(false);
   if (researchSpeech) stopSpeech(false);
+  if (requestsChatWriting(question)) return openChatAssistant(question);
   input.disabled = true;
   const submit = event.target.querySelector('[type=submit]');
   submit.disabled = true;

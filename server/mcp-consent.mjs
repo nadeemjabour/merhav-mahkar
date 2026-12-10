@@ -119,8 +119,8 @@ export async function handleMcpConsent({request, id, config, user, role, token, 
     const nonce = randomBytes(32).toString('hex');
     setCookie(setCookies,nonceCookie(id),user.id + ':' + nonce,consentPath,secure,600);
     const message = role === 'viewer'
-      ? client.name + ' מבקש לקרוא את המחקרים והמשימות שהורשית לצפות בהם במרחב הזה.'
-      : client.name + ' מבקש לקרוא, ליצור ולעדכן מחקרים ומשימות במרחב הזה לפי הרשאת העריכה שלך.';
+      ? client.name + ' מבקש לקרוא את המחקרים, המשימות, הפרקים והמקורות שהורשית לצפות בהם במרחב הזה.'
+      : client.name + ' מבקש לקרוא, ליצור ולעדכן מחקרים ומשימות במרחב הזה לפי הרשאת העריכה שלך. החיבור מאפשר גם לקרוא פרקים ומקורות משויכים ולשמור טיוטה כפרק חדש.';
     const form = `<p>בסיום האישור תועברו אל <bdi>${escapeHtml(client.callback.hostname)}</bdi>.</p>
 <form method="post" action="${escapeHtml(continuation(id))}">
 <input type="hidden" name="nonce" value="${nonce}">

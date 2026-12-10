@@ -228,3 +228,25 @@ assert.equal((analysisNav.match(/<button /g) || []).length,5);
 assert.match(analysisNav,/data-statistics="true"[^>]*aria-current="page"/);
 assert.match(node('#body').innerHTML,/data-stage="plan"[\s\S]*data-spectral-stage="results"/);
 console.log('PASS: the unified analysis entry preserves files only for the same unchanged plan.');
+
+// The study shown in the carousel can differ from the first study in the sidebar.
+slots.add('.research-gallery[data-gallery-current]');
+slots.add('#workspace-project select');
+node('.research-gallery[data-gallery-current]').dataset.galleryCurrent = 'p2';
+node('#workspace-project select').value = 'p1';
+assert.equal(run("view='dashboard';paperId='';currentChatStudy()"),'p2');
+assert.equal(run("view='papers';paperId='p1';currentChatStudy()"),'p1');
+assert.equal(run("view='chat';chatPaperId='p2';currentChatStudy()"),'p2');
+assert.equal(run("chatPaperId='';currentChatStudy()"),'');
+assert.equal(run("chatAssistantPrompt(undefined,'תסכם לי')"),'');
+for (const question of ['תעשה לי משימות','תפתח לי משימה חדשה','תכתוב לי מבוא','Please add a task','اكتب مسودة']) {
+  assert.equal(run(`requestsChatWriting(${JSON.stringify(question)})`),true,question);
+}
+for (const question of ['תפתח לי את המשימות','תסכם לי','Which tasks are open?']) {
+  assert.equal(run(`requestsChatWriting(${JSON.stringify(question)})`),false,question);
+}
+const prompt = run("chatAssistantPrompt({id:'p2',title:'Private title',abstract:'Private abstract'},'כתוב לי טיוטה')");
+assert.match(prompt,/\{"research_project_id":"p2"\}/);
+assert.match(prompt,/כתוב לי טיוטה/);
+assert.doesNotMatch(prompt,/p1|Private/);
+console.log('PASS: research assistant handoff carries only the chosen ID and request; reading and writing intents stay distinct.');
