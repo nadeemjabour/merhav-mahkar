@@ -1,6 +1,10 @@
 // Interface copy for the source library, task controls and statistical workbench.
 // Keys follow the original Hebrew interface; translations are [English, Arabic].
 Object.assign(window.MerhavMessages ||= {}, {
+  "חזרה לרשימת המחקרים": ["Back to study list", "العودة إلى قائمة الأبحاث"],
+  "רשימת התוכניות": ["Plan list", "قائمة الخطط"],
+  "חזרה לרשימת התוכניות": ["Back to plan list", "العودة إلى قائمة الخطط"],
+  "משתנים או נושאים": ["Variables or topics", "المتغيرات أو الموضوعات"],
   "שלבי הניתוח": ["Analysis stages", "مراحل التحليل"],
   "ציר זמן": ["Timeline", "الجدول الزمني"],
   "נתונים": ["Data", "البيانات"],

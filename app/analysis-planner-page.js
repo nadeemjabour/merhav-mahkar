@@ -12,7 +12,8 @@ const analysisPlanMethods = {
   spearman: 'מתאם Spearman'
 };
 const analysisPlanner = {
-  draft: null, baseline: null, step: 'variables', saving: false
+  draft: null, baseline: null, step: 'variables', saving: false,
+  selectedPlanId: '', surface: 'library'
 };
 const analysisPlannerFields = ['paperId', 'outcome', 'predictor', 'outcomeScale', 'predictorScale', 'title', 'questionText', 'statisticsTest'];
 
@@ -128,18 +129,38 @@ function plannerMotionArt() {
   </section>`;
 }
 
+function analysisPlanTitle(plan) {
+  return plan.title || plan.questionText || plan.method || uiText('תוכנית ניתוח');
+}
+
+function readingAnalysisPlan() {
+  return analysisPlanner.surface === 'library'
+    ? S.analyses.find(plan => plan.id === analysisPlanner.selectedPlanId)
+    : null;
+}
+
+function planningStudyId() {
+  const plan = readingAnalysisPlan();
+  return plan ? plan.paperId : analysisPlanner.draft?.paperId;
+}
+
 function renderAnalysisPlanCard(plan) {
   const hasStudy = S.papers.some(paper => paper.id === plan.paperId);
+  const title = analysisPlanTitle(plan);
+  const question = plan.questionText || plan.planningInputs?.question || '';
+  const heading = title === question ? (plan.method || uiText('תוכנית ניתוח')) : title;
+  const questionLines = question.replace(/\s+(?=\d{1,2}[.)]\s+\S)/gu, '\n');
   const sections = [
     ['התאמה', plan.rationale], ['תנאי שימוש', plan.assumptions],
     ['חלופות', plan.alternatives], ['מגבלות', plan.limitations], ['הערות', plan.notes]
   ];
   return `<article class="analysis-plan-card" data-analysis-plan-id="${esc(plan.id)}">
-    <span class="tag">${esc(pname(plan.paperId))}</span><h3 dir="auto">${esc(plan.title || plan.method)}</h3>
-    ${plan.method && plan.method !== plan.title ? `<p dir="auto">${esc(plan.method)}</p>` : ''}
-    ${plan.questionText && plan.questionText !== plan.title ? `<p dir="auto">${esc(plan.questionText)}</p>` : ''}
-    ${plan.outcome ? `<dl class="analysis-card-variables"><div><dt>${analysisPlanText('משתנה תוצאה')}</dt><dd dir="auto">${esc(plan.outcome)}</dd></div>
-      <div><dt>${analysisPlanText('משתנה להשוואה או להסבר')}</dt><dd dir="auto">${esc(plan.predictor)}</dd></div></dl>` : ''}
+    <span class="plan-study-name" dir="auto">${esc(pname(plan.paperId))}</span><h3 dir="auto">${esc(heading)}</h3>
+    ${plan.method && plan.method !== heading ? `<div class="plan-detail-field"><h4>${analysisPlanText('שיטת ניתוח')}</h4><p dir="auto">${esc(plan.method)}</p></div>` : ''}
+    ${question ? `<div class="plan-detail-field"><h4>${analysisPlanText('שאלת המחקר')}</h4><p dir="auto">${esc(questionLines)}</p></div>` : ''}
+    ${plan.outcome || plan.predictor ? `<dl class="analysis-card-variables">${[['משתנה תוצאה', plan.outcome], ['משתנה להשוואה או להסבר', plan.predictor]].filter(([,value]) => value).map(([label,value]) =>
+      `<div><dt>${analysisPlanText(label)}</dt><dd dir="auto">${esc(value)}</dd></div>`).join('')}</dl>` :
+      plan.variables ? `<div class="plan-detail-field"><h4>${analysisPlanText('משתנים או נושאים')}</h4><p dir="auto">${esc(plan.variables)}</p></div>` : ''}
     ${sections.filter(([, copy]) => copy).map(([label, copy]) =>
       `<details><summary>${analysisPlanText(label)}</summary><p dir="auto">${esc(copy)}</p></details>`).join('')}
     ${externalLink(plan.planningSource, uiText('מקור לתכנון'))}
@@ -149,6 +170,107 @@ function renderAnalysisPlanCard(plan) {
       ${hasStudy ? `<button type="button" class="action" data-analysis-plan-paper="${esc(plan.paperId)}">${analysisPlanText('פתיחת המאמר')}</button>` : ''}
     </div>
   </article>`;
+}
+
+function renderSavedAnalysisPlans(plans) {
+  const selected = plans.find(plan => plan.id === analysisPlanner.selectedPlanId) ||
+    plans.find(plan => plan.paperId === analysisPlanner.draft?.paperId) || plans[0];
+  analysisPlanner.selectedPlanId = selected?.id || '';
+  return `<section class="analysis-saved" aria-labelledby="planner-saved-title">
+    <header><h2 id="planner-saved-title">${analysisPlanText('תכנונים שמורים')}</h2>
+      <div class="actions">
+        <button type="button" class="action" data-new-analysis-plan>${analysisPlanText('תוכנית חדשה')}</button>
+        <button type="button" class="action" data-advanced-plan>${analysisPlanText('תכנון מתקדם')}</button>
+        <button type="button" class="action" data-plan-questionnaires>${analysisPlanText('הצע שאלונים מהמאגר')}</button>
+        <button type="button" class="action" data-manual-analysis-plan>${analysisPlanText('＋ כרטיס ידני')}</button>
+      </div></header>
+    ${selected ? `<div class="analysis-plan-split">
+      <nav class="analysis-plan-index" aria-labelledby="plan-index-heading">
+        <h3 id="plan-index-heading">${analysisPlanText('רשימת התוכניות')}</h3>
+        ${plans.map(plan => `<button type="button" class="analysis-plan-row" data-plan-row="${esc(plan.id)}"
+          aria-controls="saved-plan-detail" aria-current="${plan.id === selected.id}">
+          <small dir="auto">${esc(pname(plan.paperId))}</small>
+          <span dir="auto">${esc(analysisPlanTitle(plan))}</span>
+        </button>`).join('')}
+      </nav>
+      <div class="analysis-plan-reader" id="saved-plan-detail">
+        <button type="button" class="action" data-back-to-plans>${analysisPlanText('חזרה לרשימת התוכניות')}</button>
+        ${renderAnalysisPlanCard(selected)}
+      </div>
+    </div>` : empty('לא נשמרו תכנונים עדיין.')}
+  </section>`;
+}
+
+let planListNavigation;
+
+function bindSavedAnalysisPlans(root) {
+  planListNavigation?.abort();
+  const split = root.querySelector('.analysis-plan-split');
+  if (!split) return;
+  planListNavigation = new AbortController();
+  const index = split.querySelector('.analysis-plan-index');
+  const reader = split.querySelector('.analysis-plan-reader');
+  const back = reader.querySelector('[data-back-to-plans]');
+  let returnRow;
+  let returnRowTop = 0;
+  let scrollPositions = [];
+
+  function showPlan(row, pushHistory) {
+    const id = row.dataset.planRow;
+    const plan = S.analyses.find(item => item.id === id);
+    if (!plan) return;
+    const stacked = getComputedStyle(back).display !== 'none';
+    if (stacked) {
+      returnRow = row;
+      returnRowTop = row.getBoundingClientRect().top;
+      scrollPositions = [];
+      for (let parent = index; parent; parent = parent.parentElement) {
+        if (parent.scrollHeight > parent.clientHeight) scrollPositions.push([parent, parent.scrollTop]);
+      }
+      if (pushHistory && !split.hasAttribute('data-reading')) {
+        history.pushState({...history.state, readingPlan:id}, '');
+      }
+      split.setAttribute('data-reading', '');
+    }
+    analysisPlanner.selectedPlanId = id;
+    analysisPlanner.surface = 'library';
+    setDataAnalysisStudy(plan.paperId);
+    index.querySelector('[aria-current="true"]')?.setAttribute('aria-current', 'false');
+    row.setAttribute('aria-current', 'true');
+    reader.querySelector('article').outerHTML = renderAnalysisPlanCard(plan);
+    if (stacked) {
+      back.scrollIntoView({block:'start', behavior:'instant'});
+      back.focus({preventScroll:true});
+    }
+  }
+
+  function restoreList() {
+    if (!split.hasAttribute('data-reading')) return;
+    split.removeAttribute('data-reading');
+    for (const [element, offset] of scrollPositions) element.scrollTop = offset;
+    returnRow?.focus({preventScroll:true});
+    // A different study title can wrap above the list. Keep the tapped row at its original height.
+    requestAnimationFrame(() => {
+      if (!returnRow?.isConnected || split.hasAttribute('data-reading')) return;
+      const delta = returnRow.getBoundingClientRect().top - returnRowTop;
+      if (Math.abs(delta) > 1) window.scrollBy({top:delta, behavior:'instant'});
+    });
+  }
+
+  index.addEventListener('click', event => {
+    const row = event.target.closest('[data-plan-row]');
+    if (row) showPlan(row, true);
+  });
+  back.addEventListener('click', () => {
+    if (history.state?.readingPlan) history.back();
+    else restoreList();
+  });
+  window.addEventListener('popstate', event => {
+    if (!split.isConnected) return;
+    const row = [...index.querySelectorAll('[data-plan-row]')].find(item => item.dataset.planRow === event.state?.readingPlan);
+    if (row) showPlan(row, false);
+    else restoreList();
+  }, {signal:planListNavigation.signal});
 }
 
 function renderAnalysisPlanning() {
@@ -162,7 +284,10 @@ function renderAnalysisPlanning() {
   const {draft, step, baseline} = analysisPlanner;
   const planOptions = plannerMethodsFor(draft).map(key => [key, uiText(analysisPlanMethods[key])]);
   const nav = [['variables','בחירת משתנים'], ['plan','תוכנית ניתוח'], ['analysis','מעבר לניתוח']];
+  const savedPlans = renderSavedAnalysisPlans(plans);
+  const libraryFirst = plans.length && analysisPlanner.surface === 'library';
   return `<div class="analysis-planner">
+    ${libraryFirst ? savedPlans : ''}
     <div class="heading"><label class="dataset"><span>${analysisPlanText('מחקר פעיל')}</span>
         <select name="paperId" required aria-label="${analysisPlanText('מחקר פעיל')}" ${baseline ? 'disabled' : ''}>
           ${plannerOptions(S.papers.map(paper => [paper.id, paper.title]), draft.paperId, 'בחרו מאמר')}
@@ -204,27 +329,24 @@ function renderAnalysisPlanning() {
       </form>
       ${plannerMotionArt()}
     </div>
-    <section class="analysis-saved" aria-labelledby="planner-saved-title">
-      <header><h2 id="planner-saved-title">${analysisPlanText('תכנונים שמורים')}</h2>
-        <div class="actions">
-          <button type="button" class="action" data-new-analysis-plan>${analysisPlanText('תוכנית חדשה')}</button>
-          <button type="button" class="action" data-advanced-plan>${analysisPlanText('תכנון מתקדם')}</button>
-          <button type="button" class="action" data-plan-questionnaires>${analysisPlanText('הצע שאלונים מהמאגר')}</button>
-          <button type="button" class="action" data-manual-analysis-plan>${analysisPlanText('＋ כרטיס ידני')}</button>
-        </div></header>
-      <div class="analysis-saved-grid">${plans.map(renderAnalysisPlanCard).join('') || empty('לא נשמרו תכנונים עדיין.')}</div>
-    </section>
+    ${libraryFirst ? '' : savedPlans}
   </div>`;
 }
 
 function bindAnalysisPlanning(root) {
   if (!root) return;
+  bindSavedAnalysisPlans(root);
   const form = root.querySelector('form');
   const study = root.querySelector('select[name="paperId"]');
   const method = form.elements.statisticsTest;
   const analysisStep = root.querySelector('[data-planner-step="analysis"]');
   const error = form.querySelector('[data-plan-error]');
   const orbit = root.querySelector('[data-orbit]');
+  root.addEventListener('focusin', event => {
+    if (!event.target.closest('.controls, .dataset, .steps')) return;
+    analysisPlanner.surface = 'builder';
+    setDataAnalysisStudy(analysisPlanner.draft.paperId);
+  });
 
   function refreshReadout() {
     const fallback = uiText('לא הוזן');
@@ -339,6 +461,7 @@ function bindAnalysisPlanning(root) {
       if (!record) throw Error(uiText('השמירה נכשלה'));
       analysisPlanner.baseline = {...record};
       analysisPlanner.draft = {...record, statisticsTest: record.statisticsTest || 'descriptive'};
+      analysisPlanner.selectedPlanId = record.id;
       if (root.isConnected) {
         toast(uiText('תוכנית הניתוח נשמרה.'));
         if (toStatistics) openStatisticsFromAnalysisPlan(record);
@@ -366,6 +489,7 @@ function bindAnalysisPlanning(root) {
       openStatisticsFromAnalysisPlan(saved);
     } else if (data.editAnalysisPlan && saved) {
       if (saved.type !== 'analysis_plan') return edit('analyses', saved.id);
+      analysisPlanner.surface = 'builder';
       analysisPlanner.baseline = {...saved};
       analysisPlanner.draft = {...saved, statisticsTest: saved.statisticsTest || 'descriptive'};
       analysisPlanner.step = 'plan';
@@ -374,18 +498,20 @@ function bindAnalysisPlanning(root) {
     } else if (data.analysisPlanPaper) {
       openPaper(data.analysisPlanPaper);
     } else if (button.hasAttribute('data-new-analysis-plan')) {
+      const studyId = planningStudyId();
       analysisPlanner.baseline = null;
-      analysisPlanner.draft = plannerDraftFor(study.value);
+      analysisPlanner.draft = plannerDraftFor(studyId);
+      analysisPlanner.surface = 'builder';
       analysisPlanner.step = 'variables';
       renderBody();
       document.querySelector('.analysis-planner [name="outcome"]')?.focus();
     } else if (button.hasAttribute('data-advanced-plan')) {
-      if (!analysisDraft.paperId) analysisDraft.paperId = study.value;
+      if (!analysisDraft.paperId) analysisDraft.paperId = planningStudyId() || '';
       openAnalysisWizard();
     } else if (button.hasAttribute('data-plan-questionnaires')) {
       openQuestionnaireAssistant();
     } else if (button.hasAttribute('data-manual-analysis-plan')) {
-      edit('analyses', null, {paperId: study.value});
+      edit('analyses', null, {paperId:planningStudyId()});
     }
   });
   refreshReadout();

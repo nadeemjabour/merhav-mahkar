@@ -175,6 +175,32 @@ assert.match(deskHtml,/value="Eli"/);
 assert.doesNotMatch(deskHtml,/Publication-only category/);
 console.log('PASS: unified research desk keeps library filters isolated and progress consistent.');
 
+// Two records can have the same title. The list, detail and follow-up actions
+// must all use the selected record's ID.
+run("galleryPaperId='p2'; renderWorkspaceProject()");
+assert.match(node('#workspace-project').innerHTML, /value="p2" selected/);
+assert.match(run('deskLibrary.render()'), /data-gallery-current="p2"/);
+run("galleryPaperId=''");
+const selectedPlanHtml = run(`(() => {
+  const first = {id:'plan-a', paperId:'p1', type:'analysis_plan', title:'Shared title', questionText:'First question'};
+  const second = {...first, id:'plan-b', paperId:'p2', questionText:'Second question'};
+  const previous = analysisPlanner.selectedPlanId;
+  try {
+    analysisPlanner.selectedPlanId = second.id;
+    return renderSavedAnalysisPlans([first, second]);
+  } finally {
+    analysisPlanner.selectedPlanId = previous;
+  }
+})()`);
+assert.equal((selectedPlanHtml.match(/data-plan-row=/g) || []).length,2);
+assert.equal((selectedPlanHtml.match(/data-analysis-plan-id=/g) || []).length,1);
+assert.match(selectedPlanHtml,/data-plan-row="plan-b"[^>]+aria-current="true"/);
+assert.match(selectedPlanHtml,/data-analysis-plan-id="plan-b"/);
+assert.match(selectedPlanHtml,/Second question/);
+assert.doesNotMatch(selectedPlanHtml,/First question/);
+assert.match(selectedPlanHtml,/data-open-analysis-plan="plan-b"/);
+console.log('PASS: split views keep detail, active study and plan actions on the selected record.');
+
 /* The globe represents the same completed tasks and chapters as the library. */
 for (const [completed,total,expected] of [[0,0,0],[0,4,0],[2,3,67],[2,4,50],[4,4,100]]) {
   run(`S.tasks=Array.from({length:${total}},(_,i)=>({id:'orb-'+i,paperId:'p1',status:i<${completed}?'הושלם':'לביצוע'}));S.chapters=[];`);
