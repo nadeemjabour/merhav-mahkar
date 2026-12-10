@@ -246,3 +246,16 @@ test('Claude and ChatGPT use separate registered OAuth clients on the same endpo
     token:chatgpt.verifiedToken,headers:{Origin:claudeOrigin}
   }))).status,403);
 });
+test('ChatGPT OpenID scope permits approved research reads',async () => {
+  const {execute,calls} = fixture('viewer',{scope:'openid email offline_access'});
+  const result = await execute('get_research_project',{research_project_id:'paper-1'});
+  assert.equal(result.structuredContent.project.title,'Existing research');
+  assert.equal(calls.read,1);
+  assert.equal(calls.write,0);
+});
+test('rejects additional or duplicate scopes',async () => {
+  const {handler} = fixture();
+  for (const scope of ['openid email offline_access profile','email email offline_access']) {
+    assert.equal((await handler(request('tools/list',{}, {token:fixtureToken({scope})}))).status,401);
+  }
+});
