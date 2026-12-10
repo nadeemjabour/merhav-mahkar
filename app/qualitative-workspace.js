@@ -123,7 +123,7 @@ function qualitativeHash() {
 
 function selectDataAnalysisTrack(track) {
   if (track === 'qualitative' && view !== 'qualitative') {
-    const study = view === 'analyses' ? analysisPlanner.draft?.paperId
+    const study = view === 'analyses' ? planningStudyId()
       : statisticsPlan()?.paperId || hostedStatisticsView?.studyId() || statisticsDraft.paperId;
     go('qualitative',study);
   }

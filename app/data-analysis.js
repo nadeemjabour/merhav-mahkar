@@ -54,7 +54,7 @@ function renderDataAnalysisSurface(content, {phase, studyId, onStage, busy = fal
       <div class="spectral-surface" id="spectral-surface">${content}</div>
     </div>
   </section>`;
-  setDataAnalysisStudy(studyId);
+  setDataAnalysisStudy(phase === 'plan' ? planningStudyId() : studyId);
   const wrapper = body.firstElementChild;
   if (!wrapper) return;
   const motion = wrapper.querySelector('[data-spectral-motion]');
@@ -77,7 +77,9 @@ function renderDataAnalysisSurface(content, {phase, studyId, onStage, busy = fal
 }
 
 function openDataAnalysisPlan(plan, studyId = '') {
+  analysisPlanner.surface = 'builder';
   if (plan?.type === 'analysis_plan') {
+    analysisPlanner.selectedPlanId = plan.id;
     if (analysisPlanner.baseline?.id !== plan.id) {
       analysisPlanner.baseline = {...plan};
       analysisPlanner.draft = {...plan, statisticsTest:plan.statisticsTest || 'descriptive'};
@@ -97,7 +99,17 @@ function openDataAnalysisPlan(plan, studyId = '') {
 function changeDataAnalysisStage(target) {
   if (view === 'analyses') {
     if (analysisPlanner.saving) return;
-    if (plannerSavedMatchesDraft()) {
+    const selected = readingAnalysisPlan();
+    if (selected) {
+      if (!S.papers.some(paper => paper.id === selected.paperId)) {
+        return toast(uiText('התוכנית אינה זמינה או שהמחקר המשויך אליה חסר.'), true);
+      }
+      if (selected.type === 'analysis_plan') {
+        if (!openStatisticsFromAnalysisPlan(selected)) return;
+      } else {
+        go('statistics', selected.paperId);
+      }
+    } else if (plannerSavedMatchesDraft()) {
       if (!openStatisticsFromAnalysisPlan(analysisPlanner.baseline)) return;
     } else {
       const draft = analysisPlanner.draft;
