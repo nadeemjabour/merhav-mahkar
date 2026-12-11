@@ -1,6 +1,4 @@
-const {createRequire}=require('node:module');
-const r=createRequire(require('node:path').join(process.env.CODEX_PACKAGES||'C:/Users/PSH-Nadeem/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules','_entry.cjs'));
-const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,PageNumber,Footer,Table,TableRow,TableCell,WidthType}=r('docx');
+const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,PageNumber,Footer,Table,TableRow,TableCell,WidthType}=require('./document-libraries.cjs').docx;
 module.exports=async function word(p,chapters){
  const rtl=p.language!=='English',font=p.font||(p.language==='العربية'?'Arial':rtl?'David':'Times New Roman');
  const size=Math.min(36,Math.max(8,Number(p.fontSize)||12))*2,line=Math.min(3,Math.max(1,Number(p.lineSpacing)||1.5))*240,margin=Math.min(5,Math.max(1,Number(p.marginCm)||2.54))*567;

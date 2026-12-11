@@ -1,4 +1,5 @@
 // Stateless MCP adapter for the private research workspace.
+const {listProjects,taskRecord}=require('./app/research-read.cjs');
 const resources = require('./app/mcp-research-resources.cjs');
 const analysis = require('./mcp-analysis.cjs');
 const studyWork = require('./mcp-study-work.cjs');
@@ -192,10 +193,6 @@ function argsFor(tool,args={}) {
  if(args.due_from&&args.due_to&&args.due_from>args.due_to)throw new McpError('VALIDATION_ERROR','due_from must not be after due_to.');
  return args;
 }
-function taskRecord(t,state){const p=(state.papers||[]).find(p=>p.id===t.paperId);const description=[['Description',t.description],['Notes',t.notes||t.note],['Completed work',t.done],['Remaining work',t.remaining]].filter(([,s])=>typeof s==='string'&&s.trim()).map(([k,s])=>k+': '+s.trim()).join('\n');
- return {id:t.id,title:t.title||'',research_project_id:t.paperId||null,research_project_name:p?.title||null,due_date:t.due||null,priority:t.priority||null,status:t.status||null,description:description||null,start_date:t.start||null,work_status:t.work||null,assigned_to:t.owner||null,chapter_id:t.chapterId||null,dependency_task_id:t.dependency||null,updated_at:t.updated||null};
-}
-
 function projectRecord(project) {
  const fields={};
  for(const [name,[key,schema]] of Object.entries(projectFields)) {
@@ -285,7 +282,7 @@ function contextForProject(state,args) {
 }
 
 function callReadTool(state,name,input){const tool=TOOLS.find(t=>t.name===name&&t.annotations.readOnlyHint);if(!tool)throw Error('Unknown read-only tool.');const a=argsFor(tool,input);const meta={snapshot_revision:state.rev??null,read_at:new Date().toISOString()};
- if(name==='list_research_projects')return {...meta,projects:(state.papers||[]).map(p=>({id:p.id,name:p.title||'',code:p.code||null}))};
+ if(name==='list_research_projects')return {...meta,projects:listProjects(state)};
  if(name==='get_research_project') {
   return {...meta,project:projectRecord(requireProject(state,a.research_project_id))};
  }

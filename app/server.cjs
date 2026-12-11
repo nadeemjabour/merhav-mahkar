@@ -7,8 +7,7 @@ const {synthesizeLocalSpeech,speechLanguages}=require('./research-chat-speech.cj
 const {versionFamily, versionUpload, appendVersion, repairVersionHeads, reassignFileFamily} = require('./file-versions.cjs');
 const authenticationConfigured=Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_PUBLISHABLE_KEY);
 const authHandler=import('../api/workspace.mjs').then(({createHandler})=>createHandler({authorizeOnly:true,discoverWorkspace:true}));
-const modules=process.env.CODEX_PACKAGES||'C:/Users/PSH-Nadeem/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules';
-const docx=require(require.resolve('docx',{paths:[modules]})),JSZip=require(require.resolve('jszip',{paths:[modules]}));
+const {docx,JSZip}=require('./document-libraries.cjs');
 const root=path.resolve(process.env.POSTDOC_DATA||path.join(__dirname,'data')),folder=path.join(root,'פוסט דוקטורט ומאמרים');fs.mkdirSync(folder,{recursive:true});
 for(const n of ['כללי','מאגר כלי מחקר','הזדמנויות פרסום'])fs.mkdirSync(path.join(folder,n),{recursive:true});
 const db=new DatabaseSync(path.join(root,'research.sqlite'));db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY, json TEXT NOT NULL, rev INTEGER NOT NULL);');
