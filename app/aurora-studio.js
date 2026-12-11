@@ -106,7 +106,7 @@ function bindAuroraControls() {
     const form = dialog.querySelector('form');
     if (!form) return true;
     if (form.querySelector('button[type="submit"]:disabled')) return false;
-    return form.dataset.draftKey || !dirtyForms.has(form) || window.confirm('לסגור בלי לשמור את השינויים בטופס?');
+    return form.dataset.draftKey || !dirtyForms.has(form) || window.confirm(uiText('לסגור בלי לשמור את השינויים בטופס?'));
   }
 
   function closeMenu(returnFocus) {

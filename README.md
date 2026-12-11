@@ -44,6 +44,8 @@ port. No developer-specific dependency path or `CODEX_PACKAGES` setting is neede
 See [the M02 engineering scope and limitations](docs/M02-ENGINEERING.md).
 The subsequent [preservation fixes and recovery limits](docs/PRESERVATION_FIXES.md)
 cover restore consistency, complete scoped backups and study-reference validation.
+The [M03 Aurora implementation and verification boundary](docs/M03-AURORA.md)
+documents the shared theme system, completed local checks and review limits.
 
 From the repository root, run:
 

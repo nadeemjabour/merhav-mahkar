@@ -1,4 +1,4 @@
-# Project status — M02 and preservation follow-up
+# Project status — M03 Aurora ready for local review
 
 Date: 2026-12-11. Base main: 0abf419fd2635a4e5cc03dee6b4e5a2b786b2c44.
 
@@ -20,10 +20,28 @@ See [scope, commands and results](M02-ENGINEERING.md).
 - M01 F01/F02/F03: implemented and locally tested in the separate
   `codex/data-preservation-fixes` branch. See [scope and recovery limits](PRESERVATION_FIXES.md).
 - Preservation follow-up: clean install, type/syntax/build checks and 110 tests
-  passed, with zero failures/skips. Hosted validation and review remain pending.
+  passed, with zero failures/skips. Hosted validation remains pending.
 - Cloud schema prerequisites (F06): remain open.
 - GitHub CI is defined; remote runs and Linux execution have not been performed.
 - No database migration, deployment or new product feature is part of this change.
 
-Next action: review the preservation follow-up, then scope M03 Aurora work under
-the existing freeze. M03 implementation is not authorized by this status.
+The user explicitly approved the preservation fixes and authorized M03 Aurora
+on 2026-12-11, retaining the freeze, original preservation and no-deployment rule.
+
+## M03 — Implemented and locally verified; owner review pending
+
+Branch `codex/m03-aurora`, based on accepted preservation commit 70317d6.
+The [implementation notes](M03-AURORA.md) describe typed light/dark tokens,
+component compatibility, manuscript/evidence styling, focus and locale changes.
+
+The final complete suite passed 114 tests with zero failures/skips; strict type,
+syntax and build checks passed. The sibling M03 review bundle records exact
+scope, patch hashes, unchanged original bytes and 204 browser smoke cases across
+17 routes, six language/theme profiles and desktop/narrow widths. Enlarged text,
+keyboard/drawer/focus, dialogs, manual motion and synthetic edit/save continuity
+were checked. OS reduced-motion emulation is unavailable; hosted readiness,
+screen-reader review and Linux/remote CI remain unverified. No accessibility
+certification or M03 acceptance is inferred.
+
+Next action: owner review of the local Aurora preview and implementation diff.
+M04 implementation and all deployment remain unauthorized.

@@ -113,6 +113,8 @@ module.exports = function renderWorkspace({legacyInterface = false, writingDraft
       }
       return '<style id="' + name.replace('.css', '') + '">\n' + scalableType(css) + '\n</style>';
     });
+  styles.push('<style id="aurora-tokens">\n' + scalableType(require('./aurora-tokens.cjs').themeCSS()) + '\n</style>',
+    '<style id="aurora-system">\n' + scalableType(read('aurora-system.css')) + '\n</style>');
   const preferences = ['studio-core-locales.js', 'studio-module-locales.js', 'studio-preferences.js']
     .map(name => '<script id="' + name.replace('.js', '') + '">\n' + read(name) + '\n</script>');
   return html
