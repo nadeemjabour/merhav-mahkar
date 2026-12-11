@@ -42,6 +42,8 @@ and existing Vercel/Worker/local tests. Tests use synthetic temporary storage un
 `.preview-data/tests/`, sanitize cloud credentials and use an available loopback
 port. No developer-specific dependency path or `CODEX_PACKAGES` setting is needed.
 See [the M02 engineering scope and limitations](docs/M02-ENGINEERING.md).
+The subsequent [preservation fixes and recovery limits](docs/PRESERVATION_FIXES.md)
+cover restore consistency, complete scoped backups and study-reference validation.
 
 From the repository root, run:
 

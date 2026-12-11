@@ -3,6 +3,8 @@ const {DatabaseSync}=require('node:sqlite');
 if(fs.existsSync('.env.local'))process.loadEnvFile('.env.local');
 const renderWorkspace=require('./render-workspace.cjs');
 const qualitativeInterviews=require('./qualitative-interviews.cjs');
+const {validateStudyLinks}=require('./research-links.cjs');
+const {validateConversations}=require('./conversation-storage.cjs');
 const {synthesizeLocalSpeech,speechLanguages}=require('./research-chat-speech.cjs');
 const {versionFamily, versionUpload, appendVersion, repairVersionHeads, reassignFileFamily} = require('./file-versions.cjs');
 const authenticationConfigured=Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_PUBLISHABLE_KEY);
@@ -16,7 +18,7 @@ const readChats=()=>db.prepare('SELECT json FROM research_chats').all().map(r=>J
 const blank=()=>({papers:[],chapters:[],tasks:[],notes:[],files:[],tools:[],sources:[],opportunities:[],submissions:[],activity:[],drafts:[],requirements:[],analyses:[],legacySnapshots:[]});
 db.prepare('INSERT OR IGNORE INTO state VALUES(1,?,0)').run(JSON.stringify(blank()));
 const read=()=>{let r=db.prepare('SELECT * FROM state WHERE id=1').get();return {...blank(),...JSON.parse(r.json),rev:r.rev}};
-function save(s,rev){const {rev:ignore,...data}=s;let r=db.prepare('UPDATE state SET json=?,rev=rev+1 WHERE id=1 AND rev=?').run(JSON.stringify(data),rev);if(!r.changes)throw Object.assign(Error('הנתונים השתנו בחלון אחר. רעננו לפני שמירה.'), {code:'STATE_CONFLICT'});return read()}
+function save(s,rev){validateStudyLinks(s,read());const {rev:ignore,...data}=s;let r=db.prepare('UPDATE state SET json=?,rev=rev+1 WHERE id=1 AND rev=?').run(JSON.stringify(data),rev);if(!r.changes)throw Object.assign(Error('הנתונים השתנו בחלון אחר. רעננו לפני שמירה.'), {code:'STATE_CONFLICT'});return read()}
 const safe=s=>String(s||'ללא שם').replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').slice(0,100);
 const categories=['טיוטות ופרקים','מקורות','כלי מחקר','נתונים וניתוח','הגשות'];
 function paperDir(p){let d=path.join(folder,safe(p.code)+' - '+safe(p.folderName||p.title));fs.mkdirSync(d,{recursive:true});for(let c of categories)fs.mkdirSync(path.join(d,c),{recursive:true});return d}
@@ -228,7 +230,44 @@ if(req.method==='GET'&&u.pathname.startsWith('/api/file/')){let f=read().files.f
 if(req.method==='POST'&&u.pathname==='/api/export-writing'){let b=await body(req),s=read(),file=await require('./chapter-exports.cjs')({s,paperId:b.paperId,chapterId:b.chapterId,format:b.format,root,paperDir,word});log(s,'יוצא ונשמר קובץ '+b.format+': '+file.name,b.paperId);return json(res,200,{state:save(s,s.rev),file})}
 if(req.method==='POST'&&u.pathname==='/api/session'){let b=await body(req),s=read(),p=s.papers.find(x=>x.id===b.paperId);if(!p)throw Error('מאמר לא נמצא');let chapters=orderedChapters(s.chapters.filter(c=>c.paperId===p.id));if(!chapters.length)throw Error('הוסיפו פרק לפני הפקת Word');let changed=chapters.filter(c=>!c.exportedAt||c.updated>c.exportedAt),date=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',day:'2-digit',month:'2-digit',year:'2-digit'}).format(new Date()).replaceAll('/','.');let outputs=[];for(let c of [...changed,{id:'full',title:'מאמר-מלא'}]){let base=p.code+'_'+safe(c.title).replaceAll(' ','-')+'_'+date,n=1,name=base+'.docx',dir=path.join(paperDir(p),'טיוטות ופרקים');while(fs.existsSync(path.join(dir,name)))name=base+'_v'+(++n)+'.docx';let dest=path.join(dir,name),buffer=await word(p,c.id==='full'?chapters:[c]);fs.writeFileSync(dest,buffer,{flag:'wx'});for(let old of s.files.filter(f=>f.paperId===p.id&&f.chapterId===c.id&&f.generated))old.latest=false;let f={id:id(),name,paperId:p.id,chapterId:c.id,category:'טיוטות ופרקים',storage:path.relative(root,dest),date:new Date().toISOString(),size:buffer.length,latest:true,generated:true};s.files.push(f);outputs.push(f);if(c.id!=='full')c.exportedAt=new Date().toISOString();}log(s,'סיום מפגש: הופקו '+outputs.length+' קובצי Word',p.id);return json(res,200,{state:save(s,s.rev),outputs})}
 if(req.method==='GET'&&u.pathname==='/api/backup'){let s={...read(),conversations:readChats()},scope=u.searchParams.get('paperId'),manifest={formatVersion:1,scope:scope?'paper':'all',paperId:scope||null,createdAt:new Date().toISOString()};if(scope){s=require('./paper-backup.cjs').selectPaperBackup(s,scope);manifest.title=s.papers[0].title}let zip=new JSZip();zip.file('state.json',JSON.stringify(s,null,2));zip.file('backup.json',JSON.stringify(manifest,null,2));for(let f of [...s.files,...(s.deletedFiles||[]).filter(file=>file.versionGroupId)]){const file=location(f);fs.accessSync(file,fs.constants.R_OK);zip.file('files/'+f.id,fs.createReadStream(file));}res.setHeader('Content-Type','application/zip');res.setHeader('Content-Disposition','attachment; filename="'+(scope?'postdoc-article-backup':'postdoc-backup')+'.zip"');const stream=zip.generateNodeStream({streamFiles:true,compression:'STORE'});stream.on('error',e=>{console.error(e.message);res.destroy(e)});return stream.pipe(res)}
-if(req.method==='POST'&&u.pathname==='/api/restore'){let binary=req.headers['content-type']==='application/zip',payload=binary?await rawBody(req):Buffer.from((await body(req)).data,'base64'),zip=await JSZip.loadAsync(payload),s=JSON.parse(await zip.file('state.json').async('string'));qualitativeInterviews.validateBackup(s);for(let k of Object.keys(blank()))if(!Array.isArray(s[k]))throw Error('גיבוי לא תקין');if(s.conversations!==undefined&&!Array.isArray(s.conversations))throw Error('היסטוריית שיחה לא תקינה');let staged=[];for(let f of [...s.files,...(s.deletedFiles||[]).filter(file=>file.versionGroupId&&zip.file('files/'+file.id))]){if(!/^[a-f0-9-]+$/.test(f.id))throw Error('מזהה לא תקין');let entry=zip.file('files/'+f.id);if(!entry)throw Error('חסר קובץ בגיבוי');let dest=location(f),buf=await entry.async('nodebuffer');if(fs.existsSync(dest)&&!fs.readFileSync(dest).equals(buf))throw Error('התנגשות קבצים: לא בוצע שחזור');staged.push([dest,buf]);}const old=read(),manifest=zip.file('backup.json')?JSON.parse(await zip.file('backup.json').async('string')):{scope:'all'};if(manifest.scope==='paper')s=require('./paper-backup.cjs').mergePaperBackup(old,s,manifest.paperId);repairVersionHeads(s);fs.writeFileSync(path.join(root,'before-restore-'+Date.now()+'.json'),JSON.stringify({...old,conversations:readChats()}));for(let [dest,buf] of staged){fs.mkdirSync(path.dirname(dest),{recursive:true});if(!fs.existsSync(dest))fs.writeFileSync(dest,buf,{flag:'wx'});}log(s,manifest.scope==='paper'?'שוחזר ומוזג גיבוי מאמר':'שוחזר גיבוי',manifest.paperId);let restoredChats=s.conversations;delete s.conversations;db.exec('BEGIN IMMEDIATE');try{let result=save(s,old.rev);if(Array.isArray(restoredChats)){if(manifest.scope!=='paper')db.exec('DELETE FROM research_chats');for(let chat of restoredChats){if(manifest.scope==='paper'&&chat.paperId!==manifest.paperId)throw Error('שיחה אינה שייכת למאמר בגיבוי');if(typeof chat.id!=='string'||!Array.isArray(chat.messages))throw Error('שיחה בגיבוי אינה תקינה');db.prepare('INSERT INTO research_chats(id,json) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET json=excluded.json').run(chat.id,JSON.stringify(chat))}}db.exec('COMMIT');return json(res,200,result)}catch(e){db.exec('ROLLBACK');throw e}}
+if(req.method==='POST'&&u.pathname==='/api/restore'){
+ const binary=req.headers['content-type']==='application/zip';
+ const payload=binary?await rawBody(req):Buffer.from((await body(req)).data,'base64');
+ const zip=await JSZip.loadAsync(payload);
+ let s=JSON.parse(await zip.file('state.json').async('string'));
+ qualitativeInterviews.validateBackup(s);
+ for(const k of Object.keys(blank()))if(!Array.isArray(s[k]))throw Error('גיבוי לא תקין');
+ const old=read(),manifest=zip.file('backup.json')?JSON.parse(await zip.file('backup.json').async('string')):{scope:'all'};
+ const scope=manifest.scope==='paper',restoredChats=s.conversations;
+ const incomingFiles=[...s.files,...(s.deletedFiles||[]).filter(file=>file.versionGroupId&&zip.file('files/'+file.id))];
+ validateConversations(restoredChats,s,scope?manifest.paperId:undefined);
+ if(scope)s=require('./paper-backup.cjs').mergePaperBackup(old,s,manifest.paperId);
+ validateStudyLinks(s,old);
+ const staged=[];
+ for(const f of incomingFiles){
+  const entry=zip.file('files/'+f.id);
+  if(!/^[a-f0-9-]+$/.test(f.id))throw Error('מזהה לא תקין');
+  if(!entry)throw Error('חסר קובץ בגיבוי');
+  const dest=location(f),buf=await entry.async('nodebuffer');
+  if(fs.existsSync(dest)&&!fs.readFileSync(dest).equals(buf))throw Error('התנגשות קבצים: לא בוצע שחזור');
+  staged.push([dest,buf]);
+ }
+ repairVersionHeads(s);
+ fs.writeFileSync(path.join(root,'before-restore-'+crypto.randomUUID()+'.json'),JSON.stringify({...old,conversations:readChats()}),{flag:'wx'});
+ for(const [dest,buf] of staged){fs.mkdirSync(path.dirname(dest),{recursive:true});if(!fs.existsSync(dest))fs.writeFileSync(dest,buf,{flag:'wx'});}
+ log(s,scope?'שוחזר ומוזג גיבוי מאמר':'שוחזר גיבוי',manifest.paperId);
+ delete s.conversations;
+ db.exec('BEGIN IMMEDIATE');
+ try{
+  const result=save(s,old.rev);
+  if(Array.isArray(restoredChats)){
+   if(scope)db.prepare('DELETE FROM research_chats WHERE id=?').run('research-chat:'+manifest.paperId);
+   else db.exec('DELETE FROM research_chats');
+   for(const chat of restoredChats)db.prepare('INSERT INTO research_chats(id,json) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET json=excluded.json').run(chat.id,JSON.stringify(chat));
+  }
+  db.exec('COMMIT');return json(res,200,result);
+ }catch(e){db.exec('ROLLBACK');throw e}
+}
 return json(res,404,{error:'לא נמצא'});
 }catch(e){console.error(e.message);if(res.headersSent){res.destroy(e);return}json(res,400,{error:e.message})}});
 server.on('error', error => {
