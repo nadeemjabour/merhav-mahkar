@@ -79,6 +79,25 @@ test('local preservation: transactional rollback, scoped chat clearing, legacy r
       assert.deepEqual(await api('/api/chat?paperId=p1'),beforeChat);assert.deepEqual(await api('/api/chat'),chats[0]);
       assert.deepEqual(fs.readFileSync(filePath),originalBytes);
     });
+    await t.test('ordinary recycled file bytes survive a scoped ZIP and both active/bin transitions',async()=>{
+      const {id} = file;
+      await api('/api/workspace',{action:'delete-file',fileId:id});
+      const archive = Buffer.from(await (await request('/api/backup?paperId=p1')).arrayBuffer());
+      const zip = await JSZip.loadAsync(archive);
+      assert.deepEqual(await zip.file('files/'+id).async('nodebuffer'),originalBytes);
+      await api('/api/restore',{data:scoped.toString('base64')});
+      let state = await api('/api/state');
+      assert.equal(state.files.filter(row=>row.id===id).length,1);
+      assert.ok(!state.deletedFiles.some(row=>row.id===id));
+      // Move the fixture aside to prove restore reads bytes from the archive.
+      fs.renameSync(filePath,filePath+'.fixture-original');
+      await api('/api/restore',{data:archive.toString('base64')});
+      state = await api('/api/state');
+      assert.ok(!state.files.some(row=>row.id===id));
+      assert.equal(state.deletedFiles.filter(row=>row.id===id).length,1);
+      await api('/api/workspace',{action:'restore-file',fileId:id});
+      assert.deepEqual(Buffer.from(await (await request('/api/file/'+id)).arrayBuffer()),originalBytes);
+    });
   }finally{
     database?.close();child.kill();
     if(child.exitCode===null)await new Promise(resolve=>child.once('exit',resolve));

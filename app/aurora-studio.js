@@ -1,10 +1,11 @@
 'use strict';
 
 function chapterEvidence(paper, chapter) {
-  return S.sources.filter(source =>
-    (chapter && source.chapterId === chapter) ||
-    (paper && (source.paperId === paper || source.paperIds?.includes(paper)))
-  );
+  return S.sources.filter(source => {
+    if (!paper || !sourceStudyContext(source).paperIds.has(paper)) return false;
+    return source.paperId === paper || (Array.isArray(source.paperIds) && source.paperIds.includes(paper)) ||
+      (!!chapter && source.chapterId === chapter);
+  });
 }
 
 function openEvidenceSheet(opener, source) {

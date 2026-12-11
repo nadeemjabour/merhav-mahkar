@@ -1,4 +1,4 @@
-# Project status — M03 Aurora ready for local review
+# Project status — M04 existing research management
 
 Date: 2026-12-11. Base main: 0abf419fd2635a4e5cc03dee6b4e5a2b786b2c44.
 
@@ -43,5 +43,8 @@ were checked. OS reduced-motion emulation is unavailable; hosted readiness,
 screen-reader review and Linux/remote CI remain unverified. No accessibility
 certification or M03 acceptance is inferred.
 
-Next action: owner review of the local Aurora preview and implementation diff.
-M04 implementation and all deployment remain unauthorized.
+The owner approved M03 and authorized M04 for existing research management on 2026-12-11.
+
+## M04 existing research management
+
+The local M04 branch addresses editor conflicts and draft recovery, task dependencies and dates, chapter-linked materials, and scoped file recovery. See the sibling M04 review bundle for the tested workflows and preview.

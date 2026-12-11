@@ -38,9 +38,13 @@ const fileCabinet = (() => {
     return states.get(scope);
   }
 
-  function visibleFiles({files, scope, study}, state) {
+  function fileStudy(file, chapters) {
+    return file.paperId || (file.chapterId && chapters.find(chapter => chapter.id === file.chapterId)?.paperId) || '';
+  }
+
+  function visibleFiles({files, scope, study, chapters}, state) {
     const filterStudy = scope || study;
-    return files.filter(file => (!filterStudy || file.paperId === filterStudy) &&
+    return files.filter(file => (!filterStudy || fileStudy(file, chapters) === filterStudy) &&
       (!file.sensitive || (scope && state.showInternal)));
   }
 
@@ -182,8 +186,9 @@ const fileCabinet = (() => {
     return `<section class="file-cabinet orbital-library-workspace"${state.reading && state.selected ? ' data-cab-reading' : ''}>${body}</section>`;
   }
 
-  function matchesFilters(file, state, term) {
-    if (state.paper && (state.paper === 'general' ? file.paperId : file.paperId !== state.paper)) return false;
+  function matchesFilters(file, state, term, chapters) {
+    const owner = fileStudy(file, chapters);
+    if (state.paper && (state.paper === 'general' ? owner : owner !== state.paper)) return false;
     if (state.chapter && file.chapterId !== state.chapter) return false;
     if (state.date && file.date?.slice(0,10) !== state.date) return false;
     if (state.type && extension(file) !== state.type) return false;
@@ -210,7 +215,7 @@ const fileCabinet = (() => {
       const key = fileKey(file);
       if (!families.has(key)) families.set(key, []);
       families.get(key).push(file);
-      if (!matches.has(key) && matchesFilters(file, state, term)) matches.set(key, file);
+      if (!matches.has(key) && matchesFilters(file, state, term, data.chapters)) matches.set(key, file);
     }
 
     if (!matches.size) {
@@ -232,7 +237,7 @@ const fileCabinet = (() => {
     const rows = Array.from(matches, ([key, file]) =>
       `<li><button type="button" class="cab-file" data-file="${esc(file.id)}" aria-pressed="${chosenKey === key}">
         ${formatMark(file)}
-        <span class="cab-file-title"><strong><bdi>${esc(file.versionGroupName || file.name)}</bdi></strong><small><bdi>${esc(paperName(data.papers, file.paperId))}</bdi></small></span>
+        <span class="cab-file-title"><strong><bdi>${esc(file.versionGroupName || file.name)}</bdi></strong><small><bdi>${esc(paperName(data.papers, fileStudy(file, data.chapters)))}</bdi></small></span>
         <span class="cab-file-side"><small class="cab-file-date"><bdi>${esc(date(file.date))}</bdi></small><span class="cab-version-count">${esc(versionCount(families.get(key).length))}</span></span>
       </button></li>`).join('');
     return {count:matches.size, list:`<ul class="cab-file-list">${rows}</ul>`, detail:fileDetail(chosen, families.get(chosenKey), data)};
@@ -242,8 +247,9 @@ const fileCabinet = (() => {
     versions = versions.slice().sort((a, b) => (Number(b.versionNumber) || 0) - (Number(a.versionNumber) || 0));
     const latest = versions.find(version => version.latest === true);
     const versionNumber = version => version.versionNumber || versions.length - versions.indexOf(version);
-    const chapterOptions = chapters.filter(chapter => chapter.paperId === file.paperId).sort((a,b) => a.order - b.order);
-    const context = [paperName(papers, file.paperId), chapterOptions.find(chapter => chapter.id === file.chapterId)?.title]
+    const owner = fileStudy(file, chapters);
+    const chapterOptions = chapters.filter(chapter => chapter.paperId === owner).sort((a,b) => a.order - b.order);
+    const context = [paperName(papers, owner), chapterOptions.find(chapter => chapter.id === file.chapterId)?.title]
       .filter(Boolean).map(value => `<bdi>${esc(value)}</bdi>`).join(' · ');
     const type = extension(file);
     const exportFormat = file.format || type;

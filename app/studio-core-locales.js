@@ -357,6 +357,8 @@ globalThis.MerhavCoreLocales = {
   "לא בוצע בו ניתוח אוטומטי": ["No automatic analysis was run", "لم يُجرَ تحليل تلقائي"],
   "שמירת הקובץ נכשלה:": ["Couldn’t save the file:", "تعذّر حفظ الملف:"],
   "הקובץ והניתוח התיאורי נשמרו במאמר": ["File and descriptive analysis saved to paper", "حُفظ الملف والتحليل الوصفي في المقال"],
+  "הרשומה לא נמצאה": ["Record no longer available", "لم يعد السجل متاحًا"],
+  "שדה זה השתנה מאז שמירת הטיוטה. להשתמש בערך מהטיוטה?": ["This field changed since the draft was saved. Use the draft value?", "تغيّر هذا الحقل منذ حفظ المسودة. هل تريد استخدام قيمة المسودة؟"],
   "לא נמצאה רשומת הנתונים": ["Data record not found", "لم يُعثر على سجل البيانات"],
   "שרת הקבצים החזיר": ["File server returned", "أرجع خادم الملفات"],
   "לא ניתן לנתח את הקובץ השמור:": ["Couldn’t analyze the saved file:", "تعذّر تحليل الملف المحفوظ:"],
