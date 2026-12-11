@@ -64,4 +64,3 @@ test('project backup round-trips legacy chapter-only files and recycled versions
   assert.throws(() => mergePaperBackup(target,archive,'A'), /מחקר אחר/);
   assert.equal(target.files[1].chapterId,'b1');
 });
-

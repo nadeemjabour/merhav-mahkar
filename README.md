@@ -58,3 +58,7 @@ The output is written to `dist/server/index.js`. Hosted deployment requires the 
 The optional instrument-matching integration requires a server-side `OPENAI_API_KEY`. Never commit secret values. The local server and exports use the same committed DOCX/ZIP bundles as the Worker. The one-time `app/import-existing.cjs` helper still contains its original author-specific import path; it is outside the supported test/start flow and is not run by verification.
 
 This repository contains application source. Research datasets, uploaded documents, runtime databases, and credentials are not included. Publishing the source repository does not change access to the hosted research workspace.
+
+## Plan and milestones
+
+The [full plan and delivery index](PLAN-START-HERE.md) links the approved scope, audit and implementation records. The [M04 sample project](docs/M04-RESEARCH-MANAGEMENT.md#open-the-sample-project) runs locally with fictional data.

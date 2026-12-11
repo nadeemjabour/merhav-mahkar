@@ -1,0 +1,67 @@
+# Decision register — v1.0
+
+Status: M00/M01 approved, M02 accepted, F01–F03 explicitly approved and M03 Aurora implemented/locally verified. M03 has owner approval. M04 existing research management is authorized. See [approval record](../APPROVALS.md).
+Sources: E00 current request; E01 conversation; E02 recovered governance; E03 original Prompt 3.1. See [evidence](EVIDENCE_REGISTER.md).
+
+The ADR numbers below reproduce the conversation's register. They are not newly invented approvals.
+
+| ID | Approved decision | Practical constraint | Source |
+| --- | --- | --- | --- |
+| ADR-001 | Progressive TypeScript adoption | Interoperate with JS; no bulk rewrite | E00/E02 |
+| ADR-002 | Preserve existing production system | No replacement or deployment in M00 | E00/E02 |
+| ADR-003 | Modular architecture | Audit boundaries before extracting/replacing modules | E02 |
+| ADR-004 | Unified Aurora design system | Reconcile current styles; no independent redesign | E00/E02 |
+| ADR-005 | Hebrew, Arabic and English | Preserve research text; verify interface coverage | E00/E02 |
+| ADR-006 | Native RTL and LTR | HE/AR RTL, EN LTR; mixed-content correctness | E00/E02 |
+| ADR-007 | Preserve Supabase and authentication | No identity/provider/permission migration here | E02 |
+| ADR-008 | Scientific integrity and evidence traceability | No fabricated quotations, references or results | E02/E03 |
+| ADR-009 | Mandatory researcher approval | AI suggestions cannot self-approve; revalidate dependents | E02/E03 |
+| ADR-010 | Automated testing and quality gates | Record commands, revision, results and omissions | E02 |
+| ADR-011 | Feature scope freeze | Finish approved scope before expansion | E00/E02 |
+| ADR-012 | GitHub as authoritative reference | Local bundle pending adoption; mirrors carry version/SHA | E02 |
+| ADR-013 | Milestone-based implementation | M00–M08 sequence; explicit stage gates | E02 |
+| ADR-014 | No unauthorized features or dependencies | Proposed stack is conditional, not installation permission | E02 |
+| ADR-015 | Preserve research data and permissions | Preserve files, IDs, relationships, versions and access | E00/E02 |
+
+Additional explicit constraints: light/dark support (E00/E01/E02); qualitative stages 0–5 from Prompt 3.1 (E00/E03); read latest main and existing docs before changes (E00/E02); no overwrite/deploy (E00).
+
+## Reconciled historical proposals
+
+- The early twelve-stage architecture plan was followed by the scope freeze and the M00–M08 governance sequence. Use M00–M08.
+- Early audit → M01; TS → M02; frontend/design → M03 and approved feature slices; existing management → M04; qualitative stages → M05; quantitative validation → M06; security/AI/reliability → M07; release → M08.
+- Mixed-methods **classification and integration-ready evidence boundaries** remain part of Prompt 3.1. A separate expanded mixed-methods engine is not added to active scope.
+- Next.js, Python services and database restructuring were explicitly conditional on the audit. The existing local Next.js branch does not settle those decisions.
+- A prior reported GitHub 403 is historical. Today's metadata reports push=true; no mutation was attempted to prove effective write capability.
+
+## Change control
+
+Record any proposed scope/architecture change with: ID, problem, current evidence, affected milestone, alternatives, compatibility/data/scientific impact, verification and rollback plan, decision owner and explicit approval reference. Mark it proposed until decided. Move unapproved expansion to [FUTURE_BACKLOG.md](FUTURE_BACKLOG.md); do not turn it into an implementation task.
+
+## Preservation implementation record — local review
+
+The authorized F01 fix uses immutable chat objects and one conditional state
+publication to prevent partial restore and acknowledged concurrent chat loss.
+Fixed legacy chat keys remain readable; backup pointers are ignored. A partial
+multi-object rollback would itself risk erasing a concurrent edit, so publication
+of staged objects is the chosen local implementation. No schema/provider change
+or new product feature is introduced. Reader-aware rollback and retained object
+growth are material review considerations.
+
+F02 uses the source UI's existing association forms. F03 validates newly broken
+study references while allowing unchanged legacy defects to survive unrelated
+edits. The implementation, alternatives/compatibility/recovery notes and 110-test
+evidence are in the [preservation review](PRESERVATION_FIXES.md).
+The user subsequently explicitly approved the preservation implementation and
+authorized M03. ADR-001–015 and frozen feature scope remain unchanged.
+
+## M03 implementation record — owner review pending
+
+Aurora uses the existing B/AURORA Academic Studio folio and prior local
+purple/lilac/mint direction as design evidence. One typed light/dark semantic
+palette and component compatibility sheet reconcile current main's overlapping
+styles. Current navigation, data models, APIs and scientific routines remain in
+place. No Next.js migration, UI library, font service or new feature is selected.
+
+Exact token/component choices, completed local tests/browser checks and remaining
+validation limits are in the [M03 delivery](M03-AURORA.md).
+The user subsequently approved M03 and authorized M04. See the approval record above.

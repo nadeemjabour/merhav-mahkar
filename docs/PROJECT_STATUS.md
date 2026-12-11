@@ -48,3 +48,7 @@ The owner approved M03 and authorized M04 for existing research management on 20
 ## M04 existing research management
 
 The local M04 branch addresses editor conflicts and draft recovery, task dependencies and dates, chapter-linked materials, and scoped file recovery. See the sibling M04 review bundle for the tested workflows and preview.
+
+## M00–M04 GitHub integration
+
+On 11 December 2026 the owner authorized the completed milestone chain for GitHub integration. The [master plan](MASTER_PLAN.md), [M01 audit](milestones/M01/README.md), [M04 workflow record](M04-RESEARCH-MANAGEMENT.md) and [approvals](../APPROVALS.md) accompany the implementation. M05–M08 retain their separate approval gates.
