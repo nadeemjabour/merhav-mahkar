@@ -25,3 +25,30 @@ declare const S: {
 declare function uiText(key: string): string;
 declare function esc(value: unknown): string;
 declare function toggleWorkspaceMenu(toggle: HTMLElement): void;
+
+// Dashboard dependencies are still provided by earlier runtime slots.
+declare const statuses: readonly string[], work: readonly string[], priority: readonly string[];
+declare const schemas: {papers: readonly (readonly [string, ...unknown[]])[]};
+declare let galleryPaperId: string;
+declare const view: string, paperId: string;
+declare const deskReduced: MediaQueryList;
+declare function articleOrder(): readonly DashboardPaper[];
+declare function uiLocale(): string;
+declare function progress(paper: DashboardPaper): {n:number, total:number, pct:number};
+declare function displayChoice(value: string, options: readonly string[]): string;
+declare function date(value: string): string;
+declare function uiPaperLanguage(value: string): string;
+declare function badge(work: string | undefined): string;
+declare function late(paper: DashboardPaper): string;
+declare function workspaceIcon(name: string): string;
+declare function deskProgressGlobe(value: number): string;
+declare function next(paper: DashboardPaper, fallback: string): string;
+declare function gallerySelectionIndex(papers: readonly DashboardPaper[]): number;
+declare function empty(label: string): string;
+declare function deskMotionEnabled(): boolean;
+declare function deskMotionLabel(): string;
+declare function action(label: string, handler: string, style: string): string;
+declare function deskPaperOrder(): string;
+declare function deskGlobeFill(dial: Element | null): number;
+declare function animateDeskGlobe(dial: Element | null, from: number): void;
+declare function renderWorkspaceProject(): void;

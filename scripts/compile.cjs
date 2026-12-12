@@ -10,7 +10,7 @@ const compiler = path.resolve(path.dirname(compilerPackage),require(compilerPack
 
 // Only these modules have a preserved implementation and a reviewed runtime path.
 const modules = ['research-read','aurora-tokens','scalable-type'];
-const browser = ['studio-core-locales','studio-module-locales','studio-visuals','instrument-studio-art','workspace-page-art','research-voice-sculpture'];
+const browser = ['studio-core-locales','studio-module-locales','studio-visuals','instrument-studio-art','workspace-page-art','research-voice-sculpture','dashboard-orbit'];
 
 function compile(write = false) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(),'workspace-ts-'));
