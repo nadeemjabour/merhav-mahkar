@@ -5,6 +5,7 @@ declare var MerhavCoreLocales: WorkspaceCatalog;
 declare var MerhavMessages: WorkspaceCatalog;
 
 interface DashboardPaper {
+  qualitativeSetup?:import("../qualitative.js").SetupHistory;
   questions?: string;
   questionnaireSelections?: {question:string; toolIds:string[]; rationales?: Record<string,string>}[];
   readonly id: string;
@@ -60,18 +61,26 @@ interface ResearchRecognition {
 interface InterviewRoute {interviewId?:string; versionId?:string; segmentId?:string}
 interface NavigationOptions {statisticsPlanId?:string; interviews?:InterviewRoute | null}
 interface HostedStatistics {
+ studyId():string;
  render():void;
  setStudy(id:string):void;
  updateChrome(active:boolean):void;
 }
 declare function statisticsPlan(): WorkspaceAnalysis | undefined;
 declare function renderStatistics():void;
-declare function renderQualitativeWorkspace():void;
 declare function changeDataAnalysisStage(stage:string):void;
 declare function renderDataAnalysisSurface(markup:string,options:{phase:string; studyId?:string; onStage:typeof changeDataAnalysisStage; busy:boolean}):void;
 declare function setStatisticsWorkspacePlan(plan:string, study:string):void;
-declare function setQualitativeStudy(study:string):void;
 declare let qualitativeInterviewRoute: InterviewRoute | null;
 declare function statisticsWorkspaceHash():string;
-declare function qualitativeHash():string;
-declare function openDataAnalysisPlan(plan?:WorkspaceAnalysis,studyId?:string):void;
+declare function openDataAnalysisPlan(plan?:WorkspaceAnalysis | null,studyId?:string):void;
+type QDraft = import('../qualitative.js').SetupDraft & {approvedAt?:string};
+type QItem = import('../qualitative.js').SetupItem;
+type InterviewResult = import('../qualitative.js').InterviewResult;
+type InterviewSummary = import('../qualitative.js').InterviewSummary;
+type Transcript = import('../qualitative.js').Transcript;
+type TranscriptDraft = Pick<Transcript,'memo' | 'segments'>;
+type InterviewSegment = import('../qualitative.js').Segment;
+declare const QualitativeSetup:typeof import('../../app/qualitative-setup.cjs');
+declare const statisticsDraft:{paperId?:string};
+declare function mountQualitativeInterviews(root:HTMLElement,paper:DashboardPaper,route:InterviewRoute):Promise<void>;
