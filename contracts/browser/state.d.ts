@@ -60,6 +60,7 @@ interface ChatLink { kind: "source" | "paper" | "file" | "chapter" | "task"; id:
 interface ChatMessage { date?:string; role: string; text: string; links?: ChatLink[] }
 interface ChatConversation { messages: ChatMessage[] }
 interface WorkspaceState {
+  requirements?:StoredRow[]; storage?:string;
   analyses: WorkspaceAnalysis[];
   opportunities: Publication[];
   tools: StudyInstrument[];
@@ -83,6 +84,7 @@ interface Window {
   activityLimit?: number;
 }
 interface WorkspaceControls {
+  '#workspace-more': HTMLDetailsElement;
   '#fileform': HTMLFormElement & {elements: {paperId: {value:string; onchange():void}; chapterId: HTMLSelectElement; category: HTMLSelectElement}};
   '#activity-form': HTMLFormElement;
   '#research-question': HTMLTextAreaElement;
@@ -149,6 +151,7 @@ type PlanningForm = HTMLFormElement & {elements: {
   question: HTMLTextAreaElement;
 }};
 interface WorkspaceControls {
+  '#workspace-more': HTMLDetailsElement;
   '#questionnaire-query': PlanningForm;
   '#analysis-wizard': PlanningForm;
 }
