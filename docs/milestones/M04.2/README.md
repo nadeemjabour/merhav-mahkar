@@ -26,6 +26,10 @@ This work uses the existing locale catalogs, generated JavaScript entry points a
 - The literal scan found catalog entries for all 918 distinct Hebrew strings passed directly to `uiText`. The automated regression check exercises active script output and marked accessibility labels against the actual Arabic and English lookup. The static scan also found 175 calls with computed arguments. That count is an inventory of call sites and does not establish whether every possible runtime value is translated.
 - Node and bundled Worker tests inspect DOCX and XLSX XML for translated labels, direction and preserved numeric values. The original Hebrew statistical fixture retains identical document XML. The Worker tests verify original CSV bytes, source and output associations, and the study's saved language. An unsupported statistical report language returns an error before writing a file.
 
+## GitHub review
+
+Review `codex/m04-2-localization` against `main` at `7e62929`. The first delivery and updated master plan belong in the same pull request. Verify both GitHub Actions jobs for the proposed revision before merging. Vercel Git deployment is disabled for both the review branch and `main`. The full localization acceptance review continues after this delivery.
+
 ## Remaining review and recovery
 
 The candidate is local on `codex/m04-2-localization`. Final Windows CI, Office display review and owner acceptance are pending. The browser exercise uses synthetic data and covers representative workflow states. Finish checking uncommon server and recovery messages, dynamically composed strings and print and older HTML report paths before closing the milestone. Preserve historical free-text and researcher-authored material during that review.
