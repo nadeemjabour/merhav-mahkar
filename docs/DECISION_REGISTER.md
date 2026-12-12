@@ -80,3 +80,9 @@ The user subsequently approved M03 and authorized M04. See the approval record a
 **12 December 2026 · Engineering choice for the first two conversions**
 
 Start with the read projections, verify both MCP paths and rehearse recovery before changing Aurora. Preserve each M04 source byte-for-byte in `compat/` for differential testing. Keep the existing runtime paths and Worker module key. Author strict `.cts` modules with type-only imports and CommonJS export assignments. Compile to a temporary directory and check in only the corresponding runtime `.cjs` files so direct Node execution still works before a build. NodeNext resolves the colocated source for type tests. Runtime tests load the actual JavaScript. Check for stale output at build time using the locked development compiler. Revert the relevant conversion as a unit to restore the previous implementation. See the [pilot acceptance criteria](milestones/M04.1/README.md#first-pilot-for-review). This decision covers local engineering only.
+
+## ADR-018
+
+**12 December 2026 · Wave 2 engineering boundary**
+
+Keep Wave 1 independently mergeable. Start with font scaling and require identical HTML and Worker output before converting any browser scripts. Keep classic scripts in their original slots with shared DOM declarations, no module wrappers or newly injected strict directives. Compare catalogs in order including overwrite behavior, component interactions and language changes during edits against preserved M04 sources. Run all checks on synthetic inputs. Review any behavior change separately. No localization corrections, hosting changes or data migration are part of the conversion.
