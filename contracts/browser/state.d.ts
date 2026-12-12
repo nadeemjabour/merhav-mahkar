@@ -60,6 +60,7 @@ interface ChatLink { kind: string; id: string; paperId: string }
 interface ChatMessage { role: string; text: string; links?: ChatLink[] }
 interface ChatConversation { messages: ChatMessage[] }
 interface WorkspaceState {
+  opportunities: Publication[];
   tools: StudyInstrument[];
   rev: number;
   drafts: WritingDraft[];
@@ -145,4 +146,35 @@ type PlanningForm = HTMLFormElement & {elements: {
 interface WorkspaceControls {
   '#questionnaire-query': PlanningForm;
   '#analysis-wizard': PlanningForm;
+}
+interface Publication extends StoredRow {
+  rolling?: string | boolean;
+  paperIds?: string[];
+  checked?: string;
+  contact?: string;
+  cost?: string;
+  description?: string;
+  due?: string;
+  eligibility?: string;
+  field?: string;
+  fit?: string;
+  guidelinesLink?: string;
+  language?: string;
+  link?: string;
+  paperId?: string;
+  peerReview?: string;
+  priority?: string;
+  publisher?: string;
+  ranking?: string;
+  rankingCategory?: string;
+  rankingYear?: string;
+  reminder?: string;
+  requirements?: string;
+  start?: string;
+  subfields?: string;
+  submissionLink?: string;
+  timezone?: string;
+  topic?: string;
+  type?: string;
+  verificationStatus?: string;
 }
