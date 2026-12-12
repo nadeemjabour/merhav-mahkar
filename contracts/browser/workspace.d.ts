@@ -76,7 +76,6 @@ declare function go(view: string, study?: string, options?: object): void;
 
 declare function uid(): string;
 declare function uploadFile(): void;
-declare function chapterEvidence(owner: string, chapter?: string): WorkspaceSource[];
 declare function api(url: '/api/export-writing', body: object): Promise<{state: WorkspaceState, file: WorkspaceFile}>;
 declare function api(url: '/api/session', body: object): Promise<{state: WorkspaceState, outputs: WorkspaceFile[]}>;
 declare function files(paperId?: string): string;
