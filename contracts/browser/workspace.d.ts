@@ -38,7 +38,6 @@ interface Window {
 
 declare function workspaceFileList(files: readonly WorkspaceFile[]): string;
 
-declare function uploadFile(): void;
 declare function files(paperId?: string,options?: {study:string}): string;
 declare function openStatisticsFromAnalysisPlan(plan?:WorkspaceAnalysis | string):boolean;
 declare function setDataAnalysisStudy(id?:string):void;

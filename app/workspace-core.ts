@@ -87,6 +87,8 @@ async function api(url: string, data?: object): Promise<unknown> {
   return b;
 }
 let mutationQueue: Promise<void | WorkspaceState> = Promise.resolve();
+function queuedMutation(url:'/api/upload', data:object):Promise<WorkspaceState | AttachmentReply>;
+function queuedMutation(url:string,data:object):Promise<WorkspaceState>;
 function queuedMutation(url: string, data: object) {
   let job = mutationQueue.catch(() => {}).then(() => api(url, data));
   mutationQueue = job;

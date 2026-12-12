@@ -24,6 +24,8 @@ interface WorkspaceTask extends StoredRow {
   due?: string;
 }
 interface WorkspaceFile extends StoredRow {
+  category?:string; versionGroupId?:string; versionNumber?:number; versionGroupName?:string;
+  size?:number; format?:string; latest?:boolean; generated?:boolean; deletedAt?:string; folderId?:string; relativePath?:string;
   name: string;
   paperId?: string;
   chapterId?: string;
@@ -60,6 +62,7 @@ interface ChatLink { kind: "source" | "paper" | "file" | "chapter" | "task"; id:
 interface ChatMessage { date?:string; role: string; text: string; links?: ChatLink[] }
 interface ChatConversation { messages: ChatMessage[] }
 interface WorkspaceState {
+  deletedFiles?:WorkspaceFile[];
   notes:StoredRow[]; submissions:StoredRow[];
   requirements?:StoredRow[]; storage?:string;
   analyses: WorkspaceAnalysis[];
@@ -86,7 +89,7 @@ interface Window {
 }
 interface WorkspaceControls {
   '#workspace-more': HTMLDetailsElement;
-  '#fileform': HTMLFormElement & {elements: {paperId: {value:string; onchange():void}; chapterId: HTMLSelectElement; category: HTMLSelectElement}};
+  '#fileform': HTMLFormElement & {elements: {file:HTMLInputElement; paperId: {value:string; onchange():void}; chapterId: HTMLSelectElement; category: HTMLSelectElement}};
   '#activity-form': HTMLFormElement;
   '#research-question': HTMLTextAreaElement;
   '#research-chat-form': HTMLFormElement;
@@ -209,3 +212,12 @@ interface EditorSubmission extends EditorRow {
   type:string; name:string; ranking:string; dependency?:string; status?:string; start?:string; due?:string;
 }
 type EditableCollections = Record<'papers'|'tasks'|'chapters'|'files'|'tools'|'sources'|'analyses'|'opportunities'|'notes'|'submissions',EditorRow[]>;
+type FileAssignmentForm = HTMLFormElement & {elements:{
+  paperId:HTMLSelectElement; chapterId:HTMLSelectElement; category:HTMLSelectElement; sensitive:HTMLInputElement;
+}};
+interface WorkspaceControls {
+  '#assign-file': FileAssignmentForm;
+  '#folder-form': FileAssignmentForm;
+}
+interface UploadOptions {versionOf?:string; onSaved?:(file:WorkspaceFile)=>void}
+interface AttachmentReply {state:WorkspaceState; file:WorkspaceFile}
