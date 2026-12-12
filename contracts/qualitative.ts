@@ -1,4 +1,4 @@
-export interface Wording {question:string; objective:string}
+export type Wording = {question:string; objective:string}
 export interface SetupItem {
   id:string; kind:string; original:string; origin:string; classification:string;
   rationale:string; requiredEvidence:string; availableEvidence:string; scope:string;
