@@ -70,7 +70,6 @@ declare function overdue(task: Pick<WorkspaceTask,'status'|'due'>): boolean | ''
 declare function urgentNear(task: WorkspaceTask): boolean | '' | undefined;
 declare function urgentTag(task: WorkspaceTask): string;
 declare function ganttWorkspaceData(scope?: string): Pick<ViewState,'papers'|'tasks'> & {scope:string};
-declare const ganttView: {render(data: ReturnType<typeof ganttWorkspaceData>): string};
 declare function workspaceFileList(files: readonly WorkspaceFile[]): string;
 declare function persist(): Promise<void>;
 declare function openTaskRange(range: string): void;

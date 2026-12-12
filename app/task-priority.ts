@@ -1,5 +1,5 @@
 // Task urgency, completion and dependency rules shared by Tasks and Gantt.
-const taskFocusTones = ['urgent','active','ready','waiting','done'];
+const taskFocusTones: (keyof typeof taskToneLabels)[] = ['urgent','active','ready','waiting','done'];
 const taskFocusLabels: WorkspaceCatalog = {
   'משימה קודמת':['Previous task','المهمة السابقة'], 'משימה הבאה':['Next task','المهمة التالية'],
   'גלילה או החלקה למעלה ולמטה להחלפת משימה':['Scroll or swipe up and down to switch tasks','مرّر أو اسحب لأعلى ولأسفل للتنقل بين المهام'],
