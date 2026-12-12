@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/m04-1-wave-4": false,
       "codex/m04-1-wave-3": false,
       "codex/m04-1-wave-2": false,
       "codex/m04-1-wave-1-integration": false,

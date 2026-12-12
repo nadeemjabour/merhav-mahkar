@@ -92,3 +92,9 @@ Keep Wave 1 independently mergeable. Start with font scaling and require identic
 **12 December 2026 · Browser views and workflow migration**
 
 Use the shared classic-script project with explicit state, selector and event contracts. Preserve the nested paths of the views and the late rebinding of existing handlers. Keep each M04 implementation available for comparison, including the script slots used for concatenation. Require strict compilation and a rendered workspace check at each switch, then run the full suite and recovery checks at wave boundaries. Keep changes to scientific methods, authentication and translation content out of the migration. GitHub integration requires verified write access and a successful check of the proposed revision.
+
+## ADR-020
+
+**12 December 2026 · Storage boundaries for Wave 4**
+
+Type only the record fields each existing storage operation uses. Preserve extension fields and validation for untrusted and legacy inputs. Exercise link resolution, attachment histories, staged conversations and rejected writes on synthetic state before switching their callers. Keep CommonJS and Worker module identities, older readers and immutable keys. Require the original error and state on each comparison, including failures. Restore the matching writer and reader set together if behavior diverges. No change to live data, schema or deployment.
