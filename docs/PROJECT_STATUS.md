@@ -1,13 +1,13 @@
-# Project status · M04.1 system mapping
+# Project status · M04.1 wave 1
 
 **12 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
 - Integrated through M04 at [PR #27](https://github.com/nadeemjabour/merhav-mahkar/pull/27), commit `9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b`. Deployment from main remains disabled in the repository configuration.
-- [ADR-016](DECISION_REGISTER.md#adr-016) records M04.1 → M04.2 → M05 before the remaining milestones. The order and the first mapping task are approved. The technical waves are proposed.
-- Delivered the [system map and conversion plan](milestones/M04.1/README.md), [234 baseline paths](milestones/M04.1/files.csv) and [dependency register](milestones/M04.1/dependencies.csv). Of 134 first-party JS files, 2 are JS checked by TypeScript and 132 are outside its current project. The 3 existing TS files are contracts and a type test. No runtime file has been converted in this step.
-- Fresh isolated Linux baseline with Node 24.22.3 and npm 11.19.1 passed a locked install, `npm run verify` with 118 passes, no skips or failures, and an in-memory assembly-order check. The [PR verification](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/48942745202) passed on Ubuntu and Windows. This planning step used synthetic fixtures only.
+- [Wave 1 results](milestones/M04.1/WAVE-1.md) cover research reads (`7e26598`) followed by Aurora (`ea9128a`). Both are implemented and tested. The owner authorized integration of this wave. Git-triggered Vercel builds are disabled for the integration branch and main. See [ADR-017](DECISION_REGISTER.md#adr-017).
+- Of the [134 baseline JS files](milestones/M04.1/files.csv), two have active TS implementations and 132 await review or conversion. Both M04 sources remain in `compat/`. The new JS compilation helper is tracked separately for wave 9.
+- The baseline passed 118 tests. The final wave passed 121 on Linux with Node 22.17.0 and 24.22.3. Both recovery rehearsals passed. See the Wave 1 pull request for Windows and Ubuntu verification against the integration branch.
 - Remaining risks include classic script bindings, literal source assembly, three storage paths, private transcript handling, statistical parity, language gaps and the unresolved F06 hosted schema prerequisites. See the [verification limits](milestones/M04.1/README.md#evidence-for-this-inventory).
-- **Next** · Review the [read-only pilot](milestones/M04.1/README.md#first-pilot-for-review). Conversion, M04.2 localization work, M05, publication, deployment and data migration have not begun in this step.
+- **Next** · Start wave 2 with regression cases for CSS font scaling. M04.2 and M05 remain pending.
 
 ## Historical delivery records
 

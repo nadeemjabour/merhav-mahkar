@@ -10,7 +10,7 @@ The owner approved the plan and requested implementation in stages. These decisi
 | Preservation F01–F03 | Approved the fixes for state integrity, restore and project backup. |
 | M03 | Approved Aurora and authorized M04 work on existing research management workflows. |
 | M04 | Authorized GitHub integration through M04 on 11 December 2026. On 12 December, the owner approved merging PR #27 with automatic Vercel deployments from `main` disabled until they re-enable them. |
-| M04.1 | 12 December 2026 · Order approved. Start with [system mapping and TypeScript migration planning](docs/milestones/M04.1/README.md). Proceed one module at a time starting with the first TypeScript wave. Acceptance and integration remain pending. |
+| M04.1 | 12 December 2026 · Order approved. Start with [system mapping and TypeScript migration planning](docs/milestones/M04.1/README.md). Proceed one module at a time starting with the first TypeScript wave. The owner authorized merging the completed first wave into GitHub main. Keep automatic deployments disabled. The rest of M04.1 remains in progress. |
 | M04.2 | Order approved after M04.1 and before M05. Implementation pending. |
 | M05–M08 | Planned. Each stage requires its own scope and approval. |
 

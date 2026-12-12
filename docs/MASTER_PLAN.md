@@ -2,7 +2,7 @@
 
 12 December 2026 · Delivery order revised with owner approval. The product scope and scientific requirements from v1.0 remain frozen.
 
-**Current work** · [M04.1 system inventory and TypeScript migration plan](milestones/M04.1/README.md) on the M04 merge `9bdcc8a`. The owner approved the order **M04 → M04.1 → M04.2 → M05 → M06 → M07 → M08**. The first M04.1 deliverable covers mapping and planning. Conversion, localization changes and later milestones retain their review gates.
+**Current work** · [M04.1 system inventory and TypeScript migration plan](milestones/M04.1/README.md) on the M04 merge `9bdcc8a`. The owner approved the order **M04 → M04.1 → M04.2 → M05 → M06 → M07 → M08**. The system map is complete. [Wave 1](milestones/M04.1/WAVE-1.md) is implemented and tested. The owner authorized integrating this first wave into main.
 
 [Original v1.0 at the merge](https://github.com/nadeemjabour/merhav-mahkar/blob/9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b/docs/MASTER_PLAN.md) · [Order decision](DECISION_REGISTER.md#adr-016)
 See the [approval record](../APPROVALS.md) for milestone decisions and release authority.
@@ -58,7 +58,7 @@ M04.1 and M04.2 make two continuing obligations explicit. M02 delivered the type
 | M02 | TypeScript and engineering foundation | M01 approved; exact slice selected | Strict new modules, runtime validation, JS interoperability, existing build and behavior preserved; CI/type/lint/test evidence |
 | M03 | Unified Aurora design system | M02 approved | Reconciled tokens/components; existing screens remain functional; HE/AR/EN × light/dark and RTL/LTR, keyboard, reduced-motion and responsive evidence |
 | M04 | Complete existing research management | M03 approved | Inventory gaps resolved for existing project/writing/source/task/file/workflow functions; save/conflict/export/recovery regression evidence |
-| M04.1 | [Progressive system-wide TypeScript conversion](milestones/M04.1/README.md), starting with the inventory and migration plan | M04 integrated. Mapping and planning authorized | Reviewed disposition of every first-party script, strict checks, compatible builds and interfaces, preserved behavior and recovery evidence. Any remaining JS exception requires an explicit decision. Owner review |
+| M04.1 | [Progressive system-wide TypeScript conversion](milestones/M04.1/README.md), starting with the inventory and migration plan | M04 integrated. Proceed one module at a time | Reviewed disposition of every first-party script, strict checks, compatible builds and interfaces, preserved behavior and recovery evidence. Any remaining JS exception requires an explicit decision. Owner review |
 | M04.2 | Complete three-language localization of existing workflows, reports and exports | M04.1 accepted and localization work authorized | Verified message coverage, direction and language matrix, unchanged research text, approved exceptions and owner review |
 | M05 | Complete qualitative research per Prompt 3.1 | M04.2 accepted and each qualitative slice explicitly authorized | Stages 0–5 meet their evidence/approval contracts; methodology adaptation, versioning and dependent revalidation tested |
 | M06 | Validate quantitative research | M05 approved | Existing calculations independently checked; scoring, missing data, assumptions and reports preserved and documented; corrections separately reviewed |
@@ -113,4 +113,4 @@ For data-affecting work, record verified backup, compatibility strategy, isolate
 
 Use the versioned repository plan as the durable reference. Update status and decision records with actual evidence, not model claims.
 
-M00–M04, including the [preservation fixes](PRESERVATION_FIXES.md), [Aurora](M03-AURORA.md) and [management workflows](M04-RESEARCH-MANAGEMENT.md), were integrated in PR #27. Review the M04.1 inventory and proposed read-only pilot before changing runtime code. No M05 implementation, publication, schema migration or deployment is part of this planning step. Automatic deployments from `main` stay disabled until the owner re-enables them. See [status](PROJECT_STATUS.md), the [index](../PLAN-START-HERE.md) and [approvals](../APPROVALS.md).
+M00–M04, including the [preservation fixes](PRESERVATION_FIXES.md), [Aurora](M03-AURORA.md) and [management workflows](M04-RESEARCH-MANAGEMENT.md), were integrated in PR #27. Review [M04.1 wave 1](milestones/M04.1/WAVE-1.md) and its recovery evidence before broadening the conversion. M05 implementation, publication, schema migration and deployment remain outside this work. Automatic deployments from `main` stay disabled until the owner re-enables them. See [status](PROJECT_STATUS.md), the [index](../PLAN-START-HERE.md) and [approvals](../APPROVALS.md).

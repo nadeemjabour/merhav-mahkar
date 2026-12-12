@@ -2,7 +2,7 @@
 
 12 December 2026 · [Master Plan v1.1](../../MASTER_PLAN.md) · [ADR-016](../../DECISION_REGISTER.md#adr-016) · [Approvals](../../../APPROVALS.md)
 
-**Planning baseline** · [9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b](https://github.com/nadeemjabour/merhav-mahkar/tree/9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b), the M04 merge on GitHub main. Mapping and planning are complete for this revision. Conversion is pending. The owner approved the milestone order. The proposed waves and pilot are ready for review.
+**Planning baseline** · [9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b](https://github.com/nadeemjabour/merhav-mahkar/tree/9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b), the M04 merge on GitHub main. Mapping and planning are complete for this revision. The following plan describes the baseline. See [Wave 1 results](WAVE-1.md) for the current implementation, artifacts and review status.
 
 **Recommendation** · Start with the two read-only functions in [research-read.cjs](../../../app/research-read.cjs). They have strict contracts, frozen-input tests and observable outputs in both MCP paths. The browser dispatcher and storage adapters have substantially larger failure surfaces.
 

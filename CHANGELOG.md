@@ -81,3 +81,8 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Added the [M04.1 plan](docs/milestones/M04.1/README.md), [files](docs/milestones/M04.1/files.csv) and [dependencies](docs/milestones/M04.1/dependencies.csv) for the 234 tracked paths at `9bdcc8a`. Proposed nine waves and a pilot covering two read functions.
 - Locked Linux baseline passed all 118 tests. Checked source assembly order in memory. Browser dependency hints require review. Hosted F06 and real platform checks remain open.
 - Documentation only. No application, dependency, configuration, schema, deployment or research-data changes.
+
+## 2026-12-12 — M04.1 wave 1
+
+- Converted `app/research-read.cts` and then `app/aurora-tokens.cts` with stable CommonJS paths. Preserved M04 originals in `compat/`. Added `npm run compile` and a stale-output check to the build.
+- Added differential read, Worker, theme and type checks. [Wave 1 evidence and rollback](docs/milestones/M04.1/WAVE-1.md) record 121 passing tests on two Linux Node versions. The owner authorized merging this wave. The integration branch has the same Git deployment exclusion as main. No rollout or data changes.
