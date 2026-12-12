@@ -17,7 +17,7 @@ export interface RecordRow {
  [key:string]:unknown;id:string;paperId?:string;paperIds?:string[];chapterId?:string;fileId?:string;
  name?:string;title?:string;type?:string;updated?:string;date?:string;createdAt?:string;start?:string;due?:string;
  content?:string;status?:string;sensitive?:boolean;link?:string;size?:number;versionNumber?:number;
- statisticsTest?:string;result?:Record<string,unknown>;variables?:Record<string,unknown>|string;
+ outcomeScale?:string;predictorScale?:string;statisticsTest?:string;result?:Record<string,unknown>;variables?:Record<string,unknown>|string;
  inferentialResult?:{title?:string;createdAt?:string;stats?:unknown;outcomes?:{name?:string;error?:string;stats?:unknown}[]};
 }
 export type StudyCollection='notes'|'tools'|'opportunities'|'activity';
