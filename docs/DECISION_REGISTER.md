@@ -110,3 +110,9 @@ Preserve the Q0 setup module as the sole implementation shared by the local, bro
 **12 December 2026 · Statistical parity**
 
 Compare identical synthetic inputs to the preserved engine before switching the existing browser analysis scripts. Keep the same order of calculations, missing and tied values, exceptions, CSV handling, mapping, scoring, confirmation and report text. Compare document content separately from ZIP metadata. Detect differences before advancing a consumer. Reserve formula assessment and product additions for their authorized milestones.
+
+## ADR-023
+
+**12 December 2026 · Hosted adapter compatibility**
+
+Freeze the ordered JSON tool descriptions and role-based discovery before converting MCP operations. Preserve the current validation, authenticated principals, role checks, consent, replay and conditional saves. Compile Node entry points to their existing CommonJS and ES module locations. Keep original non-app files in matching paths below compat/platform. Compare public tool responses using synthetic principals, then run the existing isolated adapter tests. Live identities and storage remain out of scope.
