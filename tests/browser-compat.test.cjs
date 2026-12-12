@@ -139,3 +139,54 @@ function library(dir) {
 test('dashboard renders selected and empty research lists like M04',()=>{
   assert.deepEqual(library('app'),library('compat'));
 });
+
+function preferences(dir,blocked) {
+  const events = {}, log = [], fields = [];
+  const page={style:{setProperty(){}},dataset:{},toggleAttribute(){}};
+  const data = new Map([['merhav-language','bad'],['merhav-reading-size','not-a-number']]);
+  const document = {
+    documentElement:page,body:{},readyState:'complete',
+    querySelector:()=>null,querySelectorAll:key=>key.startsWith('#app input')?fields:[],
+    addEventListener(key,fn){events[key]=fn;},
+    dispatchEvent(event){log.push(event.type,event.detail);}
+  };
+  const context=vm.createContext({
+    S:{},document,MutationObserver:class {observe(){}},
+    CustomEvent:class {constructor(type,init){this.type=type;this.detail=init.detail;}},
+    localStorage:{
+      getItem(k){if(blocked) throw Error('blocked'); return data.get(k)??null;},
+      setItem(k,v){if(blocked) throw Error('blocked'); data.set(k,v);}
+    },
+    matchMedia:()=>({matches:true,addEventListener(){}}),
+    addEventListener(key,fn){events[key]=fn;},
+    render(){log.push('render');},toast(text){log.push(text);}
+  });
+  catalogs(dir,context);
+  run(dir,'studio-preferences',context);
+  const ui=context.MerhavUI;
+  assert.ok(Object.isFrozen(ui));
+  assert.deepEqual([page.lang,page.dir,page.dataset.theme,page.style.fontSize],['he','rtl','dark','100%']);
+  ui.setLanguage('en');
+  assert.equal(page.dir,'ltr');
+  assert.equal(ui.t('  שפת הממשק  '),'  Interface language  ');
+  assert.equal(ui.t('unmapped text'),'unmapped text');
+  const field={value:'מחקרים',closest:()=>true};
+  fields.push(field);
+  events.input({target:field});
+  ui.setLanguage('ar');
+  ui.setTheme('light');
+  ui.setLanguage('unknown');
+  ui.setTheme('unknown');
+  assert.deepEqual([page.lang,page.dir,page.dataset.theme,field.value],['ar','rtl','light','מחקרים']);
+  assert.equal(log.filter(entry=>entry==='render').length,1);
+  fields.length=0;
+  data.set('merhav-reading-size','150');
+  events.storage({key:'merhav-reading-size'});
+  assert.equal(page.style.fontSize,blocked?'100%':'150%');
+  ui.setLanguage('he');
+  ui.setTheme(null);
+  return JSON.stringify([page,document.title,log,[...data]]);
+}
+test('language, theme and size switches preserve unsaved edits even if storage is blocked',()=>{
+  for (const blocked of [false,true]) assert.equal(preferences('app',blocked),preferences('compat',blocked));
+});

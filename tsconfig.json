@@ -11,5 +11,6 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node"]
   },
+  "exclude": ["contracts/browser"],
   "include": ["contracts/**/*.ts", "compat/aurora-tokens.cjs", "compat/research-read.cjs", "app/*.cts", "tests/types/**/*.ts"]
 }

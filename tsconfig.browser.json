@@ -8,5 +8,6 @@
     "moduleDetection": "legacy",
     "outDir": "./dist/browser"
   },
+  "exclude": [],
   "include": ["app/*.ts", "contracts/browser/*.d.ts"]
 }

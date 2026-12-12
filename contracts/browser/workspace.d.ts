@@ -52,3 +52,18 @@ declare function deskPaperOrder(): string;
 declare function deskGlobeFill(dial: Element | null): number;
 declare function animateDeskGlobe(dial: Element | null, from: number): void;
 declare function renderWorkspaceProject(): void;
+
+type WorkspaceLanguage = 'he' | 'ar' | 'en';
+type WorkspaceTheme = 'light' | 'dark';
+interface Window {
+  MerhavModuleLocales?: WorkspaceCatalog;
+  MerhavUI: {
+    readonly language: WorkspaceLanguage;
+    readonly theme: WorkspaceTheme;
+    t(source: string): string;
+    setLanguage(value: WorkspaceLanguage, persist?: boolean): void;
+    setTheme(value: WorkspaceTheme | null, persist?: boolean): void;
+  };
+}
+declare function render(): void;
+declare function toast(text: string): void;
