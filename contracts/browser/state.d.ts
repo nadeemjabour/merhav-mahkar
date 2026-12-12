@@ -60,6 +60,7 @@ interface ChatLink { kind: "source" | "paper" | "file" | "chapter" | "task"; id:
 interface ChatMessage { date?:string; role: string; text: string; links?: ChatLink[] }
 interface ChatConversation { messages: ChatMessage[] }
 interface WorkspaceState {
+  notes:StoredRow[]; submissions:StoredRow[];
   requirements?:StoredRow[]; storage?:string;
   analyses: WorkspaceAnalysis[];
   opportunities: Publication[];
@@ -94,7 +95,7 @@ interface WorkspaceControls {
   '#download-paper-backup': HTMLButtonElement;
   '#modal': HTMLDialogElement;
   '#dashboard-editor': HTMLFormElement;
-  '#editor': HTMLFormElement;
+  '#editor': RecordEditor;
 }
 type WorkspaceSelector = <K extends string>(key: K) => K extends keyof WorkspaceControls ? WorkspaceControls[K] : HTMLElement;
 type EditorSchema = [name: string, label: string, format?: string | readonly string[], ...options: unknown[]][];
@@ -192,3 +193,19 @@ interface WorkspaceAnalysis extends StoredRow {
   outcome?:string; predictor?:string; outcomeScale?:string; predictorScale?:string;
   variables?:string; assumptions?:string; rationale?:string; alternatives?:string; limitations?:string; notes?:string;
 }
+
+type EditorValue = string | string[];
+type DraftValues = Record<string,EditorValue>;
+interface RecordDraft {date:string; data:DraftValues; initialValues?:DraftValues}
+type RecordEditor = HTMLFormElement & {elements:Record<string,HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>};
+interface EditorRow {
+  status?:string; type?:string; due?:string; link?:string; content?:string; purpose?:string;
+  fit?:string; reviewer?:string; contribution?:string;
+  id?:string | null; paperId?:string; paperIds?:string[]; parentId?:string; code?:string;
+  exportedAt?:string; folderName?:string; title?:string; name?:string; date?:string; updated?:string;
+  [field:string]:unknown;
+}
+interface EditorSubmission extends EditorRow {
+  type:string; name:string; ranking:string; dependency?:string; status?:string; start?:string; due?:string;
+}
+type EditableCollections = Record<'papers'|'tasks'|'chapters'|'files'|'tools'|'sources'|'analyses'|'opportunities'|'notes'|'submissions',EditorRow[]>;

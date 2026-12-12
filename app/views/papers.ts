@@ -18,7 +18,7 @@ function openPaperTab(researchId: string, section: string) {
   if (timeline) setPaperTabHash(researchId, 'tasks/timeline');
 }
 
-function styleWorkspaceEditor(chapterId: string, initialPaperId: string) {
+function styleWorkspaceEditor(chapterId?: string | null, initialPaperId?: string) {
   const form = $('#editor');
   const content = (form?.elements as HTMLFormControlsCollection & { content?: HTMLTextAreaElement })?.content;
   if (!content?.closest) return;

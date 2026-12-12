@@ -1,6 +1,6 @@
 'use strict';
 
-function chapterEvidence(paper:string, chapter?: string) {
+function chapterEvidence(paper:string, chapter?: string | null) {
   return S.sources.filter(source => {
     if (!paper || !sourceStudyContext(source).paperIds.has(paper)) return false;
     return source.paperId === paper || (Array.isArray(source.paperIds) && source.paperIds.includes(paper)) ||

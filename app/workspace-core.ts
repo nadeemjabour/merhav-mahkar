@@ -65,6 +65,7 @@ function api(
   url: '/api/export-writing',
   data: object,
 ): Promise<{ state: WorkspaceState; file: WorkspaceFile }>;
+function api(url: '/auth/logout', data: object): Promise<{redirect?:string}>;
 function api(url: '/api/open-window', data: object): Promise<{ browser: string }>;
 function api(url: string, data?: object): Promise<WorkspaceState>;
 async function api(url: string, data?: object): Promise<unknown> {
