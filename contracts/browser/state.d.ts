@@ -84,3 +84,20 @@ interface WorkspaceControls {
 }
 type WorkspaceSelector = <K extends string>(key: K) => K extends keyof WorkspaceControls ? WorkspaceControls[K] : HTMLElement;
 type EditorSchema = [name: string, label: string, format?: string | readonly string[], ...options: unknown[]][];
+
+interface WritingDraft {
+  key: string;
+  date: string;
+  data: {content: string};
+}
+interface TaskFilters {
+  study: string;
+  query: string;
+  range: string;
+  priority: string;
+  category: string;
+  sort: string;
+}
+interface TaskViewState extends TaskFilters {
+  mode: string;
+}

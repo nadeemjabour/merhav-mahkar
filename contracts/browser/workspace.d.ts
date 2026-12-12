@@ -40,14 +40,14 @@ declare const deskReduced: MediaQueryList;
 declare function articleOrder(): readonly DashboardPaper[];
 declare function uiLocale(): string;
 declare function progress(paper: DashboardPaper): {n:number, total:number, pct:number};
-declare function displayChoice(value: string, options: readonly string[]): string;
-declare function date(value: string): string;
+declare function displayChoice(value: string | undefined, options: readonly string[], fallback?: string): string;
+declare function date(value?: string): string;
 declare function uiPaperLanguage(value: string): string;
 declare function badge(work: string | undefined): string;
-declare function late(paper: DashboardPaper): string;
+declare function late(paper: Pick<WorkspaceTask,"status"|"due">): string;
 declare function workspaceIcon(name: string): string;
 declare function deskProgressGlobe(value: number): string;
-declare function next(paper: DashboardPaper, fallback: string): string;
+declare function next(paper: DashboardPaper, fallback?: string): string;
 declare function gallerySelectionIndex(papers: readonly DashboardPaper[]): number;
 declare function empty(label: string): string;
 declare function deskMotionEnabled(): boolean;
@@ -72,3 +72,18 @@ interface Window {
 }
 declare function render(): void;
 declare function toast(text: string, error?: boolean): void;
+
+declare const taskstates: readonly string[];
+declare function today(): string;
+declare function now(): string;
+declare function dayPlus(day: string, offset: number): string;
+declare function overdue(task: Pick<WorkspaceTask,'status'|'due'>): boolean | '' | undefined;
+declare function urgentNear(task: WorkspaceTask): boolean | '' | undefined;
+declare function urgentTag(task: WorkspaceTask): string;
+declare function ganttWorkspaceData(scope?: string): Pick<ViewState,'papers'|'tasks'> & {scope:string};
+declare const ganttView: {render(data: ReturnType<typeof ganttWorkspaceData>): string};
+declare function workspaceFileList(files: readonly WorkspaceFile[]): string;
+declare function persist(): Promise<void>;
+declare function openTaskRange(range: string): void;
+declare let workspaceChapterId: string;
+declare function chapterWritingDraft(chapter: WorkspaceChapter): WritingDraft | undefined;
