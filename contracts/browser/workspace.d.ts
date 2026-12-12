@@ -80,7 +80,3 @@ type InterviewSegment = import('../qualitative.js').Segment;
 declare const QualitativeSetup:typeof import('../../app/qualitative-setup.cjs');
 declare const statisticsDraft:{paperId?:string};
 declare function setStatisticsStage(stage:string,focus?:boolean):void;
-declare function setDataAnalysisStudy(id?:string):void;
-declare function changeDataAnalysisStage(stage:string):void;
-declare function renderDataAnalysisSurface(markup:string,options:{phase:string; studyId?:string; onStage:typeof changeDataAnalysisStage; busy:boolean}):void;
-declare function openDataAnalysisPlan(plan?:WorkspaceAnalysis | null,studyId?:string):void;
