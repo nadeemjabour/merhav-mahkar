@@ -1,4 +1,4 @@
-# Project status · M04.1 wave 9
+# Project status · M04.2 localization
 
 **12 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
@@ -12,9 +12,10 @@
 - [Wave 7](milestones/M04.1/WAVE-7.md) converted 19 modules at `cf2b460` for mcp, identity, storage and hosted routes. 95 of the 134 baseline modules have been converted. 39 remain.
 - [Wave 8](milestones/M04.1/WAVE-8.md) converted 7 modules at `61e7270` for server, worker and build entry points. 102 of the 134 baseline modules have been converted. 32 remain.
 - [Wave 9](milestones/M04.1/WAVE-9.md) converted 32 modules at `c996609` for tests, tools and dormant browser scripts. All 134 baseline files and eight additions now have TypeScript sources. See the [conversion register](milestones/M04.1/conversion.csv).
-- Clean Linux verification passed all 144 tests on Node 22.17.0 and 24.22.3. The owner merged Waves 1–9 in [PR #28](https://github.com/nadeemjabour/merhav-mahkar/pull/28) at `b960ef4`. Ubuntu passed. [Windows verification](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/48967427931/job/150610307004) failed during generated file comparison. The Windows checkout fix passed locally and awaits GitHub CI. Automatic Git deployments remain disabled.
+- M04.1 was merged in [the TypeScript migration PR](https://github.com/nadeemjabour/merhav-mahkar/pull/28). The Windows checkout fix is on main at `7e62929`. [GitHub verification](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/48967890496) passed all 144 tests on Windows and Ubuntu.
+- [M04.2 first slice](milestones/M04.2/README.md) localizes qualitative setup feedback, closes verified interface gaps and adds independent language selection to statistical Word, writing Word and Excel exports. The candidate is on `codex/m04-2-localization`. Git integration and full milestone review are pending.
 - Remaining risks include classic script bindings, literal source assembly, three storage paths, private transcript handling, statistical parity, language gaps and the unresolved F06 hosted schema prerequisites. See the [verification limits](milestones/M04.1/README.md#evidence-for-this-inventory).
-- **Next** · Verify and merge the Windows checkout fix after both GitHub jobs pass. Owner acceptance remains pending. M04.2 and M05 remain pending.
+- **Next** · Finish localization coverage for dynamic errors and less common output cases. Review the complete M04.2 matrix before implementing M05.
 
 ## Historical delivery records
 
