@@ -18,3 +18,19 @@ const missingId: StoredTask = {title:'missing'};
 // @ts-expect-error Nullable existing output must not be declared always present.
 const requiredDeadline: string = output.due_date;
 void missingId; void requiredDeadline;
+
+import original = require('../../compat/research-read.cjs');
+import current = require('../../app/research-read.cjs');
+const previousSurface: typeof original = current;
+const currentSurface: typeof current = original;
+void previousSurface; void currentSurface;
+
+// @ts-expect-error The original reader requires a task identity.
+original.taskRecord({title:'missing'},state);
+// @ts-expect-error The active reader requires the same identity.
+current.taskRecord({title:'missing'},state);
+// @ts-expect-error The original reader allows a null deadline.
+const previousDue: string = original.taskRecord(task,state).due_date;
+// @ts-expect-error The active reader must keep that possibility.
+const currentDue: string = current.taskRecord(task,state).due_date;
+void previousDue; void currentDue;

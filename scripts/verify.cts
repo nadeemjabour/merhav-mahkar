@@ -1,0 +1,18 @@
+'use strict';
+const path: typeof import('node:path') = require('node:path');
+const { spawnSync }: typeof import('node:child_process') = require('node:child_process');
+const { createTestDirectory, testEnvironment } = require('../tests/helpers/isolation.cjs');
+const root = path.resolve(__dirname, '..');
+const env = testEnvironment(createTestDirectory('verify-'));
+const compilerPackage = require.resolve('typescript/package.json');
+const compiler = path.resolve(path.dirname(compilerPackage), require(compilerPackage).bin.tsc);
+for (const args of [
+  [compiler, '--noEmit', '-p', 'tsconfig.json'],
+  [compiler, '--noEmit', '-p', 'tsconfig.compat.json'],
+  ['scripts/check.cjs'],
+  ['scripts/test.cjs'],
+]) {
+  const result = spawnSync(process.execPath, args, { cwd: root, env, stdio: 'inherit', windowsHide: true });
+  if (result.error) console.error(result.error.message);
+  if (result.error || result.status !== 0) process.exit(result.status || 1);
+}

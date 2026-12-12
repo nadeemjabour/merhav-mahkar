@@ -1,3 +1,4 @@
+// Generated from server/login-cosmos.mts by npm run compile.
 /* Decorative orbital scene for the sign-in screen. */
 export const loginCosmos = `
 <div class="cosmos" aria-hidden="true">

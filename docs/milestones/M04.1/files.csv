@@ -1,0 +1,235 @@
+path,kind,area,wave,target,risk,in_tsc,browser_order,worker_order,platform_imports,route_literals,verification,lines,bytes,git_blob
+.env.example,Configuration,Build and environment,-,Review separately,-,no,,,,,"Check install, CI, access and deployment settings",,591,31e2b51f34b5fd81a37d9b1914b13898458c95e1
+.github/workflows/verify.yml,Configuration,Build and environment,-,Review separately,-,no,,,,,"Check install, CI, access and deployment settings",,464,1244a762c46113cb88b4156c6095f8e878e09d28
+.gitignore,Configuration,Build and environment,-,Review separately,-,no,,,,,"Check install, CI, access and deployment settings",,133,8baef82a98a50976a4810534d3a7e748b4703646
+.openai/hosting.json,Configuration,Build and environment,-,Review separately,-,no,,,,,"Check install, CI, access and deployment settings",,105,0f3032778d843f93077b2cc4716500f948ab9b1a
+AGENTS.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,2798,f36f3b4ee14b5fb28827acfeb3f94c73d63bf97d
+APPROVALS.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,1083,a4ffde3fe4286ffb3031b115a1952d102a3ab642
+ARCHITECTURE.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,19641,0db4963e42b6919aea4b8814cf5c4b48c33bf5e5
+CHANGELOG.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,5301,9592b3d4110b29381876d5766c7e97c1a4a966ad
+CLAUDE.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,175,fd708142d7d48a538857475b68cd55484dd4515b
+MCP_README.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4625,164400e64c296632c20ac1ae14aee2649d474d66
+PLAN-START-HERE.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,1295,e8a0459d704f7fdd5f16f0eae8e80597b4b5c213
+README.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,3512,04e2c581bbf6ccf012b777c8016fcc0b2c7c97d6
+VERCEL.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4695,07f9e51ed59b281671385360b0d59d7ae1ad28f3
+api/mcp-resource.mjs,ESM,MCP identity and access,7,.mts,Critical,no,,,,,test-vercel-mcp.mjs + test-mcp-consent.mjs + revoked roles,19,692,c4baef29a27f4c6361ac065592fa5affc9864481
+api/mcp.mjs,ESM,MCP identity and access,7,.mts,Critical,no,,,,,test-vercel-mcp.mjs + test-mcp-consent.mjs + revoked roles,104,5139,595943055f819109ed9045fd0d73452b9c81aa73
+api/workspace.mjs,ESM,Workspace access and storage,7,.mts,Critical,no,,,node:crypto,/api/health /api/migration/ /api/workspace /auth/callback /auth/confirmed /auth/google /auth/login /auth/logout /auth/signup /auth/v1/ /auth/v1/authorize /auth/v1/settings /mcp /oauth/consent,"test-vercel.mjs + role, cross-workspace and conditional writes",177,13753,68c1d2f922688a3975ba16e07475887318054548
+app/activity-calendar.js,Browser script,Tasks and calendar,3,TS classic,Medium,no,39,,,,tests/management-workflows.test.cjs + dependency display,95,4898,e5ac23f7b70d5af6779d1f2ac5b9c0ee5e592fe9
+app/activity-log.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,18610,b08a8d64ece9d5bc199dc95774b5d215845bd3f2
+app/analysis-planner-page.js,Browser script,Instruments and planning,3,TS classic,High,no,44,,,/api/save-record,test-mcp-analysis.cjs + preserve selections and plans,518,29868,2e2ff54365035ea3463c9c4c8e66e82a8bb5c59f
+app/analysis-planner.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,22754,ff6c2f5ca62393e1205d457c6de04c89ae44bb42
+app/analysis-report.cjs,CommonJS,Statistical reports,6,.cts,Critical,no,,15,,,"test-cloud.cjs + compare numeric cells, XML and direction",42,9186,bba7ead80f51277c57b57c8351947052d97bb704
+app/analysis-workbench.js,Browser script,Statistics,6,TS classic,Critical,no,56,,,/api/analysis-report /api/analysis-workbench /api/file/ /api/state,app/test-ui.cjs + baseline numeric fixtures and missing values,501,137616,9be190ddb36b05aa3fedfbf1f84f9e879cf33528
+app/aurora-studio.js,Browser script,Navigation and page shell,3,TS classic,High,no,7,,,,app/test-ui.cjs + deep links and startup order,161,7222,4089ebe00166f1942f59524b0374e0d3474a1de3
+app/aurora-system.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,15134,1dad541fbf8e8abe7dd3edb2ac451734b3096759
+app/aurora-tokens.cjs,CommonJS,Aurora palette,1,.cts,Low,yes,,,,,tests/aurora-theme.test.cjs + compare emitted CSS,99,7115,3dc5e753eaca996228cfb47354190db09fae9f82
+app/backup-center.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,11653,e119eaac40db654a586bd372b2f57bc7018878f7
+app/backup-center.js,Browser script,Study links and recovery,4,TS classic,Critical,no,16,,,/api/backup,tests/preservation.test.cjs + tests/local-preservation.test.cjs,205,16988,f1ebd1b825ad7a4f26bdb3de4bb04692a2cb59e6
+app/chapter-exports.cjs,CommonJS,Writing and document adapters,4,.cts,High,no,,,node:crypto node:fs node:path,,app/test-chapter-exports.cjs + compare DOCX XML and ZIP contents,11,2221,9dc313354f0ab69f8df8ab9a0afb36196ccca4e8
+app/chapter-structure.cjs,CommonJS,Record changes,4,.cts,High,no,,7,node:crypto,,app/test-record-saving.cjs + tests/management-workflows.test.cjs,51,3862,bbf494c12b85d3c26da669d5b1e44f2597257bc3
+app/chapter-workflow.js,Browser script,Writing,3,TS classic,High,no,33,,,/api/file/,app/test-ui.cjs + compare edits and recovery drafts,5,1887,405ab0fed4806c698c3fce8044a4e4e99887683d
+app/chapter-writing-view.js,Browser script,Writing,3,TS classic,High,no,34,,,,app/test-ui.cjs + compare edits and recovery drafts,85,6137,2c5f36fc2cdca65d923f527b228be51566789e8c
+app/chapter-writing.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,9073,d4d314515f7140d3ac9a912701fd685346f21069
+app/chapter-writing.js,Browser script,Writing,3,TS classic,High,no,35,,,/api/draft /api/save-record,app/test-ui.cjs + compare edits and recovery drafts,225,9573,f954aecfc23ba3728f9c40ae7e80fcaa787d3fdf
+app/conversation-storage.cjs,CommonJS,Study links and recovery,4,.cts,Critical,no,,5,node:crypto,,tests/preservation.test.cjs + tests/local-preservation.test.cjs,66,3136,94be3f8334ca93466ef204e9e5f07940321990c1
+app/dashboard-desk.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,6885,076161cd1c8db04efac0adbee4df8349ec814823
+app/dashboard-desk.js,Browser script,Projects and dashboard,3,TS classic,Medium,no,13,,,,app/test-ui.cjs + study switch and scoped drafts,179,9443,4170db3a91a0e7f4f1f8ceb01c2ee618e3e8923e
+app/dashboard-orbit.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,23766,61ba71bcbac72ca13c3812c81702b813c796dbe1
+app/dashboard-orbit.js,Browser script,Visual components,2,TS classic,Medium,no,14,,,,"app/test-ui.cjs + keyboard, motion and viewport checks",230,11848,5f14336e98d8656d49f0b7041b7a44034b825893
+app/dashboard-workflow.js,Browser script,Projects and dashboard,3,TS classic,Medium,no,36,,,,app/test-ui.cjs + study switch and scoped drafts,28,5514,c9d2c068d1037a60bfb10e8b40fe3c242037e69a
+app/data-analysis.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,28006,b5861641219c07a5df40085375a39df1ad93745b
+app/data-analysis.js,Browser script,Statistics,6,TS classic,Critical,no,48,,,,app/test-ui.cjs + baseline numeric fixtures and missing values,129,6684,70961f1744befcc5166153123bd70af1b09b52b2
+app/document-libraries.cjs,CommonJS,Writing and document adapters,4,.cts,High,no,,,node:fs node:path,,app/test-chapter-exports.cjs + compare DOCX XML and ZIP contents,13,588,a411ec89ca980cc37edf9114dd8a4d10b4f7090f
+app/file-cabinet.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,24546,504fed3ff8dfd5770155626111ac7451f9752f71
+app/file-cabinet.js,Browser script,File versions and transfers,4,TS classic,Critical,no,15,,,/api/file/,app/test.cjs + test-cloud.cjs + compare byte hashes,461,25880,416ca30aefd776759d8da71c90ffcbc335d3f368
+app/file-versions.cjs,CommonJS,File versions and transfers,4,.cts,Critical,no,,1,,,app/test.cjs + test-cloud.cjs + compare byte hashes,108,4890,03632de5342b2801460d470313b469bca922659a
+app/file-workflow.js,Browser script,File versions and transfers,4,TS classic,Critical,no,38,,,/api/file/ /api/reassign-file /api/upload,app/test.cjs + test-cloud.cjs + compare byte hashes,265,13916,f681e4cd4a916e18feb92b6751fcbbaf1a5eaa85
+app/folder-upload.cjs,CommonJS,File versions and transfers,4,.cts,Critical,no,,12,node:path,,app/test.cjs + test-cloud.cjs + compare byte hashes,2,950,98f4e0e483a832c544b79f423a5dc1109dc782af
+app/import-existing.cjs,CommonJS,Manual import,9,Review then .cts,Critical,no,,,node:crypto node:fs node:path node:sqlite,,Static inspection only until approved synthetic harness exists,11,2419,739ed4c21ec068a5a219cf3275a7b3ca06071fa1
+app/index.html,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,3594,b964f046986d51ff2bd5204e5ed8bf78b35a410b
+app/instrument-match.cjs,CommonJS,Optional external matching,4,.cts,High,no,,16,,,"test-cloud.cjs + mock matching only, unknown IDs and failures",169,8386,f1440ab28df72a9d15ff44ce9ad92194bb8ac427
+app/instrument-registry.js,Browser script,Instruments and planning,3,TS classic,High,no,54,,,/api/file/ /api/instrument-match,test-mcp-analysis.cjs + preserve selections and plans,358,29383,b7d3843225d2d06ca2227a0c704d0ecc4a175d70
+app/instrument-studio-art.js,Browser script,Visual components,2,TS classic,Medium,no,53,,,,"app/test-ui.cjs + keyboard, motion and viewport checks",50,2370,ce6a4025296df37d866c89ff20495efbfa0c93b6
+app/instrument-studio.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,29009,5c3bbf73083d4a4379589b34d7f80fe240263ecb
+app/materials-library.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,2495,de71ba72c2276f26d1783b3dd872ebb67494dfbb
+app/materials-library.js,Browser script,Materials and publication,3,TS classic,Medium,no,6,,,,"app/test-ui.cjs + shared links, filters and forms",52,2196,f4c7981bc75660c7793b201722d94e0cdda0f484
+app/mcp-research-resources.cjs,CommonJS,MCP study operations,7,.cts,Critical,no,,18,node:crypto,,test-mcp-expanded.cjs + test-mcp-study-work.cjs + replay,207,13001,7b4aae9b15989cea989a541a3b46b38158ccc70f
+app/media/favicon.ico,Media,Interface assets,-,Preserve,-,no,,,,,Compare Git blob,,5679,a1bb66072dd5a81906eef89ba0bc26ad5a66161e
+app/media/instrument-glass-clipboard.webp,Media,Interface assets,-,Preserve,-,no,,,,,Compare Git blob,,89978,6370fc102a18211871208e691218b18ca416c5a7
+app/media/login-bg.jpg,Media,Interface assets,-,Preserve,-,no,,,,,Compare Git blob,,37840,bbb577055096c2c7986bf043412d643ece757216
+app/media/login-bg.mp4,Media,Interface assets,-,Preserve,-,no,,,,,Compare Git blob,,3664383,b953c48862e0522171f20e7074162a8e26b4cd94
+app/media/research-space-loop.mp4,Media,Interface assets,-,Preserve,-,no,,,,,Compare Git blob,,2268844,919d9324d8c589156097a29188cdac6d5bbbcb4a
+app/media/research-space-poster.webp,Media,Interface assets,-,Preserve,-,no,,,,,Compare Git blob,,11216,c5bb4c487606cd4031dd38450d3c3b1fab651ad5
+app/media/statistics-planet.webp,Media,Interface assets,-,Preserve,-,no,,,,,Compare Git blob,,49070,828f4f3c80962fd7e4b74a59df0daf4208539f4b
+app/migrate-legacy.cjs,CommonJS,Legacy data adapter,4,.cts,Critical,no,,13,node:crypto,,app/test-migration.cjs + compare preserved snapshots,17,3585,65cee35b22606c14da2a4d3a4da6944e4f4f8d31
+app/next-update.css,Style or template,Interface assets,-,Review usage,-,no,,,,,"Check markers, cascade and layout",,24099,fe86fea7a8672a77d059d02402c7e60209660e3c
+app/next-update.js,Browser script,Unconfirmed browser use,9,Review then TS classic,High,no,,,,/api/file/ /api/save-record /api/upload /api/workspace,Trace consumers and archived entry paths before any change,111,64827,3ee254546981babf25b812e0425b98b5b596dee6
+app/orbital-library.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,4462,6bd36044fa5e5325417e936ebc641117d8e76b62
+app/paper-backup.cjs,CommonJS,Study links and recovery,4,.cts,Critical,no,,9,,,tests/preservation.test.cjs + tests/local-preservation.test.cjs,74,5008,dfaf71f5a6cc79498a46989ee1829516024a8343
+app/publication-opportunities.js,Browser script,Materials and publication,3,TS classic,Medium,no,32,,,,"app/test-ui.cjs + shared links, filters and forms",389,23322,dddac4e23c8f846d3173747c840dcaaba82a09c1
+app/publication-orbit.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,21467,45a577679c21b2440c00da66c67f2b79f3613abf
+app/qualitative-interviews.cjs,CommonJS,Private transcripts,5,.cts,Critical,no,,3,,,"test-cloud.cjs + consent, redaction and version identity",178,9200,a921257f95814631ce07f827c2cdd22ba6a655bc
+app/qualitative-interviews.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,3467,1499520dc12d240fa6db0d42eced1fccc0f93c1c
+app/qualitative-interviews.js,Browser script,Private transcripts,5,TS classic,Critical,no,50,,,/api/qualitative-interviews,"test-cloud.cjs + consent, redaction and version identity",331,22215,782c55421e5759cf1aabf50169250cbdf97eec4f
+app/qualitative-setup.cjs,CommonJS,Qualitative setup,5,.cts,Critical,no,4,2,,,"test-cloud.cjs + exact wording, mixed scope and stale revision",145,7918,75601b2c168bcd1109875cd798a1c17219c9f7fb
+app/qualitative-workspace.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,4287,2d3d489b7a4a7bb194023b88db0b106b6d9f2fec
+app/qualitative-workspace.js,Browser script,Qualitative setup,5,TS classic,Critical,no,49,,,/api/workspace,"test-cloud.cjs + exact wording, mixed scope and stale revision",367,25453,38c30782ccdad0225ef8ab21aad855a2a1e05aaf
+app/questionnaire-workflow.js,Browser script,Instruments and planning,3,TS classic,High,no,45,,,,test-mcp-analysis.cjs + preserve selections and plans,7,5866,0ee1ebc624625e21af5284647fa5fc2fe1a7ebea
+app/record-saving.cjs,CommonJS,Record changes,4,.cts,High,no,,8,node:crypto,,app/test-record-saving.cjs + tests/management-workflows.test.cjs,49,4601,afce06d5a719817c00951fd0d6e7deb1f6df04b0
+app/render-workspace.cjs,CommonJS,Assembly and build,8,.cts,High,no,,,node:fs node:path,,scripts/check.cjs + test-vercel.mjs + compare both bundles,141,5318,f1a58cbcec7087c1fc2ad4076a7a98650ac9dfd2
+app/research-chat-language.cjs,CommonJS,Research chat,4,.cts,High,no,,10,,,app/test-research-chat.cjs + test-cloud.cjs,86,10589,e5ce9d5175f6782900d97b9c8a0674400a740f21
+app/research-chat-speech.cjs,CommonJS,Local integrations,8,.cts,High,no,,,node:child_process node:path,,app/test.cjs + Windows speech and window smoke,64,3685,f9f4799d686ea63336557b35ee450f2a5a3b59ab
+app/research-chat-ui.js,Browser script,Chat interface,3,TS classic,High,no,12,,,/api/chat,app/test-ui.cjs + private evidence and speech controls,530,30495,a9005c4e71c48f89bc010f088fff0e3510f5d8e7
+app/research-chat-voice.js,Browser script,Chat interface,3,TS classic,High,no,40,,,,app/test-ui.cjs + private evidence and speech controls,155,5770,223e018b15226ba238353de766bdd237b0aa65e1
+app/research-chat.cjs,CommonJS,Research chat,4,.cts,High,no,,11,,,app/test-research-chat.cjs + test-cloud.cjs,161,9667,6a82d2a13769b2dacea26f687c91b51d35e8a88b
+app/research-chat.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,24140,0748cccd788ee3e1cded8a223b721b81628dcbb5
+app/research-gallery.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,7171,811e9a13b8c20fdec7cd58fc9b741205189f7a17
+app/research-gallery.js,Browser script,Projects and dashboard,3,TS classic,Medium,no,11,,,,app/test-ui.cjs + study switch and scoped drafts,184,11603,2dc971b2a2acc3df7062596d3420e1fae7ffc620
+app/research-gantt.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,17265,ee9851ec0da658bc123bda94281d64cf64dd19b7
+app/research-gantt.js,Browser script,Tasks and calendar,3,TS classic,Medium,no,19,,,,tests/management-workflows.test.cjs + dependency display,342,21964,b82b38859448bd6dd5aa4cf43dba6debbad154f8
+app/research-links.cjs,CommonJS,Study links and recovery,4,.cts,Critical,no,,4,,,tests/preservation.test.cjs + tests/local-preservation.test.cjs,38,1850,dddd2a2a603d382e2583cdd01b730852e1854570
+app/research-overview.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,9406,69af81a70ca0d1ddc236ef2ce88ae5fc8c64960e
+app/research-planner.js,Browser script,Instruments and planning,3,TS classic,High,no,43,,,/api/save-record,test-mcp-analysis.cjs + preserve selections and plans,154,18818,f070546033954c1898339c5e28ea32fa702b7a46
+app/research-read.cjs,CommonJS,Research read models,1,.cts,Low,yes,,17,,,tests/research-read.test.cjs + compare both MCP builds,41,1752,ce73e2cf03c63c035c7fc611bf1719ad189d236c
+app/research-sections.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,10040,1a7f765557a87e6278008ac5b1d6c592bd49c267
+app/research-sections.js,Browser script,Projects and dashboard,3,TS classic,Medium,no,20,,,,app/test-ui.cjs + study switch and scoped drafts,381,19588,2acfe256579c767946945551ede5ed3d333144cd
+app/research-sources.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,18927,4dd61dfcb07f5992b61104b2622780a6ec041292
+app/research-voice-playback.js,Browser script,Chat interface,3,TS classic,High,no,42,,,/api/chat/speech,app/test-ui.cjs + private evidence and speech controls,305,13274,effbede4171d07d4d04500bb7d4091bbf136218f
+app/research-voice-sculpture.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,9767,d2f8ca7e78249246f3468647fd41d8d7834e24ae
+app/research-voice-sculpture.js,Browser script,Visual components,2,TS classic,Medium,no,41,,,,"app/test-ui.cjs + keyboard, motion and viewport checks",360,14609,89df0a77b02387698e0915bb932e3b50a2940c40
+app/scalable-type.cjs,CommonJS,Rendering utilities,2,.cts,Medium,no,,,,,app/test-ui.cjs + compare CSS units and order,8,516,e671155a947250dcbd889d589b7f9af8b8c9d0c8
+app/server.cjs,CommonJS,Local server,8,.cts,Critical,no,,,node:crypto node:fs node:http node:path node:sqlite,/api/backup /api/chat /api/chat/speech /api/draft /api/export-writing /api/file/ /api/import-legacy /api/instrument-match /api/open-window /api/qualitative-interviews /api/reassign-file /api/restore /api/save-record /api/session /api/state /api/upload /api/workspace /auth/ /auth/login /auth/logout,app/test.cjs + tests/local-preservation.test.cjs,286,27620,532a8a518b9b2b1724391362774b2ccc7e6d7264
+app/spectral-sidebar.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,11085,0d9812529251f21abbbb92cce66f82dea54dae12
+app/standalone-window.cjs,CommonJS,Local integrations,8,.cts,High,no,,,node:child_process node:fs,,app/test.cjs + Windows speech and window smoke,2,808,41801276d1ba870e724872816f37e7d6fd5818db
+app/start-folder-qa.cjs,CommonJS,Manual file QA,9,Review then .cts,High,no,,,node:child_process node:fs node:path,,Review isolated destination and loopback before synthetic rehearsal,1,1436,58903811b1f549dc5a2c86ae4f02deb44fd65ed0
+app/statistics-engine.cjs,CommonJS,Statistics,6,.cts,Critical,no,51,,,,app/test-ui.cjs + baseline numeric fixtures and missing values,22,10429,f04296224d98981c5f6d9727dfbe82fce2b0be6f
+app/statistics-guided-analysis.js,Browser script,Statistics,6,TS classic,Critical,no,52,,,/api/save-record,app/test-ui.cjs + baseline numeric fixtures and missing values,138,39030,0462c2242a14cadb6272582ec33381ec622f5e23
+app/statistics-guided-ui.js,Browser script,Unconfirmed browser use,9,Review then TS classic,High,no,,,,/api/save-record /api/upload,Trace consumers and archived entry paths before any change,62,56044,e26b9454a15a4c73540966444593ccb2adfb4b5d
+app/statistics-studio.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,15925,8a3dc05930ed2d867a5baab0ed9cdf808a2b2667
+app/statistics-studio.js,Browser script,Statistics,6,TS classic,Critical,no,46,,,,app/test-ui.cjs + baseline numeric fixtures and missing values,59,3073,809d2044a76fc5023fed1f27b28b1364ffc82115
+app/statistics-workspace.js,Browser script,Statistics,6,TS classic,Critical,no,47,,,/api/file/ /api/save-record /api/upload /api/workspace,app/test-ui.cjs + baseline numeric fixtures and missing values,479,39731,b0ebaf1cda98f41eb1a3b6323b81d97900ff9ce3
+app/studio-chrome.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,5250,d9776bc3cb6e461fab7e000cf56496ed8b2a5570
+app/studio-core-locales.js,Browser script,Locale catalogs,2,TS classic,Medium,no,1,,,,app/test-research-chat.cjs + compare keys and substitutions,1511,231089,2f978570ddb2df4fc4bc99d3bdafbc6286b3271d
+app/studio-design.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,55959,91bc4a0180ce6c0acd02bb200f32a08f0a598bc4
+app/studio-module-locales.js,Browser script,Locale catalogs,2,TS classic,Medium,no,2,,,,app/test-research-chat.cjs + compare keys and substitutions,1143,143334,5af0495438212b1a21f524250404291f2cdd4526
+app/studio-preferences.js,Browser script,Language and appearance,2,TS classic,High,no,3,,,,app/test-ui.cjs + switch during unsaved edits,368,19967,c3d7314234bc985f5db3b4cf015dc228d3a5eef2
+app/studio-visuals.js,Browser script,Visual components,2,TS classic,Medium,no,8,,,,"app/test-ui.cjs + keyboard, motion and viewport checks",135,6356,3ad7cf76d1cfd08f5f6b0e108170fe6532844523
+app/task-priority.js,Browser script,Tasks and calendar,3,TS classic,Medium,no,17,,,,tests/management-workflows.test.cjs + dependency display,76,5403,da96810fb558c90929e97e76dca7f2090d0aea4c
+app/task-workbench.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,34153,006101dc4d08d4702768b152dd6b2763e026188a
+app/task-workbench.js,Browser script,Tasks and calendar,3,TS classic,Medium,no,18,,,,tests/management-workflows.test.cjs + dependency display,406,25149,6786b67bac4c99718f6c7a7d80322805ef43d2fd
+app/task-workflow.js,Browser script,Tasks and calendar,3,TS classic,Medium,no,37,,,/api/save-record,tests/management-workflows.test.cjs + dependency display,221,8218,1b0ec7dbd6b4e30e33b3b77b9bf2a3f1d501960f
+app/test-chapter-exports.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:fs node:path,,"Compare test names, assertions, count and skips with original runner",4,2071,6a32c25a08e483780fbbf84f26e9453567af1e90
+app/test-migration.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:test,,"Compare test names, assertions, count and skips with original runner",55,2676,12b09a17bba35918a93410ed4c77f7ac07689628
+app/test-paper-backup.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict,,"Compare test names, assertions, count and skips with original runner",4,2201,2514d5c48458c7d67574d66df3f7f3d482e75819
+app/test-record-saving.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict,,"Compare test names, assertions, count and skips with original runner",6,1289,4df8483f082e77775c44f3bb4eda7b50524184af
+app/test-research-chat.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:fs node:path node:vm,,"Compare test names, assertions, count and skips with original runner",55,4785,214cf695c98da61c38477e572ddb505f4b58ca60
+app/test-ui.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:crypto node:vm,/api/backup,"Compare test names, assertions, count and skips with original runner",336,22396,0c435dd4b90bb24197c98c7f5ed7cf1d997b87ed
+app/test.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:child_process node:crypto node:fs node:path,/api/backup /api/chat /api/file/ /api/reassign-file /api/restore /api/session /api/state /api/upload,"Compare test names, assertions, count and skips with original runner",34,9917,3f0528e7d36760a06b96a3e66f2a43ee4754ea72
+app/views/activity.js,Browser script,Tasks and calendar,3,TS classic,Medium,no,26,,,,tests/management-workflows.test.cjs + dependency display,2,3742,52a0ef3e46e779b4acb0f6875c5230f6513cf770
+app/views/chat.js,Browser script,Chat interface,3,TS classic,High,no,28,,,/api/file/,app/test-ui.cjs + private evidence and speech controls,4,673,039ef14b07049e1456e586246e487136de48296c
+app/views/dashboard.js,Browser script,Projects and dashboard,3,TS classic,Medium,no,22,,,,app/test-ui.cjs + study switch and scoped drafts,103,10440,fc7f634ea84be67fb936207b36624d949b239c55
+app/views/files.js,Browser script,File versions and transfers,4,TS classic,Critical,no,25,,,/api/file/,app/test.cjs + test-cloud.cjs + compare byte hashes,31,1468,02ce8e4d9642c91c2c9745977eab264dd6a94dd1
+app/views/opportunities.js,Browser script,Materials and publication,3,TS classic,Medium,no,29,,,,"app/test-ui.cjs + shared links, filters and forms",1,1285,f18f77a4dfdfbb7960f16712a76a0af24ac52c73
+app/views/papers.js,Browser script,Projects and dashboard,3,TS classic,Medium,no,23,,,/api/export-writing /api/file/ /api/session,app/test-ui.cjs + study switch and scoped drafts,171,19375,e982976ba698799700ac304039396bab2672255e
+app/views/settings.js,Browser script,Navigation and page shell,3,TS classic,High,no,27,,,/api/backup /api/import-legacy /api/restore,app/test-ui.cjs + deep links and startup order,6,1516,248f18cdcabebbf4cd2f0ca6bb859cf1b6a730f9
+app/views/sources.js,Browser script,Materials and publication,3,TS classic,Medium,no,30,,,/api/file/,"app/test-ui.cjs + shared links, filters and forms",411,20697,ce9b64bac726e2402a5cbaf400375e30568d0998
+app/views/tasks.js,Browser script,Tasks and calendar,3,TS classic,Medium,no,24,,,,tests/management-workflows.test.cjs + dependency display,107,7556,8f9eea34afdc84340605755b18ab31935ccf3cf5
+app/word.cjs,CommonJS,Writing and document adapters,4,.cts,High,no,,14,,,app/test-chapter-exports.cjs + compare DOCX XML and ZIP contents,11,2878,cdda92557db53cc240c94683392b14549203a383
+app/workspace-actions.cjs,CommonJS,Record changes,4,.cts,High,no,,6,node:crypto,,app/test-record-saving.cjs + tests/management-workflows.test.cjs,64,5992,8dd6945eaa96bade23179e6b2e28b38fd512f0c1
+app/workspace-base.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,76902,32305224c895d1eb6abc499a255aae26b598cae4
+app/workspace-core.js,Browser script,Navigation and page shell,3,TS classic,High,no,5,,,/api/open-window /api/state,app/test-ui.cjs + deep links and startup order,224,15468,f9c0d4d8edb15a18fb6feaf49df1be04441e5201
+app/workspace-page-art.js,Browser script,Visual components,2,TS classic,Medium,no,9,,,,"app/test-ui.cjs + keyboard, motion and viewport checks",420,19061,0bbdbe50dbb247f201008c9c867f8955d83f5433
+app/workspace-page.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,4808,9bd0df88541bcc1ca54df7288a59951943283817
+app/workspace-page.js,Browser script,Navigation and page shell,3,TS classic,High,no,10,,,,app/test-ui.cjs + deep links and startup order,63,3774,ed250dfff6ca1d2fb1687f168cc75c1c70251dd3
+app/workspace-publications-activity.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,7167,084fdde25f75c022cf7768490fc7c779070d7213
+app/workspace-startup.js,Browser script,Navigation and page shell,3,TS classic,High,no,55,,,,app/test-ui.cjs + deep links and startup order,74,3409,fac4383178f3df0ee6e202fccd22e5a78d1ed8af
+app/workspace-theme.css,Style or template,Interface assets,-,Preserve,-,no,,,,,"Check markers, cascade and layout",,46148,b2844e44f19587a24747d41ebf7d0a38c1a7309e
+app/workspace-views.js,Browser script,Forms and shared mutations,3,TS classic,High,no,21,,,/api/draft /api/save-record /auth/logout,app/test-ui.cjs + retry and draft conflict checks,307,27331,e29e41d150ddba1d728316fef7e3a62e2e1964b5
+app/workspace-workflows.js,Browser script,Forms and shared mutations,3,TS classic,High,no,31,,,/api/workspace,app/test-ui.cjs + retry and draft conflict checks,27,2005,e96ad9196b84e041fe13da258e9e64b6c99d6d54
+build-vercel.cjs,CommonJS,Assembly and build,8,.cts,High,no,,,node:fs,,scripts/check.cjs + test-vercel.mjs + compare both bundles,10,514,2e4dfea801486727ac561508d9c8b072158a3fb1
+build.cjs,CommonJS,Assembly and build,8,.cts,High,no,,,node:fs node:path,,scripts/check.cjs + test-vercel.mjs + compare both bundles,28,2788,8de8c5088021821367784c40773d2bc8e85e3ac3
+contracts/aurora-theme.ts,TypeScript,Contracts,-,Maintain,-,yes,,,,,npm run typecheck,,898,0649ccb6a8b60198f61849e6fb705135b834f2d0
+contracts/research-read.ts,TypeScript,Contracts,-,Maintain,-,yes,,,,,npm run typecheck,,1838,7e5bdc4b6020ffa31032f527d9417744c6ce4034
+docs/ARCHITECTURE_BASELINE.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4208,d855fdfab74863cc87bd5aed6b39a5716fb98831
+docs/DECISION_REGISTER.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,5348,cefeca1be451c0a81a845fad395a684babcb6259
+docs/DESIGN_SYSTEM.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4636,762cbdd5a330e708b7dddd28f6c1de337d976bfd
+docs/EVIDENCE_REGISTER.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,8592,1d3ac6c436da379e90588a17450783c7c550fa2d
+docs/FEATURE_INVENTORY.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,5521,d2c010f428ff5fc21ae7fcbe3ed036ada322d972
+docs/FUTURE_BACKLOG.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,1760,fb1d5fcbcc618355b209eedf296807dae0d8a392
+docs/M02-ENGINEERING.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4753,9fb1e852fbe781d54b9e1bafc8015c7ab7d761d4
+docs/M03-AURORA.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4646,b94c28a233be9ece0fefe19728acaa545f3b96e5
+docs/M04-RESEARCH-MANAGEMENT.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,3583,4ca03a3a63d0bf8bd05c0a35dcd7f17aa5309859
+docs/MAIN_TREE.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,35511,b78b2189d49ba768fa3a371c90564c63ceebead4
+docs/MASTER_PLAN.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,9894,c3a7a3c6847d9e741ff8e52cc0d63d17276be988
+docs/PRESERVATION_FIXES.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,6593,4dddcc66d69aa334c99565af4e45d7cec214ef9a
+docs/PROJECT_STATUS.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,3247,2f8fe2bff3dd9f96418b22141854b820fb9ce40c
+docs/QUALITATIVE_REQUIREMENTS.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,7867,f7d14095f3f3e66eb90b5fcb475f030b6c44b495
+docs/SECURITY.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,3367,c00cf6e1984842261d09868043028a309740b162
+docs/design-previews/sources/index.html,Documentation,Reference or example,-,Reference,-,no,,,,,,,115410,844bc52c7858c703ff5c748b0093f9c620084ca7
+docs/design-previews/sources/sources-preview.png,Documentation,Reference or example,-,Reference,-,no,,,,,,,438350,54da2b766cbee87837f7907b419d3849c605d9e5
+docs/milestones/M00-STATUS.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,7725,b87113afd5730a7c5b41602e1ceeca05493187b9
+docs/milestones/M01-AUDIT.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,3344,50489c283e452dea80685dd63a40bec27a45da90
+docs/milestones/M01/API_REFERENCE.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,8709,daccf8615b85c733097de389ae6b14374719e99f
+docs/milestones/M01/ARCHITECTURE_AND_DATA.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,6074,ed3cd982a909e432e768a6695f71f582fdf45115
+docs/milestones/M01/DESIGN_LOCALIZATION.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,2520,6b171398e00e06f619460e5366ec8f0c9b5692c8
+docs/milestones/M01/EVIDENCE.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4426,b53ca10ac0c8efbfb41f407a6f1b863a2130da98
+docs/milestones/M01/FEATURE_INVENTORY.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4569,d206b81cf53b6c16a666d7453679dec31936773a
+docs/milestones/M01/M02_PROPOSAL.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,1981,9545f479a6053fef65361cf8be950a987b9abdaf
+docs/milestones/M01/QUALITATIVE_GAPS.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4127,7999848604a5d4e6a45a037842d44b4b04cfef70
+docs/milestones/M01/README.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,1667,a567a48bb77e432a59b7bee451c4c359ce1c839f
+docs/milestones/M01/REPORT.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4725,079a8626d890148a9224094d8747650100450b18
+docs/milestones/M01/SECURITY_REVIEW.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,3622,25490e7cdbfd76db44c11912d67a0a8f8e89932b
+docs/milestones/M01/TECHNICAL_DEBT.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,4495,f3bd3cfdaa83049685c8c06a61af0288a5c5fc05
+docs/milestones/M01/TEST_BASELINE.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,5378,9a7f30ca5872faff7a03af5de3c7e6ea6b1c2b5e
+docs/milestones/M04-preview.html,Documentation,Reference or example,-,Reference,-,no,,,,,,,907789,4d56dac791e2b87fbda8dcd7b9a46af4def9b463
+docs/vercel-chatgpt-mcp.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,7794,96a4b58a858f4ef46b879c8951f19b632f1d9e0d
+docs/vercel-claude-mcp.md,Documentation,Reference or example,-,Reference,-,no,,,,,,,3647,c3ccfd912f6696c05860788533085cdd484bb1e8
+mcp-analysis.cjs,CommonJS,MCP study operations,7,.cts,Critical,no,,19,,,test-mcp-expanded.cjs + test-mcp-study-work.cjs + replay,202,14046,71b65115d0ba83cf2fb5e304e48dc5de39a16715
+mcp-chapter-actions.cjs,CommonJS,MCP study operations,7,.cts,Critical,no,,21,,,test-mcp-expanded.cjs + test-mcp-study-work.cjs + replay,50,3323,ef009b358156ee95209a9d976707e256e2e100d4
+mcp-study-work.cjs,CommonJS,MCP study operations,7,.cts,Critical,no,,20,node:crypto,,test-mcp-expanded.cjs + test-mcp-study-work.cjs + replay,207,12312,032942a8c03fe632414535dfca187225b1e24b6a
+mcp-tasks.cjs,CommonJS,MCP study operations,7,.cts,Critical,no,,22,,,test-mcp-expanded.cjs + test-mcp-study-work.cjs + replay,646,38397,839d39c92d89c5180469391725d17b3e84b6ca30
+package-lock.json,Configuration,Build and environment,-,Review separately,-,no,,,,,"Check install, CI, access and deployment settings",,18723,d00b8164588ac9edfe8d7859db5420025be0825d
+package.json,Configuration,Build and environment,-,Review separately,-,no,,,,,"Check install, CI, access and deployment settings",,627,e2da8c7e2ab011d38f814951fc645ced0858c3a7
+scripts/check.cjs,CommonJS,Verification and sample,9,.cts,High,no,,,node:child_process node:fs node:path node:vm,,"Compare test discovery, isolation and M04 sample CSV",28,1306,a2d90d4fa790fe1eb5e3ce38c99bb362579a55d7
+scripts/preview-m04.cjs,CommonJS,Verification and sample,9,.cts,High,no,,,node:child_process node:fs node:http node:path node:url,/api/state,"Compare test discovery, isolation and M04 sample CSV",105,8676,346c073ba20edb74b7d79a2e4c4f32c1c76cfe33
+scripts/test.cjs,CommonJS,Verification and sample,9,.cts,High,no,,,node:child_process node:fs node:path,,"Compare test discovery, isolation and M04 sample CSV",27,1749,000098dd8f72f483741f4a404e4210001cd5b5a7
+scripts/verify.cjs,CommonJS,Verification and sample,9,.cts,High,no,,,node:child_process node:path,,"Compare test discovery, isolation and M04 sample CSV",17,812,bbdf4b6f2762f8727a07e3c095d6ced7b49f1d82
+server/auth-art.mjs,ESM,Login presentation,7,.mts,Medium,no,,,,,test-vercel.mjs + execute serialized animation callbacks,39,3093,fc7801cc92fcbee5fb270df944c74447334376a5
+server/auth-page.mjs,ESM,Login page,7,.mts,High,no,,,,/auth/google /auth/login /auth/logout /auth/signup,test-vercel.mjs + form escaping and language switch,281,21343,1e7287c6fe047418af41fdacbb77b97622684a43
+server/auth-style.mjs,ESM,Login presentation,7,.mts,Medium,no,,,,,test-vercel.mjs + execute serialized animation callbacks,244,16610,dbdc7f289d87b971d9a5ef3b3ec5a9540e472805
+server/entrance-particles.mjs,ESM,Login presentation,7,.mts,Medium,no,,,,,test-vercel.mjs + execute serialized animation callbacks,58,2011,3b7ca84e5cbe10fcd3a281299073d1d1ec6f259f
+server/login-background.mjs,ESM,Login presentation,7,.mts,Medium,no,,,,,test-vercel.mjs + execute serialized animation callbacks,48,2084,b100727c329ee4d208b61609321c6c74df002581
+server/login-cosmos.mjs,ESM,Login presentation,7,.mts,Medium,no,,,,,test-vercel.mjs + execute serialized animation callbacks,69,5415,35380a1091122235430ad187839e4eded2b3273a
+server/mcp-consent.mjs,ESM,MCP identity and access,7,.mts,Critical,no,,,node:crypto,/auth/login /oauth/consent,test-vercel-mcp.mjs + test-mcp-consent.mjs + revoked roles,137,8224,79f5666a227e5d06e2fba1595e77e92313ef3edd
+server/mcp-database.mjs,ESM,MCP identity and access,7,.mts,Critical,no,,,pg,,test-vercel-mcp.mjs + test-mcp-consent.mjs + revoked roles,34,1478,b431723474a9614030f61b49f7a273ae22c8f0e6
+server/mcp-resource.mjs,ESM,MCP identity and access,7,.mts,Critical,no,,,,/auth/v1 /mcp,test-vercel-mcp.mjs + test-mcp-consent.mjs + revoked roles,55,2293,20e587254be0d9cdf8ff93670b8915fbcefe79b5
+server/research-entrance.mjs,ESM,Login presentation,7,.mts,Medium,no,,,,,test-vercel.mjs + execute serialized animation callbacks,110,4458,a378277d98056e96eb49fa3f0d3f52ac4601353a
+server/supabase-bucket.mjs,ESM,Workspace access and storage,7,.mts,Critical,no,,,,,"test-vercel.mjs + role, cross-workspace and conditional writes",67,3778,30b8bb7845d63da0ddb6cf1f4cee203b677c28db
+supabase/migrations/20261126_runtime.sql,SQL,Storage and access,-,Preserve,Critical,no,,,,,"Compare Git blob, no SQL execution",,3758,bc41942714435bcdc625e77b98b01850417d1dc7
+supabase/migrations/20261206120000_mcp_access.sql,SQL,Storage and access,-,Preserve,Critical,no,,,,,"Compare Git blob, no SQL execution",,3559,20ef1c7a1009ea49e0dd6306067aec822efe5635
+test-cloud.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:fs,/api/backup /api/chat /api/export-writing /api/file/ /api/qualitative-interviews /api/reassign-file /api/save-record /api/state /api/upload /api/workspace,"Compare test names, assertions, count and skips with original runner",234,18667,1e1e534b95c6f4f19aa68a70e1f994e92ab2b90b
+test-create-mcp.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:fs,,"Compare test names, assertions, count and skips with original runner",250,18937,515c2a7667f9f615597a71f7a95ecc7c0e282668
+test-mcp-analysis.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:fs node:path node:test node:vm,,"Compare test names, assertions, count and skips with original runner",77,5059,03d6360e3c2085555e6cb8f39311d5397b76e80f
+test-mcp-consent.mjs,ESM,Regression tests,9,.mts,Medium,no,,,node:assert/strict node:test,/auth/login /auth/v1/oauth/authorizations/ /auth/v1/token /auth/v1/user /oauth/authorizations/ /oauth/consent,"Compare test names, assertions, count and skips with original runner",204,10438,c1caacb354bc68473b23208a5be266fc12ca3243
+test-mcp-expanded.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:child_process node:fs node:path node:test,,"Compare test names, assertions, count and skips with original runner",184,12868,fb80b4fc3d10c9197586159ebe8d1bb0f718dffb
+test-mcp-research-resources.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:test,,"Compare test names, assertions, count and skips with original runner",92,6516,1216c823e3c183498eba91ba3d3d8341ac76e5b1
+test-mcp-study-work.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:test,,"Compare test names, assertions, count and skips with original runner",91,6692,d12b6ebb53e4a655ab779f2600e4644e47353776
+test-mcp.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:fs,,"Compare test names, assertions, count and skips with original runner",28,6026,9bc6e4e0e3769ff7d512d393d6e647fa4f92dbeb
+test-project-actions.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:test,,"Compare test names, assertions, count and skips with original runner",107,5672,f9afc54ec75675b3a4ecb387f42b7e2fff231aa2
+test-vercel-mcp.mjs,ESM,Regression tests,9,.mts,Medium,no,,,node:assert/strict node:crypto node:test,/auth/v1 /mcp,"Compare test names, assertions, count and skips with original runner",373,20441,af09c4f5aab7b8b8389606c3fcf612eea59b70ba
+test-vercel.mjs,ESM,Regression tests,9,.mts,Medium,no,,,node:assert/strict node:crypto node:module node:test,/api/migration/status /api/save-record /api/state /api/workspace /auth/callback /auth/google /auth/login /auth/logout /auth/signup /auth/v1/authorize /auth/v1/logout /auth/v1/settings /auth/v1/token /auth/v1/user,"Compare test names, assertions, count and skips with original runner",341,21589,f263c8d5209c8596c9a88cd288694f6c0d74c905
+tests/aurora-theme.test.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:test,,"Compare test names, assertions, count and skips with original runner",33,1749,c02880c18c1ab6f54329dcb0844f96dff1facd73
+tests/fixtures/legacy-migration.json,Fixture,Legacy sample,-,Preserve,-,no,,,,,app/test-migration.cjs,,2089,9009d43cc51d1177e326ec2bf7e6a40b3301b8a5
+tests/helpers/isolation.cjs,CommonJS,Verification and sample,9,.cts,High,no,,,node:fs node:path,,"Compare test discovery, isolation and M04 sample CSV",19,740,9df6b88c670b9d4a24d4eb1dbc6e0485f6b5d905
+tests/local-preservation.test.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:child_process node:fs node:path node:sqlite node:test,/api/backup /api/chat /api/file/ /api/restore /api/state /api/upload /api/workspace,"Compare test names, assertions, count and skips with original runner",105,8224,4756b0f83a8d48b76480008762bab6f6f222e055
+tests/management-workflows.test.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:test,,"Compare test names, assertions, count and skips with original runner",66,3327,96e491dc357894e7c702a55051a4502590a7b123
+tests/preservation.test.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:fs node:path node:test,/api/backup /api/chat /api/file/f1 /api/restore /api/save-record /api/state,"Compare test names, assertions, count and skips with original runner",197,14853,b85d0922f81510b1a379599681685003b870cbfd
+tests/research-read.test.cjs,CommonJS,Regression tests,9,.cts,Medium,no,,,node:assert/strict node:test,,"Compare test names, assertions, count and skips with original runner",54,3431,a7a7a9a596ac32d2b5b856731d6849d2af558a5d
+tests/types/research-read.test.ts,TypeScript,Type assertions,-,Maintain,-,yes,,,,,npm run typecheck,,950,993604ea19683c03a91d1ab999c78d248cce458b
+tsconfig.json,Configuration,Build and environment,-,Review separately,-,no,,,,,"Check install, CI, access and deployment settings",,399,27f7ec9b811adced16d8904559404ddf80327f11
+vendor/docx.js,Vendor,Document libraries,-,Keep binary content,-,no,,,,,Compare Git blob,,857630,e43efa15ab9b36d78b0aebebc7992424dcfabe2e
+vendor/jszip.js,Vendor,Document libraries,-,Keep binary content,-,no,,,,,Compare Git blob,,97630,ff4cfd5e8fdc49176c2d1d409afa897f40be01f4
+vercel.json,Configuration,Build and environment,-,Review separately,-,no,,,,,"Check install, CI, access and deployment settings",,1016,cc7e49ffe8716f6b81004bee3c5ee88788008af9
+worker.js,Worker fragment,Worker,8,TS fragment,Critical,no,,23,,/api/analysis-report /api/analysis-workbench /api/backup /api/chat /api/draft /api/export-writing /api/file/ /api/health /api/import-legacy /api/instrument-match /api/migration/file /api/migration/state /api/migration/status /api/qualitative-interviews /api/reassign-file /api/restore /api/save-record /api/session /api/state /api/upload /api/workspace /mcp,test-cloud.cjs + tests/preservation.test.cjs + MCP bundle,201,23856,511c0c7bb26277f6d862f13d685f3b7df9c2c8ef
+קישור,Reference,Link,-,Preserve,-,no,,,,,,,34,71e6863a6a32af430edb091deb15fab89f6fdafc

@@ -1,4 +1,24 @@
-# Project status — M04 existing research management
+# Project status · M04.1 wave 9
+
+**12 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
+
+- Integrated through M04 at [PR #27](https://github.com/nadeemjabour/merhav-mahkar/pull/27), commit `9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b`. Deployment from main remains disabled in the repository configuration.
+- [Wave 1 results](milestones/M04.1/WAVE-1.md) cover research reads (`7e26598`) followed by Aurora (`ea9128a`). Both are implemented and tested. The owner authorized integration of this wave. Git-triggered Vercel builds are disabled for the integration branch and main. See [ADR-017](DECISION_REGISTER.md#adr-017).
+- [Wave 2](milestones/M04.1/WAVE-2.md) includes the font helper, both catalogs, five visual scripts and preferences.
+- [Wave 3](milestones/M04.1/WAVE-3.md) completed local conversion of 35 browser workflows at `0c0799c`. That brings the total to 46 of 134 baseline files.
+- [Wave 4](milestones/M04.1/WAVE-4.md) converted 19 modules at `8512d12` for storage, attachments and recovery. 65 of the 134 baseline modules have been converted. 69 remain.
+- [Wave 5](milestones/M04.1/WAVE-5.md) converted 4 modules at `1f7c7b6` for existing qualitative setup and interviews. 69 of the 134 baseline modules have been converted. 65 remain.
+- [Wave 6](milestones/M04.1/WAVE-6.md) converted 7 modules at `ef9a188` for statistical analysis and reporting. 76 of the 134 baseline modules have been converted. 58 remain.
+- [Wave 7](milestones/M04.1/WAVE-7.md) converted 19 modules at `cf2b460` for mcp, identity, storage and hosted routes. 95 of the 134 baseline modules have been converted. 39 remain.
+- [Wave 8](milestones/M04.1/WAVE-8.md) converted 7 modules at `61e7270` for server, worker and build entry points. 102 of the 134 baseline modules have been converted. 32 remain.
+- [Wave 9](milestones/M04.1/WAVE-9.md) converted 32 modules at `c996609` for tests, tools and dormant browser scripts. All 134 baseline files and eight additions now have TypeScript sources. See the [conversion register](milestones/M04.1/conversion.csv).
+- Clean Linux verification passed all 144 tests on Node 22.17.0 and 24.22.3. GitHub refused the write with HTTP 403. The cumulative branch is `codex/m04-1-wave-9`. GitHub CI, merge and acceptance are pending. No deployment.
+- Remaining risks include classic script bindings, literal source assembly, three storage paths, private transcript handling, statistical parity, language gaps and the unresolved F06 hosted schema prerequisites. See the [verification limits](milestones/M04.1/README.md#evidence-for-this-inventory).
+- **Next** · Publish the cumulative branch with authorized access, review the PR, run Windows and Ubuntu CI, then merge the verified revision. M04.2 and M05 remain pending.
+
+## Historical delivery records
+
+The dates, branch names, pending checks and approval statements below describe earlier snapshots. Use the current record above and [approvals](../APPROVALS.md) for current scope.
 
 Date: 2026-12-11. Base main: 0abf419fd2635a4e5cc03dee6b4e5a2b786b2c44.
 

@@ -1,0 +1,574 @@
+consumer,dependency,relation,detail
+.github/workflows/verify.yml,package-lock.json,ci,
+.github/workflows/verify.yml,package.json,ci,
+api/mcp-resource.mjs,server/mcp-resource.mjs,import,
+api/mcp.mjs,app/record-saving.cjs,import,
+api/mcp.mjs,mcp-tasks.cjs,import,
+api/mcp.mjs,server/mcp-database.mjs,import,
+api/mcp.mjs,server/mcp-resource.mjs,import,
+api/workspace.mjs,build-vercel.cjs,uses-output,dist/server/workspace.mjs
+api/workspace.mjs,server/auth-page.mjs,import,
+api/workspace.mjs,server/mcp-consent.mjs,import,
+api/workspace.mjs,server/supabase-bucket.mjs,import,
+app/activity-calendar.js,app/research-sections.js,candidate,activityCopy activityDisplayDate activityPaper activityViewControls filteredActivity
+app/activity-calendar.js,app/workspace-core.js,candidate,$ S action esc pname renderBody toast today uiLocale uiText
+app/activity-calendar.js,app/workspace-workflows.js,candidate,workspaceMutation
+app/analysis-planner-page.js,app/data-analysis.js,candidate,setDataAnalysisStudy
+app/analysis-planner-page.js,app/questionnaire-workflow.js,candidate,openQuestionnaireAssistant
+app/analysis-planner-page.js,app/research-gallery.js,candidate,galleryPaperId
+app/analysis-planner-page.js,app/research-planner.js,candidate,analysisDraft openAnalysisWizard
+app/analysis-planner-page.js,app/statistics-workspace.js,candidate,openStatisticsFromAnalysisPlan
+app/analysis-planner-page.js,app/workspace-core.js,candidate,S acceptSavedState empty esc openPaper pname queuedMutation renderBody sorted toast uiText uid
+app/analysis-planner-page.js,app/workspace-views.js,candidate,edit
+app/analysis-planner-page.js,app/workspace-workflows.js,candidate,externalLink
+app/analysis-report.cjs,app/document-libraries.cjs,require,
+app/analysis-report.cjs,vendor/docx.js,hosted-vendor,
+app/analysis-report.cjs,vendor/jszip.js,hosted-vendor,
+app/analysis-workbench.js,app/data-analysis.js,candidate,changeDataAnalysisStage renderDataAnalysisSurface
+app/analysis-workbench.js,app/research-planner.js,handler,openAnalysisWizard
+app/analysis-workbench.js,app/statistics-engine.cjs,candidate,StatisticsEngine
+app/analysis-workbench.js,app/statistics-studio.js,candidate,statisticsStudioEmptyStage statisticsStudioHeader statisticsStudioHero statisticsStudioPreview statisticsStudioSteps
+app/analysis-workbench.js,app/statistics-workspace.js,candidate,uploadStatisticsFile
+app/analysis-workbench.js,app/workspace-core.js,candidate,$ S acceptSavedState go mutationQueue queuedMutation renderBody toast uiText view
+app/analysis-workbench.js,app/workspace-core.js,handler,go
+app/analysis-workbench.js,app/workspace-views.js,candidate,workspaceIcon
+app/analysis-workbench.js,app/workspace-workflows.js,candidate,workspaceMutation
+app/aurora-studio.js,app/views/files.js,candidate,workspaceFileList
+app/aurora-studio.js,app/views/papers.js,candidate,setPaperTabHash
+app/aurora-studio.js,app/views/sources.js,candidate,sourceById sourceDetail sourceEditButton sourcePick sourceStudyContext
+app/aurora-studio.js,app/workspace-core.js,candidate,S paperId renderBody tab uiText
+app/aurora-studio.js,app/workspace-views.js,candidate,edit toggleWorkspaceMenu
+app/aurora-tokens.cjs,contracts/aurora-theme.ts,type,
+app/backup-center.js,app/file-workflow.js,candidate,restoreDeletedFile
+app/backup-center.js,app/views/settings.js,handler,downloadPaperBackup importLegacy
+app/backup-center.js,app/workspace-core.js,candidate,S esc uiLocale
+app/backup-center.js,app/workspace-views.js,handler,retrySave
+app/chapter-exports.cjs,app/chapter-structure.cjs,require,
+app/chapter-workflow.js,app/views/papers.js,candidate,chapterAttachments chapterChildren chapters
+app/chapter-workflow.js,app/workspace-core.js,candidate,S action esc renderBody toast uiText
+app/chapter-workflow.js,app/workspace-views.js,candidate,edit
+app/chapter-workflow.js,app/workspace-workflows.js,candidate,workspaceMutation
+app/chapter-writing-view.js,app/aurora-studio.js,candidate,chapterEvidence
+app/chapter-writing-view.js,app/views/files.js,candidate,workspaceFileList
+app/chapter-writing-view.js,app/views/sources.js,candidate,sourceCredit
+app/chapter-writing-view.js,app/workspace-core.js,candidate,S esc uiText
+app/chapter-writing.js,app/aurora-studio.js,candidate,chapterEvidence
+app/chapter-writing.js,app/chapter-writing-view.js,candidate,chapterWritingFiles chapterWritingOrderedOutline
+app/chapter-writing.js,app/views/sources.js,candidate,sourceDetail
+app/chapter-writing.js,app/workspace-core.js,candidate,$ S acceptSavedState now openPaper paperId queuedMutation render tab toast uiText view
+app/chapter-writing.js,app/workspace-views.js,candidate,articleAwareEdit schemas
+app/dashboard-desk.js,app/chapter-writing.js,candidate,openChapterWriting
+app/dashboard-desk.js,app/dashboard-workflow.js,candidate,articleOrder
+app/dashboard-desk.js,app/dashboard-workflow.js,handler,movePaper
+app/dashboard-desk.js,app/views/papers.js,candidate,openPaperTab
+app/dashboard-desk.js,app/workspace-core.js,candidate,S esc researchProgress toast uiLocale uiText
+app/dashboard-desk.js,app/workspace-views.js,candidate,edit workspaceIcon
+app/dashboard-orbit.js,app/dashboard-desk.js,candidate,animateDeskGlobe deskGlobeFill deskMotionEnabled deskMotionLabel deskPaperOrder deskProgressGlobe deskReduced
+app/dashboard-orbit.js,app/dashboard-desk.js,handler,toggleDeskMotion
+app/dashboard-orbit.js,app/dashboard-workflow.js,candidate,articleOrder
+app/dashboard-orbit.js,app/research-gallery.js,candidate,gallerySelectionIndex
+app/dashboard-orbit.js,app/research-gallery.js,handler,galleryClick
+app/dashboard-orbit.js,app/workspace-core.js,candidate,S action badge date displayChoice empty esc late next paperId priority progress statuses uiLocale uiPaperLanguage uiText view work
+app/dashboard-orbit.js,app/workspace-views.js,candidate,renderWorkspaceProject schemas workspaceIcon
+app/dashboard-workflow.js,app/activity-calendar.js,candidate,dayPlus
+app/dashboard-workflow.js,app/task-workflow.js,candidate,bindTaskCardActions
+app/dashboard-workflow.js,app/views/activity.js,candidate,importantActivity
+app/dashboard-workflow.js,app/workspace-core.js,candidate,$ S action date esc go openPaper overdue paperCard pname renderBody toast today uiText
+app/dashboard-workflow.js,app/workspace-views.js,candidate,edit
+app/dashboard-workflow.js,app/workspace-workflows.js,candidate,workspaceMutation
+app/data-analysis.js,app/analysis-planner-page.js,candidate,analysisPlanner plannerDraftFor plannerSavedMatchesDraft planningStudyId readingAnalysisPlan
+app/data-analysis.js,app/qualitative-workspace.js,candidate,dataAnalysisTrackControls
+app/data-analysis.js,app/statistics-workspace.js,candidate,openStatisticsFromAnalysisPlan setStatisticsStage statisticsDraft statisticsPlan
+app/data-analysis.js,app/workspace-core.js,candidate,$ S esc go hostedStatisticsView toast uiText view
+app/document-libraries.cjs,vendor/docx.js,asset,
+app/document-libraries.cjs,vendor/jszip.js,require,
+app/file-cabinet.js,app/file-workflow.js,candidate,attachmentLimit
+app/file-cabinet.js,app/workspace-core.js,candidate,date esc uiLocale uiText
+app/file-cabinet.js,app/workspace-views.js,candidate,workspaceIcon
+app/file-cabinet.js,app/workspace-workflows.js,candidate,orbitalLibraryIsStacked
+app/file-workflow.js,app/workspace-core.js,candidate,$ S acceptSavedState action cats date esc paperId queuedMutation renderBody toast uiLocale uiText uid
+app/file-workflow.js,app/workspace-workflows.js,candidate,workspaceMutation
+app/import-existing.cjs,app/migrate-legacy.cjs,require,
+app/index.html,app/workspace-views.js,handler,quick signOut toggleWorkspaceMenu
+app/instrument-registry.js,app/instrument-studio-art.js,candidate,bindInstrumentStudioMotion instrumentStudioArt
+app/instrument-registry.js,app/workspace-core.js,candidate,S esc openPaper toast uiLocale uiText
+app/instrument-registry.js,app/workspace-views.js,candidate,adapt edit workspaceIcon
+app/instrument-registry.js,app/workspace-workflows.js,candidate,externalLink registrySources
+app/instrument-studio-art.js,app/workspace-core.js,candidate,esc uiText
+app/materials-library.js,app/workspace-core.js,candidate,S esc go menus uiText view
+app/materials-library.js,app/workspace-views.js,candidate,workspaceIcon
+app/paper-backup.cjs,app/research-links.cjs,require,
+app/publication-opportunities.js,app/workspace-core.js,candidate,S date empty esc uiLocale uiText
+app/publication-opportunities.js,app/workspace-views.js,candidate,edit schemas
+app/publication-opportunities.js,app/workspace-workflows.js,candidate,externalLink registrySources
+app/qualitative-interviews.cjs,app/qualitative-setup.cjs,require,
+app/qualitative-interviews.js,app/qualitative-workspace.js,candidate,qualitativeHash
+app/qualitative-interviews.js,app/workspace-core.js,candidate,acceptSavedState api date empty esc go queuedMutation toast uiText uid
+app/qualitative-workspace.js,app/analysis-planner-page.js,candidate,planningStudyId
+app/qualitative-workspace.js,app/data-analysis.js,candidate,openDataAnalysisPlan
+app/qualitative-workspace.js,app/qualitative-interviews.js,candidate,mountQualitativeInterviews qualitativeInterviewRoute
+app/qualitative-workspace.js,app/qualitative-setup.cjs,candidate,QualitativeSetup
+app/qualitative-workspace.js,app/statistics-workspace.js,candidate,statisticsDraft statisticsPlan
+app/qualitative-workspace.js,app/workspace-core.js,candidate,$ S acceptSavedState date empty esc go hostedStatisticsView menus queuedMutation renderBody toast uiText view
+app/questionnaire-workflow.js,app/research-planner.js,candidate,ResearchPlanner
+app/questionnaire-workflow.js,app/views/papers.js,candidate,paper
+app/questionnaire-workflow.js,app/workspace-core.js,candidate,$ S acceptSavedState action empty esc openPaper paperId tab toast uiText
+app/questionnaire-workflow.js,app/workspace-workflows.js,candidate,externalLink workspaceMutation
+app/record-saving.cjs,app/chapter-structure.cjs,require,
+app/render-workspace.cjs,app/activity-calendar.js,inject,
+app/render-workspace.cjs,app/activity-log.css,asset,
+app/render-workspace.cjs,app/analysis-planner-page.js,inject,
+app/render-workspace.cjs,app/analysis-planner.css,asset,
+app/render-workspace.cjs,app/aurora-studio.js,inject,
+app/render-workspace.cjs,app/aurora-system.css,asset,
+app/render-workspace.cjs,app/aurora-tokens.cjs,require,
+app/render-workspace.cjs,app/backup-center.css,asset,
+app/render-workspace.cjs,app/backup-center.js,inject,
+app/render-workspace.cjs,app/chapter-workflow.js,inject,
+app/render-workspace.cjs,app/chapter-writing-view.js,inject,
+app/render-workspace.cjs,app/chapter-writing.css,asset,
+app/render-workspace.cjs,app/chapter-writing.js,inject,
+app/render-workspace.cjs,app/dashboard-desk.css,asset,
+app/render-workspace.cjs,app/dashboard-desk.js,inject,
+app/render-workspace.cjs,app/dashboard-orbit.css,asset,
+app/render-workspace.cjs,app/dashboard-orbit.js,inject,
+app/render-workspace.cjs,app/dashboard-workflow.js,inject,
+app/render-workspace.cjs,app/data-analysis.css,asset,
+app/render-workspace.cjs,app/data-analysis.js,inject,
+app/render-workspace.cjs,app/file-cabinet.css,asset,
+app/render-workspace.cjs,app/file-cabinet.js,inject,
+app/render-workspace.cjs,app/file-workflow.js,inject,
+app/render-workspace.cjs,app/index.html,asset,
+app/render-workspace.cjs,app/instrument-registry.js,inject,
+app/render-workspace.cjs,app/instrument-studio-art.js,inject,
+app/render-workspace.cjs,app/instrument-studio.css,asset,
+app/render-workspace.cjs,app/materials-library.css,asset,
+app/render-workspace.cjs,app/materials-library.js,inject,
+app/render-workspace.cjs,app/media/instrument-glass-clipboard.webp,asset,
+app/render-workspace.cjs,app/media/statistics-planet.webp,asset,
+app/render-workspace.cjs,app/orbital-library.css,asset,
+app/render-workspace.cjs,app/publication-opportunities.js,inject,
+app/render-workspace.cjs,app/publication-orbit.css,asset,
+app/render-workspace.cjs,app/qualitative-interviews.css,asset,
+app/render-workspace.cjs,app/qualitative-interviews.js,inject,
+app/render-workspace.cjs,app/qualitative-setup.cjs,inject,
+app/render-workspace.cjs,app/qualitative-workspace.css,asset,
+app/render-workspace.cjs,app/qualitative-workspace.js,inject,
+app/render-workspace.cjs,app/questionnaire-workflow.js,inject,
+app/render-workspace.cjs,app/research-chat-ui.js,inject,
+app/render-workspace.cjs,app/research-chat-voice.js,inject,
+app/render-workspace.cjs,app/research-chat.css,asset,
+app/render-workspace.cjs,app/research-gallery.css,asset,
+app/render-workspace.cjs,app/research-gallery.js,inject,
+app/render-workspace.cjs,app/research-gantt.css,asset,
+app/render-workspace.cjs,app/research-gantt.js,inject,
+app/render-workspace.cjs,app/research-overview.css,asset,
+app/render-workspace.cjs,app/research-planner.js,inject,
+app/render-workspace.cjs,app/research-sections.css,asset,
+app/render-workspace.cjs,app/research-sections.js,inject,
+app/render-workspace.cjs,app/research-sources.css,asset,
+app/render-workspace.cjs,app/research-voice-playback.js,inject,
+app/render-workspace.cjs,app/research-voice-sculpture.css,asset,
+app/render-workspace.cjs,app/research-voice-sculpture.js,inject,
+app/render-workspace.cjs,app/scalable-type.cjs,require,
+app/render-workspace.cjs,app/spectral-sidebar.css,asset,
+app/render-workspace.cjs,app/statistics-engine.cjs,inject,
+app/render-workspace.cjs,app/statistics-guided-analysis.js,inject,
+app/render-workspace.cjs,app/statistics-studio.css,asset,
+app/render-workspace.cjs,app/statistics-studio.js,inject,
+app/render-workspace.cjs,app/statistics-workspace.js,inject,
+app/render-workspace.cjs,app/studio-chrome.css,asset,
+app/render-workspace.cjs,app/studio-core-locales.js,inject,
+app/render-workspace.cjs,app/studio-design.css,asset,
+app/render-workspace.cjs,app/studio-module-locales.js,inject,
+app/render-workspace.cjs,app/studio-preferences.js,inject,
+app/render-workspace.cjs,app/studio-visuals.js,inject,
+app/render-workspace.cjs,app/task-priority.js,inject,
+app/render-workspace.cjs,app/task-workbench.css,asset,
+app/render-workspace.cjs,app/task-workbench.js,inject,
+app/render-workspace.cjs,app/task-workflow.js,inject,
+app/render-workspace.cjs,app/views/activity.js,inject,
+app/render-workspace.cjs,app/views/chat.js,inject,
+app/render-workspace.cjs,app/views/dashboard.js,inject,
+app/render-workspace.cjs,app/views/files.js,inject,
+app/render-workspace.cjs,app/views/opportunities.js,inject,
+app/render-workspace.cjs,app/views/papers.js,inject,
+app/render-workspace.cjs,app/views/settings.js,inject,
+app/render-workspace.cjs,app/views/sources.js,inject,
+app/render-workspace.cjs,app/views/tasks.js,inject,
+app/render-workspace.cjs,app/workspace-base.css,asset,
+app/render-workspace.cjs,app/workspace-core.js,inject,
+app/render-workspace.cjs,app/workspace-page-art.js,inject,
+app/render-workspace.cjs,app/workspace-page.css,asset,
+app/render-workspace.cjs,app/workspace-page.js,inject,
+app/render-workspace.cjs,app/workspace-publications-activity.css,asset,
+app/render-workspace.cjs,app/workspace-startup.js,inject,
+app/render-workspace.cjs,app/workspace-theme.css,asset,
+app/render-workspace.cjs,app/workspace-views.js,inject,
+app/render-workspace.cjs,app/workspace-workflows.js,inject,
+app/research-chat-ui.js,app/research-chat-voice.js,candidate,captureVoiceDraft stopVoice voiceControls voiceDraft voiceMode voiceSession
+app/research-chat-ui.js,app/research-voice-playback.js,candidate,renderResearchVoicePanel researchSpeech speakLastAnswer stopSpeech updateResearchVoicePanel
+app/research-chat-ui.js,app/views/chat.js,candidate,chatConversation chatPaperId scrollChat
+app/research-chat-ui.js,app/views/chat.js,handler,askResearchShortcut openChatSource
+app/research-chat-ui.js,app/views/sources.js,candidate,sourceCredit sourceDetail
+app/research-chat-ui.js,app/workspace-core.js,candidate,$ S api esc paperId render renderBody toast uiText view
+app/research-chat-ui.js,app/workspace-views.js,candidate,workspaceIcon
+app/research-chat-voice.js,app/research-chat-ui.js,candidate,chatLoadFailed chatLoading pendingChatSends
+app/research-chat-voice.js,app/research-voice-playback.js,candidate,canReadResearchAnswer prepareResearchAudio stopSpeech
+app/research-chat-voice.js,app/views/chat.js,candidate,chatPaperId
+app/research-chat-voice.js,app/workspace-core.js,candidate,$ action esc go openPaper renderBody toast uiText
+app/research-chat.cjs,app/research-chat-language.cjs,require,
+app/research-gallery.js,app/dashboard-desk.js,candidate,animateDeskGlobe deskGlobeFill deskMotionLabel deskProgressGlobe deskReduced openDeskProgress openDeskStudyTasks
+app/research-gallery.js,app/dashboard-desk.js,handler,toggleDeskMotion
+app/research-gallery.js,app/dashboard-orbit.js,candidate,deskLibrary
+app/research-gallery.js,app/materials-library.js,candidate,openMaterialsLibrary
+app/research-gallery.js,app/research-chat-ui.js,candidate,openResearchChat
+app/research-gallery.js,app/workspace-core.js,candidate,S action badge date displayChoice empty esc late next openPaper paperCard paperId progress renderBody sorted statuses uiLocale uiPaperLanguage uiText view
+app/research-gallery.js,app/workspace-core.js,handler,openPaper
+app/research-gallery.js,app/workspace-views.js,candidate,edit workspaceIcon
+app/research-gantt.js,app/task-priority.js,candidate,focusText orderTaskFocus taskFocusTones taskToneLabels
+app/research-gantt.js,app/workspace-core.js,candidate,date displayChoice esc overdue taskstates today uiLocale uiText
+app/research-gantt.js,app/workspace-views.js,candidate,workspaceIcon
+app/research-planner.js,app/workspace-core.js,candidate,$ S acceptSavedState action esc go menus now paperId queuedMutation toast uiText uid view
+app/research-planner.js,app/workspace-views.js,candidate,schemas
+app/research-planner.js,app/workspace-workflows.js,candidate,externalLink
+app/research-read.cjs,contracts/research-read.ts,type,
+app/research-sections.js,app/activity-calendar.js,candidate,activityDay addCalendarActivity
+app/research-sections.js,app/views/activity.js,candidate,activity importantActivity
+app/research-sections.js,app/workspace-core.js,candidate,$ S esc openPaper paperId renderBody today uiLocale uiText view
+app/research-voice-playback.js,app/research-chat-ui.js,candidate,chatLoading chatMotionOverride chatMotionPaused pendingChatSends
+app/research-voice-playback.js,app/research-chat-voice.js,candidate,toggleVoice voiceActive voiceLanguage voiceMode voiceSession
+app/research-voice-playback.js,app/research-voice-sculpture.js,candidate,createResearchVoiceSculpture
+app/research-voice-playback.js,app/views/chat.js,candidate,chatConversation chatPaperId
+app/research-voice-playback.js,app/workspace-core.js,candidate,esc uiText view
+app/server.cjs,api/workspace.mjs,import,
+app/server.cjs,app/chapter-exports.cjs,require,
+app/server.cjs,app/chapter-structure.cjs,require,
+app/server.cjs,app/conversation-storage.cjs,require,
+app/server.cjs,app/document-libraries.cjs,require,
+app/server.cjs,app/file-versions.cjs,require,
+app/server.cjs,app/folder-upload.cjs,require,
+app/server.cjs,app/instrument-match.cjs,require,
+app/server.cjs,app/media/favicon.ico,asset,
+app/server.cjs,app/media/login-bg.jpg,asset,
+app/server.cjs,app/media/login-bg.mp4,asset,
+app/server.cjs,app/media/research-space-loop.mp4,asset,
+app/server.cjs,app/media/research-space-poster.webp,asset,
+app/server.cjs,app/migrate-legacy.cjs,require,
+app/server.cjs,app/paper-backup.cjs,require,
+app/server.cjs,app/qualitative-interviews.cjs,require,
+app/server.cjs,app/qualitative-setup.cjs,require,
+app/server.cjs,app/record-saving.cjs,require,
+app/server.cjs,app/render-workspace.cjs,require,
+app/server.cjs,app/research-chat-speech.cjs,require,
+app/server.cjs,app/research-chat.cjs,require,
+app/server.cjs,app/research-links.cjs,require,
+app/server.cjs,app/standalone-window.cjs,require,
+app/server.cjs,app/word.cjs,require,
+app/server.cjs,app/workspace-actions.cjs,require,
+app/start-folder-qa.cjs,app/server.cjs,launch,
+app/statistics-guided-analysis.js,app/research-planner.js,handler,openAnalysisWizard
+app/statistics-guided-analysis.js,app/statistics-engine.cjs,candidate,StatisticsEngine
+app/statistics-guided-analysis.js,app/statistics-workspace.js,candidate,analyzeResearchRows saveStatisticsFileRecord setStatisticsStage statNum statisticFrequencyHtml statisticsContinueLabel statisticsDraft statisticsFileSaving statisticsMethodGuideHtml statisticsPlan statisticsPlanMapping statisticsStage
+app/statistics-guided-analysis.js,app/workspace-core.js,candidate,$ S acceptSavedState esc now queuedMutation renderBody toast uiText uid view
+app/statistics-studio.js,app/workspace-core.js,candidate,esc uiLocale uiText
+app/statistics-workspace.js,app/data-analysis.js,candidate,changeDataAnalysisStage openDataAnalysisPlan renderDataAnalysisSurface
+app/statistics-workspace.js,app/file-workflow.js,candidate,asBase64
+app/statistics-workspace.js,app/research-planner.js,handler,openAnalysisWizard
+app/statistics-workspace.js,app/statistics-guided-analysis.js,candidate,initializeStatisticsMapping saveResearchCsv statisticsAnalysisStage statisticsMappingStage statisticsResultsStage statisticsScaleOptions
+app/statistics-workspace.js,app/statistics-guided-analysis.js,handler,saveResearchCsv
+app/statistics-workspace.js,app/statistics-studio.js,candidate,statisticsStudioEmptyStage statisticsStudioHeader statisticsStudioHero statisticsStudioPreview statisticsStudioSteps
+app/statistics-workspace.js,app/studio-preferences.js,candidate,MerhavUI
+app/statistics-workspace.js,app/workspace-core.js,candidate,$ S acceptSavedState empty esc go now pname queuedMutation renderBody toast uiText uid view
+app/statistics-workspace.js,app/workspace-views.js,candidate,workspaceIcon
+app/studio-preferences.js,app/workspace-core.js,candidate,S paperId render toast view
+app/studio-visuals.js,app/workspace-core.js,candidate,S uiText
+app/studio-visuals.js,app/workspace-views.js,candidate,toggleWorkspaceMenu
+app/task-workbench.js,app/research-gantt.js,candidate,ganttView
+app/task-workbench.js,app/task-priority.js,candidate,focusText orderTaskFocus taskFocusTones taskToneLabels
+app/task-workbench.js,app/task-workflow.js,candidate,bindTaskWorkspace changeTaskStatus mountTaskTimeline
+app/task-workbench.js,app/views/tasks.js,candidate,taskBoard taskOptions taskRanges taskStudyOptions taskViewRows taskViewState
+app/task-workbench.js,app/workspace-core.js,candidate,$ S date displayChoice esc ganttWorkspaceData overdue pname priority renderBody taskstates today uiText
+app/task-workbench.js,app/workspace-views.js,candidate,edit workspaceIcon
+app/task-workflow.js,app/activity-calendar.js,candidate,dayPlus
+app/task-workflow.js,app/research-gantt.js,candidate,ganttView
+app/task-workflow.js,app/task-workbench.js,candidate,openTaskDeck
+app/task-workflow.js,app/views/tasks.js,candidate,emptyTaskFilters taskViewState
+app/task-workflow.js,app/workspace-core.js,candidate,$ S acceptSavedState ganttWorkspaceData go queuedMutation renderBody taskstates toast today uiText
+app/task-workflow.js,app/workspace-views.js,candidate,edit
+app/task-workflow.js,app/workspace-workflows.js,candidate,workspaceMutation
+app/test-chapter-exports.cjs,app/chapter-exports.cjs,require,
+app/test-chapter-exports.cjs,app/document-libraries.cjs,require,
+app/test-chapter-exports.cjs,app/word.cjs,require,
+app/test-chapter-exports.cjs,tests/helpers/isolation.cjs,require,
+app/test-migration.cjs,app/migrate-legacy.cjs,require,
+app/test-migration.cjs,tests/fixtures/legacy-migration.json,require,
+app/test-paper-backup.cjs,app/paper-backup.cjs,require,
+app/test-record-saving.cjs,app/record-saving.cjs,require,
+app/test-research-chat.cjs,app/research-chat.cjs,require,
+app/test-research-chat.cjs,app/studio-core-locales.js,read,
+app/test-research-chat.cjs,app/studio-module-locales.js,read,
+app/test-ui.cjs,app/render-workspace.cjs,require,
+app/test.cjs,app/document-libraries.cjs,require,
+app/test.cjs,app/server.cjs,launch,
+app/test.cjs,tests/helpers/isolation.cjs,require,
+app/views/activity.js,app/research-sections.js,candidate,activityLimit activityPaper activityType
+app/views/activity.js,app/workspace-core.js,candidate,S action empty esc pname uiText
+app/views/chat.js,app/workspace-core.js,candidate,$ menus openPaper renderBody
+app/views/chat.js,app/workspace-views.js,candidate,edit
+app/views/dashboard.js,app/chapter-writing.js,candidate,chapterWritingDraft
+app/views/dashboard.js,app/dashboard-orbit.js,candidate,deskLibrary
+app/views/dashboard.js,app/dashboard-workflow.js,candidate,articleOrder
+app/views/dashboard.js,app/task-workflow.js,candidate,openTaskRange
+app/views/dashboard.js,app/views/files.js,candidate,workspaceFileList
+app/views/dashboard.js,app/views/papers.js,handler,openPaperTab openWorkspaceChapter
+app/views/dashboard.js,app/views/tasks.js,candidate,taskCard
+app/views/dashboard.js,app/workspace-core.js,candidate,$ S action date displayChoice empty esc next now overdue persist render toast today uiText work
+app/views/dashboard.js,app/workspace-views.js,candidate,renderWorkspaceProject workspaceChapterId workspaceIcon
+app/views/dashboard.js,app/workspace-views.js,handler,edit
+app/views/files.js,app/file-cabinet.js,candidate,fileCabinet
+app/views/files.js,app/file-workflow.js,candidate,assignFile assignFileChapter openAttachmentVersion uploadFile uploadFolder
+app/views/files.js,app/views/papers.js,candidate,exportWriting
+app/views/files.js,app/workspace-core.js,candidate,S date esc toast uiText
+app/views/files.js,app/workspace-views.js,candidate,labels schemas workspaceIcon
+app/views/opportunities.js,app/workspace-core.js,candidate,priority
+app/views/opportunities.js,app/workspace-views.js,candidate,schemas
+app/views/papers.js,app/aurora-studio.js,candidate,chapterEvidence
+app/views/papers.js,app/aurora-studio.js,handler,switchPaperTab
+app/views/papers.js,app/chapter-writing-view.js,candidate,chapterWritingFiles
+app/views/papers.js,app/chapter-writing.js,candidate,chapterWritingPreview openChapterWriting preferredWritingChapter
+app/views/papers.js,app/chapter-writing.js,handler,addFirstWritingChapter openChapterWriting
+app/views/papers.js,app/file-workflow.js,candidate,uploadFile
+app/views/papers.js,app/research-gantt.js,candidate,ganttView
+app/views/papers.js,app/views/files.js,candidate,files workspaceFileList
+app/views/papers.js,app/views/sources.js,candidate,sourcePick sourceStudyContext
+app/views/papers.js,app/views/tasks.js,candidate,taskViewState tasks
+app/views/papers.js,app/workspace-core.js,candidate,$ S action api badge date displayChoice empty esc ganttWorkspaceData late now openPaper paperId persist pname render renderBody statuses tab toast uiText uid work
+app/views/papers.js,app/workspace-views.js,candidate,records schemas workspaceIcon
+app/views/settings.js,app/workspace-core.js,candidate,$ api render toast uiText
+app/views/sources.js,app/workspace-core.js,candidate,S empty esc paperId uiLocale uiText view
+app/views/sources.js,app/workspace-views.js,candidate,schemas workspaceIcon
+app/views/sources.js,app/workspace-workflows.js,candidate,orbitalLibraryIsStacked
+app/views/tasks.js,app/activity-calendar.js,candidate,dayPlus
+app/views/tasks.js,app/research-gantt.js,candidate,ganttView
+app/views/tasks.js,app/task-workflow.js,candidate,urgentNear urgentTag
+app/views/tasks.js,app/workspace-core.js,candidate,S badge date displayChoice empty esc ganttWorkspaceData late overdue pname priority taskstates today uiLocale uiText
+app/word.cjs,app/document-libraries.cjs,require,
+app/word.cjs,vendor/docx.js,hosted-vendor,
+app/workspace-actions.cjs,app/file-versions.cjs,require,
+app/workspace-actions.cjs,app/qualitative-setup.cjs,require,
+app/workspace-core.js,app/analysis-planner-page.js,candidate,analysisPlanner bindAnalysisPlanning
+app/workspace-core.js,app/aurora-studio.js,candidate,openEvidenceSheet
+app/workspace-core.js,app/backup-center.js,candidate,backupCenter
+app/workspace-core.js,app/chapter-writing-view.js,candidate,renderChapterWriting
+app/workspace-core.js,app/chapter-writing.js,candidate,bindChapterWriting chapterWritingPreview currentWritingChapter
+app/workspace-core.js,app/dashboard-orbit.js,candidate,deskLibrary
+app/workspace-core.js,app/data-analysis.js,candidate,changeDataAnalysisStage renderDataAnalysisSurface
+app/workspace-core.js,app/instrument-registry.js,candidate,bindInstrumentRegistry instrumentRegistry
+app/workspace-core.js,app/materials-library.js,candidate,libraryStudyId materialsLibrarySections renderMaterialsNavigation
+app/workspace-core.js,app/publication-opportunities.js,candidate,bindPublicationOpportunities
+app/workspace-core.js,app/qualitative-workspace.js,candidate,renderQualitativeWorkspace
+app/workspace-core.js,app/research-chat-ui.js,candidate,openResearchChat researchChat
+app/workspace-core.js,app/research-chat-voice.js,candidate,stopVoice voiceActive voiceSession
+app/workspace-core.js,app/research-gallery.js,candidate,researchLibrary
+app/workspace-core.js,app/research-gantt.js,candidate,ganttView
+app/workspace-core.js,app/research-sections.js,candidate,bindActivityTimeline enhanceResearchRegistry renderActivityTab
+app/workspace-core.js,app/research-voice-playback.js,candidate,bindResearchVoicePanel disposeResearchVoicePanel researchSpeech stopSpeech
+app/workspace-core.js,app/statistics-workspace.js,candidate,renderStatistics statisticsPlan
+app/workspace-core.js,app/studio-preferences.js,candidate,MerhavUI
+app/workspace-core.js,app/task-workbench.js,candidate,disposeTaskOrbit openTaskDeck renderTaskWorkbench
+app/workspace-core.js,app/task-workflow.js,candidate,bindTaskWorkspace mountTaskTimeline
+app/workspace-core.js,app/views/dashboard.js,candidate,dashboard
+app/workspace-core.js,app/views/files.js,candidate,files mountFileCabinet
+app/workspace-core.js,app/views/papers.js,candidate,paper
+app/workspace-core.js,app/views/sources.js,candidate,sourceLibrary
+app/workspace-core.js,app/views/tasks.js,candidate,taskViewState
+app/workspace-core.js,app/workspace-page.js,candidate,mountWorkspacePageBanner releaseWorkspacePageBanner workspacePageBanner
+app/workspace-core.js,app/workspace-views.js,candidate,edit records renderWorkspaceProject toggleWorkspaceMenu workspaceIcon
+app/workspace-core.js,app/workspace-workflows.js,candidate,applyWorkspaceWorkflows updateHostedStorageLabel
+app/workspace-page.js,app/workspace-core.js,candidate,esc menus uiText
+app/workspace-page.js,app/workspace-page-art.js,candidate,createWorkspacePageArt
+app/workspace-startup.js,app/aurora-studio.js,candidate,bindAuroraControls
+app/workspace-startup.js,app/chapter-writing.js,candidate,openChapterWriting
+app/workspace-startup.js,app/data-analysis.js,candidate,openDataAnalysisPlan
+app/workspace-startup.js,app/materials-library.js,candidate,materialsLibraryRoute
+app/workspace-startup.js,app/research-chat-ui.js,candidate,openResearchChat
+app/workspace-startup.js,app/statistics-workspace.js,candidate,openStatisticsFromAnalysisPlan
+app/workspace-startup.js,app/views/papers.js,candidate,openPaperTab
+app/workspace-startup.js,app/workspace-core.js,candidate,S go load toast today uiText
+app/workspace-startup.js,app/workspace-views.js,candidate,edit workspaceRouteHashes
+app/workspace-views.js,app/analysis-planner-page.js,candidate,renderAnalysisPlanning
+app/workspace-views.js,app/chapter-writing.js,candidate,openChapterWriting
+app/workspace-views.js,app/dashboard-orbit.js,candidate,deskLibrary
+app/workspace-views.js,app/file-cabinet.js,candidate,fileCabinet
+app/workspace-views.js,app/file-workflow.js,candidate,uploadFile
+app/workspace-views.js,app/materials-library.js,candidate,libraryStudyId materialsLibraryHash materialsLibrarySections
+app/workspace-views.js,app/publication-opportunities.js,candidate,renderPublicationOpportunities
+app/workspace-views.js,app/qualitative-workspace.js,candidate,qualitativeHash setQualitativeStudy
+app/workspace-views.js,app/research-chat-ui.js,handler,openResearchChat
+app/workspace-views.js,app/research-gantt.js,candidate,ganttView
+app/workspace-views.js,app/statistics-workspace.js,candidate,setStatisticsWorkspacePlan statisticsPlan statisticsWorkspaceHash
+app/workspace-views.js,app/task-workflow.js,candidate,bindTaskDeletion
+app/workspace-views.js,app/views/chat.js,candidate,chatPaperId
+app/workspace-views.js,app/views/papers.js,candidate,setPaperTabHash styleWorkspaceEditor
+app/workspace-views.js,app/views/sources.js,candidate,sourceLibrary
+app/workspace-views.js,app/views/tasks.js,candidate,taskViewState
+app/workspace-views.js,app/workspace-core.js,candidate,$ S acceptSavedState action api badge date empty esc go hostedStatisticsView menus mutationQueue now openPaper paperId persist pname priority queuedMutation render sorted statuses taskstates toast uiLocale uiText uid view work
+app/workspace-views.js,app/workspace-core.js,handler,openPaper
+app/workspace-views.js,app/workspace-page.js,candidate,workspacePageDetails
+app/workspace-workflows.js,app/dashboard-workflow.js,candidate,bindPaperDrag mountResearchDashboard startReminderTimer
+app/workspace-workflows.js,app/workspace-core.js,candidate,$ acceptSavedState esc paperId queuedMutation uiText view
+app/workspace-workflows.js,app/workspace-views.js,candidate,schemas
+build-vercel.cjs,app/media/login-bg.jpg,asset,
+build-vercel.cjs,app/media/login-bg.mp4,asset,
+build-vercel.cjs,app/media/research-space-loop.mp4,asset,
+build-vercel.cjs,app/media/research-space-poster.webp,asset,
+build-vercel.cjs,build.cjs,require,
+build.cjs,.openai/hosting.json,bundle,
+build.cjs,app/analysis-report.cjs,bundle,
+build.cjs,app/analysis-workbench.js,bundle,
+build.cjs,app/chapter-structure.cjs,bundle,
+build.cjs,app/conversation-storage.cjs,bundle,
+build.cjs,app/file-versions.cjs,bundle,
+build.cjs,app/folder-upload.cjs,bundle,
+build.cjs,app/instrument-match.cjs,bundle,
+build.cjs,app/mcp-research-resources.cjs,bundle,
+build.cjs,app/migrate-legacy.cjs,bundle,
+build.cjs,app/paper-backup.cjs,bundle,
+build.cjs,app/qualitative-interviews.cjs,bundle,
+build.cjs,app/qualitative-setup.cjs,bundle,
+build.cjs,app/record-saving.cjs,bundle,
+build.cjs,app/render-workspace.cjs,require,
+build.cjs,app/research-chat-language.cjs,bundle,
+build.cjs,app/research-chat.cjs,bundle,
+build.cjs,app/research-links.cjs,bundle,
+build.cjs,app/research-read.cjs,bundle,
+build.cjs,app/scalable-type.cjs,require,
+build.cjs,app/word.cjs,bundle,
+build.cjs,app/workspace-actions.cjs,bundle,
+build.cjs,mcp-analysis.cjs,bundle,
+build.cjs,mcp-chapter-actions.cjs,bundle,
+build.cjs,mcp-study-work.cjs,bundle,
+build.cjs,mcp-tasks.cjs,bundle,
+build.cjs,vendor/docx.js,bundle,
+build.cjs,vendor/jszip.js,bundle,
+build.cjs,worker.js,bundle,
+mcp-tasks.cjs,app/mcp-research-resources.cjs,require,
+mcp-tasks.cjs,app/research-read.cjs,require,
+mcp-tasks.cjs,mcp-analysis.cjs,require,
+mcp-tasks.cjs,mcp-chapter-actions.cjs,require,
+mcp-tasks.cjs,mcp-study-work.cjs,require,
+package.json,build-vercel.cjs,launch,
+package.json,scripts/check.cjs,launch,
+package.json,scripts/test.cjs,launch,
+package.json,scripts/verify.cjs,launch,
+package.json,tsconfig.json,launch,
+scripts/check.cjs,app/render-workspace.cjs,require,
+scripts/preview-m04.cjs,app/qualitative-interviews.cjs,require,
+scripts/preview-m04.cjs,build-vercel.cjs,uses-output,dist/server/workspace.mjs
+scripts/test.cjs,app/test-chapter-exports.cjs,launch,
+scripts/test.cjs,app/test-migration.cjs,launch,
+scripts/test.cjs,app/test-paper-backup.cjs,launch,
+scripts/test.cjs,app/test-record-saving.cjs,launch,
+scripts/test.cjs,app/test-research-chat.cjs,launch,
+scripts/test.cjs,app/test-ui.cjs,launch,
+scripts/test.cjs,app/test.cjs,launch,
+scripts/test.cjs,build-vercel.cjs,launch,
+scripts/test.cjs,test-cloud.cjs,launch,
+scripts/test.cjs,test-create-mcp.cjs,launch,
+scripts/test.cjs,test-mcp-analysis.cjs,launch,
+scripts/test.cjs,test-mcp-consent.mjs,launch,
+scripts/test.cjs,test-mcp-expanded.cjs,launch,
+scripts/test.cjs,test-mcp-research-resources.cjs,launch,
+scripts/test.cjs,test-mcp-study-work.cjs,launch,
+scripts/test.cjs,test-mcp.cjs,launch,
+scripts/test.cjs,test-project-actions.cjs,launch,
+scripts/test.cjs,test-vercel-mcp.mjs,launch,
+scripts/test.cjs,test-vercel.mjs,launch,
+scripts/test.cjs,tests/aurora-theme.test.cjs,launch,
+scripts/test.cjs,tests/helpers/isolation.cjs,require,
+scripts/test.cjs,tests/local-preservation.test.cjs,launch,
+scripts/test.cjs,tests/management-workflows.test.cjs,launch,
+scripts/test.cjs,tests/preservation.test.cjs,launch,
+scripts/test.cjs,tests/research-read.test.cjs,launch,
+scripts/verify.cjs,scripts/check.cjs,launch,
+scripts/verify.cjs,scripts/test.cjs,launch,
+scripts/verify.cjs,tests/helpers/isolation.cjs,require,
+scripts/verify.cjs,tsconfig.json,launch,
+server/auth-page.mjs,server/auth-art.mjs,import,
+server/auth-page.mjs,server/auth-style.mjs,import,
+server/auth-page.mjs,server/entrance-particles.mjs,import,
+server/auth-page.mjs,server/login-background.mjs,import,
+server/auth-page.mjs,server/login-cosmos.mjs,import,
+server/auth-page.mjs,server/research-entrance.mjs,import,
+server/mcp-consent.mjs,server/auth-page.mjs,import,
+server/mcp-consent.mjs,server/mcp-resource.mjs,import,
+test-cloud.cjs,app/qualitative-setup.cjs,require,
+test-cloud.cjs,build.cjs,uses-output,dist/server/index.js
+test-cloud.cjs,vendor/jszip.js,require,
+test-create-mcp.cjs,build.cjs,uses-output,dist/server/index.js
+test-create-mcp.cjs,mcp-tasks.cjs,require,
+test-mcp-analysis.cjs,app/analysis-planner-page.js,read,
+test-mcp-analysis.cjs,mcp-analysis.cjs,require,
+test-mcp-consent.mjs,api/workspace.mjs,import,
+test-mcp-expanded.cjs,app/record-saving.cjs,require,
+test-mcp-expanded.cjs,build.cjs,launch,
+test-mcp-expanded.cjs,build.cjs,uses-output,dist/server/index.js
+test-mcp-expanded.cjs,mcp-tasks.cjs,require,
+test-mcp-research-resources.cjs,app/mcp-research-resources.cjs,require,
+test-mcp-research-resources.cjs,app/record-saving.cjs,require,
+test-mcp-study-work.cjs,app/record-saving.cjs,require,
+test-mcp-study-work.cjs,mcp-study-work.cjs,require,
+test-mcp.cjs,build.cjs,uses-output,dist/server/index.js
+test-mcp.cjs,mcp-tasks.cjs,require,
+test-project-actions.cjs,app/record-saving.cjs,require,
+test-project-actions.cjs,mcp-tasks.cjs,require,
+test-vercel-mcp.mjs,api/mcp-resource.mjs,import,
+test-vercel-mcp.mjs,api/mcp.mjs,import,
+test-vercel.mjs,api/workspace.mjs,import,
+test-vercel.mjs,app/render-workspace.cjs,require,
+test-vercel.mjs,server/auth-page.mjs,import,
+test-vercel.mjs,server/supabase-bucket.mjs,import,
+tests/aurora-theme.test.cjs,app/aurora-tokens.cjs,require,
+tests/local-preservation.test.cjs,app/server.cjs,launch,
+tests/local-preservation.test.cjs,tests/helpers/isolation.cjs,require,
+tests/local-preservation.test.cjs,vendor/jszip.js,require,
+tests/management-workflows.test.cjs,app/paper-backup.cjs,require,
+tests/management-workflows.test.cjs,app/record-saving.cjs,require,
+tests/preservation.test.cjs,app/conversation-storage.cjs,require,
+tests/preservation.test.cjs,app/paper-backup.cjs,require,
+tests/preservation.test.cjs,app/research-links.cjs,require,
+tests/preservation.test.cjs,build.cjs,uses-output,dist/server/index.js
+tests/preservation.test.cjs,vendor/jszip.js,require,
+tests/research-read.test.cjs,app/research-read.cjs,require,
+tests/research-read.test.cjs,mcp-tasks.cjs,require,
+tests/types/research-read.test.ts,app/research-read.cjs,type,
+tests/types/research-read.test.ts,contracts/research-read.ts,type,
+tsconfig.json,app/aurora-tokens.cjs,typecheck,
+tsconfig.json,app/research-read.cjs,typecheck,
+tsconfig.json,contracts/aurora-theme.ts,typecheck,
+tsconfig.json,contracts/research-read.ts,typecheck,
+tsconfig.json,tests/types/research-read.test.ts,typecheck,
+vercel.json,api/mcp-resource.mjs,route,
+vercel.json,api/mcp.mjs,route,
+vercel.json,api/workspace.mjs,route,
+vercel.json,build-vercel.cjs,route,
+worker.js,app/analysis-report.cjs,require,
+worker.js,app/analysis-workbench.js,injected,
+worker.js,app/chapter-structure.cjs,require,
+worker.js,app/conversation-storage.cjs,require,
+worker.js,app/file-versions.cjs,require,
+worker.js,app/folder-upload.cjs,require,
+worker.js,app/instrument-match.cjs,require,
+worker.js,app/migrate-legacy.cjs,require,
+worker.js,app/paper-backup.cjs,require,
+worker.js,app/qualitative-interviews.cjs,require,
+worker.js,app/qualitative-setup.cjs,require,
+worker.js,app/record-saving.cjs,require,
+worker.js,app/render-workspace.cjs,injected,
+worker.js,app/research-chat.cjs,require,
+worker.js,app/research-links.cjs,require,
+worker.js,app/word.cjs,require,
+worker.js,app/workspace-actions.cjs,require,
+worker.js,mcp-tasks.cjs,injected,
+worker.js,vendor/jszip.js,injected,

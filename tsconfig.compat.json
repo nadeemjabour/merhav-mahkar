@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "allowJs": true, "checkJs": true },
+  "include": ["compat/aurora-tokens.cjs", "compat/research-read.cjs", "tests/types/**/*.ts"]
+}

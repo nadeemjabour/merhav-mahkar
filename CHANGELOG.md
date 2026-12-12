@@ -74,3 +74,55 @@ M04 commit dfe337c improves record and draft saves, task consistency, chapter-li
 ## 2026-12-11 — GitHub integration authorized
 
 The owner requested GitHub integration of M00 through M04, including the approved master plan, audit, engineering foundation, preservation fixes, Aurora and existing management workflows. See the [delivery index](PLAN-START-HERE.md).
+
+## 2026-12-12 — M04.1 mapping and Master Plan v1.1
+
+- Updated [the plan](docs/MASTER_PLAN.md), [index](PLAN-START-HERE.md), [approvals](APPROVALS.md), [ADR-016](docs/DECISION_REGISTER.md#adr-016) and [current status](docs/PROJECT_STATUS.md) for the owner-approved sequence. TypeScript conversion and localization precede M05.
+- Added the [M04.1 plan](docs/milestones/M04.1/README.md), [files](docs/milestones/M04.1/files.csv) and [dependencies](docs/milestones/M04.1/dependencies.csv) for the 234 tracked paths at `9bdcc8a`. Proposed nine waves and a pilot covering two read functions.
+- Locked Linux baseline passed all 118 tests. Checked source assembly order in memory. Browser dependency hints require review. Hosted F06 and real platform checks remain open.
+- Documentation only. No application, dependency, configuration, schema, deployment or research-data changes.
+
+## 2026-12-12 — M04.1 wave 1
+
+- Converted `app/research-read.cts` and then `app/aurora-tokens.cts` with stable CommonJS paths. Preserved M04 originals in `compat/`. Added `npm run compile` and a stale-output check to the build.
+- Added differential read, Worker, theme and type checks. [Wave 1 evidence and rollback](docs/milestones/M04.1/WAVE-1.md) record 121 passing tests on two Linux Node versions. The owner authorized merging this wave. The integration branch has the same Git deployment exclusion as main. No rollout or data changes.
+
+## 2026-12-12 — M04.1 wave 2
+
+- Converted font scaling and eight classic browser scripts. Added a separate strict DOM project, shared browser declarations and eight comparison tests. Preserved all nine original JS files. [Results and rollback](docs/milestones/M04.1/WAVE-2.md) cover 129 passing tests under Linux on two Node versions.
+- Disabled automatic Git deployments for the wave 2 branch. GitHub checks remain pending. No deployment or data migration.
+
+## 2026-12-12 — M04.1 wave 3
+
+- Converted the 35 existing view and workflow scripts individually, preserving classic browser order and M04 originals. Guarded the hosted window override and disabled Git deployments for the branch.
+- Added comparisons for editing, private records, planner output and deep links. [Evidence and rollback](docs/milestones/M04.1/WAVE-3.md) cover 132 passing tests on both Linux runtimes. GitHub integration and Windows verification remain pending.
+
+## 2026-12-12 — M04.1 wave 4
+
+- Converted 19 modules for storage, attachments and recovery with preserved M04 sources. Disabled automatic Git deployments for this branch.
+- [Comparison and recovery record](docs/milestones/M04.1/WAVE-4.md) covers 136 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.
+
+## 2026-12-12 — M04.1 wave 5
+
+- Converted 4 modules for existing qualitative setup and interviews with preserved M04 sources. Disabled automatic Git deployments for this branch.
+- [Comparison and recovery record](docs/milestones/M04.1/WAVE-5.md) covers 137 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.
+
+## 2026-12-12 — M04.1 wave 6
+
+- Converted 7 modules for statistical analysis and reporting with preserved M04 sources. Disabled automatic Git deployments for this branch.
+- [Comparison and recovery record](docs/milestones/M04.1/WAVE-6.md) covers 140 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.
+
+## 2026-12-12 — M04.1 wave 7
+
+- Converted 19 modules for mcp, identity, storage and hosted routes with preserved M04 sources. Disabled automatic Git deployments for this branch.
+- [Comparison and recovery record](docs/milestones/M04.1/WAVE-7.md) covers 143 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.
+
+## 2026-12-12 — M04.1 wave 8
+
+- Converted 7 modules for server, worker and build entry points with preserved M04 sources. Disabled automatic Git deployments for this branch.
+- [Comparison and recovery record](docs/milestones/M04.1/WAVE-8.md) covers 144 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.
+
+## 2026-12-12 — M04.1 wave 9
+
+- Converted 32 modules for tests, tools and dormant browser scripts with preserved M04 sources. Disabled automatic Git deployments for this branch.
+- [Comparison and recovery record](docs/milestones/M04.1/WAVE-9.md) covers 144 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.

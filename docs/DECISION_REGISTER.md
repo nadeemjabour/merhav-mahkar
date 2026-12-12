@@ -1,9 +1,9 @@
-# Decision register — v1.0
+# Decision register — v1.1
 
-Status: M00/M01 approved, M02 accepted, F01–F03 explicitly approved and M03 Aurora implemented/locally verified. M03 has owner approval. M04 existing research management is authorized. See [approval record](../APPROVALS.md).
+M00–M04 integrated in `9bdcc8a`. M04.1 started with the system map and now proceeds one module at a time. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
 Sources: E00 current request; E01 conversation; E02 recovered governance; E03 original Prompt 3.1. See [evidence](EVIDENCE_REGISTER.md).
 
-The ADR numbers below reproduce the conversation's register. They are not newly invented approvals.
+The following table preserves the original fifteen decisions. ADR-016 records the subsequent change to delivery order.
 
 | ID | Approved decision | Practical constraint | Source |
 | --- | --- | --- | --- |
@@ -24,6 +24,15 @@ The ADR numbers below reproduce the conversation's register. They are not newly 
 | ADR-015 | Preserve research data and permissions | Preserve files, IDs, relationships, versions and access | E00/E02 |
 
 Additional explicit constraints: light/dark support (E00/E01/E02); qualitative stages 0–5 from Prompt 3.1 (E00/E03); read latest main and existing docs before changes (E00/E02); no overwrite/deploy (E00).
+
+## ADR-016
+
+**12 December 2026 · Owner-approved sequence and start of M04.1**
+M04 → M04.1 (system-wide progressive TypeScript conversion) → M04.2 (localization) → M05 (Q0–Q5) → M06 → M07 → M08. This refines ADR-001, ADR-005, ADR-006 and ADR-013 under the existing feature freeze.
+
+At the M04 merge, the type check introduced in M02 covers five first-party files. M03 smoke tests sampled languages and layouts, with open error and export gaps. Continuing directly with Q0 would add work to these incomplete boundaries. The selected order exposes those gaps before expansion while retaining JavaScript interoperability and rollback at each step. A single rewrite would couple runtime, permissions and scientific risks.
+
+The owner authorized updating the plan and starting the [system inventory and conversion plan](milestones/M04.1/README.md). Technical wave boundaries and the first pilot in that plan are recommendations for review. Existing code, private data and scientific behavior stay intact. This decision grants no publication, migration or release authority.
 
 ## Reconciled historical proposals
 
@@ -65,3 +74,57 @@ place. No Next.js migration, UI library, font service or new feature is selected
 Exact token/component choices, completed local tests/browser checks and remaining
 validation limits are in the [M03 delivery](M03-AURORA.md).
 The user subsequently approved M03 and authorized M04. See the approval record above.
+
+## ADR-017
+
+**12 December 2026 · Engineering choice for the first two conversions**
+
+Start with the read projections, verify both MCP paths and rehearse recovery before changing Aurora. Preserve each M04 source byte-for-byte in `compat/` for differential testing. Keep the existing runtime paths and Worker module key. Author strict `.cts` modules with type-only imports and CommonJS export assignments. Compile to a temporary directory and check in only the corresponding runtime `.cjs` files so direct Node execution still works before a build. NodeNext resolves the colocated source for type tests. Runtime tests load the actual JavaScript. Check for stale output at build time using the locked development compiler. Revert the relevant conversion as a unit to restore the previous implementation. See the [pilot acceptance criteria](milestones/M04.1/README.md#first-pilot-for-review). This decision covers local engineering only.
+
+## ADR-018
+
+**12 December 2026 · Wave 2 engineering boundary**
+
+Keep Wave 1 independently mergeable. Start with font scaling and require identical HTML and Worker output before converting any browser scripts. Keep classic scripts in their original slots with shared DOM declarations, no module wrappers or newly injected strict directives. Compare catalogs in order including overwrite behavior, component interactions and language changes during edits against preserved M04 sources. Run all checks on synthetic inputs. Review any behavior change separately. No localization corrections, hosting changes or data migration are part of the conversion.
+
+## ADR-019
+
+**12 December 2026 · Browser views and workflow migration**
+
+Use the shared classic-script project with explicit state, selector and event contracts. Preserve the nested paths of the views and the late rebinding of existing handlers. Keep each M04 implementation available for comparison, including the script slots used for concatenation. Require strict compilation and a rendered workspace check at each switch, then run the full suite and recovery checks at wave boundaries. Keep changes to scientific methods, authentication and translation content out of the migration. GitHub integration requires verified write access and a successful check of the proposed revision.
+
+## ADR-020
+
+**12 December 2026 · Storage boundaries for Wave 4**
+
+Type only the record fields each existing storage operation uses. Preserve extension fields and validation for untrusted and legacy inputs. Exercise link resolution, attachment histories, staged conversations and rejected writes on synthetic state before switching their callers. Keep CommonJS and Worker module identities, older readers and immutable keys. Require the original error and state on each comparison, including failures. Restore the matching writer and reader set together if behavior diverges. No change to live data, schema or deployment.
+
+## ADR-021
+
+**12 December 2026 · Existing qualitative workflows**
+
+Preserve the Q0 setup module as the sole implementation shared by the local, browser and Worker loaders. Keep Q1 transcript operations behind the current private route. Compare revisions, immutable source wording, permission checks, review flags and response omissions before converting the two screens. Use only fictitious records. No new analysis stage, approval shortcut or translation change.
+
+## ADR-022
+
+**12 December 2026 · Statistical parity**
+
+Compare identical synthetic inputs to the preserved engine before switching the existing browser analysis scripts. Keep the same order of calculations, missing and tied values, exceptions, CSV handling, mapping, scoring, confirmation and report text. Compare document content separately from ZIP metadata. Detect differences before advancing a consumer. Reserve formula assessment and product additions for their authorized milestones.
+
+## ADR-023
+
+**12 December 2026 · Hosted adapter compatibility**
+
+Freeze the ordered JSON tool descriptions and role-based discovery before converting MCP operations. Preserve the current validation, authenticated principals, role checks, consent, replay and conditional saves. Compile Node entry points to their existing CommonJS and ES module locations. Keep original non-app files in matching paths below compat/platform. Compare public tool responses using synthetic principals, then run the existing isolated adapter tests. Live identities and storage remain out of scope.
+
+## ADR-024
+
+**12 December 2026 · Local and hosted entry points**
+
+Keep local SQLite, HTTP, desktop window and speech behavior separate from the hosted Worker. Preserve the Worker as a concatenated ES module fragment and keep the current loader order. Retain the M04 originals, including the builder from before the first compiler gate. Compare renderer output before switching the entry points and run isolated startup, storage, HTTP, backup and hosted-route tests after building. Windows-only behavior remains subject to platform verification.
+
+## ADR-025
+
+**12 December 2026 · Verification tools and dormant scripts**
+
+Keep every test and runtime path, including tests added during the migration. Preserve the M04 test runner and original test sources outside discovery. Use the pre-Wave 9 snapshot for additions after M04. Verify the test manifest and assertions before and after conversion. Keep the compiled compiler checked in for bootstrapping from a clean clone. Inspect historical import and QA utilities without launching them. Keep dormant browser scripts isolated from the active page and preserve their existing declaration order. No retirement, new feature or change to data locations is part of this work.

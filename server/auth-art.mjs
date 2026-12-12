@@ -1,16 +1,25 @@
+// Generated from server/auth-art.mts by npm run compile.
 // The surface meridians and satellites share one continuously animated orbital model.
-const meridians=Array.from({length:3},(_,index)=>{
-  const paths=Array.from({length:9},(_,step)=>{
-    const x=(98*Math.sin((-90+step*45)*Math.PI/180)).toFixed(2);
-    return 'M0 -74C'+x+' -74 '+x+' 74 0 74';
-  }).join(';');
-  const begin=(-index*14/3).toFixed(2)+'s';
-  return '<path stroke="#fff0f7" stroke-width="1.1"><animate attributeName="d" values="'+paths+'" dur="14s" begin="'+begin+'" repeatCount="indefinite"/><animate attributeName="opacity" values=".04;.3;.38;.3;.04;0;0;0;.04" dur="14s" begin="'+begin+'" repeatCount="indefinite"/></path>';
+const meridians = Array.from({ length: 3 }, (_, index) => {
+    const paths = Array.from({ length: 9 }, (_, step) => {
+        const x = (98 * Math.sin(((-90 + step * 45) * Math.PI) / 180)).toFixed(2);
+        return 'M0 -74C' + x + ' -74 ' + x + ' 74 0 74';
+    }).join(';');
+    const begin = ((-index * 14) / 3).toFixed(2) + 's';
+    return ('<path stroke="#fff0f7" stroke-width="1.1"><animate attributeName="d" values="' +
+        paths +
+        '" dur="14s" begin="' +
+        begin +
+        '" repeatCount="indefinite"/><animate attributeName="opacity" values=".04;.3;.38;.3;.04;0;0;0;.04" dur="14s" begin="' +
+        begin +
+        '" repeatCount="indefinite"/></path>');
 }).join('');
 function moon(front) {
-  return '<circle r="14" fill="url(#atlas-satellite)"><animateMotion path="M-167 0a167 62 0 1 1 334 0a167 62 0 1 1-334 0" dur="18s" begin="-14s" repeatCount="indefinite"/><animate attributeName="opacity" values="'+(front?'0;1;0':'1;0;1')+'" keyTimes="0;.5;1" calcMode="discrete" dur="18s" begin="-14s" repeatCount="indefinite"/></circle>';
+    return ('<circle r="14" fill="url(#atlas-satellite)"><animateMotion path="M-167 0a167 62 0 1 1 334 0a167 62 0 1 1-334 0" dur="18s" begin="-14s" repeatCount="indefinite"/><animate attributeName="opacity" values="' +
+        (front ? '0;1;0' : '1;0;1') +
+        '" keyTimes="0;.5;1" calcMode="discrete" dur="18s" begin="-14s" repeatCount="indefinite"/></circle>');
 }
-export const fieldDiagram=`<svg class="field-diagram" viewBox="0 0 480 340" aria-hidden="true" focusable="false">
+export const fieldDiagram = `<svg class="field-diagram" viewBox="0 0 480 340" aria-hidden="true" focusable="false">
   <defs>
     <radialGradient id="atlas-core" cx=".29" cy=".22" r=".85"><stop stop-color="#fff4fa"/><stop offset=".28" stop-color="#f6b1ce"/><stop offset=".57" stop-color="#e395af"/><stop offset=".8" stop-color="#a07191"/><stop offset="1" stop-color="#546787"/></radialGradient>
     <linearGradient id="atlas-ring" x1="0" y1="0" x2="1" y2=".35"><stop stop-color="#7185a8"/><stop offset=".42" stop-color="#f9dded"/><stop offset=".72" stop-color="#f6b1ce"/><stop offset="1" stop-color="#9d5068"/></linearGradient>

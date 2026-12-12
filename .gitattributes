@@ -1,0 +1,2 @@
+# Preserve the final empty line of the historical M04 source.
+compat/analysis-workbench.js whitespace=-blank-at-eof

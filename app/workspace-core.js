@@ -1,224 +1,392 @@
-
+// Generated from app/workspace-core.ts by npm run compile.
 // Only pass interface copy or a controlled option label here. Research records keep their own language.
-function uiText(source) { return window.MerhavUI ? window.MerhavUI.t(source) : source; }
-function uiLocale() { return ({he:'he-IL', ar:'ar', en:'en'})[window.MerhavUI?.language] || 'he-IL'; }
-let S,view='dashboard',paperId='',tab='overview',q='',filter='',sort='updated',storage='';const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>crypto.randomUUID(),now=()=>new Date().toISOString(),today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),date=s=>s?new Date(s).toLocaleDateString(uiLocale(),{timeZone:'Asia/Jerusalem'}):'לא הוזן';
-const statuses=['רעיון','תכנון','איסוף נתונים','ניתוח','כתיבה','בבדיקת שותפים','הוגש','בתיקונים','התקבל','פורסם'],work=['טרם התחיל','נדרשת עבודה משמעותית','דרוש עדכון או תיקון','הושלם'],colors=['gray','red','orange','green'],taskstates=['לביצוע','בעבודה','ממתין לשותף','הושלם'],priority=['רגילה','גבוהה','דחופה'],cats=['טיוטות ופרקים','מקורות','כלי מחקר','נתונים וניתוח','הגשות'];
-const menus={dashboard:'◫  שולחן המחקר',papers:'▤  המחקרים שלי',tasks:'☑  משימות',gantt:'▥  גאנט מחקרים',tools:'⚒  מאגר כלי מחקר',sources:'▧  מקורות וקריאה',opportunities:'◎  הזדמנויות לפרסום',files:'▱  קבצים וגרסאות',activity:'◷  יומן פעילות',settings:'⚙  שמירה וגיבוי'};
-async function api(url,data){let r;try{r=await fetch(url,{...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{}),signal:AbortSignal.timeout(30000)})}catch(e){if(e.name==='TimeoutError'||e.name==='AbortError')throw Error('הבקשה התעכבה. התוכן נשמר בטיוטה; אפשר לנסות שוב.');throw e}let b=await r.json();if(!r.ok)throw Error(b.error||'השמירה נכשלה');return b}
-let mutationQueue=Promise.resolve();function queuedMutation(url,data){let job=mutationQueue.catch(()=>{}).then(()=>api(url,data));mutationQueue=job;return job}function acceptSavedState(state){if(!S||state.rev>=S.rev)S=state}
-function toast(s,error=false){let t=document.createElement('div');t.className='toast'+(error?' error':'');t.textContent=s;document.body.append(t);setTimeout(()=>t.remove(),error?12000:4500)}
-async function load(){try{let r=await api('/api/state');storage=r.storage;delete r.storage;S=r;render()}catch(e){toast(e.message,true)}}
-let saving=false;async function persist(){if(saving)throw Error('שמירה קודמת עדיין מתבצעת');saving=true;try{S=await api('/api/state',{state:S,rev:S.rev});$('#saved').textContent='נשמר במחשב · '+new Date().toLocaleTimeString(uiLocale());return true}catch(e){toast(e.message+' התוכן נשאר בחלון זה. ניתן לנסות שוב.',true);throw e}finally{saving=false}}
+function uiText(source) {
+    return window.MerhavUI ? window.MerhavUI.t(source) : source;
+}
+function uiLocale() {
+    return { he: 'he-IL', ar: 'ar', en: 'en' }[window.MerhavUI?.language] || 'he-IL';
+}
+let S, view = 'dashboard', paperId = '', tab = 'overview', q = '', filter = '', sort = 'updated', storage = '';
+const $ = ((s) => document.querySelector(s)), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), uid = () => crypto.randomUUID(), now = () => new Date().toISOString(), today = () => new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+}).format(new Date()), date = (s) => s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : 'לא הוזן';
+const statuses = [
+    'רעיון',
+    'תכנון',
+    'איסוף נתונים',
+    'ניתוח',
+    'כתיבה',
+    'בבדיקת שותפים',
+    'הוגש',
+    'בתיקונים',
+    'התקבל',
+    'פורסם',
+], work = ['טרם התחיל', 'נדרשת עבודה משמעותית', 'דרוש עדכון או תיקון', 'הושלם'], colors = ['gray', 'red', 'orange', 'green'], taskstates = ['לביצוע', 'בעבודה', 'ממתין לשותף', 'הושלם'], priority = ['רגילה', 'גבוהה', 'דחופה'], cats = ['טיוטות ופרקים', 'מקורות', 'כלי מחקר', 'נתונים וניתוח', 'הגשות'];
+const menus = {
+    dashboard: '◫  שולחן המחקר',
+    papers: '▤  המחקרים שלי',
+    tasks: '☑  משימות',
+    gantt: '▥  גאנט מחקרים',
+    tools: '⚒  מאגר כלי מחקר',
+    sources: '▧  מקורות וקריאה',
+    opportunities: '◎  הזדמנויות לפרסום',
+    files: '▱  קבצים וגרסאות',
+    activity: '◷  יומן פעילות',
+    settings: '⚙  שמירה וגיבוי',
+};
+async function api(url, data) {
+    let r;
+    try {
+        r = await fetch(url, {
+            ...(data
+                ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
+                : {}),
+            signal: AbortSignal.timeout(30000),
+        });
+    }
+    catch (e) {
+        if (e.name === 'TimeoutError' || e.name === 'AbortError')
+            throw Error('הבקשה התעכבה. התוכן נשמר בטיוטה; אפשר לנסות שוב.');
+        throw e;
+    }
+    let b = await r.json();
+    if (!r.ok)
+        throw Error(b.error || 'השמירה נכשלה');
+    return b;
+}
+let mutationQueue = Promise.resolve();
+function queuedMutation(url, data) {
+    let job = mutationQueue.catch(() => { }).then(() => api(url, data));
+    mutationQueue = job;
+    return job;
+}
+function acceptSavedState(state) {
+    if (!S || state.rev >= S.rev)
+        S = state;
+}
+function toast(s, error = false) {
+    let t = document.createElement('div');
+    t.className = 'toast' + (error ? ' error' : '');
+    t.textContent = s;
+    document.body.append(t);
+    setTimeout(() => t.remove(), error ? 12000 : 4500);
+}
+async function load() {
+    try {
+        let r = await api('/api/state');
+        storage = r.storage;
+        delete r.storage;
+        S = r;
+        render();
+    }
+    catch (e) {
+        toast(e.message, true);
+    }
+}
+let saving = false;
+async function persist() {
+    if (saving)
+        throw Error('שמירה קודמת עדיין מתבצעת');
+    saving = true;
+    try {
+        S = await api('/api/state', { state: S, rev: S.rev });
+        $('#saved').textContent = 'נשמר במחשב · ' + new Date().toLocaleTimeString(uiLocale());
+        return true;
+    }
+    catch (e) {
+        toast(e.message + ' התוכן נשאר בחלון זה. ניתן לנסות שוב.', true);
+        throw e;
+    }
+    finally {
+        saving = false;
+    }
+}
 function go(v) {
-  if (v === 'papers') v = 'dashboard';
-  if (v === 'gantt') {
-    v = 'tasks';
-    taskViewState().mode = 'timeline';
-  } else if (v === 'tasks') {
-    openTaskDeck();
-  }
-  if (v === 'chat') return openResearchChat();
-  view = v;
-  paperId = '';
-  q = '';
-  filter = '';
-  render();
+    if (v === 'papers')
+        v = 'dashboard';
+    if (v === 'gantt') {
+        v = 'tasks';
+        taskViewState().mode = 'timeline';
+    }
+    else if (v === 'tasks') {
+        openTaskDeck();
+    }
+    if (v === 'chat')
+        return openResearchChat();
+    view = v;
+    paperId = '';
+    q = '';
+    filter = '';
+    render();
 }
 function openPaper(id, section = 'overview') {
-  galleryPaperId = paperId = id;
-  view = 'papers';
-  tab = section;
-  q = filter = '';
-  render();
+    galleryPaperId = paperId = id;
+    view = 'papers';
+    tab = section;
+    q = filter = '';
+    render();
 }
 function displayChoice(value, choices, fallback = 'לא הוזן') {
-  return value ? (choices.includes(value) ? uiText(value) : value) : uiText(fallback);
+    return value ? (choices.includes(value) ? uiText(value) : value) : uiText(fallback);
 }
-function badge(s){return `<span class="tag ${colors[work.indexOf(s)]||'gray'}">${esc(displayChoice(s,work))}</span>`}function overdue(t){return t.due&&t.due<today()&&!['הושלם','התקבל','פורסם'].includes(t.status)}function late(t){return overdue(t)?("<span class=\"late\">" + uiText("◷ באיחור") + "</span>"):''}function pname(id){return S.papers.find(p=>p.id===id)?.title||uiText('כללי')}
+function badge(s) {
+    return `<span class="tag ${colors[work.indexOf(s)] || 'gray'}">${esc(displayChoice(s, work))}</span>`;
+}
+function overdue(t) {
+    return t.due && t.due < today() && !['הושלם', 'התקבל', 'פורסם'].includes(t.status);
+}
+function late(t) {
+    return overdue(t) ? '<span class="late">' + uiText('◷ באיחור') + '</span>' : '';
+}
+function pname(id) {
+    return S.papers.find((p) => p.id === id)?.title || uiText('כללי');
+}
 function researchProgress(paper) {
-  const completed = {tasks:[], chapters:[]};
-  const remaining = {tasks:[], chapters:[]};
-  for (const kind of ['tasks','chapters']) {
-    for (const record of S[kind]) {
-      if (record.paperId !== paper.id) continue;
-      const group = record.status === 'הושלם' ? completed : remaining;
-      group[kind].push(record);
+    const completed = { tasks: [], chapters: [] };
+    const remaining = { tasks: [], chapters: [] };
+    for (const kind of ['tasks', 'chapters']) {
+        for (const record of S[kind]) {
+            if (record.paperId !== paper.id)
+                continue;
+            const group = record.status === 'הושלם' ? completed : remaining;
+            group[kind].push(record);
+        }
     }
-  }
-  const n = completed.tasks.length + completed.chapters.length;
-  const total = n + remaining.tasks.length + remaining.chapters.length;
-  return {n,total,pct:total ? Math.round(n / total * 100) : 0,completed,remaining};
+    const n = completed.tasks.length + completed.chapters.length;
+    const total = n + remaining.tasks.length + remaining.chapters.length;
+    return { n, total, pct: total ? Math.round((n / total) * 100) : 0, completed, remaining };
 }
-
 function progress(paper) {
-  const {n,total,pct} = researchProgress(paper);
-  return {n,total,pct};
+    const { n, total, pct } = researchProgress(paper);
+    return { n, total, pct };
 }
-
-function next(p, fallback='טרם הוגדרה משימה הבאה'){return S.tasks.filter(x=>x.paperId===p.id&&x.status!=='הושלם').sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'))[0]?.title||fallback}
-function empty(s='אין רשומות עדיין. הוסיפו רשומה כדי להתחיל.'){return `<div class="empty">${uiText(s)}</div>`}function action(label,js,cls=''){return `<button type="button" class="${cls}" onclick="${js}">${uiText(label)}</button>`}
-function toolbar(extra=''){return `<div class="toolbar"><input aria-label="${uiText("חיפוש")}" placeholder="${uiText("חיפוש ברשומות…")}" value="${esc(q)}" oninput="q=this.value;renderBody()"><select aria-label="${uiText("סינון")}" onchange="filter=this.value;renderBody()"><option value="">${uiText("כל הרשומות")}</option>${extra}</select><select aria-label="${uiText("מיון")}" onchange="sort=this.value;renderBody()"><option value="updated">${uiText("עדכון אחרון")}</option><option value="title" ${sort==='title'?'selected':''}>${uiText("שם")}</option><option value="due" ${sort==='due'?'selected':''}>${uiText("מועד יעד")}</option></select></div>`}
+function next(p, fallback = 'טרם הוגדרה משימה הבאה') {
+    return (S.tasks
+        .filter((x) => x.paperId === p.id && x.status !== 'הושלם')
+        .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'))[0]?.title || fallback);
+}
+function empty(s = 'אין רשומות עדיין. הוסיפו רשומה כדי להתחיל.') {
+    return `<div class="empty">${uiText(s)}</div>`;
+}
+function action(label, js, cls = '') {
+    return `<button type="button" class="${cls}" onclick="${js}">${uiText(label)}</button>`;
+}
+function workspaceToolbar(extra = '') {
+    return `<div class="toolbar"><input aria-label="${uiText('חיפוש')}" placeholder="${uiText('חיפוש ברשומות…')}" value="${esc(q)}" oninput="q=this.value;renderBody()"><select aria-label="${uiText('סינון')}" onchange="filter=this.value;renderBody()"><option value="">${uiText('כל הרשומות')}</option>${extra}</select><select aria-label="${uiText('מיון')}" onchange="sort=this.value;renderBody()"><option value="updated">${uiText('עדכון אחרון')}</option><option value="title" ${sort === 'title' ? 'selected' : ''}>${uiText('שם')}</option><option value="due" ${sort === 'due' ? 'selected' : ''}>${uiText('מועד יעד')}</option></select></div>`;
+}
 function opts(values, localize = true) {
-  return values.map(value => `<option value="${esc(value)}" ${filter === value ? 'selected' : ''}>${esc(localize ? uiText(value) : value)}</option>`).join('');
+    return values
+        .map((value) => `<option value="${esc(value)}" ${filter === value ? 'selected' : ''}>${esc(localize ? uiText(value) : value)}</option>`)
+        .join('');
 }
 function workspaceFilterOptions() {
-  const predefined = [...statuses, ...priority];
-  const custom = [...new Set([
-    ...S.papers.map(p => p.topic),
-    ...S.papers.flatMap(p => (p.partners || '').split(',')),
-    ...S.opportunities.map(o => o.field)
-  ].filter(Boolean))];
-  return opts(predefined) + opts(custom.filter(value => !predefined.includes(value) || value !== uiText(value)), false);
+    const predefined = [...statuses, ...priority];
+    const custom = [
+        ...new Set([
+            ...S.papers.map((p) => p.topic),
+            ...S.papers.flatMap((p) => (p.partners || '').split(',')),
+            ...S.opportunities.map((o) => o.field),
+        ].filter(Boolean)),
+    ];
+    return (opts(predefined) +
+        opts(custom.filter((value) => !predefined.includes(value) || value !== uiText(value)), false));
 }
 function uiPaperLanguage(value) {
-  const names = { 'עברית':'עברית', 'العربية':'ערבית', 'ערבית':'ערבית', 'English':'אנגלית', 'אנגלית':'אנגלית' };
-  return window.MerhavUI && window.MerhavUI.language !== 'he' && Object.hasOwn(names, value) ? uiText(names[value]) : value;
+    const names = {
+        'עברית': 'עברית',
+        'العربية': 'ערבית',
+        'ערבית': 'ערבית',
+        'English': 'אנגלית',
+        'אנגלית': 'אנגלית',
+    };
+    return window.MerhavUI && window.MerhavUI.language !== 'he' && Object.hasOwn(names, value)
+        ? uiText(names[value])
+        : value;
 }
-function matches(x){return JSON.stringify(x).toLowerCase().includes(q.toLowerCase())&&(!filter||Object.values(x).some(v=>Array.isArray(v)?v.includes(filter):v===filter))}function sorted(a){return a.filter(matches).sort((a,b)=>sort==='title'?(a.title||a.name||'').localeCompare(b.title||b.name||'','he'):sort==='due'?(a.due||'9999').localeCompare(b.due||'9999'):(b.updated||b.date||'').localeCompare(a.updated||a.date||''))}
+function matches(x) {
+    return (JSON.stringify(x).toLowerCase().includes(q.toLowerCase()) &&
+        (!filter || Object.values(x).some((v) => (Array.isArray(v) ? v.includes(filter) : v === filter))));
+}
+function sorted(a) {
+    return a
+        .filter(matches)
+        .sort((a, b) => sort === 'title'
+        ? (a.title || a.name || '').localeCompare(b.title || b.name || '', 'he')
+        : sort === 'due'
+            ? (a.due || '9999').localeCompare(b.due || '9999')
+            : (b.updated || b.date || '').localeCompare(a.updated || a.date || ''));
+}
 menus.library = '▧  ספריית המחקר';
 const workspaceNavigation = ['dashboard', 'tasks', 'library', 'statistics', 'chat'];
 const workspaceSecondaryNavigation = ['opportunities', 'activity', 'settings'];
 let hostedStatisticsView;
-
 function selectWorkspaceArea(key) {
-  if (key !== 'statistics') return go(key);
-  if (!['statistics','analyses','qualitative'].includes(view)) return go('analyses');
-  const toggle = $('#workspace-nav-toggle');
-  if (toggle?.getAttribute('aria-expanded') === 'true') toggleWorkspaceMenu(toggle);
+    if (key !== 'statistics')
+        return go(key);
+    if (!['statistics', 'analyses', 'qualitative'].includes(view))
+        return go('analyses');
+    const toggle = $('#workspace-nav-toggle');
+    if (toggle?.getAttribute('aria-expanded') === 'true')
+        toggleWorkspaceMenu(toggle);
 }
-
 function workspaceNavigationButton(key, inLibrary) {
-  const item = menus[key];
-  const label = uiText(key === 'statistics' ? 'נתונים וניתוח' : item.slice(3));
-  const active = view === key || (key === 'dashboard' && view === 'papers') ||
-    (key === 'library' && inLibrary) || (key === 'statistics' && ['analyses','qualitative'].includes(view));
-  const marker = key === 'statistics' ? 'data-statistics="true"' : 'data-workspace-section="' + key + '"';
-  const icon = workspaceIcon(key === 'library' ? 'sources' : key === 'statistics' ? 'analyses' : key, item[0]);
-  return `<button type="button" ${marker} class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''} aria-label="${esc(label)}" onclick="selectWorkspaceArea('${key}')"><span class="nav-category-icon" aria-hidden="true">${icon}</span><span class="nav-category-label">${esc(label)}</span></button>`;
+    const item = menus[key];
+    const label = uiText(key === 'statistics' ? 'נתונים וניתוח' : item.slice(3));
+    const active = view === key ||
+        (key === 'dashboard' && view === 'papers') ||
+        (key === 'library' && inLibrary) ||
+        (key === 'statistics' && ['analyses', 'qualitative'].includes(view));
+    const marker = key === 'statistics' ? 'data-statistics="true"' : 'data-workspace-section="' + key + '"';
+    const icon = workspaceIcon(key === 'library' ? 'sources' : key === 'statistics' ? 'analyses' : key, item[0]);
+    return `<button type="button" ${marker} class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''} aria-label="${esc(label)}" onclick="selectWorkspaceArea('${key}')"><span class="nav-category-icon" aria-hidden="true">${icon}</span><span class="nav-category-label">${esc(label)}</span></button>`;
 }
-
 function render() {
-  releaseWorkspacePageBanner?.();
-  releaseWorkspacePageBanner = undefined;
-  document.body.classList.toggle('workspace-nav-open', false);
-  $('#workspace-nav-toggle')?.setAttribute?.('aria-expanded', 'false');
-  document.body.classList.toggle('task-page', view === 'tasks' && !paperId);
-  document.body.classList.toggle('dashboard-view', view === 'dashboard' && !paperId);
-  if (view !== 'statistics') $('#statistics-top-assistant')?.remove();
-
-  const inLibrary = !paperId && materialsLibrarySections.includes(view);
-  $('#nav').innerHTML = workspaceNavigation.filter(key => menus[key]).map(key => workspaceNavigationButton(key, inLibrary)).join('');
-  const secondary = $('#workspace-secondary-nav');
-  if (secondary) {
-    secondary.innerHTML = workspaceSecondaryNavigation.map(key => workspaceNavigationButton(key, false)).join('');
-    $('#workspace-more').open = false;
-  }
-  $('#title').textContent = paperId ? S.papers.find(paper => paper.id === paperId)?.title : uiText(menus[view].slice(3));
-  $('#saved').textContent = uiText('שמירה מקומית');
-  renderWorkspaceProject();
-  $('#app').innerHTML = (inLibrary ? renderMaterialsNavigation(view) : workspacePageBanner(paperId ? '' : view)) +
-    '<div id="toolsbar"></div><div id="body"></div>';
-  mountWorkspacePageBanner();
-  if (!paperId) {
-    if (view === 'papers') $('#toolsbar').innerHTML = toolbar(workspaceFilterOptions());
-  }
-  renderBody();
-  hostedStatisticsView?.updateChrome(view === 'statistics');
+    releaseWorkspacePageBanner?.();
+    releaseWorkspacePageBanner = undefined;
+    document.body.classList.toggle('workspace-nav-open', false);
+    $('#workspace-nav-toggle')?.setAttribute?.('aria-expanded', 'false');
+    document.body.classList.toggle('task-page', view === 'tasks' && !paperId);
+    document.body.classList.toggle('dashboard-view', view === 'dashboard' && !paperId);
+    if (view !== 'statistics')
+        $('#statistics-top-assistant')?.remove();
+    const inLibrary = !paperId && materialsLibrarySections.includes(view);
+    $('#nav').innerHTML = workspaceNavigation
+        .filter((key) => menus[key])
+        .map((key) => workspaceNavigationButton(key, inLibrary))
+        .join('');
+    const secondary = $('#workspace-secondary-nav');
+    if (secondary) {
+        secondary.innerHTML = workspaceSecondaryNavigation
+            .map((key) => workspaceNavigationButton(key, false))
+            .join('');
+        $('#workspace-more').open = false;
+    }
+    $('#title').textContent = paperId
+        ? S.papers.find((paper) => paper.id === paperId)?.title
+        : uiText(menus[view].slice(3));
+    $('#saved').textContent = uiText('שמירה מקומית');
+    renderWorkspaceProject();
+    $('#app').innerHTML =
+        (inLibrary ? renderMaterialsNavigation(view) : workspacePageBanner(paperId ? '' : view)) +
+            '<div id="toolsbar"></div><div id="body"></div>';
+    mountWorkspacePageBanner();
+    if (!paperId) {
+        if (view === 'papers')
+            $('#toolsbar').innerHTML = workspaceToolbar(workspaceFilterOptions());
+    }
+    renderBody();
+    hostedStatisticsView?.updateChrome(view === 'statistics');
 }
-
 // Resolve the renderer at call time because some feature modules extend the
 // original functions.
 const workspaceViews = {
-  dashboard: () => dashboard(),
-  papers: () => researchLibrary(),
-  sources: () => sourceLibrary.render(S.sources, S.files, {study:libraryStudyId}),
-  files: () => files('', {study:libraryStudyId}),
-  gantt: () => ganttView.render(ganttWorkspaceData()),
-  tools: () => instrumentRegistry(libraryStudyId),
-  analyses: () => records('analyses'),
-  opportunities: () => records('opportunities'),
-  activity: () => renderActivityTab(),
-  chat: () => researchChat(),
-  settings: () => backupCenter()
+    dashboard: () => dashboard(),
+    papers: () => researchLibrary(),
+    sources: () => sourceLibrary.render(S.sources, S.files, { study: libraryStudyId }),
+    files: () => files('', { study: libraryStudyId }),
+    gantt: () => ganttView.render(ganttWorkspaceData()),
+    tools: () => instrumentRegistry(libraryStudyId),
+    analyses: () => records('analyses'),
+    opportunities: () => records('opportunities'),
+    activity: () => renderActivityTab(),
+    chat: () => researchChat(),
+    settings: () => backupCenter(),
 };
-
 function ganttWorkspaceData(scope = '') {
-  return {scope, tasks:S.tasks, papers:S.papers};
+    return { scope, tasks: S.tasks, papers: S.papers };
 }
-
 function renderBody() {
-  const topLevel = !paperId;
-  disposeResearchVoicePanel();
-  if ((!topLevel || view !== 'chat') && (voiceActive || voiceSession || researchSpeech)) {
-    stopVoice();
-    stopSpeech(false);
-  }
-  document.body.classList.toggle('gantt-page', topLevel && view === 'gantt');
-  disposeTaskOrbit();
-
-  if (view === 'statistics') {
-    document.body.classList.remove('workspace-sticky');
-    updateHostedStorageLabel();
-    if (hostedStatisticsView && !statisticsPlan()) hostedStatisticsView.render();
-    else renderStatistics();
-    return;
-  }
-  if (topLevel && view === 'analyses') {
-    const planning = workspaceViews.analyses();
-    renderDataAnalysisSurface(planning, {
-      phase:'plan', studyId:analysisPlanner.draft?.paperId, onStage:changeDataAnalysisStage,
-      busy:analysisPlanner.saving
-    });
-    bindAnalysisPlanning($('#body').querySelector('.analysis-planner'));
-    updateHostedStorageLabel();
-    return;
-  }
-  if (topLevel && view === 'qualitative') {
-    renderQualitativeWorkspace();
-    updateHostedStorageLabel();
-    return;
-  }
-  if (topLevel && view === 'tasks') {
-    document.body.classList.remove('workspace-sticky');
-    renderTaskWorkbench();
-    return;
-  }
-
-  S.requirements ??= [];
-  const renderView = Object.hasOwn(workspaceViews, view) ? workspaceViews[view] : () => records(view);
-  const writingChapter = currentWritingChapter();
-  const content = $('#body');
-  if (writingChapter) {
-    const research = S.papers.find(item => item.id === writingChapter.paperId);
-    document.body.classList.remove('workspace-sticky');
-    content.innerHTML = renderChapterWriting(research, writingChapter, chapterWritingPreview(writingChapter));
-    bindChapterWriting(content.firstElementChild, research, writingChapter);
-    updateHostedStorageLabel();
-    return;
-  }
-  content.innerHTML = topLevel ? renderView() : paper();
-  if (topLevel && view === 'chat') bindResearchVoicePanel(content);
-  if (topLevel && view === 'sources') {
-    sourceLibrary.bind($('#body').querySelector('.source-library-workspace'), {
-      sources: S.sources,
-      files: S.files,
-      study: libraryStudyId,
-      openEditor: id => edit('sources', id, libraryStudyId ? {paperIds:[libraryStudyId]} : {}),
-      openPreview: openEvidenceSheet
-    });
-  }
-  if (topLevel && view === 'activity') bindActivityTimeline(content.querySelector('.activity-log'));
-  if (topLevel && view === 'opportunities') bindPublicationOpportunities(content.querySelector('.publication-workspace'));
-  if (topLevel && view === 'tools') bindInstrumentRegistry(content.querySelector('.instrument-studio'), libraryStudyId);
-  const cabinet = content.querySelector('.file-cabinet');
-  if (cabinet) mountFileCabinet(cabinet, paperId, topLevel && view === 'files' ? {study:libraryStudyId} : undefined);
-  bindTaskWorkspace($('#body').querySelector('.task-workspace'));
-  mountTaskTimeline($('#body').querySelector('.research-gantt'), paperId);
-  applyWorkspaceWorkflows();
-  enhanceResearchRegistry();
-  deskLibrary.bind($('.desk-library'));
+    const topLevel = !paperId;
+    disposeResearchVoicePanel();
+    if ((!topLevel || view !== 'chat') && (voiceActive || voiceSession || researchSpeech)) {
+        stopVoice();
+        stopSpeech(false);
+    }
+    document.body.classList.toggle('gantt-page', topLevel && view === 'gantt');
+    disposeTaskOrbit();
+    if (view === 'statistics') {
+        document.body.classList.remove('workspace-sticky');
+        updateHostedStorageLabel();
+        if (hostedStatisticsView && !statisticsPlan())
+            hostedStatisticsView.render();
+        else
+            renderStatistics();
+        return;
+    }
+    if (topLevel && view === 'analyses') {
+        const planning = workspaceViews.analyses();
+        renderDataAnalysisSurface(planning, {
+            phase: 'plan',
+            studyId: analysisPlanner.draft?.paperId,
+            onStage: changeDataAnalysisStage,
+            busy: analysisPlanner.saving,
+        });
+        bindAnalysisPlanning($('#body').querySelector('.analysis-planner'));
+        updateHostedStorageLabel();
+        return;
+    }
+    if (topLevel && view === 'qualitative') {
+        renderQualitativeWorkspace();
+        updateHostedStorageLabel();
+        return;
+    }
+    if (topLevel && view === 'tasks') {
+        document.body.classList.remove('workspace-sticky');
+        renderTaskWorkbench();
+        return;
+    }
+    S.requirements ??= [];
+    const renderView = Object.hasOwn(workspaceViews, view) ? workspaceViews[view] : () => records(view);
+    const writingChapter = currentWritingChapter();
+    const content = $('#body');
+    if (writingChapter) {
+        const research = S.papers.find((item) => item.id === writingChapter.paperId);
+        document.body.classList.remove('workspace-sticky');
+        content.innerHTML = renderChapterWriting(research, writingChapter, chapterWritingPreview(writingChapter));
+        bindChapterWriting(content.firstElementChild, research, writingChapter);
+        updateHostedStorageLabel();
+        return;
+    }
+    content.innerHTML = topLevel ? renderView() : paper();
+    if (topLevel && view === 'chat')
+        bindResearchVoicePanel(content);
+    if (topLevel && view === 'sources') {
+        sourceLibrary.bind($('#body').querySelector('.source-library-workspace'), {
+            sources: S.sources,
+            files: S.files,
+            study: libraryStudyId,
+            openEditor: (id) => edit('sources', id, libraryStudyId ? { paperIds: [libraryStudyId] } : {}),
+            openPreview: openEvidenceSheet,
+        });
+    }
+    if (topLevel && view === 'activity')
+        bindActivityTimeline(content.querySelector('.activity-log'));
+    if (topLevel && view === 'opportunities')
+        bindPublicationOpportunities(content.querySelector('.publication-workspace'));
+    if (topLevel && view === 'tools')
+        bindInstrumentRegistry(content.querySelector('.instrument-studio'), libraryStudyId);
+    const cabinet = content.querySelector('.file-cabinet');
+    if (cabinet)
+        mountFileCabinet(cabinet, paperId, topLevel && view === 'files' ? { study: libraryStudyId } : undefined);
+    bindTaskWorkspace($('#body').querySelector('.task-workspace'));
+    mountTaskTimeline($('#body').querySelector('.research-gantt'), paperId);
+    applyWorkspaceWorkflows();
+    enhanceResearchRegistry();
+    deskLibrary.bind($('.desk-library'));
 }
-
-function paperCard(p){let v=progress(p);return `<article class="card research-card"><div class="row"><span class="eyebrow">${esc(p.code)}</span>${badge(p.work)}${late(p)}</div><h2 title="${esc(p.title)}"><a href="#" onclick="openPaper('${p.id}');return false">${esc(p.title)}</a></h2><div class="muted">${esc(p.topic||uiText('נושא לא הוזן'))} · ${esc(uiPaperLanguage(p.language))}<br>${esc(p.partners||uiText('שותפים לא הוזנו'))}</div><p>${esc(displayChoice(p.status,statuses))} ${uiText("· יעד")} ${date(p.due)}</p><progress value="${v.pct}" max="100"></progress><div class="muted">${v.n}/${v.total} ${uiText("משימות ופרקים הושלמו")} ${v.total?'· '+v.pct+'%':''}</div><p>${uiText("הצעד הבא:")} ${esc(next(p,uiText('טרם הוגדרה משימה הבאה')))}</p><div class="card-actions">${action(uiText('פתיחת מחקר ←'),`openPaper('${p.id}')`)}${action(uiText('✎ עריכת מחקר'),`edit('papers','${p.id}')`,'edit-action')}<span class="card-update">${uiText("עודכן")} ${date(p.updated)}</span></div></article>`}
-async function openAppWindow(){try{let result=await api('/api/open-window',{});toast('האפליקציה נפתחה בחלון נפרד ב־'+result.browser)}catch(e){toast(e.message,true)}}
+function paperCard(p) {
+    let v = progress(p);
+    return `<article class="card research-card"><div class="row"><span class="eyebrow">${esc(p.code)}</span>${badge(p.work)}${late(p)}</div><h2 title="${esc(p.title)}"><a href="#" onclick="openPaper('${p.id}');return false">${esc(p.title)}</a></h2><div class="muted">${esc(p.topic || uiText('נושא לא הוזן'))} · ${esc(uiPaperLanguage(p.language))}<br>${esc(p.partners || uiText('שותפים לא הוזנו'))}</div><p>${esc(displayChoice(p.status, statuses))} ${uiText('· יעד')} ${date(p.due)}</p><progress value="${v.pct}" max="100"></progress><div class="muted">${v.n}/${v.total} ${uiText('משימות ופרקים הושלמו')} ${v.total ? '· ' + v.pct + '%' : ''}</div><p>${uiText('הצעד הבא:')} ${esc(next(p, uiText('טרם הוגדרה משימה הבאה')))}</p><div class="card-actions">${action(uiText('פתיחת מחקר ←'), `openPaper('${p.id}')`)}${action(uiText('✎ עריכת מחקר'), `edit('papers','${p.id}')`, 'edit-action')}<span class="card-update">${uiText('עודכן')} ${date(p.updated)}</span></div></article>`;
+}
+async function openAppWindow() {
+    try {
+        let result = await api('/api/open-window', {});
+        toast('האפליקציה נפתחה בחלון נפרד ב־' + result.browser);
+    }
+    catch (e) {
+        toast(e.message, true);
+    }
+}

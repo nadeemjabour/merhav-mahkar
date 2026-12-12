@@ -1,3 +1,4 @@
+// Generated from server/auth-style.mts by npm run compile.
 export const authStyle = `
 :root {
   color-scheme: light;

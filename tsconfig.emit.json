@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": false,
+    "checkJs": false,
+    "noEmit": false,
+    "noEmitOnError": true,
+    "newLine": "lf",
+    "rootDir": ".",
+    "outDir": "./dist/compiled"
+  },
+  "include": ["app/*.cts", "*.cts", "*.mts", "server/*.mts", "api/*.mts", "contracts/*.d.ts", "scripts/*.cts", "tests/**/*.cts"]
+}

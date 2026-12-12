@@ -1,34 +1,33 @@
+// Generated from server/mcp-database.mts by npm run compile.
 import pg from 'pg';
-
 export function createMcpDatabase(env) {
-  const url = new URL(env.MCP_DATABASE_URL);
-  const user = decodeURIComponent(url.username);
-  if (!['postgres:','postgresql:'].includes(url.protocol) || !url.hostname || !url.password ||
-      !/^research_mcp_vercel(?:\.[a-z0-9]+)?$/.test(user) || url.pathname !== '/postgres') {
-    throw Error('Expected a dedicated MCP database connection');
-  }
-  // Parse the connection fields explicitly so query parameters cannot downgrade TLS.
-  const pool = new pg.Pool({
-    user,
-    password:decodeURIComponent(url.password),
-    host:url.hostname,
-    port:Number(url.port || 5432),
-    database:'postgres',
-    ssl:{rejectUnauthorized:true,...(env.MCP_DATABASE_CA ? {ca:env.MCP_DATABASE_CA} : {})},
-    max:2,
-    connectionTimeoutMillis:5000,
-    query_timeout:10000,
-    allowExitOnIdle:true
-  });
-  pool.on('error', () => {});
-  const value = async (query, params) => (await pool.query(query,params)).rows[0]?.value ?? null;
-  return {
-    membership:(workspaceId,userId) =>
-      value('select research_mcp.membership($1::uuid,$2::uuid) as value',[workspaceId,userId]),
-    readState:(workspaceId,userId) =>
-      value('select research_mcp.read_state($1::uuid,$2::uuid) as value',[workspaceId,userId]),
-    writeState:(workspaceId,userId,etag,state) =>
-      value('select research_mcp.write_state($1::uuid,$2::uuid,$3::uuid,$4::jsonb) as value',
-        [workspaceId,userId,etag,JSON.stringify(state)])
-  };
+    const url = new URL(env.MCP_DATABASE_URL);
+    const user = decodeURIComponent(url.username);
+    if (!['postgres:', 'postgresql:'].includes(url.protocol) ||
+        !url.hostname ||
+        !url.password ||
+        !/^research_mcp_vercel(?:\.[a-z0-9]+)?$/.test(user) ||
+        url.pathname !== '/postgres') {
+        throw Error('Expected a dedicated MCP database connection');
+    }
+    // Parse the connection fields explicitly so query parameters cannot downgrade TLS.
+    const pool = new pg.Pool({
+        user,
+        password: decodeURIComponent(url.password),
+        host: url.hostname,
+        port: Number(url.port || 5432),
+        database: 'postgres',
+        ssl: { rejectUnauthorized: true, ...(env.MCP_DATABASE_CA ? { ca: env.MCP_DATABASE_CA } : {}) },
+        max: 2,
+        connectionTimeoutMillis: 5000,
+        query_timeout: 10000,
+        allowExitOnIdle: true,
+    });
+    pool.on('error', () => { });
+    const value = async (query, params) => (await pool.query(query, params)).rows[0]?.value ?? null;
+    return {
+        membership: (workspaceId, userId) => value('select research_mcp.membership($1::uuid,$2::uuid) as value', [workspaceId, userId]),
+        readState: (workspaceId, userId) => value('select research_mcp.read_state($1::uuid,$2::uuid) as value', [workspaceId, userId]),
+        writeState: (workspaceId, userId, etag, state) => value('select research_mcp.write_state($1::uuid,$2::uuid,$3::uuid,$4::jsonb) as value', [workspaceId, userId, etag, JSON.stringify(state)]),
+    };
 }

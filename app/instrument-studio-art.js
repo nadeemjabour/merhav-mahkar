@@ -1,40 +1,40 @@
+// Generated from app/instrument-studio-art.ts by npm run compile.
 const bindInstrumentStudioMotion = (() => {
-  let preference;
-  let override = null;
-
-  function update(art) {
-    if (!art) return;
-    const paused = override ?? preference.matches;
-    const label = uiText(paused ? 'הפעלת תנועה' : 'השהיית תנועה');
-    art.toggleAttribute('data-paused', paused);
-    art.toggleAttribute('data-user-motion', override === false);
-    const button = art.querySelector('[data-instrument-motion]');
-    button.setAttribute('aria-label', label);
-    button.title = label;
-  }
-
-  return function bind(root) {
-    const art = root?.querySelector('.instrument-art');
-    if (!art) return;
-    if (!preference) {
-      preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-      preference.addEventListener('change', () => {
-        override = null;
-        update(document.querySelector('.instrument-studio .instrument-art'));
-      });
+    let preference;
+    let override = null;
+    function update(art) {
+        if (!art)
+            return;
+        const paused = override ?? preference.matches;
+        const label = uiText(paused ? 'הפעלת תנועה' : 'השהיית תנועה');
+        art.toggleAttribute('data-paused', paused);
+        art.toggleAttribute('data-user-motion', override === false);
+        const button = art.querySelector('[data-instrument-motion]');
+        button.setAttribute('aria-label', label);
+        button.title = label;
     }
-    art.querySelector('[data-instrument-motion]').addEventListener('click', () => {
-      override = !(override ?? preference.matches);
-      update(art);
-    });
-    update(art);
-  };
+    return function bind(root) {
+        const art = root?.querySelector('.instrument-art');
+        if (!art)
+            return;
+        if (!preference) {
+            preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+            preference.addEventListener('change', () => {
+                override = null;
+                update(document.querySelector('.instrument-studio .instrument-art'));
+            });
+        }
+        art.querySelector('[data-instrument-motion]').addEventListener('click', () => {
+            override = !(override ?? preference.matches);
+            update(art);
+        });
+        update(art);
+    };
 })();
-
 function instrumentStudioArt() {
-  const pause = esc(uiText('השהיית תנועה'));
-  const use = esc(uiText('אופן השימוש'));
-  return `<div class="instrument-art">
+    const pause = esc(uiText('השהיית תנועה'));
+    const use = esc(uiText('אופן השימוש'));
+    return `<div class="instrument-art">
     <span class="instrument-orbit" aria-hidden="true"><span class="instrument-satellite"></span></span>
     <span class="instrument-orbit instrument-orbit-outer" aria-hidden="true"></span>
     <button type="button" class="instrument-use-toggle" data-instrument-use aria-expanded="false" aria-controls="instrument-use">

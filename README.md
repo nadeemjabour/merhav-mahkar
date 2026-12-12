@@ -37,7 +37,16 @@ npm ci --ignore-scripts
 npm run verify
 ```
 
-Verification checks the scoped TypeScript contract, JavaScript syntax, the build,
+[Waves 1–9](docs/milestones/M04.1/README.md) use `.cts` for CommonJS,
+`.mts` for ES modules and `.ts` for classic browser scripts. Look up a
+runtime path in the [conversion register](docs/milestones/M04.1/conversion.csv).
+Edit the TypeScript source and run `npm run compile`. Commit both source and
+generated output. The Worker source `worker.mts` emits the existing `worker.js`
+fragment. The checked-in `scripts/compile.cjs` bootstraps a fresh checkout.
+Keep the reference copies in `compat/` outside normal runtime and test discovery.
+Builds require the locked development dependencies and reject stale outputs.
+
+Verification checks strict TypeScript and historical contracts, JavaScript syntax, the build,
 and existing Vercel/Worker/local tests. Tests use synthetic temporary storage under
 `.preview-data/tests/`, sanitize cloud credentials and use an available loopback
 port. No developer-specific dependency path or `CODEX_PACKAGES` setting is needed.
