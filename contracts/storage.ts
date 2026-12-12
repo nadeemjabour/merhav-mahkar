@@ -113,3 +113,19 @@ export type WorkspaceOperation =
   | {action:'paper-order';ids:string[]}
   | {action:'select-questionnaires';paperId:string;question:string;toolIds:string[]}
   | {action:'activity';day:string;paperId?:string;message:string};
+
+export interface ExportStudy extends StoredPaper {
+  code:string; title:string; language?:string; font?:string; fontSize?:string | number;
+  lineSpacing?:string | number; marginCm?:string | number;
+}
+export interface ChapterExport {
+  s:{papers:ExportStudy[];chapters:OutlineChapter[];files:Attachment[]};
+  paperId:string; chapterId?:string; format:string; root:string;
+  paperDir:(study:ExportStudy)=>string;
+  word:(study:ExportStudy, chapters:OutlineChapter[])=>Promise<Buffer>;
+}
+export interface BackupRecord extends StoredRecord {
+  key?:string; data?:{paperId?:string}; workingFileId?:string;
+}
+export type BackupKey = StudyCollection | 'papers' | 'activity' | 'drafts' | 'conversations' | 'legacySnapshots';
+export type PaperArchive = Record<BackupKey,BackupRecord[]> & {rev:number};
