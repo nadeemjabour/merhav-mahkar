@@ -90,10 +90,6 @@ declare function go(view: string, study?: string, options?: object): void;
 
 declare function uid(): string;
 declare function uploadFile(): void;
-declare function preferredWritingChapter(id: string): WorkspaceChapter | undefined;
-declare function openChapterWriting(id: string, chapter: string, options?: {fromRoute?:boolean}): boolean;
-declare function chapterWritingPreview(chapter: WorkspaceChapter): string;
-declare function chapterWritingDraft(chapter: WorkspaceChapter): WritingDraft | undefined;
 declare function chapterEvidence(owner: string, chapter?: string): WorkspaceSource[];
 declare function api(url: '/api/export-writing', body: object): Promise<{state: WorkspaceState, file: WorkspaceFile}>;
 declare function api(url: '/api/session', body: object): Promise<{state: WorkspaceState, outputs: WorkspaceFile[]}>;
