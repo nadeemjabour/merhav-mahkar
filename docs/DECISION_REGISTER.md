@@ -116,3 +116,9 @@ Compare identical synthetic inputs to the preserved engine before switching the 
 **12 December 2026 · Hosted adapter compatibility**
 
 Freeze the ordered JSON tool descriptions and role-based discovery before converting MCP operations. Preserve the current validation, authenticated principals, role checks, consent, replay and conditional saves. Compile Node entry points to their existing CommonJS and ES module locations. Keep original non-app files in matching paths below compat/platform. Compare public tool responses using synthetic principals, then run the existing isolated adapter tests. Live identities and storage remain out of scope.
+
+## ADR-024
+
+**12 December 2026 · Local and hosted entry points**
+
+Keep local SQLite, HTTP, desktop window and speech behavior separate from the hosted Worker. Preserve the Worker as a concatenated ES module fragment and keep the current loader order. Retain the M04 originals, including the builder from before the first compiler gate. Compare renderer output before switching the entry points and run isolated startup, storage, HTTP, backup and hosted-route tests after building. Windows-only behavior remains subject to platform verification.
