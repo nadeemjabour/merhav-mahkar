@@ -37,12 +37,12 @@ npm ci --ignore-scripts
 npm run verify
 ```
 
-The [first TypeScript conversions](docs/milestones/M04.1/WAVE-1.md) use
-`app/research-read.cts` and `app/aurora-tokens.cts`. After editing either source,
-run `npm run compile` and review the generated sibling `.cjs` files. Commit both
-source and output. Direct consumers load those outputs immediately. Builds need
-the locked development dependencies and fail on missing or stale outputs.
-The original M04 implementations in `compat/` are test references only.
+[Wave 1](docs/milestones/M04.1/WAVE-1.md) and [Wave 2](docs/milestones/M04.1/WAVE-2.md)
+use `.cts` sources for CommonJS and `.ts` for classic browser scripts in `app/`.
+After editing these files, run `npm run compile` and review the generated sibling
+`.cjs` or `.js` files. Commit both source and output. Direct consumers load these
+outputs immediately. Builds need the locked development dependencies and fail on
+missing or stale outputs. The M04 copies in `compat/` are test references only.
 
 Verification checks the scoped TypeScript contract, JavaScript syntax, the build,
 and existing Vercel/Worker/local tests. Tests use synthetic temporary storage under

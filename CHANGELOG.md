@@ -86,3 +86,8 @@ The owner requested GitHub integration of M00 through M04, including the approve
 
 - Converted `app/research-read.cts` and then `app/aurora-tokens.cts` with stable CommonJS paths. Preserved M04 originals in `compat/`. Added `npm run compile` and a stale-output check to the build.
 - Added differential read, Worker, theme and type checks. [Wave 1 evidence and rollback](docs/milestones/M04.1/WAVE-1.md) record 121 passing tests on two Linux Node versions. The owner authorized merging this wave. The integration branch has the same Git deployment exclusion as main. No rollout or data changes.
+
+## 2026-12-12 — M04.1 wave 2
+
+- Converted font scaling and eight classic browser scripts. Added a separate strict DOM project, shared browser declarations and eight comparison tests. Preserved all nine original JS files. [Results and rollback](docs/milestones/M04.1/WAVE-2.md) cover 129 passing tests under Linux on two Node versions.
+- Disabled automatic Git deployments for the wave 2 branch. GitHub checks remain pending. No deployment or data migration.

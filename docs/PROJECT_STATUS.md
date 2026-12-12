@@ -1,13 +1,13 @@
-# Project status · M04.1 wave 1
+# Project status · M04.1 wave 2
 
 **12 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
 - Integrated through M04 at [PR #27](https://github.com/nadeemjabour/merhav-mahkar/pull/27), commit `9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b`. Deployment from main remains disabled in the repository configuration.
 - [Wave 1 results](milestones/M04.1/WAVE-1.md) cover research reads (`7e26598`) followed by Aurora (`ea9128a`). Both are implemented and tested. The owner authorized integration of this wave. Git-triggered Vercel builds are disabled for the integration branch and main. See [ADR-017](DECISION_REGISTER.md#adr-017).
-- Of the [134 baseline JS files](milestones/M04.1/files.csv), two have active TS implementations and 132 await review or conversion. Both M04 sources remain in `compat/`. The new JS compilation helper is tracked separately for wave 9.
-- The baseline passed 118 tests. The final wave passed 121 on Linux with Node 22.17.0 and 24.22.3. Both recovery rehearsals passed. See the Wave 1 pull request for Windows and Ubuntu verification against the integration branch.
+- [Wave 2](milestones/M04.1/WAVE-2.md) includes the font helper, both catalogs, five visual scripts and preferences. Eleven of the [134 baseline JS files](milestones/M04.1/files.csv) have active TypeScript implementations. The 123 remaining files and three new JS tools or tests require disposition. The eleven M04 copies remain in `compat/`.
+- Linux verification on Node 22.17.0 and 24.22.3 passed 129 tests. Recovery reproduced the prior Worker. GitHub write access blocked publication at the time of local verification. Windows and Ubuntu pull request checks are pending. Automatic Git deployments remain disabled for main and the two integration paths.
 - Remaining risks include classic script bindings, literal source assembly, three storage paths, private transcript handling, statistical parity, language gaps and the unresolved F06 hosted schema prerequisites. See the [verification limits](milestones/M04.1/README.md#evidence-for-this-inventory).
-- **Next** · Start wave 2 with regression cases for CSS font scaling. M04.2 and M05 remain pending.
+- **Next** · Verify GitHub integration and begin wave 3 with the state read by the existing views. M04.2 and M05 remain pending.
 
 ## Historical delivery records
 
