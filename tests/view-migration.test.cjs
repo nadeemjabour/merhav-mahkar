@@ -86,3 +86,35 @@ test('classic planner, questionnaire, directory and layout outputs match preserv
   assert.equal(active("ResearchPlanner.suggest(S.tools,'memory')[0].tool.id"),'tool');
   assert.equal(active('JSON.stringify(S)'),before);
 });
+
+test('reader scope, draft conflicts and deep links preserve the original decisions', ()=>{
+  const old = workspace(true), active = workspace();
+  for (const run of [old,active]) run(`
+    chatPaperId='p1';
+    S.sources.push({id:'outside',paperId:'p2',title:'Outside'},
+      {id:'private',paperId:'p1',title:'Private',sensitive:true});
+    const navigation = [];
+    go = (...args) => navigation.push(args);
+    edit = (...args) => navigation.push(args);
+    openPaperTab = (...args) => navigation.push(args);
+    const field = {value:'newer'};
+    const restore = accept => {
+      window.confirm = () => accept;
+      restoreDraftFields({elements:{title:field}},
+        {initialValues:{title:'older'},data:{title:'draft'}},[['title','Title']],{title:'newer'});
+      return field.value;
+    };
+  `);
+  for (const run of [old,active]) {
+    assert.equal(run("chatSources().map(s=>s.id).join()"),'s');
+    assert.equal(run("chatRecord({kind:'task',id:'foreign'})"),undefined);
+    assert.equal(run("chatRecord({kind:'file',id:'f'})"),undefined);
+    assert.equal(run('restore(false)'),'newer');
+    assert.equal(run('restore(true)'),'draft');
+    assert.equal(run("location.hash='#paper/p1/tasks/t';applyWorkspaceDeepRoute()"),'papers');
+    assert.equal(run("location.hash='#analyses/qualitative/p1/interviews/i/v/s';applyWorkspaceDeepRoute()"),'qualitative');
+    assert.equal(run("location.hash='#paper/missing';applyWorkspaceDeepRoute()"),'');
+  }
+  assert.equal(active('JSON.stringify(navigation)'),old('JSON.stringify(navigation)'));
+  assert.equal(active("navigation[2][2].interviews.segmentId"),'s');
+});
