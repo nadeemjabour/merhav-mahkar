@@ -40,7 +40,7 @@ declare function workspaceFileList(files: readonly WorkspaceFile[]): string;
 
 declare function uploadFile(): void;
 declare function files(paperId?: string,options?: {study:string}): string;
-declare function openStatisticsFromAnalysisPlan(plan:WorkspaceAnalysis):void;
+declare function openStatisticsFromAnalysisPlan(plan?:WorkspaceAnalysis | string):boolean;
 declare function setDataAnalysisStudy(id?:string):void;
 
 interface Window {
@@ -80,3 +80,4 @@ declare function setQualitativeStudy(study:string):void;
 declare let qualitativeInterviewRoute: InterviewRoute | null;
 declare function statisticsWorkspaceHash():string;
 declare function qualitativeHash():string;
+declare function openDataAnalysisPlan(plan?:WorkspaceAnalysis,studyId?:string):void;
