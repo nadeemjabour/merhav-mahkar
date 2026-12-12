@@ -1,9 +1,9 @@
-# Decision register — v1.0
+# Decision register — v1.1
 
-Status: M00/M01 approved, M02 accepted, F01–F03 explicitly approved and M03 Aurora implemented/locally verified. M03 has owner approval. M04 existing research management is authorized. See [approval record](../APPROVALS.md).
+M00–M04 integrated in `9bdcc8a`. M04.1 mapping and planning authorized. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
 Sources: E00 current request; E01 conversation; E02 recovered governance; E03 original Prompt 3.1. See [evidence](EVIDENCE_REGISTER.md).
 
-The ADR numbers below reproduce the conversation's register. They are not newly invented approvals.
+The following table preserves the original fifteen decisions. ADR-016 records the subsequent change to delivery order.
 
 | ID | Approved decision | Practical constraint | Source |
 | --- | --- | --- | --- |
@@ -24,6 +24,15 @@ The ADR numbers below reproduce the conversation's register. They are not newly 
 | ADR-015 | Preserve research data and permissions | Preserve files, IDs, relationships, versions and access | E00/E02 |
 
 Additional explicit constraints: light/dark support (E00/E01/E02); qualitative stages 0–5 from Prompt 3.1 (E00/E03); read latest main and existing docs before changes (E00/E02); no overwrite/deploy (E00).
+
+## ADR-016
+
+**12 December 2026 · Owner-approved sequence and start of M04.1**
+M04 → M04.1 (system-wide progressive TypeScript conversion) → M04.2 (localization) → M05 (Q0–Q5) → M06 → M07 → M08. This refines ADR-001, ADR-005, ADR-006 and ADR-013 under the existing feature freeze.
+
+At the M04 merge, the type check introduced in M02 covers five first-party files. M03 smoke tests sampled languages and layouts, with open error and export gaps. Continuing directly with Q0 would add work to these incomplete boundaries. The selected order exposes those gaps before expansion while retaining JavaScript interoperability and rollback at each step. A single rewrite would couple runtime, permissions and scientific risks.
+
+The owner authorized updating the plan and starting the [system inventory and conversion plan](milestones/M04.1/README.md). Technical wave boundaries and the first pilot in that plan are recommendations for review. Existing code, private data and scientific behavior stay intact. This decision grants no publication, migration or release authority.
 
 ## Reconciled historical proposals
 

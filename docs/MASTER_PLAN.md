@@ -1,6 +1,10 @@
-# Research Workspace 4.0 — Master Plan v1.0
+# Research Workspace 4.0 — Master Plan v1.1
 
-Version 1.0 · 11 December 2026 · The owner authorized GitHub integration of the completed M00–M04 work.
+12 December 2026 · Delivery order revised with owner approval. The product scope and scientific requirements from v1.0 remain frozen.
+
+**Current work** · [M04.1 system inventory and TypeScript migration plan](milestones/M04.1/README.md) on the M04 merge `9bdcc8a`. The owner approved the order **M04 → M04.1 → M04.2 → M05 → M06 → M07 → M08**. The first M04.1 deliverable covers mapping and planning. Conversion, localization changes and later milestones retain their review gates.
+
+[Original v1.0 at the merge](https://github.com/nadeemjabour/merhav-mahkar/blob/9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b/docs/MASTER_PLAN.md) · [Order decision](DECISION_REGISTER.md#adr-016)
 See the [approval record](../APPROVALS.md) for milestone decisions and release authority.
 Repository: [nadeemjabour/merhav-mahkar](https://github.com/nadeemjabour/merhav-mahkar).
 
@@ -28,9 +32,13 @@ Completion of a specified capability remains planned scope; it is not permission
 
 ## 3. Baseline that must guide implementation
 
+Start from the latest verified GitHub `main`. On 12 December 2026, HEAD and GitHub `main` resolved to `9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b` after [PR #27](https://github.com/nadeemjabour/merhav-mahkar/pull/27). See the [file register](milestones/M04.1/files.csv) and [dependency register](milestones/M04.1/dependencies.csv). Check drift and local edits before each conversion.
+
+### Historical M00 and M01 comparison
+
 | Baseline | Evidence | Consequence |
 | --- | --- | --- |
-| Remote main | `0abf419`, rechecked on 2026-12-11 | Primary source for next repository work |
+| Remote main | `0abf419`, rechecked on 2026-12-11 | Historical audit reference before integration |
 | Existing local Aurora branch | `91c22b0`, clean before inspection | Preserve as separate prior work; do not replace main with it |
 | Remote architecture | Modular JS/CommonJS browser app, Vercel adapter, Supabase runtime state/private storage; retained Sites/Worker path | The project is not a blank Next.js application |
 | Local architecture | Next.js/TypeScript, record-oriented adapters and preserved scientific boundary | Candidate work requiring reconciliation, not proof of an approved or deployed target |
@@ -41,7 +49,7 @@ Detailed reconciliation: [ARCHITECTURE_BASELINE.md](ARCHITECTURE_BASELINE.md). S
 
 ## 4. Canonical milestone sequence
 
-The names/order below come from the final conversation plan. Acceptance criteria operationalize those decisions for review; they do not authorize additional scope.
+M04.1 and M04.2 make two continuing obligations explicit. M02 delivered the type-checking foundation. M03 delivered Aurora and tested representative interface states. The new milestones track completion across the system. Sequencing does not authorize extra features.
 
 | ID | Objective and bounded outputs | Entry condition | Exit evidence |
 | --- | --- | --- | --- |
@@ -50,12 +58,20 @@ The names/order below come from the final conversation plan. Acceptance criteria
 | M02 | TypeScript and engineering foundation | M01 approved; exact slice selected | Strict new modules, runtime validation, JS interoperability, existing build and behavior preserved; CI/type/lint/test evidence |
 | M03 | Unified Aurora design system | M02 approved | Reconciled tokens/components; existing screens remain functional; HE/AR/EN × light/dark and RTL/LTR, keyboard, reduced-motion and responsive evidence |
 | M04 | Complete existing research management | M03 approved | Inventory gaps resolved for existing project/writing/source/task/file/workflow functions; save/conflict/export/recovery regression evidence |
-| M05 | Complete qualitative research per Prompt 3.1 | M04 approved; each qualitative slice explicitly bounded | Stages 0–5 meet their evidence/approval contracts; methodology adaptation, versioning and dependent revalidation tested |
+| M04.1 | [Progressive system-wide TypeScript conversion](milestones/M04.1/README.md), starting with the inventory and migration plan | M04 integrated. Mapping and planning authorized | Reviewed disposition of every first-party script, strict checks, compatible builds and interfaces, preserved behavior and recovery evidence. Any remaining JS exception requires an explicit decision. Owner review |
+| M04.2 | Complete three-language localization of existing workflows, reports and exports | M04.1 accepted and localization work authorized | Verified message coverage, direction and language matrix, unchanged research text, approved exceptions and owner review |
+| M05 | Complete qualitative research per Prompt 3.1 | M04.2 accepted and each qualitative slice explicitly authorized | Stages 0–5 meet their evidence/approval contracts; methodology adaptation, versioning and dependent revalidation tested |
 | M06 | Validate quantitative research | M05 approved | Existing calculations independently checked; scoring, missing data, assumptions and reports preserved and documented; corrections separately reviewed |
 | M07 | Existing AI integration, security and reliability | M06 approved | Authenticated MCP/AI flows, consent, project isolation, idempotency, failure handling and recovery verified; no speculative providers |
 | M08 | Production readiness | M07 approved | Rehearsed backup/restore and rollback, permission/accessibility/performance checks, preview evidence and explicit release approval |
 
 There are no invented dates, effort commitments or completion percentages. Security, integrity and preservation checks apply throughout, even though M07 has a dedicated review.
+
+### M04.2 acceptance before Q0 expansion
+
+Inventory controlled labels, dynamic strings, validation, server errors, dialogs, accessible names, notifications, chart and table labels, dates, numbers, statistical output and Word templates. Type the shared message keys and substitutions. Detect missing translations automatically. Reproduce and close the Q0 error fallback and Hebrew-only statistical DOCX cases documented in the [mapping](milestones/M04.1/README.md#localization-handoff).
+
+Test Hebrew and Arabic RTL and English LTR in light and dark Aurora, on desktop and narrow layouts. Verify keyboard/focus, mixed identifiers, language changes during editing, persistence after reload and no lost drafts. Select output language independently of UI and source language. Inspect DOCX content, paragraph, run and table direction. Preserve original quotations, names, stored enums, raw numbers and scientific results. Document exceptions and obtain separate approval before M05.
 
 ## 5. Six qualitative stages
 
@@ -73,6 +89,8 @@ Research stages Q0–Q5 are distinct from engineering milestones M00–M08. Q0�
 [QUALITATIVE_REQUIREMENTS.md](QUALITATIVE_REQUIREMENTS.md) defines the detailed traceability and acceptance matrix. Every stage requires researcher approval before advancement; revisions preserve earlier versions and invalidate affected dependent outputs. AI may suggest but may not approve findings.
 
 ## 6. Progressive TypeScript strategy
+
+The [M04.1 plan](milestones/M04.1/README.md) assigns each first-party JavaScript source, test and tool a proposed conversion order, risk and verification. Track actual conversion separately from checking JavaScript with JSDoc. Preserve third-party bundles, data formats, entry points and build consumers. Keep the original files available until evidence supports a separately reviewed retirement.
 
 1. Reconcile current main with local prior work and document the actual runtime/build boundaries.
 2. Define types and runtime validation for an approved, existing feature boundary, preserving stored shapes and APIs.
@@ -95,4 +113,4 @@ For data-affecting work, record verified backup, compatibility strategy, isolate
 
 Use the versioned repository plan as the durable reference. Update status and decision records with actual evidence, not model claims.
 
-Current deliverables: approved M00 v1.0 documentation, approved M01 audit, accepted M02 engineering foundation and explicitly approved [F01–F03 preservation fixes](PRESERVATION_FIXES.md). The user approved the [M03 Aurora delivery](M03-AURORA.md) and authorized [M04 existing research management](M04-RESEARCH-MANAGEMENT.md). The approved Master Plan v1.0 feature scope is unchanged. See the [whole-plan index](../PLAN-START-HERE.md) and [approval record](../APPROVALS.md).
+M00–M04, including the [preservation fixes](PRESERVATION_FIXES.md), [Aurora](M03-AURORA.md) and [management workflows](M04-RESEARCH-MANAGEMENT.md), were integrated in PR #27. Review the M04.1 inventory and proposed read-only pilot before changing runtime code. No M05 implementation, publication, schema migration or deployment is part of this planning step. Automatic deployments from `main` stay disabled until the owner re-enables them. See [status](PROJECT_STATUS.md), the [index](../PLAN-START-HERE.md) and [approvals](../APPROVALS.md).

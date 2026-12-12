@@ -74,3 +74,10 @@ M04 commit dfe337c improves record and draft saves, task consistency, chapter-li
 ## 2026-12-11 — GitHub integration authorized
 
 The owner requested GitHub integration of M00 through M04, including the approved master plan, audit, engineering foundation, preservation fixes, Aurora and existing management workflows. See the [delivery index](PLAN-START-HERE.md).
+
+## 2026-12-12 — M04.1 mapping and Master Plan v1.1
+
+- Updated [the plan](docs/MASTER_PLAN.md), [index](PLAN-START-HERE.md), [approvals](APPROVALS.md), [ADR-016](docs/DECISION_REGISTER.md#adr-016) and [current status](docs/PROJECT_STATUS.md) for the owner-approved sequence. TypeScript conversion and localization precede M05.
+- Added the [M04.1 plan](docs/milestones/M04.1/README.md), [files](docs/milestones/M04.1/files.csv) and [dependencies](docs/milestones/M04.1/dependencies.csv) for the 234 tracked paths at `9bdcc8a`. Proposed nine waves and a pilot covering two read functions.
+- Locked Linux baseline passed all 118 tests. Checked source assembly order in memory. Browser dependency hints require review. Hosted F06 and real platform checks remain open.
+- Documentation only. No application, dependency, configuration, schema, deployment or research-data changes.
