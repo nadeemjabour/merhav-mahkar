@@ -1,13 +1,12 @@
 'use strict';
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const fs = require('node:fs');
 const path = require('node:path');
 
 function compare(name, probe) {
   const original = path.join(__dirname,'../compat',name+'.cjs');
   const runtime = require('../app/'+name+'.cjs');
-  return Promise.resolve(probe(fs.existsSync(original) ? require(original) : runtime)).then(async baseline=>{
+  return Promise.resolve(probe(require(original))).then(async baseline=>{
     const result = await probe(runtime);
     assert.deepStrictEqual(result,baseline);
     return result;
@@ -59,4 +58,27 @@ test('failed conversation staging leaves the prior generation readable', async (
     await assert.rejects(storage.stageRestore(bucket,previous,next,[chat],'q'));
     return next;
   });
+});
+
+test('project archives and chat answers preserve ownership and private file filtering', async ()=>{
+  const state = {rev:9,papers:[{id:'p',title:'מחקר',code:'1'},{id:'q',title:'بحث',code:'2'}],
+    chapters:[{id:'c',paperId:'p',title:'Overview'}],tools:[],opportunities:[],sources:[],
+    tasks:[],notes:[],submissions:[],requirements:[],analyses:[],qualitativeInterviews:[],
+    files:[{id:'f',chapterId:'c',name:'Shared'},{id:'s',paperId:'p',name:'Private',sensitive:true},
+      {id:'x',paperId:'q',name:'Other'}],activity:[],drafts:[],conversations:[],deletedFiles:[]};
+  const before=structuredClone(state);
+  const archive=await compare('paper-backup', backup=>{
+    const selected=backup.selectPaperBackup(state,'p');
+    const merged=backup.mergePaperBackup(state,selected,'p');
+    assert.equal(merged.files.find(f=>f.id==='x').paperId,'q');
+    assert.throws(()=>backup.mergePaperBackup(state,selected,'q'));
+    return selected;
+  });
+  assert.deepEqual(archive.files.map(f=>f.id),['f','s']);
+  for (const language of ['ar','he','en']) {
+    const answer=await compare('research-chat', chat=>chat.answerResearchQuestion(state,'קבצים','p','',language));
+    assert.doesNotMatch(answer.text,/Private|Other/);
+    assert.equal(answer.contextPaperId,'p');
+  }
+  assert.deepEqual(state,before);
 });
