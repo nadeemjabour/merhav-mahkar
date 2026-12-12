@@ -346,7 +346,7 @@ function analysisWizardForm(id: string, pid?: string) {
       ['explore', 'איכותני ואז כמותני לפיתוח ובחינה'],
     ]) +
     '</fieldset><div class="modalfoot">' +
-    action('ביטול', "document.querySelector<HTMLElement>('#modal')!.close()") +
+    action('ביטול', "document.querySelector('#modal').close()") +
     '<button class="primary">' +
     uiText('הצגת הצעה מנומקת') +
     '</button></div></form>'
@@ -429,7 +429,7 @@ function showAnalysisRecommendations() {
     analysisRecommendationMarkup() +
     '<div class="modalfoot">' +
     action('חזרה לפרטים', 'openAnalysisWizard()') +
-    action('סגירה', "document.querySelector<HTMLElement>('#modal')!.close()") +
+    action('סגירה', "document.querySelector('#modal').close()") +
     '</div>';
 }
 

@@ -6,7 +6,7 @@ declare var MerhavMessages: WorkspaceCatalog;
 
 interface DashboardPaper {
   questions?: string;
-  questionnaireSelections?: {question:string; toolIds:string[]}[];
+  questionnaireSelections?: {question:string; toolIds:string[]; rationales?: Record<string,string>}[];
   readonly id: string;
   readonly title?: string;
   readonly status?: string;
@@ -82,7 +82,7 @@ declare function api(url: '/api/export-writing', body: object): Promise<{state: 
 declare function api(url: '/api/session', body: object): Promise<{state: WorkspaceState, outputs: WorkspaceFile[]}>;
 declare function files(paperId?: string): string;
 declare function records(kind: string): string;
-declare function workspaceMutation(data: object): Promise<unknown>;
+declare function workspaceMutation(data: object): Promise<WorkspaceState>;
 declare function acceptSavedState(state: WorkspaceState): void;
 declare function queuedMutation(url: string, body: object): Promise<WorkspaceState>;
 declare function articleAwareEdit(kind: string, id: string | null, initial: object, fields: EditorSchema): void;
