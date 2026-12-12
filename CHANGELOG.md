@@ -91,3 +91,8 @@ The owner requested GitHub integration of M00 through M04, including the approve
 
 - Converted font scaling and eight classic browser scripts. Added a separate strict DOM project, shared browser declarations and eight comparison tests. Preserved all nine original JS files. [Results and rollback](docs/milestones/M04.1/WAVE-2.md) cover 129 passing tests under Linux on two Node versions.
 - Disabled automatic Git deployments for the wave 2 branch. GitHub checks remain pending. No deployment or data migration.
+
+## 2026-12-12 — M04.1 wave 3
+
+- Converted the 35 existing view and workflow scripts individually, preserving classic browser order and M04 originals. Guarded the hosted window override and disabled Git deployments for the branch.
+- Added comparisons for editing, private records, planner output and deep links. [Evidence and rollback](docs/milestones/M04.1/WAVE-3.md) cover 132 passing tests on both Linux runtimes. GitHub integration and Windows verification remain pending.
