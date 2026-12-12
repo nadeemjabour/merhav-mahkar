@@ -464,7 +464,7 @@ function readAnalysis(state: ResearchState, args: ToolArgs, McpError: Failure) {
     throw new McpError('ANALYSIS_NOT_FOUND', 'Analysis record not found in this project and section.');
   const offset = args.offset ?? 0,
     limit = args.limit ?? 10;
-  const shape = { plans: analysisPlanRecord, datasets: datasetRecord, results: resultRecord }[args.section];
+  const shape = { plans: analysisPlanRecord, datasets: datasetRecord, results: resultRecord }[args.section as 'plans'|'datasets'|'results'];
   return {
     research_project_id: studyId,
     section: args.section,
