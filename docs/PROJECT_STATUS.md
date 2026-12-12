@@ -1,4 +1,4 @@
-# Project status · M04.1 wave 7
+# Project status · M04.1 wave 8
 
 **12 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
@@ -10,9 +10,10 @@
 - [Wave 5](milestones/M04.1/WAVE-5.md) converted 4 modules at `1f7c7b6` for existing qualitative setup and interviews. 69 of the 134 baseline modules have been converted. 65 remain.
 - [Wave 6](milestones/M04.1/WAVE-6.md) converted 7 modules at `ef9a188` for statistical analysis and reporting. 76 of the 134 baseline modules have been converted. 58 remain.
 - [Wave 7](milestones/M04.1/WAVE-7.md) converted 19 modules at `cf2b460` for mcp, identity, storage and hosted routes. 95 of the 134 baseline modules have been converted. 39 remain.
-- Clean Linux verification passed all 143 tests on Node 22.17.0 and 24.22.3. GitHub write access, CI and merge are pending. No deployment.
+- [Wave 8](milestones/M04.1/WAVE-8.md) converted 7 modules at `61e7270` for server, worker and build entry points. 102 of the 134 baseline modules have been converted. 32 remain.
+- Clean Linux verification passed all 144 tests on Node 22.17.0 and 24.22.3. GitHub write access, CI and merge are pending. No deployment.
 - Remaining risks include classic script bindings, literal source assembly, three storage paths, private transcript handling, statistical parity, language gaps and the unresolved F06 hosted schema prerequisites. See the [verification limits](milestones/M04.1/README.md#evidence-for-this-inventory).
-- **Next** · Begin Wave 8 with platform helpers and isolated startup tests. Retry GitHub integration once access is available. M04.2 and M05 remain pending.
+- **Next** · Begin Wave 9 with compiler, test runner and isolation checks. Retry GitHub integration once access is available. M04.2 and M05 remain pending.
 
 ## Historical delivery records
 

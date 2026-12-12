@@ -116,3 +116,8 @@ The owner requested GitHub integration of M00 through M04, including the approve
 
 - Converted 19 modules for mcp, identity, storage and hosted routes with preserved M04 sources. Disabled automatic Git deployments for this branch.
 - [Comparison and recovery record](docs/milestones/M04.1/WAVE-7.md) covers 143 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.
+
+## 2026-12-12 — M04.1 wave 8
+
+- Converted 7 modules for server, worker and build entry points with preserved M04 sources. Disabled automatic Git deployments for this branch.
+- [Comparison and recovery record](docs/milestones/M04.1/WAVE-8.md) covers 144 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.
