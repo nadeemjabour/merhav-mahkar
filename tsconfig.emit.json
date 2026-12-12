@@ -9,5 +9,5 @@
     "rootDir": ".",
     "outDir": "./dist/compiled"
   },
-  "include": ["app/*.cts", "*.cts", "*.mts", "server/*.mts", "api/*.mts", "contracts/*.d.ts"]
+  "include": ["app/*.cts", "*.cts", "*.mts", "server/*.mts", "api/*.mts", "contracts/*.d.ts", "scripts/*.cts", "tests/**/*.cts"]
 }
