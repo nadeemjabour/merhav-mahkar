@@ -98,3 +98,9 @@ Use the shared classic-script project with explicit state, selector and event co
 **12 December 2026 · Storage boundaries for Wave 4**
 
 Type only the record fields each existing storage operation uses. Preserve extension fields and validation for untrusted and legacy inputs. Exercise link resolution, attachment histories, staged conversations and rejected writes on synthetic state before switching their callers. Keep CommonJS and Worker module identities, older readers and immutable keys. Require the original error and state on each comparison, including failures. Restore the matching writer and reader set together if behavior diverges. No change to live data, schema or deployment.
+
+## ADR-021
+
+**12 December 2026 · Existing qualitative workflows**
+
+Preserve the Q0 setup module as the sole implementation shared by the local, browser and Worker loaders. Keep Q1 transcript operations behind the current private route. Compare revisions, immutable source wording, permission checks, review flags and response omissions before converting the two screens. Use only fictitious records. No new analysis stage, approval shortcut or translation change.

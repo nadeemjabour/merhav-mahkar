@@ -1,0 +1,50 @@
+export interface Wording {question:string; objective:string}
+export interface SetupItem {
+  id:string; kind:string; original:string; origin:string; classification:string;
+  rationale:string; requiredEvidence:string; availableEvidence:string; scope:string;
+  qualitativeComponent:string; quantitativeComponent:string;
+}
+export interface SetupMethod {name:string; approach:string; depth:string; justification:string; adaptation:string}
+export interface SetupDraft {
+  source:Wording; context:Record<string,string>; items:SetupItem[]; method:SetupMethod;
+}
+export interface SetupVersion extends SetupDraft {
+  id:string; version:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;
+}
+export interface SetupHistory {revision:number; current:SetupVersion; history:SetupVersion[]}
+export interface Study {
+  id:string; goal?:unknown; questions?:unknown; method?:unknown; language?:string;
+  qualitativeSetup?:SetupHistory;
+}
+export interface SetupState {
+  papers:Study[];
+  activity:{id:string;date:string;type:string;paperId:string;message:string}[];
+}
+export interface SetupSave {paperId:string;expectedRevision:number;draft:SetupDraft;approve:boolean}
+export interface Segment {id:string; text:string; review:boolean}
+export interface Transcript {
+  id:string; number:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;
+  segments:Segment[]; memo:string;
+}
+export interface Interview {
+  id:string; paperId:string; participantCode:string; language:string; date:string;
+  revision:number; sourceText:string; consentConfirmedAt:string; current:Transcript; history:Transcript[];
+}
+export interface InterviewState {papers:Study[];qualitativeInterviews?:Interview[]}
+export type InterviewQuery = {paperId:string; interviewId?:string; versionId?:string};
+export interface ImportRequest {
+  action:'import'; paperId:string; interviewId:string; participantCode:string; consent:boolean;
+  language:string; date:string; sourceText:string;
+}
+export interface VersionRequest {
+  action:'save-version'; paperId:string; interviewId:string; expectedRevision:number;
+  segments:Segment[]; memo:string; approve:boolean;
+}
+export type VersionSummary = Omit<Transcript,'segments'|'memo'> & {segmentCount:number; reviewCount:number};
+export type InterviewSummary = Omit<Interview,'history'|'current'|'sourceText'|'consentConfirmedAt'> & {current:VersionSummary};
+export type InterviewDetail = InterviewSummary & {
+  sourceText:string; consentConfirmedAt:string; versions:VersionSummary[]; selected:Transcript;
+};
+export interface InterviewResult {
+  setupApproved:boolean; interviews:InterviewSummary[]; interview?:InterviewDetail;
+}
