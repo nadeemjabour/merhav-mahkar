@@ -64,3 +64,23 @@ test('workbench preserves coded responses, reverse scoring, missing rules and it
   assert.ok(Number.isFinite(expected.reliability[0].alpha));
   assert.deepEqual(await scores('app'),expected);
 });
+
+test('Word report preserves the complete RTL document XML, cells and rounded values',async()=>{
+  const {JSZip}=require('../app/document-libraries.cjs');
+  const {scores:measures,reliability}=await scores('app');
+  const data={measures,reliabilityResults:reliability,paperTitle:'מחקר · بحث · Study',fileName:'sample.csv',
+    correlation:{xName:'A',yName:'B',n:5,rho:0.81234,p:0.0001},
+    group:{groupName:'Test',variableName:'C',rows:[{name:'Group 1',n:5,mean:3.5,sd:0.237}]},
+    inferentialResults:[{title:'Example',stats:[['N',5]]}],
+    comparisons:[{pair:'AB',n:5,meanDifference:2.2,t:1.5,tP:.01,r:.7,rP:.003}]};
+  async function xml(folder){
+    const buffer=await require('../'+folder+'/analysis-report.cjs')(data);
+    return (await JSZip.loadAsync(buffer)).file('word/document.xml').async('string');
+  }
+  const active=await xml('app');
+  assert.match(active,/w:bidiVisual/);
+  assert.match(active,/0\.81/);
+  assert.match(active,/&lt; \.001/);
+  assert.match(active,/מחקר · بحث · Study/);
+  assert.equal(active,await xml('compat'));
+});

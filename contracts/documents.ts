@@ -8,6 +8,7 @@ export interface DocumentLibrary {
   HeadingLevel:Record<string,string>;
   AlignmentType:Record<string,string>;
   WidthType:Record<string,string>;
+  ShadingType:Record<string,string>; PageOrientation:Record<string,string>;
   PageNumber:Record<string,string>;
 }
 export interface ZipEntry {
