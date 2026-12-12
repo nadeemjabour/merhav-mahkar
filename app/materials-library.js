@@ -1,33 +1,30 @@
+// Generated from app/materials-library.ts by npm run compile.
 const materialsLibrarySections = ['sources', 'files', 'tools'];
 let libraryStudyId = '';
-
 Object.assign(window.MerhavMessages ||= {}, {
-  'ספריית המחקר': ['Research library', 'مكتبة الأبحاث']
+    'ספריית המחקר': ['Research library', 'مكتبة الأبحاث']
 });
-
 function materialsLibraryHash(section, study = '') {
-  return '#library/' + section + (study ? '/' + encodeURIComponent(study) : '');
+    return '#library/' + section + (study ? '/' + encodeURIComponent(study) : '');
 }
-
 function openMaterialsLibrary(studyId = '') {
-  go('sources', studyId);
-  document.querySelector('[data-library-study]')?.focus({preventScroll:true});
+    go('sources', studyId);
+    document.querySelector('[data-library-study]')?.focus({ preventScroll: true });
 }
-
 function openMaterialsSection(section) {
-  if (!materialsLibrarySections.includes(section) || section === view) return;
-  go(section, libraryStudyId);
-  document.querySelector('[data-library-tab][aria-current="page"]')?.focus({preventScroll:true});
+    if (!materialsLibrarySections.includes(section) || section === view)
+        return;
+    go(section, libraryStudyId);
+    document.querySelector('[data-library-tab][aria-current="page"]')?.focus({ preventScroll: true });
 }
-
 function selectMaterialsStudy(id) {
-  if (id === libraryStudyId || !materialsLibrarySections.includes(view)) return;
-  go(view, id);
-  document.querySelector('[data-library-study]')?.focus({preventScroll:true});
+    if (id === libraryStudyId || !materialsLibrarySections.includes(view))
+        return;
+    go(view, id);
+    document.querySelector('[data-library-study]')?.focus({ preventScroll: true });
 }
-
 function renderMaterialsNavigation(section) {
-  return `<div class="materials-navigation">
+    return `<div class="materials-navigation">
     <nav aria-label="${esc(uiText('ספריית המחקר'))}">
       ${materialsLibrarySections.map(key => `<button type="button" data-library-tab="${key}" ${key === section ? 'aria-current="page"' : ''}
         onclick="openMaterialsSection(this.dataset.libraryTab)">${workspaceIcon(key)} <span>${esc(uiText(menus[key].slice(3)))}</span></button>`).join('')}
@@ -41,12 +38,12 @@ function renderMaterialsNavigation(section) {
     </label>
   </div>`;
 }
-
 function materialsLibraryRoute(hash) {
-  const route = hash.match(/^#library(?:\/(sources|files|tools)(?:\/([^/]+))?)?\/?$/);
-  if (!route) return '';
-  const section = route[1] || 'sources';
-  const study = route[2] && S.papers.find(paper => encodeURIComponent(paper.id) === route[2]);
-  go(section, study?.id ?? '');
-  return section;
+    const route = hash.match(/^#library(?:\/(sources|files|tools)(?:\/([^/]+))?)?\/?$/);
+    if (!route)
+        return '';
+    const section = route[1] || 'sources';
+    const study = route[2] && S.papers.find(paper => encodeURIComponent(paper.id) === route[2]);
+    go(section, study?.id ?? '');
+    return section;
 }
