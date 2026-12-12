@@ -106,3 +106,8 @@ The owner requested GitHub integration of M00 through M04, including the approve
 
 - Converted 4 modules for existing qualitative setup and interviews with preserved M04 sources. Disabled automatic Git deployments for this branch.
 - [Comparison and recovery record](docs/milestones/M04.1/WAVE-5.md) covers 137 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.
+
+## 2026-12-12 — M04.1 wave 6
+
+- Converted 7 modules for statistical analysis and reporting with preserved M04 sources. Disabled automatic Git deployments for this branch.
+- [Comparison and recovery record](docs/milestones/M04.1/WAVE-6.md) covers 140 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.

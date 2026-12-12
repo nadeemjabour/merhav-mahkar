@@ -1,4 +1,4 @@
-# Project status · M04.1 wave 5
+# Project status · M04.1 wave 6
 
 **12 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
@@ -8,9 +8,10 @@
 - [Wave 3](milestones/M04.1/WAVE-3.md) completed local conversion of 35 browser workflows at `0c0799c`. That brings the total to 46 of 134 baseline files.
 - [Wave 4](milestones/M04.1/WAVE-4.md) converted 19 modules at `8512d12` for storage, attachments and recovery. 65 of the 134 baseline modules have been converted. 69 remain.
 - [Wave 5](milestones/M04.1/WAVE-5.md) converted 4 modules at `1f7c7b6` for existing qualitative setup and interviews. 69 of the 134 baseline modules have been converted. 65 remain.
-- Clean Linux verification passed all 137 tests on Node 22.17.0 and 24.22.3. GitHub write access, CI and merge are pending. No deployment.
+- [Wave 6](milestones/M04.1/WAVE-6.md) converted 7 modules at `ef9a188` for statistical analysis and reporting. 76 of the 134 baseline modules have been converted. 58 remain.
+- Clean Linux verification passed all 140 tests on Node 22.17.0 and 24.22.3. GitHub write access, CI and merge are pending. No deployment.
 - Remaining risks include classic script bindings, literal source assembly, three storage paths, private transcript handling, statistical parity, language gaps and the unresolved F06 hosted schema prerequisites. See the [verification limits](milestones/M04.1/README.md#evidence-for-this-inventory).
-- **Next** · Freeze statistics behavior and start the Wave 6 engine. Retry GitHub integration once access is available. M04.2 and M05 remain pending.
+- **Next** · Begin Wave 7 with tool and role fixtures. Retry GitHub integration once access is available. M04.2 and M05 remain pending.
 
 ## Historical delivery records
 
