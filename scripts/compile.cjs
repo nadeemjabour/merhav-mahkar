@@ -17,7 +17,7 @@ function compile(write = false) {
   try {
     execFileSync(process.execPath,[compiler,'-p','tsconfig.emit.json','--outDir',temp],
       {cwd:root,stdio:'inherit',windowsHide:true});
-    execFileSync(process.execPath,[compiler,'-p','tsconfig.browser.json','--outDir',temp],
+    execFileSync(process.execPath,[compiler,'-p','tsconfig.browser.json','--outDir',path.join(temp,'browser')],
       {cwd:root,stdio:'inherit',windowsHide:true});
     const outputs = [
       ...modules.map(name => [name,'.cts','.cjs']),
@@ -26,7 +26,7 @@ function compile(write = false) {
     for (const [name,source,extension] of outputs) {
       const file = 'app/' + name + extension;
       const target = path.join(root,file);
-      let code = fs.readFileSync(path.join(temp,file),'utf8');
+      let code = fs.readFileSync(path.join(temp,extension === '.js' ? 'browser' : '.',file),'utf8');
       // TS 7 inserts a directive that could change the entire concatenated script.
       // Preserve the original classic script context and any nested directives.
       if (extension === '.js') {
