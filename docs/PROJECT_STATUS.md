@@ -1,4 +1,4 @@
-# Project status · M04.1 wave 8
+# Project status · M04.1 wave 9
 
 **12 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
@@ -11,9 +11,10 @@
 - [Wave 6](milestones/M04.1/WAVE-6.md) converted 7 modules at `ef9a188` for statistical analysis and reporting. 76 of the 134 baseline modules have been converted. 58 remain.
 - [Wave 7](milestones/M04.1/WAVE-7.md) converted 19 modules at `cf2b460` for mcp, identity, storage and hosted routes. 95 of the 134 baseline modules have been converted. 39 remain.
 - [Wave 8](milestones/M04.1/WAVE-8.md) converted 7 modules at `61e7270` for server, worker and build entry points. 102 of the 134 baseline modules have been converted. 32 remain.
-- Clean Linux verification passed all 144 tests on Node 22.17.0 and 24.22.3. GitHub write access, CI and merge are pending. No deployment.
+- [Wave 9](milestones/M04.1/WAVE-9.md) converted 32 modules at `c996609` for tests, tools and dormant browser scripts. All 134 baseline files and eight additions now have TypeScript sources. See the [conversion register](milestones/M04.1/conversion.csv).
+- Clean Linux verification passed all 144 tests on Node 22.17.0 and 24.22.3. GitHub refused the write with HTTP 403. The cumulative branch is `codex/m04-1-wave-9`. GitHub CI, merge and acceptance are pending. No deployment.
 - Remaining risks include classic script bindings, literal source assembly, three storage paths, private transcript handling, statistical parity, language gaps and the unresolved F06 hosted schema prerequisites. See the [verification limits](milestones/M04.1/README.md#evidence-for-this-inventory).
-- **Next** · Begin Wave 9 with compiler, test runner and isolation checks. Retry GitHub integration once access is available. M04.2 and M05 remain pending.
+- **Next** · Publish the cumulative branch with authorized access, review the PR, run Windows and Ubuntu CI, then merge the verified revision. M04.2 and M05 remain pending.
 
 ## Historical delivery records
 

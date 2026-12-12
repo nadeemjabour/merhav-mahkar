@@ -10,7 +10,7 @@
 | Preservation | [State, backup and recovery fixes](docs/PRESERVATION_FIXES.md) |
 | M03 | [Aurora implementation and verification](docs/M03-AURORA.md) |
 | M04 | [Existing research management, verification and sample project](docs/M04-RESEARCH-MANAGEMENT.md) |
-| M04.1 | **Current** · [Wave 2 results](docs/milestones/M04.1/WAVE-2.md) · [Wave 1 results](docs/milestones/M04.1/WAVE-1.md) · [System map and TypeScript conversion plan](docs/milestones/M04.1/README.md) · [Files](docs/milestones/M04.1/files.csv) · [Dependencies](docs/milestones/M04.1/dependencies.csv) |
+| M04.1 | **Current** · [Wave 9 verification](docs/milestones/M04.1/WAVE-9.md) · [Conversion register](docs/milestones/M04.1/conversion.csv) · [System map and TypeScript conversion plan](docs/milestones/M04.1/README.md) · [Files](docs/milestones/M04.1/files.csv) · [Dependencies](docs/milestones/M04.1/dependencies.csv) |
 | M04.2 | [Three-language interface and export acceptance](docs/MASTER_PLAN.md#m042-acceptance-before-q0-expansion) |
 | M05–M08 | [Qualitative research, quantitative validation, AI and security review, production readiness](docs/MASTER_PLAN.md#4-canonical-milestone-sequence) |
 
