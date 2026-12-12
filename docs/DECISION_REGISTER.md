@@ -104,3 +104,9 @@ Type only the record fields each existing storage operation uses. Preserve exten
 **12 December 2026 · Existing qualitative workflows**
 
 Preserve the Q0 setup module as the sole implementation shared by the local, browser and Worker loaders. Keep Q1 transcript operations behind the current private route. Compare revisions, immutable source wording, permission checks, review flags and response omissions before converting the two screens. Use only fictitious records. No new analysis stage, approval shortcut or translation change.
+
+## ADR-022
+
+**12 December 2026 · Statistical parity**
+
+Compare identical synthetic inputs to the preserved engine before switching the existing browser analysis scripts. Keep the same order of calculations, missing and tied values, exceptions, CSV handling, mapping, scoring, confirmation and report text. Compare document content separately from ZIP metadata. Detect differences before advancing a consumer. Reserve formula assessment and product additions for their authorized milestones.
