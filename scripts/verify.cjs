@@ -10,6 +10,7 @@ const compilerPackage = require.resolve('typescript/package.json');
 const compiler = path.resolve(path.dirname(compilerPackage), require(compilerPackage).bin.tsc);
 for (const args of [
     [compiler, '--noEmit', '-p', 'tsconfig.json'],
+    [compiler, '--noEmit', '-p', 'tsconfig.compat.json'],
     ['scripts/check.cjs'],
     ['scripts/test.cjs'],
 ]) {

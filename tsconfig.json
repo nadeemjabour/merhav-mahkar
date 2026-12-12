@@ -5,12 +5,12 @@
     "moduleResolution": "NodeNext",
     "lib": ["ES2022"],
     "strict": true,
-    "allowJs": true,
-    "checkJs": true,
+    "allowJs": false,
+    "checkJs": false,
     "noEmit": true,
     "forceConsistentCasingInFileNames": true,
     "types": ["node"]
   },
   "exclude": ["contracts/browser"],
-  "include": ["contracts/**/*.ts", "compat/aurora-tokens.cjs", "compat/research-read.cjs", "app/*.cts", "*.cts", "*.mts", "server/*.mts", "api/*.mts", "contracts/*.d.ts", "scripts/*.cts", "tests/**/*.cts", "tests/types/**/*.ts"]
+  "include": ["contracts/**/*.ts", "app/*.cts", "*.cts", "*.mts", "server/*.mts", "api/*.mts", "contracts/*.d.ts", "scripts/*.cts", "tests/**/*.cts"]
 }
