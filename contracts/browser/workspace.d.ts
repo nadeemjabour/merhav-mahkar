@@ -99,8 +99,6 @@ declare function setDataAnalysisStudy(id?:string):void;
 declare let chatLoading: boolean, chatLoadFailed: boolean, chatMotionOverride: boolean | null;
 declare const pendingChatSends: Map<string, Promise<ChatConversation>>;
 declare function chatMotionPaused(): boolean;
-declare function prepareResearchAudio(): void;
-declare function stopSpeech(showNotice?: boolean): void;
 interface Window {
   SpeechRecognition?: new () => ResearchRecognition;
   webkitSpeechRecognition?: new () => ResearchRecognition;
@@ -118,4 +116,3 @@ interface ResearchRecognition {
   stop():void;
   abort():void;
 }
-declare function canReadResearchAnswer():boolean;

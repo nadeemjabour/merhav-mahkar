@@ -355,8 +355,8 @@ function createResearchVoiceSculpture(canvas: HTMLCanvasElement) {
       motion=motionOverride ?? !reduced?.matches;
       schedule();
     },
-    setEnergy(level: number) {
-      amplitude=Number.isFinite(level) ? clamp(level,0,1) : undefined;
+    setEnergy(level: number | undefined) {
+      amplitude=Number.isFinite(level) ? clamp(level!,0,1) : undefined;
       schedule();
     },
     reset,
