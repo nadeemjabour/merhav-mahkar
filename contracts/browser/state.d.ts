@@ -41,6 +41,7 @@ interface WorkspaceSource extends StoredRow {
   sensitive?: boolean;
 }
 interface ActivityRecord {
+  id?: string;
   date: string;
   message?: string;
   important?: boolean;

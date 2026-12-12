@@ -35,7 +35,6 @@ declare function toggleWorkspaceMenu(toggle: HTMLElement): void;
 declare const statuses: readonly string[], work: readonly string[], priority: readonly string[];
 declare const schemas: Record<string,EditorSchema>;
 declare let view: string, paperId: string, q: string, filter: string;
-declare function articleOrder(): readonly DashboardPaper[];
 declare function uiLocale(): string;
 declare function progress(paper: DashboardPaper): {n:number, total:number, pct:number};
 declare function displayChoice(value: string | undefined, options: readonly string[], fallback?: string): string;
