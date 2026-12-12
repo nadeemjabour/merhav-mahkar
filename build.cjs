@@ -15,7 +15,15 @@ for(const name of ['file-versions','qualitative-setup','qualitative-interviews',
  out+='modules["./'+name+'.cjs"]=(()=>{const module={exports:{}};'+source+';return module.exports})();\n';
 }
 let html=require('./app/render-workspace.cjs')();
-html=html.replace(/async function openAppWindow\(\)\{[^\n]+/,"function openAppWindow(){window.open(location.href,'_blank','noopener');}");
+// The desktop launcher is the last function of the core script. Match the
+// complete slot for both the original single line and the TypeScript output.
+const coreScript = fs.readFileSync(path.join(base,'workspace-core.js'),'utf8');
+const launcher = coreScript.match(/^async function openAppWindow\(\) *\{(?:[^\n]*\}|[\s\S]*?\n\})\s*$/m)?.[0].trimEnd();
+if (!launcher || !coreScript.trimEnd().endsWith(launcher) || html.split(launcher).length !== 2) {
+  throw Error('Expected one desktop launcher at the end of workspace-core.js');
+}
+html = html.replace(launcher, "function openAppWindow(){window.open(location.href,'_blank','noopener');}");
+if (html.includes('/api/open-window')) throw Error('Desktop launcher leaked into Worker');
 const analysisUi=require('./app/scalable-type.cjs')(fs.readFileSync(path.join(base,'analysis-workbench.js'),'utf8'));
 html=html.replace('</script></html>','</script><script>'+analysisUi+'</script></html>');
 out+='const HTML='+JSON.stringify(html)+';\n';
