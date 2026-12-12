@@ -1,14 +1,15 @@
-# Project status · M04.1 wave 3
+# Project status · M04.1 wave 4
 
 **12 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
 - Integrated through M04 at [PR #27](https://github.com/nadeemjabour/merhav-mahkar/pull/27), commit `9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b`. Deployment from main remains disabled in the repository configuration.
 - [Wave 1 results](milestones/M04.1/WAVE-1.md) cover research reads (`7e26598`) followed by Aurora (`ea9128a`). Both are implemented and tested. The owner authorized integration of this wave. Git-triggered Vercel builds are disabled for the integration branch and main. See [ADR-017](DECISION_REGISTER.md#adr-017).
 - [Wave 2](milestones/M04.1/WAVE-2.md) includes the font helper, both catalogs, five visual scripts and preferences.
-- [Wave 3](milestones/M04.1/WAVE-3.md) completed local conversion of 35 browser workflows at `0c0799c`. That brings the total to 46 of 134 baseline files. The remaining 88 files are scheduled for Waves 4–9.
-- Clean Linux runs on Node 22.17.0 and 24.22.3 passed all 132 tests and reproduced the same Worker. Recovery to Wave 2 succeeded. GitHub denied write access, so integration and Windows CI remain pending. No deployment.
+- [Wave 3](milestones/M04.1/WAVE-3.md) completed local conversion of 35 browser workflows at `0c0799c`. That brings the total to 46 of 134 baseline files.
+- [Wave 4](milestones/M04.1/WAVE-4.md) converted 19 modules at `8512d12` for storage, attachments and recovery. 65 of the 134 baseline modules have been converted. 69 remain.
+- Clean Linux verification passed all 136 tests on Node 22.17.0 and 24.22.3. GitHub write access, CI and merge are pending. No deployment.
 - Remaining risks include classic script bindings, literal source assembly, three storage paths, private transcript handling, statistical parity, language gaps and the unresolved F06 hosted schema prerequisites. See the [verification limits](milestones/M04.1/README.md#evidence-for-this-inventory).
-- **Next** · Start Wave 4 with storage contracts and attachment version checks. Retry integration once repository access is available. M04.2 and M05 remain pending.
+- **Next** · Continue with existing qualitative setup and interview behavior in Wave 5. Retry GitHub integration once access is available. M04.2 and M05 remain pending.
 
 ## Historical delivery records
 

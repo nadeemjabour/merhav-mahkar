@@ -96,3 +96,8 @@ The owner requested GitHub integration of M00 through M04, including the approve
 
 - Converted the 35 existing view and workflow scripts individually, preserving classic browser order and M04 originals. Guarded the hosted window override and disabled Git deployments for the branch.
 - Added comparisons for editing, private records, planner output and deep links. [Evidence and rollback](docs/milestones/M04.1/WAVE-3.md) cover 132 passing tests on both Linux runtimes. GitHub integration and Windows verification remain pending.
+
+## 2026-12-12 — M04.1 wave 4
+
+- Converted 19 modules for storage, attachments and recovery with preserved M04 sources. Disabled automatic Git deployments for this branch.
+- [Comparison and recovery record](docs/milestones/M04.1/WAVE-4.md) covers 136 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.
