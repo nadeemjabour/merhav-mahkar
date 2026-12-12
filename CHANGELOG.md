@@ -126,3 +126,7 @@ The owner requested GitHub integration of M00 through M04, including the approve
 
 - Converted 32 modules for tests, tools and dormant browser scripts with preserved M04 sources. Disabled automatic Git deployments for this branch.
 - [Comparison and recovery record](docs/milestones/M04.1/WAVE-9.md) covers 144 passing tests on both Linux runtimes. Windows and GitHub integration remain pending.
+
+## 2026-12-12 — M04.1 Windows checkout
+
+- Keep LF line endings in TypeScript sources so Windows Git checkouts produce the same multiline templates. A checkout with CRLF conversion enabled passed all 144 tests on both Linux Node versions. Windows CI remains pending.

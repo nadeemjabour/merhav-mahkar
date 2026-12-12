@@ -1,2 +1,7 @@
 # Preserve the final empty line of the historical M04 source.
 compat/analysis-workbench.js whitespace=-blank-at-eof
+
+# TypeScript retains source line endings inside multiline template literals.
+*.ts text eol=lf
+*.cts text eol=lf
+*.mts text eol=lf

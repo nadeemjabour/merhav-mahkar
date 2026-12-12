@@ -54,3 +54,9 @@ Of the 134 M04 originals, 132 are exact copies. In `tests/aurora-theme.test.cjs`
 - Two fresh Linux Git archives at `c996609` ran `npm ci --offline --ignore-scripts --no-audit --no-fund`, `npm run compile` and `npm run verify`. Node 22.17.0 and 24.22.3 with npm 11.19.1 and TypeScript 7.0.2 passed all 144 tests with zero failures, skips or cancellations. Both regenerated identical runtime files and Worker SHA-256 `4a75f6adfd16709aa7ad69179c8a96ab4944f25af26f9089333ca81b592d9779`.
 - Use a separate checkout of `9d85454` to restore the previously verified code, compiler and matching readers together. Rebuild from its lockfile and rerun verification before using the previous code. Retain every existing data file, generation and backup. Never replace newer research with an old snapshot to reverse a code change.
 - All storage tests used synthetic isolated data. No real participant information, live provider calls, hosted policy tests, Windows run or deployment. Platform acceptance remains pending.
+
+## Windows checkout follow-up
+
+The migration landed via [PR #28](https://github.com/nadeemjabour/merhav-mahkar/pull/28) at `b960ef4`. Ubuntu passed. The Windows checkout converted TypeScript source lines to CRLF. The compiler retained those line endings inside emitted multiline templates, which triggered the stale-output check for `app/test-ui.cjs`.
+
+Commit `47f51fa` uses Git attributes to keep TypeScript sources at LF. In fresh Linux clones with `core.autocrlf=true`, the original checkout reproduced the CI failure and the fixed checkout passed the compiler comparison and all 144 verification tests on Node 22.17.0 and 24.22.3. The fix leaves the checked-in application and generated outputs intact. Actual Windows CI still needs to pass. Automatic Vercel deployment is disabled for the fix branch.
