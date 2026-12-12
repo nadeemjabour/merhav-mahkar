@@ -1,0 +1,21 @@
+import type {StoredRecord,Attachment,ExportStudy,OutlineChapter,ConversationRecord,StorageEvent} from './storage.js';
+import type {Interview} from './qualitative.js';
+export interface RuntimeFile extends Attachment {
+ storage:string;category:string;size:number;cloudKey?:string;folderUploadId?:string;relativePath?:string;
+}
+export interface RuntimePaper extends ExportStudy {folderName?:string}
+export interface RuntimeChapter extends OutlineChapter {exportedAt?:string}
+export interface RuntimeState {
+ [key:string]:unknown;
+ papers:RuntimePaper[];chapters:RuntimeChapter[];tasks:StoredRecord[];activity:StorageEvent[];
+ sources:StoredRecord[];tools:StoredRecord[];notes:StoredRecord[];opportunities:StoredRecord[];
+ submissions:StoredRecord[];requirements:StoredRecord[];analyses:StoredRecord[];legacySnapshots:StoredRecord[];
+ files:RuntimeFile[];deletedFiles?:RuntimeFile[];drafts:{key:string;data:unknown}[];rev:number;
+ qualitativeInterviews?:Interview[];conversations?:ConversationRecord[];conversationObjectKeys?:Record<string,string>;
+}
+export interface Upload {
+ name:string;data:string;category:string;chapterId?:string;paperId?:string;folderId?:string;relativePath?:string;
+ versionOf?:string;sensitive?:boolean;returnFile?:boolean;
+}
+export interface Reassign {fileId:string;category:string;paperId?:string;chapterId?:string}
+export type RequestError = Error & {code?:string;status?:number}

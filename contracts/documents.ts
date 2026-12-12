@@ -19,7 +19,8 @@ export interface ZipEntry {
 export interface ZipArchive {
   files:Record<string,ZipEntry>;
   file(name:string):ZipEntry | null;
-  file(name:string, data:string | Uint8Array):ZipArchive;
+  generateNodeStream(options:{streamFiles:boolean;compression:string}):import('node:stream').Readable;
+  file(name:string, data:string | Uint8Array | import('node:stream').Readable):ZipArchive;
   generateAsync(options:{type:'nodebuffer'}):Promise<Buffer>;
 }
 export interface ZipLibrary {
