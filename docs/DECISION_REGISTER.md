@@ -122,3 +122,9 @@ Freeze the ordered JSON tool descriptions and role-based discovery before conver
 **12 December 2026 · Local and hosted entry points**
 
 Keep local SQLite, HTTP, desktop window and speech behavior separate from the hosted Worker. Preserve the Worker as a concatenated ES module fragment and keep the current loader order. Retain the M04 originals, including the builder from before the first compiler gate. Compare renderer output before switching the entry points and run isolated startup, storage, HTTP, backup and hosted-route tests after building. Windows-only behavior remains subject to platform verification.
+
+## ADR-025
+
+**12 December 2026 · Verification tools and dormant scripts**
+
+Keep every test and runtime path, including tests added during the migration. Preserve the M04 test runner and original test sources outside discovery. Use the pre-Wave 9 snapshot for additions after M04. Verify the test manifest and assertions before and after conversion. Keep the compiled compiler checked in for bootstrapping from a clean clone. Inspect historical import and QA utilities without launching them. Keep dormant browser scripts isolated from the active page and preserve their existing declaration order. No retirement, new feature or change to data locations is part of this work.
