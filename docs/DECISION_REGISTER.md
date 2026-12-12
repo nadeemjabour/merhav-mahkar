@@ -86,3 +86,9 @@ Start with the read projections, verify both MCP paths and rehearse recovery bef
 **12 December 2026 · Wave 2 engineering boundary**
 
 Keep Wave 1 independently mergeable. Start with font scaling and require identical HTML and Worker output before converting any browser scripts. Keep classic scripts in their original slots with shared DOM declarations, no module wrappers or newly injected strict directives. Compare catalogs in order including overwrite behavior, component interactions and language changes during edits against preserved M04 sources. Run all checks on synthetic inputs. Review any behavior change separately. No localization corrections, hosting changes or data migration are part of the conversion.
+
+## ADR-019
+
+**12 December 2026 · Browser views and workflow migration**
+
+Use the shared classic-script project with explicit state, selector and event contracts. Preserve the nested paths of the views and the late rebinding of existing handlers. Keep each M04 implementation available for comparison, including the script slots used for concatenation. Require strict compilation and a rendered workspace check at each switch, then run the full suite and recovery checks at wave boundaries. Keep changes to scientific methods, authentication and translation content out of the migration. GitHub integration requires verified write access and a successful check of the proposed revision.

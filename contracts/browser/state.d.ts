@@ -1,0 +1,86 @@
+// Browser projections of the existing JSON. Extra stored fields survive reads.
+interface StoredRow {
+  readonly id: string;
+  title?: string;
+  date?: string;
+  updated?: string;
+  status?: string;
+  work?: string;
+  readonly [field: string]: unknown;
+}
+interface WorkspaceChapter extends StoredRow {
+  paperId: string;
+  order?: number;
+  parentId?: string;
+  content?: string;
+  fileId?: string;
+}
+interface WorkspaceTask extends StoredRow {
+  paperId?: string;
+  owner?: string;
+  dependency?: string;
+  priority?: string;
+  start?: string;
+  due?: string;
+}
+interface WorkspaceFile extends StoredRow {
+  name: string;
+  paperId?: string;
+  chapterId?: string;
+  sensitive?: boolean;
+}
+interface WorkspaceSource extends StoredRow {
+  authors?: string;
+  year?: string;
+  journal?: string;
+  chapterId?: string;
+  paperId?: string;
+  paperIds?: string[];
+  sensitive?: boolean;
+}
+interface ActivityRecord {
+  date: string;
+  message?: string;
+  important?: boolean;
+  paperId?: string;
+  type?: string;
+}
+interface ActivityGroup {
+  type: string;
+  day: string;
+  date: string;
+  paperId?: string;
+  items: ActivityRecord[];
+}
+interface ChatLink { kind: string; id: string; paperId: string }
+interface ChatMessage { role: string; text: string; links?: ChatLink[] }
+interface ChatConversation { messages: ChatMessage[] }
+interface WorkspaceState {
+  rev: number;
+  papers: DashboardPaper[];
+  chapters: WorkspaceChapter[];
+  tasks: WorkspaceTask[];
+  files: WorkspaceFile[];
+  sources: WorkspaceSource[];
+  activity: ActivityRecord[];
+  dashboard?: {title?: string; subtitle?: string; paperOrder?: string[]};
+}
+type ViewState = {readonly [K in keyof WorkspaceState]:
+  WorkspaceState[K] extends (infer T)[] ? readonly Readonly<T>[] : WorkspaceState[K]};
+interface Window {
+  activityType?: string;
+  activityPaper?: string;
+  activityLimit?: number;
+}
+interface WorkspaceControls {
+  '#research-question': HTMLTextAreaElement;
+  '#research-chat-form': HTMLFormElement;
+  '#restore': HTMLInputElement;
+  '#backup-paper': HTMLSelectElement;
+  '#download-paper-backup': HTMLButtonElement;
+  '#modal': HTMLDialogElement;
+  '#dashboard-editor': HTMLFormElement;
+  '#editor': HTMLFormElement;
+}
+type WorkspaceSelector = <K extends string>(key: K) => K extends keyof WorkspaceControls ? WorkspaceControls[K] : HTMLElement;
+type EditorSchema = [name: string, label: string, format?: string | readonly string[], ...options: unknown[]][];

@@ -18,17 +18,22 @@ interface DashboardPaper {
   readonly language?: string;
   readonly [field: string]: unknown;
 }
-declare const S: {
-  readonly chapters: readonly {readonly status?: string}[];
-  readonly papers: readonly DashboardPaper[];
-};
+declare let S: WorkspaceState;
+declare const $: WorkspaceSelector;
+declare const menus: Record<string,string>;
+declare let tab: string;
+declare function pname(id?: string): string;
+declare function openPaper(id: string, section?: string): void;
+declare function renderBody(): void;
+declare function edit(kind: string, id?: string | null, initial?: object): void;
+declare function api(url: string, data?: unknown): Promise<WorkspaceState>;
 declare function uiText(key: string): string;
 declare function esc(value: unknown): string;
 declare function toggleWorkspaceMenu(toggle: HTMLElement): void;
 
 // Dashboard dependencies are still provided by earlier runtime slots.
 declare const statuses: readonly string[], work: readonly string[], priority: readonly string[];
-declare const schemas: {papers: readonly (readonly [string, ...unknown[]])[]};
+declare const schemas: Record<string,EditorSchema>;
 declare let galleryPaperId: string;
 declare const view: string, paperId: string;
 declare const deskReduced: MediaQueryList;
@@ -47,7 +52,7 @@ declare function gallerySelectionIndex(papers: readonly DashboardPaper[]): numbe
 declare function empty(label: string): string;
 declare function deskMotionEnabled(): boolean;
 declare function deskMotionLabel(): string;
-declare function action(label: string, handler: string, style: string): string;
+declare function action(label: string, handler: string, style?: string): string;
 declare function deskPaperOrder(): string;
 declare function deskGlobeFill(dial: Element | null): number;
 declare function animateDeskGlobe(dial: Element | null, from: number): void;
@@ -66,4 +71,4 @@ interface Window {
   };
 }
 declare function render(): void;
-declare function toast(text: string): void;
+declare function toast(text: string, error?: boolean): void;

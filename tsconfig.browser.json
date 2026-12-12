@@ -9,5 +9,5 @@
     "outDir": "./dist/browser"
   },
   "exclude": [],
-  "include": ["app/*.ts", "contracts/browser/*.d.ts"]
+  "include": ["app/**/*.ts", "contracts/browser/*.d.ts"]
 }
