@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 
-function workspace(original = false) {
+function workspace(original = false, language?: 'en' | 'ar') {
   const render = require('../app/render-workspace.cjs');
   let html;
   if (original) {
@@ -63,6 +63,18 @@ function workspace(original = false) {
       throw Error('No network expected');
     },
   });
+  if (language) {
+    const document = ctx.document;
+    document.readyState = 'loading';
+    Object.assign(document.documentElement, { dataset: {}, style: { setProperty() {} }, toggleAttribute() {} });
+    document.querySelector = (selector: string) => selector === '.studio-type' ? null : node;
+    ctx.matchMedia = ctx.window.matchMedia;
+    ctx.addEventListener = () => {};
+    ctx.window = ctx;
+    ctx.localStorage.getItem = (key: string) => key === 'merhav-language' ? language : null;
+    for (const headScript of html.matchAll(/<script id="studio-(?:core-locales|module-locales|preferences)">([\s\S]*?)<\/script>/g))
+      vm.runInContext(headScript[1], ctx);
+  }
   vm.runInContext(code, ctx);
   vm.runInContext(
     `
@@ -79,6 +91,34 @@ function workspace(original = false) {
   );
   return (expression: string) => vm.runInContext(expression, ctx);
 }
+
+test('literal UI messages and marked labels resolve in Arabic and English', () => {
+  const html: string = require('../app/render-workspace.cjs')();
+  const hosted = fs.readFileSync(require.resolve('../app/analysis-workbench.js'), 'utf8');
+  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]);
+  scripts.push(hosted);
+  // Capture plain quoted arguments only. Trimming matches the preference
+  // lookup. Runtime substitutions and generated prose have separate tests.
+  const calls = scripts.flatMap(script => [...script.matchAll(
+    /\buiText\s*\(\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')\s*\)/g,
+  )].map(match => match[1]));
+  const literals: string[] = vm.runInNewContext('[' + calls.join(',\n') + ']');
+  const marked = [...fs.readFileSync(require.resolve('../app/index.html'), 'utf8').matchAll(
+    /\bdata-ui-(?:text|aria|title|placeholder)="([^"]+)"/g,
+  )].map(match => match[1]);
+  const labels = [...new Set([...literals, ...marked].map(s => s.trim()))].filter(s => /[\u0590-\u05ff]/u.test(s));
+  assert.ok(labels.length > 850, 'the check must cover the workspace and hosted workbench');
+  for (const language of ['en', 'ar'] as const) {
+    const read = workspace(false, language);
+    read(hosted);
+    const translated: string[] = read(JSON.stringify(labels) + '.map(uiText)');
+    for (const [index, label] of labels.entries()) assert.notEqual(translated[index], label, language + ': ' + label);
+    const category: string = read("attachmentCategoryOptions('נתונים וניתוח')");
+    const values = [...category.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(values, ['טיוטות ופרקים', 'מקורות', 'כלי מחקר', 'נתונים וניתוח', 'הגשות']);
+    assert.ok(category.includes(language === 'en' ? '>Data and analysis</option>' : '>البيانات والتحليل</option>'));
+  }
+});
 
 test('migration preserves task scope, prerequisite ranking, original research and activity classification', (t: import('node:test').TestContext) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 12) });

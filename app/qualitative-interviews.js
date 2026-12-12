@@ -50,9 +50,15 @@ Object.assign(window.MerhavMessages ||= {}, {
     'הזינו קוד משתתף עד 32 תווים.': ['Enter a participant code of up to 32 characters.', 'أدخلوا رمز مشارك لا يتجاوز 32 حرفًا.'],
     'הזינו את שפת הריאיון.': ['Enter the interview language.', 'أدخلوا لغة المقابلة.'],
     'תאריך הריאיון אינו תקין.': ['Invalid interview date.', 'تاريخ المقابلة غير صالح.'],
+    'מזהה הריאיון אינו תקין.': ['The interview ID is invalid.', 'معرّف المقابلة غير صالح.'],
+    'כבר קיים ריאיון עם המזהה הזה.': ['An interview already uses this ID.', 'توجد مقابلة بهذا المعرّف بالفعل.'],
     'הריאיון לא נמצא במחקר הזה.': ['This interview was not found in the study.', 'المقابلة غير موجودة في هذه الدراسة.'],
     'גרסת התמליל לא נמצאה.': ['Transcript version not found.', 'نسخة التفريغ غير موجودة.'],
     'כל קטע בתמליל חייב להכיל טקסט.': ['Each transcript segment must contain text.', 'يجب أن يحتوي كل مقطع تفريغ على نص.'],
+    'רשימת קטעי התמליל אינה תקינה.': ['The list of transcript segments is invalid.', 'قائمة مقاطع التفريغ غير صالحة.'],
+    'מזהה קטע התמליל אינו תקין.': ['The transcript segment ID is invalid.', 'معرّف مقطع التفريغ غير صالح.'],
+    'מזכר הריאיון ארוך מדי.': ['The interview memo is too long.', 'مذكرة المقابلة أطول من الحد المسموح.'],
+    'פעולת תמלול אינה נתמכת.': ['This transcript action is unsupported.', 'هذا الإجراء على التفريغ غير مدعوم.'],
     'סיימו לבדוק את הקטעים המסומנים לפני האישור.': ['Review the flagged segments before approving.', 'راجعوا المقاطع المحددة قبل الاعتماد.'],
     'התמליל עודכן בחלון אחר. פתחו את הגרסה העדכנית.': ['The transcript changed in another window. Open the latest version.', 'تغير التفريغ في نافذة أخرى. افتحوا النسخة الأحدث.']
 });

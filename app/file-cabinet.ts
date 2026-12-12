@@ -1,4 +1,5 @@
 Object.assign(window.MerhavMessages ||= {}, {
+  'בחרו קובץ מהרשימה כדי לראות את היסטוריית הגרסאות שלו.': ['Choose a file to see its version history.', 'اختاروا ملفًا للاطّلاع على سجل إصداراته.'],
   'מיקום': ['Location', 'الموقع'],
   'כל הקבצים': ['All files', 'جميع الملفات'],
   'מסמכי המחקר וגרסאות קודמות, עם שיוך למחקר ולפרק.': ['Research documents and earlier versions, linked to studies and chapters.', 'ملفات البحث والإصدارات السابقة، مرتبطة بالأبحاث والفصول.'],

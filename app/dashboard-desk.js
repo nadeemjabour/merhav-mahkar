@@ -38,6 +38,7 @@ function toggleDeskMotion() {
     syncDeskMotion();
 }
 Object.assign(window.MerhavMessages ||= {}, {
+    'התקדמות': ['Progress', 'التقدّم'],
     'פירוט התקדמות': ['Progress details', 'تفاصيل التقدّم'],
     'פירוט התקדמות המחקר': ['Research progress details', 'تفاصيل تقدّم البحث'],
     'משימות המחקר': ['Research tasks', 'مهام البحث'],

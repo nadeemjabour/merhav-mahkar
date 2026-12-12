@@ -1,5 +1,11 @@
 // Generated from app/file-workflow.ts by npm run compile.
 const attachmentLimit = 50 * 1024 * 1024;
+Object.assign(window.MerhavMessages ||= {}, {
+    'הקובץ לא נמצא': ['File not found', 'لم يُعثر على الملف'],
+});
+function attachmentCategoryOptions(selected) {
+    return cats.map(category => `<option value="${esc(category)}" ${selected === category ? 'selected' : ''}>${esc(uiText(category))}</option>`).join('');
+}
 function asBase64(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -23,7 +29,7 @@ function uploadFile(selectedPaper = paperId, dropped, { versionOf, onSaved } = {
     const dialog = $('#modal');
     const associations = base ? '' : `<div class="formgrid">
     <label class="field">${uiText('מחקר')}<select name="paperId"><option value="">${uiText('אזור כללי')}</option>${S.papers.map(paper => `<option value="${esc(paper.id)}" ${selectedPaper === paper.id ? 'selected' : ''}>${esc(paper.title)}</option>`).join('')}</select></label>
-    <label class="field">${uiText('קטגוריה')}<select name="category">${cats.map(category => `<option>${esc(category)}</option>`).join('')}</select></label>
+    <label class="field">${uiText('קטגוריה')}<select name="category">${attachmentCategoryOptions()}</select></label>
     <label class="field">${uiText('פרק')}<select name="chapterId"></select></label>
   </div>`;
     dialog.innerHTML = `<form id="fileform" class="cab-upload-dialog${base ? ' cab-version-upload' : ''}">
@@ -128,7 +134,7 @@ function assignFile(id) {
     dialog.innerHTML = `<h2>${uiText('שיוך קובץ למאמר')}</h2><p>${esc(file.name)}</p><form id="assign-file">
     <label class="field">${uiText('מאמר')}<select name="paperId"><option value="">${uiText('כללי ללא שיוך')}</option>${S.papers.map(paper => `<option value="${esc(paper.id)}" ${file.paperId === paper.id ? 'selected' : ''}>${esc(paper.code + ' — ' + paper.title)}</option>`).join('')}</select></label>
     <label class="field">${uiText('פרק')}<select name="chapterId"></select></label>
-    <label class="field">${uiText('קטגוריה')}<select name="category">${cats.map(category => `<option ${file.category === category ? 'selected' : ''}>${category}</option>`).join('')}</select></label>
+    <label class="field">${uiText('קטגוריה')}<select name="category">${attachmentCategoryOptions(file.category)}</select></label>
     <div class="modalfoot">${action(uiText('ביטול'), "document.querySelector('#modal').close()")}<button class="primary">${uiText('שמירת השיוך')}</button></div></form>`;
     const form = $('#assign-file');
     const { paperId: paperSelect, chapterId: chapterSelect, category } = form.elements;
@@ -190,7 +196,7 @@ function uploadFolder(selectedPaper = paperId) {
     <p class="muted">${uiText('הקבצים יישמרו בתיקיית המאמר שנבחר, עם מבנה תתי־התיקיות ושמות הקבצים. עד 50MB לקובץ. תיקיות ריקות וקבצים מוסתרים אינם מועלים.')}</p>
     <form id="folder-form"><div class="formgrid">
       <label class="field">${uiText('מאמר')}<select name="paperId"><option value="">${uiText('אזור כללי ללא שיוך')}</option>${S.papers.map(paper => `<option value="${esc(paper.id)}" ${selectedPaper === paper.id ? 'selected' : ''}>${esc(paper.code + ' — ' + paper.title)}</option>`).join('')}</select></label>
-      <label class="field">${uiText('קטגוריה')}<select name="category">${cats.map(category => `<option>${category}</option>`).join('')}</select></label>
+      <label class="field">${uiText('קטגוריה')}<select name="category">${attachmentCategoryOptions()}</select></label>
       <label class="field">${uiText('שיוך לפרק')}<select name="chapterId"></select></label>
       <label class="field">${uiText('בחירת תיקייה')}<input type="file" id="folder-files" webkitdirectory directory multiple required></label>
     </div><label class="folder-private"><input type="checkbox" name="sensitive"> ${uiText('התיקייה כוללת חומרים פנימיים או ראיונות')}</label>

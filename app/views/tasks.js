@@ -1,4 +1,7 @@
 // Generated from app/views/tasks.ts by npm run compile.
+Object.assign(window.MerhavMessages ||= {}, {
+    'תצוגת משימות': ['Task view', 'عرض المهام'],
+});
 const taskRanges = ['הכול', 'היום', 'השבוע', 'באיחור', 'ממתין לשותף'];
 const taskViewStates = new Map();
 function emptyTaskFilters() {
