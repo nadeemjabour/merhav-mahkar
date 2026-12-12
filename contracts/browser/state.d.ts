@@ -75,6 +75,8 @@ interface Window {
   activityLimit?: number;
 }
 interface WorkspaceControls {
+  '#fileform': HTMLFormElement & {elements: {paperId: {value:string; onchange():void}; chapterId: HTMLSelectElement; category: HTMLSelectElement}};
+  '#activity-form': HTMLFormElement;
   '#research-question': HTMLTextAreaElement;
   '#research-chat-form': HTMLFormElement;
   '#restore': HTMLInputElement;
