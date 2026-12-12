@@ -10,6 +10,7 @@ import type {
 } from './contracts/runtime.js';
 import type { ConversationRecord } from './contracts/storage.js';
 import type { InterviewQuery, ImportRequest, VersionRequest } from './contracts/qualitative.js';
+import type { DocumentLanguage } from './contracts/documents.js';
 declare const HTML: string;
 declare const JSZip: import('./contracts/documents.js').ZipLibrary;
 declare const researchMcp: typeof import('./mcp-tasks.cjs');
@@ -143,6 +144,7 @@ async function generated(
   chapterId: string,
   format: string,
   chapters: RuntimeChapter[],
+  documentLanguage?: DocumentLanguage,
 ) {
   if (!['md', 'docx'].includes(format)) fail('פורמט ייצוא לא נתמך');
   const label = chapterId === 'full' ? 'מאמר-מלא' : chapters[0].title,
@@ -153,7 +155,7 @@ async function generated(
     name = base + '_v' + ++version + '.' + format;
   const data =
     format === 'docx'
-      ? await require('./word.cjs')(p, chapters)
+      ? await require('./word.cjs')(p, chapters, documentLanguage)
       : Buffer.from(
           '# ' +
             p.title +
@@ -546,19 +548,21 @@ export default {
         });
       }
       if (post && route === '/api/export-writing') {
-        const b = (await request.json()) as { paperId: string; chapterId?: string; format: string },
+        const b = (await request.json()) as {
+          paperId: string; chapterId?: string; format: string; documentLanguage?: DocumentLanguage
+        },
           p = paper(s, b.paperId),
           all = s.chapters.filter((c) => c.paperId === p.id);
         if (!all.length) fail('הוסיפו פרק לפני ייצוא');
         const selected = b.chapterId ? all.find((c) => c.id === b.chapterId) : null;
         if (b.chapterId && !selected) fail('פרק לא נמצא');
         const chapters: RuntimeChapter[] = require('./chapter-structure.cjs').orderedChapters(all, selected);
-        const file = await generated(env, s, p, b.chapterId || 'full', b.format, chapters);
+        const file = await generated(env, s, p, b.chapterId || 'full', b.format, chapters, b.documentLanguage);
         log(s, 'יוצא ונשמר קובץ ' + b.format + ': ' + file.name, p.id);
         return json({ state: await save(env, s, etag), file });
       }
       if (post && route === '/api/session') {
-        const b = (await request.json()) as { paperId: string; chapterId?: string; format: string },
+        const b = (await request.json()) as { paperId: string; documentLanguage?: DocumentLanguage },
           p = paper(s, b.paperId),
           chapters: RuntimeChapter[] = require('./chapter-structure.cjs').orderedChapters(
             s.chapters.filter((c) => c.paperId === p.id),
@@ -566,10 +570,10 @@ export default {
         if (!chapters.length) fail('הוסיפו פרק לפני הפקת Word');
         const outputs = [];
         for (const c of chapters.filter((c) => !c.exportedAt || c.updated! > c.exportedAt)) {
-          outputs.push(await generated(env, s, p, c.id, 'docx', [c]));
+          outputs.push(await generated(env, s, p, c.id, 'docx', [c], b.documentLanguage));
           c.exportedAt = new Date().toISOString();
         }
-        outputs.push(await generated(env, s, p, 'full', 'docx', chapters));
+        outputs.push(await generated(env, s, p, 'full', 'docx', chapters, b.documentLanguage));
         log(s, 'סיום מפגש: הופקו ' + outputs.length + ' קובצי Word', p.id);
         return json({ state: await save(env, s, etag), outputs });
       }

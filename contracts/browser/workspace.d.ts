@@ -24,14 +24,14 @@ interface DashboardPaper {
 
 // Dashboard dependencies are still provided by earlier runtime slots.
 
-type WorkspaceLanguage = 'he' | 'ar' | 'en';
+type WorkspaceLanguage = import('../language.js').WorkspaceLanguage;
 type WorkspaceTheme = 'light' | 'dark';
 interface Window {
   MerhavModuleLocales?: WorkspaceCatalog;
   MerhavUI: {
     readonly language: WorkspaceLanguage;
     readonly theme: WorkspaceTheme;
-    t(source: string): string;
+    t(source: string, targetLanguage?: WorkspaceLanguage): string;
     setLanguage(value: WorkspaceLanguage, persist?: boolean): void;
     setTheme(value: WorkspaceTheme | null, persist?: boolean): void;
   };

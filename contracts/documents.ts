@@ -1,4 +1,6 @@
 // Local interfaces for the checked-in vendor bundle. No vendor scripts are compiled.
+export type { WorkspaceLanguage as DocumentLanguage } from './language.js';
+
 interface WordNode { readonly constructor: Function }
 type WordConstructor = new (options:Record<string,unknown>) => WordNode;
 export interface DocumentLibrary {

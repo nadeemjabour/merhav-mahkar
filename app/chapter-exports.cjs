@@ -2,7 +2,7 @@
 "use strict";
 const path = require('node:path'), fs = require('node:fs'), crypto = require('node:crypto');
 const { orderedChapters } = require('./chapter-structure.cjs');
-module.exports = async function exportChapter({ s, paperId, chapterId, format, root, paperDir, word, }) {
+module.exports = async function exportChapter({ s, paperId, chapterId, format, documentLanguage, root, paperDir, word, }) {
     if (!['md', 'docx'].includes(format))
         throw Error('פורמט ייצוא לא נתמך');
     const p = s.papers.find((p) => p.id === paperId);
@@ -30,7 +30,7 @@ module.exports = async function exportChapter({ s, paperId, chapterId, format, r
         name = base + '_v' + ++version + '.' + format;
     let buffer;
     if (format === 'docx')
-        buffer = await word(p, chapters);
+        buffer = await word(p, chapters, documentLanguage);
     else {
         let byId = new Map(all.map((c) => [c.id, c]));
         buffer = Buffer.from('# ' +

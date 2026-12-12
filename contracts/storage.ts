@@ -122,8 +122,9 @@ export interface ExportStudy extends StoredPaper {
 export interface ChapterExport {
   s:{papers:ExportStudy[];chapters:OutlineChapter[];files:Attachment[]};
   paperId:string; chapterId?:string; format:string; root:string;
+  documentLanguage?:import('./documents.js').DocumentLanguage;
   paperDir:(study:ExportStudy)=>string;
-  word:(study:ExportStudy, chapters:OutlineChapter[])=>Promise<Buffer>;
+  word:(study:ExportStudy, chapters:OutlineChapter[], language?:import('./documents.js').DocumentLanguage)=>Promise<Buffer>;
 }
 export interface BackupRecord extends StoredRecord {
   key?:string; data?:{paperId?:string}; workingFileId?:string;

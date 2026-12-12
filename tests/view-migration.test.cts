@@ -117,6 +117,8 @@ test('literal UI messages and marked labels resolve in Arabic and English', () =
     const values = [...category.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
     assert.deepEqual(values, ['טיוטות ופרקים', 'מקורות', 'כלי מחקר', 'נתונים וניתוח', 'הגשות']);
     assert.ok(category.includes(language === 'en' ? '>Data and analysis</option>' : '>البيانات والتحليل</option>'));
+    assert.equal(read("MerhavUI.t('ריכוז נתונים', 'ar')"), 'ملخص البيانات');
+    assert.equal(read('MerhavUI.language'), language);
   }
 });
 

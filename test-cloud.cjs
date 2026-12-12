@@ -453,6 +453,25 @@ class Bucket {
     }
     assert.equal(await (await request('/api/file/' + sourceFile.id)).text(), csv);
     console.log('PASS statistical Word export: output language, direction, source association and unchanged CSV.');
+    const previousStudy = (await (await request('/api/state')).json()).papers.find((entry) => entry.id === study.id);
+    for (const [route, language, tag] of [
+        ['/api/export-writing', 'en', 'en-US'],
+        ['/api/session', 'ar', 'ar'],
+    ]) {
+        const reply = await (await request(route, {
+            paperId: study.id,
+            format: 'docx',
+            documentLanguage: language,
+        })).json();
+        const file = reply.file ?? reply.outputs.at(-1);
+        const content = await (await request('/api/file/' + file.id)).arrayBuffer();
+        const xml = await (await JSZip.loadAsync(content)).file('word/document.xml').async('string');
+        assert.ok(xml.includes(study.title));
+        assert.ok(xml.includes('w:val="' + tag + '"'));
+        assert.equal(/<w:bidi\b/.test(xml), language === 'ar');
+        assert.deepEqual(reply.state.papers.find((entry) => entry.id === study.id), previousStudy);
+    }
+    console.log('PASS chapter and session Word exports: selected output language without modifying the study.');
     console.log('PASS cloud: records, chapters, file recovery, scoped conversations, Word export, full and paper ZIP restore');
 })().catch((e) => {
     console.error(e.message.slice(0, 1200));

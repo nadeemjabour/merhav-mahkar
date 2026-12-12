@@ -1,7 +1,11 @@
 // CSV analysis workspace. Parsing and all calculations run in the browser.
 (() => {
   Object.assign((window.MerhavMessages ||= {}), {
-    'שפת דוח Word': ['Word report language', 'لغة تقرير Word'],
+    'שפת הייצוא': ['Export language', 'لغة التصدير'],
+    'הטבלה כוללת שורה לכל היגד בכל מדד, וגם שורת סיכום לכל מדד. נתוני האלפא מופיעים בשורת הסיכום אם חושבו. קובץ Excel שומר את הערכים המספריים ומשתמש בכיוון של שפת הייצוא.': [
+      'The table shows one row per item and a summary row for each measure. Alpha appears in the summary when available. Excel keeps numeric values and uses the direction of the selected export language.',
+      'يعرض الجدول صفًا لكل بند وصفًا ملخصًا لكل مقياس. يظهر معامل ألفا في الملخص عند توفره. يحافظ ملف Excel على القيم الرقمية ويستخدم اتجاه لغة التصدير المختارة.',
+    ],
     'שפת הדוח אינה נתמכת.': ['The report language is unsupported.', 'لغة التقرير غير مدعومة.'],
     'קובץ הנתונים השמור לא נמצא': ['The saved data file was not found.', 'لم يُعثر على ملف البيانات المحفوظ.'],
     'אין מדדים מחושבים להכללה בדוח': ['There are no calculated measures to include in the report.', 'لا توجد مقاييس محسوبة لإدراجها في التقرير.'],
@@ -13,7 +17,7 @@
   }
   function reportLanguageControl() {
     const selected = reportLanguage();
-    return `<label class="analysis-field">${uiText('שפת דוח Word')}
+    return `<label class="analysis-field">${uiText('שפת הייצוא')}
       <select data-analysis-report-language>
         ${Object.entries(reportLanguages).map(([language, label]) =>
           `<option value="${language}" lang="${language}" ${selected === language ? 'selected' : ''}>${label}</option>`).join('')}
@@ -2204,28 +2208,28 @@
     }
     return rows;
   }
+  const consolidationHeaders = [
+    'מדד',
+    'סוג שורה',
+    'היגד / מדד',
+    'N תקף',
+    'חסרים',
+    'ממוצע',
+    'חציון',
+    'רבעון 1',
+    'רבעון 3',
+    'שכיח',
+    'סטיית תקן מדגמית',
+    'שונות מדגמית',
+    'מינימום',
+    'מקסימום',
+    'טווח',
+    'אלפא קרונבאך',
+  ];
   function renderDataConsolidation() {
     const data = consolidatedData(),
-      fmt = (x?: number | null) => (Number.isFinite(x) ? x!.toFixed(2) : '—'),
-      headers = [
-        'מדד',
-        'סוג שורה',
-        'היגד / מדד',
-        'N תקף',
-        'חסרים',
-        'ממוצע',
-        'חציון',
-        'רבעון 1',
-        'רבעון 3',
-        'שכיח',
-        'סטיית תקן מדגמית',
-        'שונות מדגמית',
-        'מינימום',
-        'מקסימום',
-        'טווח',
-        'אלפא קרונבאך',
-      ];
-    return `<section class="analysis-spss-output analysis-data-consolidation"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('ריכוז תוצאות')}</span><h3>${uiText('ריכוז נתונים')}</h3></div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisPrintConsolidation()">${uiText('הדפסה')}</button><button type="button" class="primary" onclick="analysisDownloadConsolidationExcel()">${uiText('⬇ הורדת קובץ Excel')}</button><button type="button" onclick="analysisToggleDataConsolidation()">${uiText('סגירה')}</button></div></div><p class="analysis-help">${uiText('הטבלה כוללת שורה לכל היגד בכל מדד, וגם שורת סיכום לכל מדד. נתוני האלפא מופיעים בשורת הסיכום אם חושבו. קובץ Excel נשמר עם ערכים מספריים ותצוגה מימין לשמאל.')}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr>${headers.map((x) => `<th>${uiText(x)}</th>`).join('')}</tr></thead><tbody>${data.map((x) => `<tr class="${x.type === 'סיכום המדד' ? 'analysis-spss-total' : ''}"><td>${escA(x.measure)}</td><td>${escA(uiText(x.type))}</td><td class="spss-name">${escA(x.name)}</td><td>${x.valid}</td><td>${x.missing}</td><td>${fmt(x.mean)}</td><td>${fmt(x.median)}</td><td>${fmt(x.q1)}</td><td>${fmt(x.q3)}</td><td>${fmt(x.mode)}</td><td>${fmt(x.sd)}</td><td>${fmt(x.variance)}</td><td>${fmt(x.min)}</td><td>${fmt(x.max)}</td><td>${fmt(x.range)}</td><td>${fmt(x.alpha)}</td></tr>`).join('')}</tbody></table></div></section>`;
+      fmt = (x?: number | null) => (Number.isFinite(x) ? x!.toFixed(2) : '—');
+    return `<section class="analysis-spss-output analysis-data-consolidation"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('ריכוז תוצאות')}</span><h3>${uiText('ריכוז נתונים')}</h3></div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisPrintConsolidation()">${uiText('הדפסה')}</button><button type="button" class="primary" onclick="analysisDownloadConsolidationExcel()">${uiText('⬇ הורדת קובץ Excel')}</button><button type="button" onclick="analysisToggleDataConsolidation()">${uiText('סגירה')}</button></div></div><p class="analysis-help">${uiText('הטבלה כוללת שורה לכל היגד בכל מדד, וגם שורת סיכום לכל מדד. נתוני האלפא מופיעים בשורת הסיכום אם חושבו. קובץ Excel שומר את הערכים המספריים ומשתמש בכיוון של שפת הייצוא.')}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr>${consolidationHeaders.map((x) => `<th>${uiText(x)}</th>`).join('')}</tr></thead><tbody>${data.map((x) => `<tr class="${x.type === 'סיכום המדד' ? 'analysis-spss-total' : ''}"><td>${escA(x.measure)}</td><td>${escA(uiText(x.type))}</td><td class="spss-name">${escA(x.name)}</td><td>${x.valid}</td><td>${x.missing}</td><td>${fmt(x.mean)}</td><td>${fmt(x.median)}</td><td>${fmt(x.q1)}</td><td>${fmt(x.q3)}</td><td>${fmt(x.mode)}</td><td>${fmt(x.sd)}</td><td>${fmt(x.variance)}</td><td>${fmt(x.min)}</td><td>${fmt(x.max)}</td><td>${fmt(x.range)}</td><td>${fmt(x.alpha)}</td></tr>`).join('')}</tbody></table></div></section>`;
   }
   window.analysisToggleDataConsolidation = () => {
     A.showDataConsolidation = !A.showDataConsolidation;
@@ -2328,34 +2332,19 @@
   window.analysisDownloadConsolidationExcel = () => {
     const data = consolidatedData();
     if (!data.length) return toast(uiText('אין עדיין תוצאות לריכוז.'), true);
-    const ctx = articleContext(),
-      headers = [
-        'מדד',
-        'סוג שורה',
-        'היגד / מדד',
-        'N תקף',
-        'חסרים',
-        'ממוצע',
-        'חציון',
-        'רבעון 1',
-        'רבעון 3',
-        'שכיח',
-        'סטיית תקן מדגמית',
-        'שונות מדגמית',
-        'מינימום',
-        'מקסימום',
-        'טווח',
-        'אלפא קרונבאך',
-      ],
+    const language = reportLanguage(),
+      text = (source: string) => window.MerhavUI?.t(source, language) ?? source,
+      ctx = articleContext(),
+      headers = consolidationHeaders.map(text),
       matrix = [
-        ['ריכוז נתונים סטטיסטיים'],
-        ['מחקר', ctx.paper?.title || 'לא נבחר מחקר'],
-        ['קובץ', A.name, 'מספר שורות', A.rows.length],
+        [text('ריכוז נתונים סטטיסטיים')],
+        [text('מחקר'), ctx.paper?.title || text('לא נבחר מחקר')],
+        [text('קובץ'), A.name, text('מספר שורות'), A.rows.length],
         [],
         headers,
         ...data.map((x) => [
           x.measure,
-          x.type,
+          text(x.type),
           x.name,
           x.valid,
           x.missing,
@@ -2413,7 +2402,7 @@
       },
       {
         name: 'xl/workbook.xml',
-        body: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="ריכוז נתונים" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029"/></workbook>',
+        body: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="${escapeXml(text('ריכוז נתונים'))}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029"/></workbook>`,
       },
       {
         name: 'xl/_rels/workbook.xml.rels',
@@ -2425,16 +2414,16 @@
       },
       {
         name: 'xl/worksheets/sheet1.xml',
-        body: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView rightToLeft="1" showGridLines="1"><selection activeCell="A1" sqref="A1"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="3" width="48" customWidth="1"/><col min="4" max="16" width="16" customWidth="1"/></cols><sheetData>${sheetRows}</sheetData><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`,
+        body: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0" rightToLeft="${language === 'en' ? '0' : '1'}" showGridLines="1"><selection activeCell="A1" sqref="A1"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="3" width="48" customWidth="1"/><col min="4" max="16" width="16" customWidth="1"/></cols><sheetData>${sheetRows}</sheetData><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`,
       },
     ];
     const bytes = makeStoredZip(files),
       blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
       url = URL.createObjectURL(blob),
       a = document.createElement('a'),
-      code = ctx.paper?.code || 'מחקר';
+      code = ctx.paper?.code || text('מחקר');
     a.href = url;
-    a.download = `${uiText('ריכוז_נתונים_')}${code}.xlsx`;
+    a.download = `${text('ריכוז_נתונים_')}${code}.xlsx`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 3000);
   };

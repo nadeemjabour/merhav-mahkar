@@ -305,3 +305,61 @@ test('the browser sends the chosen report language separately from the interface
   assert.equal(toasts.length, 2);
   assert.equal(paper.language, 'עברית');
 });
+
+test('Excel export localizes the worksheet and retains numeric values and measure names', async () => {
+  const { scores: measures } = await scores('app');
+  const { JSZip } = require('../app/document-libraries.cjs');
+  const fileName = 'مادة · données.csv';
+  const measureName = 'ממוצע';
+  const arabicLabels: Record<string, string> = { 'ממוצע': 'المتوسط', 'ריכוז נתונים': 'ملخص البيانات' };
+  const englishLabels: Record<string, string> = { 'ממוצע': 'Mean', 'ריכוז נתונים': 'Data summary' };
+  const exportedFiles: Blob[] = [];
+  const context = vm.createContext({
+    window: {
+      MerhavUI: {
+        language: 'en',
+        t(source: string, language: AnalysisReportLanguage) {
+          return (language === 'ar' ? arabicLabels : englishLabels)[source] ?? source;
+        },
+      },
+    },
+    document: { head: { append() {} }, createElement: () => ({ click() {} }) },
+    S: { papers: [{ id: 'p1', title: 'Synthetic study', language: 'עברית' }], chapters: [] },
+    go() {},
+    uiText: String,
+    TextEncoder,
+    Blob,
+    URL: {
+      createObjectURL(blob: Blob) {
+        exportedFiles.push(blob);
+        return 'blob:excel';
+      },
+    },
+    setTimeout() {},
+  });
+  const source = require('node:fs').readFileSync(require.resolve('../app/analysis-workbench.js'), 'utf8');
+  vm.runInContext(source, context);
+  Object.assign(context.window.analysisWorkbench, {
+    name: fileName,
+    paperId: 'p1',
+    results: [{ ...measures[0], name: measureName, items: [], mean: 3.125 }],
+  });
+  for (const [lang, direction, header, sheetName] of [
+    ['en', '0', 'Mean', 'Data summary'],
+    ['ar', '1', 'المتوسط', 'ملخص البيانات'],
+  ] as const) {
+    context.window.MerhavUI.language = lang;
+    context.window.analysisDownloadConsolidationExcel();
+    const newestExport = exportedFiles.pop();
+    if (!newestExport) throw Error('Expected a downloadable workbook');
+    const zip = await JSZip.loadAsync(await newestExport.arrayBuffer());
+    const sheet = await zip.file('xl/worksheets/sheet1.xml').async('string');
+    const book = await zip.file('xl/workbook.xml').async('string');
+    assert.ok(sheet.includes('rightToLeft="' + direction + '"'));
+    assert.ok(sheet.includes('>' + header + '</t>'));
+    assert.ok(sheet.includes('>' + measureName + '</t>'));
+    assert.ok(sheet.includes(fileName));
+    assert.ok(sheet.includes('<v>3.125</v>'));
+    assert.ok(book.includes('name="' + sheetName + '"'));
+  }
+});

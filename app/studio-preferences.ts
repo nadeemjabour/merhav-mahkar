@@ -83,12 +83,12 @@
   const storedTheme = read(themeKey);
   let explicitTheme: WorkspaceTheme | null = keyIsTheme(storedTheme) ? storedTheme : null;
 
-  function t(source: string): string {
-    if (language === 'he' || typeof source !== 'string' || !source) return source;
+  function t(source: string, targetLanguage: WorkspaceLanguage = language): string {
+    if (targetLanguage === 'he' || typeof source !== 'string' || !source) return source;
     const key = source.trim();
     const pair = chrome[key] || window.MerhavCoreLocales?.[key] ||
       window.MerhavModuleLocales?.[key] || window.MerhavMessages?.[key];
-    const translation = Array.isArray(pair) && pair[language === 'en' ? 0 : 1];
+    const translation = Array.isArray(pair) && pair[targetLanguage === 'en' ? 0 : 1];
     return translation ? source.replace(key, () => translation) : source;
   }
 

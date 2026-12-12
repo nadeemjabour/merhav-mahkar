@@ -88,13 +88,13 @@
     let language = keyIsLanguage(storedLanguage) ? storedLanguage : 'he';
     const storedTheme = read(themeKey);
     let explicitTheme = keyIsTheme(storedTheme) ? storedTheme : null;
-    function t(source) {
-        if (language === 'he' || typeof source !== 'string' || !source)
+    function t(source, targetLanguage = language) {
+        if (targetLanguage === 'he' || typeof source !== 'string' || !source)
             return source;
         const key = source.trim();
         const pair = chrome[key] || window.MerhavCoreLocales?.[key] ||
             window.MerhavModuleLocales?.[key] || window.MerhavMessages?.[key];
-        const translation = Array.isArray(pair) && pair[language === 'en' ? 0 : 1];
+        const translation = Array.isArray(pair) && pair[targetLanguage === 'en' ? 0 : 1];
         return translation ? source.replace(key, () => translation) : source;
     }
     function applyDocument() {

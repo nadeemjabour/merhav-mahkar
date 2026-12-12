@@ -8,6 +8,7 @@ export = async function exportChapter({
   paperId,
   chapterId,
   format,
+  documentLanguage,
   root,
   paperDir,
   word,
@@ -40,7 +41,7 @@ export = async function exportChapter({
     name = base + '.' + format;
   while (fs.existsSync(path.join(dir, name))) name = base + '_v' + ++version + '.' + format;
   let buffer;
-  if (format === 'docx') buffer = await word(p, chapters);
+  if (format === 'docx') buffer = await word(p, chapters, documentLanguage);
   else {
     let byId = new Map(all.map((c) => [c.id, c]));
     buffer = Buffer.from(

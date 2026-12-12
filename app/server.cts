@@ -9,6 +9,7 @@ import type {
   Reassign,
 } from '../contracts/runtime.js';
 import type { InterviewQuery, ImportRequest, VersionRequest } from '../contracts/qualitative.js';
+import type { DocumentLanguage } from '../contracts/documents.js';
 const http: typeof import('node:http') = require('node:http'),
   fs: typeof import('node:fs') = require('node:fs'),
   path: typeof import('node:path') = require('node:path'),
@@ -660,13 +661,14 @@ const server = http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(location(f)));
     }
     if (req.method === 'POST' && u.pathname === '/api/export-writing') {
-      let b = await body<{ paperId: string; format: string; chapterId?: string }>(req),
+      let b = await body<{ paperId: string; format: string; chapterId?: string; documentLanguage?: DocumentLanguage }>(req),
         s = read(),
         file = await require('./chapter-exports.cjs')({
           s,
           paperId: b.paperId,
           chapterId: b.chapterId,
           format: b.format,
+          documentLanguage: b.documentLanguage,
           root,
           paperDir,
           word,
@@ -675,7 +677,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { state: save(s, s.rev), file });
     }
     if (req.method === 'POST' && u.pathname === '/api/session') {
-      let b = await body(req),
+      let b = await body<{ paperId: string; documentLanguage?: DocumentLanguage }>(req),
         s = read(),
         p = s.papers.find((x) => x.id === b.paperId);
       if (!p) throw Error('מאמר לא נמצא');
@@ -698,7 +700,7 @@ const server = http.createServer(async (req, res) => {
           dir = path.join(paperDir(p), 'טיוטות ופרקים');
         while (fs.existsSync(path.join(dir, name))) name = base + '_v' + ++n + '.docx';
         let dest = path.join(dir, name),
-          buffer = await word(p, c.id === 'full' ? chapters : [c as RuntimeChapter]);
+          buffer = await word(p, c.id === 'full' ? chapters : [c as RuntimeChapter], b.documentLanguage);
         fs.writeFileSync(dest, buffer, { flag: 'wx' });
         for (let old of s.files.filter((f) => f.paperId === p.id && f.chapterId === c.id && f.generated))
           old.latest = false;

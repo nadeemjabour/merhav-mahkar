@@ -1,4 +1,4 @@
-type AnalysisReportLanguage = 'he' | 'en' | 'ar';
+type AnalysisReportLanguage = import('./language.js').WorkspaceLanguage;
 
 interface WorkDescription {
   n: number;
