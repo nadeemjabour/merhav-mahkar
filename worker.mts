@@ -403,7 +403,7 @@ export default {
           ...b,
           paperTitle: p.title,
           fileName: f.name,
-          createdAt: new Date().toLocaleDateString('he-IL'),
+          createdAt: new Date().toISOString(),
         });
         const name = p.code + '_דוח_ניתוח_' + dateStamp() + '.docx',
           out = {

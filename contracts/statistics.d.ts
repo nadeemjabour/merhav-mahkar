@@ -1,3 +1,5 @@
+type AnalysisReportLanguage = 'he' | 'en' | 'ar';
+
 interface WorkDescription {
   n: number;
   mean: number | null;

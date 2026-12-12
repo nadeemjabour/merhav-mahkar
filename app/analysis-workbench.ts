@@ -1,5 +1,25 @@
 // CSV analysis workspace. Parsing and all calculations run in the browser.
 (() => {
+  Object.assign((window.MerhavMessages ||= {}), {
+    'שפת דוח Word': ['Word report language', 'لغة تقرير Word'],
+    'שפת הדוח אינה נתמכת.': ['The report language is unsupported.', 'لغة التقرير غير مدعومة.'],
+    'קובץ הנתונים השמור לא נמצא': ['The saved data file was not found.', 'لم يُعثر على ملف البيانات المحفوظ.'],
+    'אין מדדים מחושבים להכללה בדוח': ['There are no calculated measures to include in the report.', 'لا توجد مقاييس محسوبة لإدراجها في التقرير.'],
+  } satisfies WorkspaceCatalog);
+  const reportLanguages = { he: 'עברית', en: 'English', ar: 'العربية' } satisfies Record<AnalysisReportLanguage, string>;
+  let chosenReportLanguage: AnalysisReportLanguage | undefined;
+  function reportLanguage() {
+    return chosenReportLanguage ?? window.MerhavUI?.language ?? 'he';
+  }
+  function reportLanguageControl() {
+    const selected = reportLanguage();
+    return `<label class="analysis-field">${uiText('שפת דוח Word')}
+      <select data-analysis-report-language>
+        ${Object.entries(reportLanguages).map(([language, label]) =>
+          `<option value="${language}" lang="${language}" ${selected === language ? 'selected' : ''}>${label}</option>`).join('')}
+      </select>
+    </label>`;
+  }
   const A: Workbench = (window.analysisWorkbench = {
     file: null,
     name: '',
@@ -1455,6 +1475,11 @@
     renderBody();
   };
   function bindResultControls() {
+    const reportSelect = document.querySelector<HTMLSelectElement>('[data-analysis-report-language]');
+    reportSelect?.addEventListener('change', () => {
+      if (Object.hasOwn(reportLanguages, reportSelect.value))
+        chosenReportLanguage = reportSelect.value as AnalysisReportLanguage;
+    });
     document
       .querySelectorAll<HTMLSelectElement>('[data-output-choice]')
       .forEach(
@@ -2558,7 +2583,7 @@
       : '<aside class="analysis-context-card warning">' +
         uiText('יש לבחור מחקר כדי ליצור פסקה מותאמת לתוכנו.') +
         '</aside>';
-    return `<section id="analysis-results-panel" class="analysis-panel analysis-results-panel"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('תוצאות')}</span><h3>${uiText('מדדים שאושרו וחושבו')}</h3></div><div class="analysis-results-actions"><button type="button" onclick="go('dashboard')">${uiText('← חזרה ללוח הבקרה')}</button><button type="button" class="analysis-word-report" onclick="analysisDownloadWordReport()">${uiText('⬇ הפקת דוח מסכם ב־Word')}</button><button type="button" onclick="analysisRestoreSaved()">${uiText('↻ שחזור ניתוח שמור')}</button><button type="button" onclick="analysisDownload()">${uiText('הורדת CSV עם ציונים')}</button><button type="button" class="primary" onclick="analysisToggleDataConsolidation()">${uiText('ריכוז נתונים')}</button></div></div>${A.showDataConsolidation ? renderDataConsolidation() : ''}<div class="analysis-save-banner"><b>${uiText('שמירת הניתוח')}</b><span class="analysis-save-status">${escA(A.saveStatus || uiText('השינויים נשמרים באחסון הפרטי של האתר לפי הקובץ והמחקר.'))}</span><small>${uiText('לשחזור בהמשך: פתחו שוב את אותו קובץ CSV או לחצו על „שחזור ניתוח שמור”.')}</small></div><div class="analysis-result-tabs"><button type="button" class="${A.resultView === 'cards' ? 'active' : ''}" onclick="analysisSetResultView('cards')">${uiText('כרטיסי מדדים')}</button><button type="button" class="${A.resultView === 'spss' ? 'active' : ''}" onclick="analysisSetResultView('spss')">${uiText('טבלאות פלט')}</button><button type="button" class="${A.resultView === 'inferential' ? 'active' : ''}" onclick="analysisSetResultView('inferential')">${uiText('מבחנים ומתאמים ואלפא')}</button></div>${A.resultView === 'cards' ? summary : A.resultView === 'inferential' ? renderInferentialTools() + measureComparisonTables() : renderSpssOutput(f) + spss + measureComparisonTables()}<h3 id="analysis-article-context" class="analysis-subtitle">${uiText('התאמה למאמר ופסקה לכתיבה')}</h3>${draft}${contextPanel}<div class="analysis-stop-note">${uiText('הפסקה היא טיוטה תיאורית לפי תוכן המחקר השמור. היא אינה קובעת שהמשתנה משפיע על המחקר ואינה מחליפה בדיקת התאמה תאורטית ושאלת מחקר.')}</div></section>`;
+    return `<section id="analysis-results-panel" class="analysis-panel analysis-results-panel"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('תוצאות')}</span><h3>${uiText('מדדים שאושרו וחושבו')}</h3></div><div class="analysis-results-actions"><button type="button" onclick="go('dashboard')">${uiText('← חזרה ללוח הבקרה')}</button>${reportLanguageControl()}<button type="button" class="analysis-word-report" onclick="analysisDownloadWordReport()">${uiText('⬇ הפקת דוח מסכם ב־Word')}</button><button type="button" onclick="analysisRestoreSaved()">${uiText('↻ שחזור ניתוח שמור')}</button><button type="button" onclick="analysisDownload()">${uiText('הורדת CSV עם ציונים')}</button><button type="button" class="primary" onclick="analysisToggleDataConsolidation()">${uiText('ריכוז נתונים')}</button></div></div>${A.showDataConsolidation ? renderDataConsolidation() : ''}<div class="analysis-save-banner"><b>${uiText('שמירת הניתוח')}</b><span class="analysis-save-status">${escA(A.saveStatus || uiText('השינויים נשמרים באחסון הפרטי של האתר לפי הקובץ והמחקר.'))}</span><small>${uiText('לשחזור בהמשך: פתחו שוב את אותו קובץ CSV או לחצו על „שחזור ניתוח שמור”.')}</small></div><div class="analysis-result-tabs"><button type="button" class="${A.resultView === 'cards' ? 'active' : ''}" onclick="analysisSetResultView('cards')">${uiText('כרטיסי מדדים')}</button><button type="button" class="${A.resultView === 'spss' ? 'active' : ''}" onclick="analysisSetResultView('spss')">${uiText('טבלאות פלט')}</button><button type="button" class="${A.resultView === 'inferential' ? 'active' : ''}" onclick="analysisSetResultView('inferential')">${uiText('מבחנים ומתאמים ואלפא')}</button></div>${A.resultView === 'cards' ? summary : A.resultView === 'inferential' ? renderInferentialTools() + measureComparisonTables() : renderSpssOutput(f) + spss + measureComparisonTables()}<h3 id="analysis-article-context" class="analysis-subtitle">${uiText('התאמה למאמר ופסקה לכתיבה')}</h3>${draft}${contextPanel}<div class="analysis-stop-note">${uiText('הפסקה היא טיוטה תיאורית לפי תוכן המחקר השמור. היא אינה קובעת שהמשתנה משפיע על המחקר ואינה מחליפה בדיקת התאמה תאורטית ושאלת מחקר.')}</div></section>`;
   }
   window.analysisDownloadReport = () => {
     if (!A.results?.length) return toast(uiText('חשבו מדד אחד לפחות לפני הפקת דוח.'), true);
@@ -2626,6 +2651,7 @@
           } catch {}
           comparisons.push({
             pair: a.name + ' מול ' + b.name,
+            measures: [a.name, b.name],
             n: pairs.length,
             meanDifference,
             t: `t(${pairs.length - 1}) = ${Number.isFinite(t) ? t.toFixed(2) : '∞'}`,
@@ -2650,11 +2676,16 @@
           items: r.items,
           reverse: r.reverse,
           itemsTable: itemDescriptives(r),
-          paragraph: A.paragraphs[String(i)] ?? makeParagraph(r, ctx),
+          paragraph: A.paragraphs[String(i)],
         })),
         payload = {
           paperId: A.paperId,
           fileId: A.savedFileId,
+          reportLanguage: reportLanguage(),
+          paragraphContext: {
+            chapterTitle: ctx.chapter && 'id' in ctx.chapter ? ctx.chapter.title : undefined,
+            excerpt: ctx.text,
+          },
           rowCount: A.rows.length,
           columnCount: A.headers.length,
           paperTitle: ctx.paper?.title || 'לא נבחר מחקר',
@@ -2680,7 +2711,7 @@
         body: JSON.stringify(payload),
       });
       const saved = await res.json();
-      if (!res.ok) throw Error(saved.error || uiText('הפקת הדוח נכשלה'));
+      if (!res.ok) throw Error(uiText(saved.error || 'הפקת הדוח נכשלה'));
       acceptSavedState(saved.state);
       const fileRes = await fetch('/api/file/' + encodeURIComponent(saved.file.id));
       if (!fileRes.ok) throw Error(uiText('הדוח נשמר, אך ההורדה נכשלה. פתחו אותו ב„קבצים וגרסאות”.'));

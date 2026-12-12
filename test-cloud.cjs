@@ -421,6 +421,38 @@ class Bucket {
     assert.equal((await readInterviews(study.id, { interviewId: intake.interviewId })).interview.selected.number, 2);
     assert.deepEqual((await readInterviews('paper1')).interviews.map((row) => row.id), [otherIntake.interviewId]);
     console.log('PASS qualitative transcripts: consent, source preservation, study scope, readiness, versioning, conflicted saves, private reads and scoped backup');
+    const csv = 'score\n2\n3\n4\n';
+    const sourceFile = (await uploadCopy('localized-report.csv', csv)).file;
+    const reportRequest = {
+        paperId: study.id,
+        fileId: sourceFile.id,
+        measures: [{ name: 'درجة · Score', valid: 3, mean: 3, missing: 0 }],
+    };
+    const priorStorageRevision = env.BUCKET.rev;
+    const invalidLanguage = await worker.fetch(new Request('https://example.test/api/analysis-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...reportRequest, reportLanguage: 'de' }),
+    }), env);
+    assert.equal(invalidLanguage.status, 400);
+    assert.equal((await invalidLanguage.json()).error, 'שפת הדוח אינה נתמכת.');
+    assert.equal(env.BUCKET.rev, priorStorageRevision);
+    for (const [reportLanguage, title, rtl] of [
+        ['en', 'Data analysis report', false],
+        ['ar', 'تقرير تحليل البيانات', true],
+    ]) {
+        const savedReport = await (await request('/api/analysis-report', { ...reportRequest, reportLanguage })).json();
+        assert.equal(savedReport.file.paperId, study.id);
+        assert.equal(savedReport.state.files.find((entry) => entry.id === sourceFile.id).paperId, 'paper1');
+        const content = await (await request('/api/file/' + savedReport.file.id)).arrayBuffer();
+        const xml = await (await JSZip.loadAsync(content)).file('word/document.xml').async('string');
+        assert.ok(xml.includes(title));
+        assert.ok(xml.includes(study.title));
+        assert.ok(xml.includes(sourceFile.name));
+        assert.equal(/<w:bidiVisual\b/.test(xml), rtl);
+    }
+    assert.equal(await (await request('/api/file/' + sourceFile.id)).text(), csv);
+    console.log('PASS statistical Word export: output language, direction, source association and unchanged CSV.');
     console.log('PASS cloud: records, chapters, file recovery, scoped conversations, Word export, full and paper ZIP restore');
 })().catch((e) => {
     console.error(e.message.slice(0, 1200));
