@@ -57,7 +57,7 @@ interface ActivityGroup {
   items: ActivityRecord[];
 }
 interface ChatLink { kind: string; id: string; paperId: string }
-interface ChatMessage { role: string; text: string; links?: ChatLink[] }
+interface ChatMessage { date?:string; role: string; text: string; links?: ChatLink[] }
 interface ChatConversation { messages: ChatMessage[] }
 interface WorkspaceState {
   analyses: WorkspaceAnalysis[];

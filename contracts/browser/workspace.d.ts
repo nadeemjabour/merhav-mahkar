@@ -95,3 +95,27 @@ declare function registrySources(x: StoredRow): string;
 declare function adapt(id:string):void;
 declare function openStatisticsFromAnalysisPlan(plan:WorkspaceAnalysis):void;
 declare function setDataAnalysisStudy(id?:string):void;
+
+declare let chatLoading: boolean, chatLoadFailed: boolean, chatMotionOverride: boolean | null;
+declare const pendingChatSends: Map<string, Promise<ChatConversation>>;
+declare function chatMotionPaused(): boolean;
+declare function prepareResearchAudio(): void;
+declare function stopSpeech(showNotice?: boolean): void;
+interface Window {
+  SpeechRecognition?: new () => ResearchRecognition;
+  webkitSpeechRecognition?: new () => ResearchRecognition;
+  webkitAudioContext?: typeof AudioContext;
+}
+interface ResearchRecognition {
+  lang:string;
+  continuous:boolean;
+  interimResults:boolean;
+  onresult: null | ((event:{resultIndex:number;results:SpeechRecognitionResultList})=>void);
+  onerror: null | ((event:{error:string})=>void);
+  onspeechend: null | (()=>void);
+  onend: null | (()=>void);
+  start():void;
+  stop():void;
+  abort():void;
+}
+declare function canReadResearchAnswer():boolean;
