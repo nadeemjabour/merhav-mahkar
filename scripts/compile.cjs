@@ -9,7 +9,7 @@ const compilerPackage = require.resolve('typescript/package.json');
 const compiler = path.resolve(path.dirname(compilerPackage),require(compilerPackage).bin.tsc);
 
 // Only these modules have a preserved implementation and a reviewed runtime path.
-const modules = ['research-read'];
+const modules = ['research-read','aurora-tokens'];
 function compile(write = false) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(),'workspace-ts-'));
   try {

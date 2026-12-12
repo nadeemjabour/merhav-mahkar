@@ -31,3 +31,14 @@ for(const [name,theme] of Object.entries(themes)){
     }
   });
 }
+
+test('Aurora preserves the full M04 cascade, aliases and immutable palettes', () => {
+  const original = require('../compat/aurora-tokens.cjs');
+  const current = require('../app/aurora-tokens.cjs');
+  assert.deepStrictEqual(Object.keys(current),Object.keys(original));
+  assert.deepStrictEqual(current.themes,original.themes);
+  assert.ok(Object.isFrozen(current.themes));
+  for (const theme of Object.values(current.themes)) assert.ok(Object.isFrozen(theme));
+  assert.equal(current.themeCSS(),original.themeCSS());
+  assert.ok(require('../app/render-workspace.cjs')().includes(original.themeCSS()));
+});
