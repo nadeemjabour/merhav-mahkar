@@ -87,3 +87,5 @@ declare function persist(): Promise<void>;
 declare function openTaskRange(range: string): void;
 declare let workspaceChapterId: string;
 declare function chapterWritingDraft(chapter: WorkspaceChapter): WritingDraft | undefined;
+declare function orbitalLibraryIsStacked(root: Element): boolean;
+declare function go(view: string, study?: string, options?: object): void;

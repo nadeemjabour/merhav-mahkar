@@ -31,6 +31,8 @@ interface WorkspaceFile extends StoredRow {
 }
 interface WorkspaceSource extends StoredRow {
   authors?: string;
+  fileId?: string;
+  link?: string;
   year?: string;
   journal?: string;
   chapterId?: string;
