@@ -6,6 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "compile": "node scripts/compile.cjs --write",
     "build": "node build-vercel.cjs",
     "check": "node scripts/check.cjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",

@@ -1,3 +1,4 @@
+require('./scripts/compile.cjs')();
 const fs=require('node:fs'),path=require('node:path');
 let out="import {Buffer} from 'node:buffer';\n";
 out+=fs.readFileSync('vendor/docx.js','utf8')+'\n';

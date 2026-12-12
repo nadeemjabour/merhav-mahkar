@@ -52,3 +52,68 @@ test('the existing read argument validator still rejects writes, bad arguments a
   assert.throws(()=>callReadTool(state,'list_research_projects',{unapproved:true}),{code:'VALIDATION_ERROR'});
   assert.throws(()=>callReadTool(state,'update_research_task',{}),/Unknown read-only tool/);
 });
+
+const original = require('../compat/research-read.cjs');
+
+test('read results match M04 including key order, empty dates and legacy note precedence', () => {
+  const state = freeze({
+    papers:[{id:'p',title:'بحث · מחקר · Research',code:'01',privateField:true},{id:'q',title:''}],
+    tasks:[
+      {id:'a',paperId:'p',notes:' new ',note:'old',due:'2026-12-20',legacy:{keep:true}},
+      {id:'b',paperId:'missing',notes:'',note:'fallback',start:null,due:''},
+      {id:'c',paperId:'q',notes:'  ',note:'fallback',description:'  ',done:'تم',remaining:'עוד'},
+      {id:'d'}
+    ]
+  });
+  function compare(actual, expected) {
+    assert.deepStrictEqual(actual, expected);
+    assert.equal(JSON.stringify(actual), JSON.stringify(expected));
+  }
+  for (const input of [state, freeze({})]) {
+    compare(listProjects(input), original.listProjects(input));
+    for (const task of state.tasks) compare(taskRecord(task,input), original.taskRecord(task,input));
+  }
+});
+
+test('direct and bundled MCP reads agree on success, validation and project isolation', async t => {
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,11,12)});
+  const {handleMcp} = require('../mcp-tasks.cjs');
+  const {default:worker} = await import('../dist/server/workspace.mjs');
+  const state = freeze({
+    papers:[{id:'p',title:'بحث · מחקר · Research'},{id:'q'}],
+    tasks:[{id:'a',paperId:'p',title:'Review',note:'ישן',privateField:true},{id:'b',paperId:'q'}]
+  });
+  const env = {MCP_OWNER_EMAIL:'owner@example.com',BUCKET:{
+    get:async key => {
+      assert.equal(key,'state.json');
+      return {etag:'test',json:async () => structuredClone(state)};
+    }
+  }};
+  for (const [name,args,error] of [
+    ['list_research_projects',{}],
+    ['list_research_tasks',{research_project_id:'p'}],
+    ['search_research_tasks',{query:'Review'}],
+    ['get_research_task',{task_id:'a',research_project_id:'p'}],
+    ['get_research_task',{},'VALIDATION_ERROR'],
+    ['get_research_task',{task_id:7},'VALIDATION_ERROR'],
+    ['get_research_task',{task_id:'a',research_project_id:'q'},'TASK_NOT_FOUND'],
+    ['list_research_projects',{extra:true},'VALIDATION_ERROR']
+  ]) {
+    const request = new Request('https://site.example/mcp',{
+      method:'POST',
+      headers:{'content-type':'application/json','oai-authenticated-user-id':'test',
+        'oai-authenticated-user-email':env.MCP_OWNER_EMAIL},
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})
+    });
+    const direct = await handleMcp(request.clone(),env,async () => ({s:state}));
+    const bundled = await worker.fetch(request,env);
+    assert.equal(direct.status,200);
+    assert.equal(bundled.status,direct.status);
+    const body = await direct.text();
+    assert.equal(await bundled.text(),body);
+    const {result} = JSON.parse(body);
+    assert.equal(result.isError,Boolean(error));
+    if (error) assert.equal(result.structuredContent.error_code,error);
+    else assert.deepEqual(result.structuredContent,callReadTool(state,name,args));
+  }
+});

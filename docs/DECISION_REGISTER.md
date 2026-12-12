@@ -1,6 +1,6 @@
 # Decision register — v1.1
 
-M00–M04 integrated in `9bdcc8a`. M04.1 mapping and planning authorized. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
+M00–M04 integrated in `9bdcc8a`. M04.1 started with the system map and now proceeds one module at a time. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
 Sources: E00 current request; E01 conversation; E02 recovered governance; E03 original Prompt 3.1. See [evidence](EVIDENCE_REGISTER.md).
 
 The following table preserves the original fifteen decisions. ADR-016 records the subsequent change to delivery order.
@@ -74,3 +74,9 @@ place. No Next.js migration, UI library, font service or new feature is selected
 Exact token/component choices, completed local tests/browser checks and remaining
 validation limits are in the [M03 delivery](M03-AURORA.md).
 The user subsequently approved M03 and authorized M04. See the approval record above.
+
+## ADR-017
+
+**12 December 2026 · Engineering choice for the first two conversions**
+
+Start with the read projections, verify both MCP paths and rehearse recovery before changing Aurora. Preserve each M04 source byte-for-byte in `compat/` for differential testing. Keep the existing runtime paths and Worker module key. Author strict `.cts` modules with type-only imports and CommonJS export assignments. Compile to a temporary directory and check in only the corresponding runtime `.cjs` files so direct Node execution still works before a build. NodeNext resolves the colocated source for type tests. Runtime tests load the actual JavaScript. Check for stale output at build time using the locked development compiler. Revert the relevant conversion as a unit to restore the previous implementation. See the [pilot acceptance criteria](milestones/M04.1/README.md#first-pilot-for-review). This decision covers local engineering only.
