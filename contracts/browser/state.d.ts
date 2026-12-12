@@ -123,6 +123,10 @@ interface ResearchProgress {
   remaining: ProgressGroup;
 }
 interface StudyInstrument extends StoredRow {
+  paperId?:string; paperIds?:string[]; fileId?:string; parentId?:string; importOrder?:number;
+  field?:string; tableGroup?:string; permissions?:string; verificationStatus?:string;
+  questionnaireAvailability?:string; pendingVerification?:string[];
+  verificationSources?:(string | {title?:string; label?:string; url?:string; link?:string})[];
   name?: string;
   type?: string;
   instructions?: string;

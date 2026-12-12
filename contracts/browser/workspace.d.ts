@@ -92,3 +92,4 @@ declare function sorted<T extends {id:string}>(rows: T[]): T[];
 declare function openResearchChat(study?: string): void;
 declare function externalLink(url: string | undefined,label: string): string;
 declare function registrySources(x: StoredRow): string;
+declare function adapt(id:string):void;
