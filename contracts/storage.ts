@@ -45,6 +45,7 @@ export interface ConversationRecord {
   paperId:string;
   messages: unknown[];
   contextPaperId?:string;
+  updated?:string;
 }
 export interface ConversationBucket {
   get(key:string):Promise<{json():Promise<ConversationRecord>} | null>;

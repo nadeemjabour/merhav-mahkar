@@ -12,7 +12,7 @@ const compiler = path.resolve(path.dirname(compilerPackage),require(compilerPack
 const modules = ['server','research-read','aurora-tokens','scalable-type','research-links','file-versions','folder-upload','conversation-storage','chapter-structure','record-saving','workspace-actions','document-libraries','word','chapter-exports','paper-backup','migrate-legacy','instrument-match','research-chat-language','research-chat','qualitative-setup','qualitative-interviews','statistics-engine','analysis-report','mcp-research-resources','standalone-window','research-chat-speech','render-workspace'];
 const browser = ['studio-core-locales','studio-module-locales','studio-visuals','instrument-studio-art','workspace-page-art','research-voice-sculpture','dashboard-orbit','studio-preferences','views/activity','views/opportunities','views/chat','views/settings','views/tasks','views/dashboard','task-priority','views/sources','materials-library','activity-calendar','workspace-page','chapter-writing-view','views/papers','chapter-workflow','chapter-writing','dashboard-desk','research-gallery','dashboard-workflow','research-gantt','task-workflow','task-workbench','research-sections','aurora-studio','research-planner','questionnaire-workflow','publication-opportunities','instrument-registry','analysis-planner-page','research-chat-voice','research-voice-playback','research-chat-ui','workspace-workflows','workspace-core','workspace-views','workspace-startup','file-workflow','file-cabinet','views/files','backup-center','qualitative-workspace','qualitative-interviews','statistics-studio','data-analysis','statistics-workspace','statistics-guided-analysis','analysis-workbench'];
 
-const platform = ['mcp-chapter-actions.cts','mcp-study-work.cts','mcp-analysis.cts','mcp-tasks.cts','server/mcp-resource.mts','server/auth-art.mts','server/auth-style.mts','server/login-cosmos.mts','server/entrance-particles.mts','server/login-background.mts','server/research-entrance.mts','server/auth-page.mts','server/mcp-consent.mts','server/supabase-bucket.mts','server/mcp-database.mts','api/mcp-resource.mts','api/mcp.mts','api/workspace.mts'];
+const platform = ['worker.mts','mcp-chapter-actions.cts','mcp-study-work.cts','mcp-analysis.cts','mcp-tasks.cts','server/mcp-resource.mts','server/auth-art.mts','server/auth-style.mts','server/login-cosmos.mts','server/entrance-particles.mts','server/login-background.mts','server/research-entrance.mts','server/auth-page.mts','server/mcp-consent.mts','server/supabase-bucket.mts','server/mcp-database.mts','api/mcp-resource.mts','api/mcp.mts','api/workspace.mts'];
 
 function compile(write = false) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(),'workspace-ts-'));
@@ -44,9 +44,9 @@ function compile(write = false) {
       }
     }
     for (const [name,source,extension] of outputs) {
-      const file = name + extension;
+      const file = name === 'worker' ? 'worker.js' : name + extension;
       const target = path.join(root,file);
-      let code = fs.readFileSync(path.join(temp,extension === '.js' ? 'browser' : '.',file),'utf8');
+      let code = fs.readFileSync(path.join(temp,extension === '.js' ? 'browser' : '.',name + extension),'utf8');
       // TS 7 inserts a directive that could change the entire concatenated script.
       // Preserve the original classic script context and any nested directives.
       if (extension === '.js') {
