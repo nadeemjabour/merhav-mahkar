@@ -29,7 +29,7 @@ export interface WriteContext {ErrorClass:Failure;baseline?:RecordRow|null;stamp
 export interface ToolArgs {
  [key:string]:unknown;
  research_project_id:string;record_id:string;chapter_id:string;file_id:string;source_id:string;plan_id:string;
- title:string;content:string;reading_status:string;expected_updated_at?:string|null;
+ content_offset?:number;task_id:string;idempotency_key:string;description:string;status:string;priority:string;initial_status:string;due_date?:string;due_from?:string;due_to?:string;parent_chapter_id?:string;title:string;content:string;reading_status:string;expected_updated_at?:string|null;
  offset?:number;limit?:number;text_offset?:number;question:string;outcome:string;predictor:string;
- outcome_scale:string;predictor_scale:string;method:string;section:'plans'|'datasets'|'results';
+ outcome_scale:string;predictor_scale:string;method:string;section:string;
 }
