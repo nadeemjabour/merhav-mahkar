@@ -73,7 +73,6 @@ declare function renderQualitativeWorkspace():void;
 declare function changeDataAnalysisStage(stage:string):void;
 declare function renderDataAnalysisSurface(markup:string,options:{phase:string; studyId?:string; onStage:typeof changeDataAnalysisStage; busy:boolean}):void;
 declare function mountFileCabinet(root:HTMLElement, paper:string, options?:{study:string}):void;
-declare const fileCabinet:{hideInternal(id:string):void};
 declare function setStatisticsWorkspacePlan(plan:string, study:string):void;
 declare function setQualitativeStudy(study:string):void;
 declare let qualitativeInterviewRoute: InterviewRoute | null;
