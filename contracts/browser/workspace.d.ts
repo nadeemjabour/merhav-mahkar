@@ -5,6 +5,8 @@ declare var MerhavCoreLocales: WorkspaceCatalog;
 declare var MerhavMessages: WorkspaceCatalog;
 
 interface DashboardPaper {
+  questions?: string;
+  questionnaireSelections?: {question:string; toolIds:string[]}[];
   readonly id: string;
   readonly title?: string;
   readonly status?: string;
@@ -88,3 +90,4 @@ declare function researchProgress(paper: DashboardPaper): ResearchProgress;
 declare function paperCard(paper: DashboardPaper): string;
 declare function sorted<T extends {id:string}>(rows: T[]): T[];
 declare function openResearchChat(study?: string): void;
+declare function externalLink(url: string | undefined,label: string): string;
