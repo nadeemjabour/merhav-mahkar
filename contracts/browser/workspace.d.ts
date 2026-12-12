@@ -38,7 +38,6 @@ interface Window {
 }
 
 
-declare function openStatisticsFromAnalysisPlan(plan?:WorkspaceAnalysis | string):boolean;
 
 interface Window {
   SpeechRecognition?: new () => ResearchRecognition;
@@ -66,9 +65,6 @@ interface HostedStatistics {
  setStudy(id:string):void;
  updateChrome(active:boolean):void;
 }
-declare function statisticsPlan(): WorkspaceAnalysis | undefined;
-declare function renderStatistics():void;
-declare function setStatisticsWorkspacePlan(plan:string, study:string):void;
 declare function statisticsWorkspaceHash():string;
 type QDraft = import('../qualitative.js').SetupDraft & {approvedAt?:string};
 type QItem = import('../qualitative.js').SetupItem;
@@ -78,5 +74,3 @@ type Transcript = import('../qualitative.js').Transcript;
 type TranscriptDraft = Pick<Transcript,'memo' | 'segments'>;
 type InterviewSegment = import('../qualitative.js').Segment;
 declare const QualitativeSetup:typeof import('../../app/qualitative-setup.cjs');
-declare const statisticsDraft:{paperId?:string};
-declare function setStatisticsStage(stage:string,focus?:boolean):void;
