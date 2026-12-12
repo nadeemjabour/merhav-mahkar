@@ -865,7 +865,7 @@ async function writeResearchRecord(tool, args, identity, readState, writeState, 
         const { data, current, changed } = operation.prepare(state, stamp, baseline);
         baseline ??= current;
         if (changed)
-            saveRecord(state, { kind, data, baseline: current ?? {} });
+            saveRecord(state, { kind: kind, data, baseline: current ?? {} });
         // Commit the receipt with the record. Even a no-op gets a receipt so a later
         // retry cannot reapply the update after an intervening edit.
         state[store] = {
