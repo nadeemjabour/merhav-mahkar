@@ -20,7 +20,7 @@ function openChatSource(link: ChatLink) {
     a.remove();
     return;
   }
-  openPaper(link.paperId);
+  openPaper(link.paperId!);
   if (link.kind === 'task') {
     tab = 'tasks';
     renderBody();

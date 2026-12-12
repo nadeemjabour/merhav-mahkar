@@ -28,6 +28,7 @@ declare function pname(id?: string): string;
 declare function openPaper(id: string, section?: string): void;
 declare function renderBody(): void;
 declare function edit(kind: string, id?: string | null, initial?: object): void;
+declare function api(url: "/api/chat" | `/api/chat?paperId=${string}`, body?:object): Promise<ChatConversation>;
 declare function api(url: string, data?: unknown): Promise<WorkspaceState>;
 declare function uiText(key: string): string;
 declare function esc(value: unknown): string;
@@ -89,16 +90,12 @@ declare function articleAwareEdit(kind: string, id: string | null, initial: obje
 declare function researchProgress(paper: DashboardPaper): ResearchProgress;
 declare function paperCard(paper: DashboardPaper): string;
 declare function sorted<T extends {id:string}>(rows: T[]): T[];
-declare function openResearchChat(study?: string): void;
 declare function externalLink(url: string | undefined,label: string): string;
 declare function registrySources(x: StoredRow): string;
 declare function adapt(id:string):void;
 declare function openStatisticsFromAnalysisPlan(plan:WorkspaceAnalysis):void;
 declare function setDataAnalysisStudy(id?:string):void;
 
-declare let chatLoading: boolean, chatLoadFailed: boolean, chatMotionOverride: boolean | null;
-declare const pendingChatSends: Map<string, Promise<ChatConversation>>;
-declare function chatMotionPaused(): boolean;
 interface Window {
   SpeechRecognition?: new () => ResearchRecognition;
   webkitSpeechRecognition?: new () => ResearchRecognition;
