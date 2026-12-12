@@ -23,6 +23,15 @@ function compile(write = false) {
       ...modules.map(name => [name,'.cts','.cjs']),
       ...browser.map(name => [name,'.ts','.js'])
     ];
+    // A DOM type reference can also load a .cts file. Keep both targets separate,
+    // including when a browser view and its Node domain have identical basenames.
+    const sources = new Set(outputs.map(([name,source]) => name + source));
+    for (const entry of fs.readdirSync(path.join(root,'app'),{recursive:true})) {
+      const file = entry.replaceAll(path.sep,'/');
+      if (/\.c?ts$/.test(file) && !file.endsWith('.d.ts') && !sources.has(file)) {
+        throw Error('Missing compiler registration for app/' + file);
+      }
+    }
     for (const [name,source,extension] of outputs) {
       const file = 'app/' + name + extension;
       const target = path.join(root,file);

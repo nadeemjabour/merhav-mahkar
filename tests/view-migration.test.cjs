@@ -118,3 +118,31 @@ test('reader scope, draft conflicts and deep links preserve the original decisio
   assert.equal(active('JSON.stringify(navigation)'),old('JSON.stringify(navigation)'));
   assert.equal(active("navigation[2][2].interviews.segmentId"),'s');
 });
+
+test('setup and interview review agree in Node and the classic viewer', ()=>{
+  const paper={id:'p',questions:'سؤال\nשאלה'};
+  const read = workspace();
+  const summary = setup => {
+    const draft=setup.createDraft(paper);
+    return JSON.stringify([draft.source,draft.items.map(i=>i.original),setup.approvalError(draft)]);
+  };
+  assert.equal(summary(require('../app/qualitative-setup.cjs')),summary(require('../compat/qualitative-setup.cjs')));
+  assert.equal(summary(read('QualitativeSetup')),summary(require('../app/qualitative-setup.cjs')));
+  for (const folder of ['compat','app']) {
+    const domain=require('../'+folder+'/qualitative-interviews.cjs');
+    const state={papers:[paper]};
+    const command={action:'import',paperId:'p',participantCode:'A',date:'',language:'ar',
+      interviewId:'a1234567-1234-1234-1234-123456789abc',sourceText:'א\r\n[غير واضح]'};
+    assert.throws(()=>domain.save(state,command,'stamp'));
+    assert.equal(state.qualitativeInterviews,undefined);
+    domain.save(state,{...command,consent:true},'stamp');
+    const detail=domain.read(state,command).interview;
+    assert.equal(detail.sourceText,command.sourceText);
+    assert.equal(detail.current.reviewCount,1);
+    assert.equal('qualitativeInterviews' in domain.publicResponse({state}).state,false);
+    const before=structuredClone(state);
+    assert.throws(()=>domain.save(state,{...command,action:'save-version',expectedRevision:1,
+      segments:detail.selected.segments,approve:true,memo:''},'next'));
+    assert.deepEqual(state,before);
+  }
+});
