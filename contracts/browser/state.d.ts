@@ -60,6 +60,7 @@ interface ChatLink { kind: string; id: string; paperId: string }
 interface ChatMessage { role: string; text: string; links?: ChatLink[] }
 interface ChatConversation { messages: ChatMessage[] }
 interface WorkspaceState {
+  analyses: WorkspaceAnalysis[];
   opportunities: Publication[];
   tools: StudyInstrument[];
   rev: number;
@@ -181,4 +182,10 @@ interface Publication extends StoredRow {
   topic?: string;
   type?: string;
   verificationStatus?: string;
+}
+interface WorkspaceAnalysis extends StoredRow {
+  paperId?:string; type?:string; questionText?:string; method?:string; statisticsTest?:string;
+  planningSource?:string; planningInputs?: AnalysisDraft; mapping?:{name:string}[];
+  outcome?:string; predictor?:string; outcomeScale?:string; predictorScale?:string;
+  variables?:string; assumptions?:string; rationale?:string; alternatives?:string; limitations?:string; notes?:string;
 }

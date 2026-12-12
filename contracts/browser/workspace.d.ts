@@ -93,3 +93,5 @@ declare function openResearchChat(study?: string): void;
 declare function externalLink(url: string | undefined,label: string): string;
 declare function registrySources(x: StoredRow): string;
 declare function adapt(id:string):void;
+declare function openStatisticsFromAnalysisPlan(plan:WorkspaceAnalysis):void;
+declare function setDataAnalysisStudy(id?:string):void;
