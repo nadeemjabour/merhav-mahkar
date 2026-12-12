@@ -35,6 +35,14 @@ function compile(write = false) {
         throw Error('Missing compiler registration for app/' + file);
       }
     }
+    for (const directory of ['.', 'server', 'api']) {
+      for (const entry of fs.readdirSync(path.join(root,directory))) {
+        const file = path.posix.join(directory,entry);
+        if (/\.[cm]ts$/.test(file) && !sources.has(file)) {
+          throw Error('Missing compiler registration for ' + file);
+        }
+      }
+    }
     for (const [name,source,extension] of outputs) {
       const file = name + extension;
       const target = path.join(root,file);
