@@ -74,7 +74,6 @@ declare function ganttWorkspaceData(scope?: string): Pick<ViewState,'papers'|'ta
 declare function workspaceFileList(files: readonly WorkspaceFile[]): string;
 declare function persist(): Promise<void>;
 declare let workspaceChapterId: string;
-declare function orbitalLibraryIsStacked(root: Element): boolean;
 declare function go(view: string, study?: string, options?: object): void;
 
 declare function uid(): string;
@@ -83,15 +82,12 @@ declare function api(url: '/api/export-writing', body: object): Promise<{state: 
 declare function api(url: '/api/session', body: object): Promise<{state: WorkspaceState, outputs: WorkspaceFile[]}>;
 declare function files(paperId?: string): string;
 declare function records(kind: string): string;
-declare function workspaceMutation(data: object): Promise<WorkspaceState>;
 declare function acceptSavedState(state: WorkspaceState): void;
 declare function queuedMutation(url: string, body: object): Promise<WorkspaceState>;
 declare function articleAwareEdit(kind: string, id: string | null, initial: object, fields: EditorSchema): void;
 declare function researchProgress(paper: DashboardPaper): ResearchProgress;
 declare function paperCard(paper: DashboardPaper): string;
 declare function sorted<T extends {id:string}>(rows: T[]): T[];
-declare function externalLink(url: string | undefined,label: string): string;
-declare function registrySources(x: StoredRow): string;
 declare function adapt(id:string):void;
 declare function openStatisticsFromAnalysisPlan(plan:WorkspaceAnalysis):void;
 declare function setDataAnalysisStudy(id?:string):void;
