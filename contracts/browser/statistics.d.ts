@@ -29,10 +29,20 @@ interface WorkspaceControls {
   '.statistics-attachment-save':HTMLButtonElement;
   '[data-statistics-save-csv]':HTMLButtonElement;
 }
-type InferenceResult = {error:string};
-declare function initializeStatisticsMapping():void;
-declare const statisticsScaleOptions:string[][];
-declare function statisticsMappingStage():string;
-declare function statisticsAnalysisStage():string;
-declare function statisticsResultsStage():string;
-declare function saveResearchCsv():Promise<void>;
+
+type Calculation<K extends keyof typeof StatisticsEngine> = ReturnType<typeof StatisticsEngine[K]>;
+type GuidedStatistics = Partial<Omit<Calculation<'oneWayAnova'>,'p'> & Calculation<'mannWhitney'>> &
+  Partial<Omit<Calculation<'welch'>,'p'|'t'|'ci'> & Omit<Calculation<'pearson'>,'p'|'ci'>> &
+  {p?:number|null;ci?:number[]|null;rho?:number;pApproximate?:boolean};
+interface GuidedResult {
+  method:string; methodLabel:string; question:string;
+  xName:string; yName:string; groupName:string; groupA:string; groupB:string;
+  missing:number; stats:GuidedStatistics; dataFileName:string;
+  fileId:string|null; paperId:string; engineVersion:string; calculatedAt:string; error?:never;
+}
+type InferenceResult = GuidedResult | {error:string};
+declare let statisticsMethodExplanation:(method:string)=>string;
+interface Window {
+  copyStatisticsDraftParagraph():Promise<void>;
+  copyStatisticsDescriptiveParagraph():Promise<void>;
+}
