@@ -45,6 +45,7 @@ interface ActivityRecord {
   date: string;
   message?: string;
   important?: boolean;
+  manual?: boolean;
   paperId?: string;
   type?: string;
 }
@@ -72,6 +73,8 @@ interface WorkspaceState {
 type ViewState = {readonly [K in keyof WorkspaceState]:
   WorkspaceState[K] extends (infer T)[] ? readonly Readonly<T>[] : WorkspaceState[K]};
 interface Window {
+  activityView?: string;
+  activitySelection?: string;
   activityType?: string;
   activityPaper?: string;
   activityLimit?: number;

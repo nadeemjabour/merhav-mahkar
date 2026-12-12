@@ -82,10 +82,6 @@ declare function api(url: '/api/session', body: object): Promise<{state: Workspa
 declare function files(paperId?: string): string;
 declare function records(kind: string): string;
 declare function workspaceMutation(data: object): Promise<unknown>;
-declare function activityDisplayDate(item: ActivityRecord): Date | null;
-declare function activityCopy(): Record<string,string>;
-declare function filteredActivity(): ActivityRecord[];
-declare function activityViewControls(text: Record<string,string>, calendar?: boolean): string;
 declare function acceptSavedState(state: WorkspaceState): void;
 declare function queuedMutation(url: string, body: object): Promise<WorkspaceState>;
 declare function articleAwareEdit(kind: string, id: string | null, initial: object, fields: EditorSchema): void;
