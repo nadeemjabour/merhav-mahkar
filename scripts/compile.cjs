@@ -9,7 +9,7 @@ const compilerPackage = require.resolve('typescript/package.json');
 const compiler = path.resolve(path.dirname(compilerPackage),require(compilerPackage).bin.tsc);
 
 // Only these modules have a preserved implementation and a reviewed runtime path.
-const modules = ['research-read','aurora-tokens','scalable-type'];
+const modules = ['research-read','aurora-tokens','scalable-type','research-links'];
 const browser = ['studio-core-locales','studio-module-locales','studio-visuals','instrument-studio-art','workspace-page-art','research-voice-sculpture','dashboard-orbit','studio-preferences','views/activity','views/opportunities','views/chat','views/settings','views/tasks','views/dashboard','task-priority','views/sources','materials-library','activity-calendar','workspace-page','chapter-writing-view','views/papers','chapter-workflow','chapter-writing','dashboard-desk','research-gallery','dashboard-workflow','research-gantt','task-workflow','task-workbench','research-sections','aurora-studio','research-planner','questionnaire-workflow','publication-opportunities','instrument-registry','analysis-planner-page','research-chat-voice','research-voice-playback','research-chat-ui','workspace-workflows','workspace-core','workspace-views','workspace-startup'];
 
 function compile(write = false) {
