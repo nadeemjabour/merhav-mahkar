@@ -9,6 +9,7 @@ export type StudyCollection = 'chapters' | 'tasks' | 'notes' | 'files' | 'delete
   | 'sources' | 'opportunities' | 'submissions' | 'requirements' | 'analyses' | 'qualitativeInterviews';
 export type StudyLinks = {papers: {id:string}[]} & Partial<Record<StudyCollection,StudyReference[]>>;
 export interface Attachment extends StudyReference {
+  deletedAt?:string; format?:string;
   id: string;
   name: string;
   category?: string;
@@ -49,3 +50,66 @@ export interface ConversationBucket {
   get(key:string):Promise<{json():Promise<ConversationRecord>} | null>;
   put(key:string,body:string,options:{onlyIf:{etagDoesNotMatch:'*'}}):Promise<unknown>;
 }
+
+export interface StoredRecord extends StudyReference {
+  id: string;
+  title?:string;
+  name?:string;
+  updated?:string;
+  status?:string;
+  start?:string;
+  due?:string;
+  dependency?:string;
+  taskId?:string;
+  fileId?:string;
+  type?:string;
+  parentId?:string;
+  [key:string]:unknown;
+}
+export interface OutlineChapter extends StoredRecord {
+  paperId:string;
+  title:string;
+  standardSection?:number;
+  previousTitle?:string;
+  content?:string;
+  order?:number;
+}
+export interface StoredPaper extends StoredRecord {
+  workingFileId?:string;
+  questionnaireSelections?: {
+    id:string; question:string; toolIds:string[]; rationales?:Record<string,string>; updated?:string;
+  }[];
+}
+export interface StorageEvent {
+  id:string; date:string; message:string; paperId?:string;
+  createdAt?:string; important?:boolean; manual?:boolean; type?:string;
+}
+export type RecordKind = 'papers' | Exclude<StudyCollection,'files'|'deletedFiles'|'qualitativeInterviews'>;
+export type RecordState = Record<RecordKind, StoredRecord[]> & {
+  papers:StoredPaper[];
+  chapters:OutlineChapter[];
+  drafts:{key:string}[];
+  activity:StorageEvent[];
+};
+export interface SaveOperation {
+  kind: RecordKind; data:StoredRecord; baseline?:Partial<StoredRecord>; draftKey?:string; expectExisting?:boolean;
+}
+export interface ActionState extends AttachmentHistory {
+  papers:StoredPaper[];
+  tasks:StoredRecord[];
+  submissions?:StoredRecord[];
+  analyses:StoredRecord[];
+  tools:StoredRecord[];
+  drafts?:{key:string}[];
+  dashboard?:{paperOrder?:string[]};
+  activity:StorageEvent[];
+}
+export type WorkspaceOperation =
+  | {action:'delete-task';taskId:string;expectedTitle:string;expectedUpdated:string}
+  | {action:'save-qualitative-setup';[key:string]:unknown}
+  | {action:'delete-file'|'restore-file';fileId:string}
+  | {action:'delete-analysis-workbench-record';recordId:string}
+  | {action:'delete-statistics-dataset';datasetId:string}
+  | {action:'paper-order';ids:string[]}
+  | {action:'select-questionnaires';paperId:string;question:string;toolIds:string[]}
+  | {action:'activity';day:string;paperId?:string;message:string};
