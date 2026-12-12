@@ -39,7 +39,6 @@ interface Window {
 
 
 declare function openStatisticsFromAnalysisPlan(plan?:WorkspaceAnalysis | string):boolean;
-declare function setDataAnalysisStudy(id?:string):void;
 
 interface Window {
   SpeechRecognition?: new () => ResearchRecognition;
@@ -61,6 +60,7 @@ interface ResearchRecognition {
 interface InterviewRoute {interviewId?:string; versionId?:string; segmentId?:string}
 interface NavigationOptions {statisticsPlanId?:string; interviews?:InterviewRoute | null}
 interface HostedStatistics {
+ selectStage(target:string):void;
  studyId():string;
  render():void;
  setStudy(id:string):void;
@@ -68,11 +68,8 @@ interface HostedStatistics {
 }
 declare function statisticsPlan(): WorkspaceAnalysis | undefined;
 declare function renderStatistics():void;
-declare function changeDataAnalysisStage(stage:string):void;
-declare function renderDataAnalysisSurface(markup:string,options:{phase:string; studyId?:string; onStage:typeof changeDataAnalysisStage; busy:boolean}):void;
 declare function setStatisticsWorkspacePlan(plan:string, study:string):void;
 declare function statisticsWorkspaceHash():string;
-declare function openDataAnalysisPlan(plan?:WorkspaceAnalysis | null,studyId?:string):void;
 type QDraft = import('../qualitative.js').SetupDraft & {approvedAt?:string};
 type QItem = import('../qualitative.js').SetupItem;
 type InterviewResult = import('../qualitative.js').InterviewResult;
@@ -82,3 +79,8 @@ type TranscriptDraft = Pick<Transcript,'memo' | 'segments'>;
 type InterviewSegment = import('../qualitative.js').Segment;
 declare const QualitativeSetup:typeof import('../../app/qualitative-setup.cjs');
 declare const statisticsDraft:{paperId?:string};
+declare function setStatisticsStage(stage:string,focus?:boolean):void;
+declare function setDataAnalysisStudy(id?:string):void;
+declare function changeDataAnalysisStage(stage:string):void;
+declare function renderDataAnalysisSurface(markup:string,options:{phase:string; studyId?:string; onStage:typeof changeDataAnalysisStage; busy:boolean}):void;
+declare function openDataAnalysisPlan(plan?:WorkspaceAnalysis | null,studyId?:string):void;

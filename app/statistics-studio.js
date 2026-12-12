@@ -1,24 +1,22 @@
+// Generated from app/statistics-studio.ts by npm run compile.
 function statisticsStudioHeader(savedAction) {
-  return `<div class="statistics-studio-header"><div class="statistics-studio-header-actions">${savedAction}</div></div>`;
+    return `<div class="statistics-studio-header"><div class="statistics-studio-header-actions">${savedAction}</div></div>`;
 }
-
 function statisticsStudioSteps(steps, active, control = 'data-statistics-stage') {
-  return `<nav class="statistics-studio-steps" aria-label="${esc(uiText('שלבי הניתוח'))}">
+    return `<nav class="statistics-studio-steps" aria-label="${esc(uiText('שלבי הניתוח'))}">
     ${steps.map(([id, label]) => `<button type="button" ${control}="${esc(id)}"
       ${id === active ? 'aria-current="step"' : ''}>${esc(uiText(label))}</button>`).join('')}
   </nav>`;
 }
-
 function statisticsStudioEmptyStage(headingId, title, message, action) {
-  return `<section class="statistics-studio-panel statistics-studio-empty" aria-labelledby="${headingId}">
+    return `<section class="statistics-studio-panel statistics-studio-empty" aria-labelledby="${headingId}">
     <h2 id="${headingId}" tabindex="-1">${esc(uiText(title))}</h2>
     <p role="status">${esc(uiText(message))}</p>
     ${action}
   </section>`;
 }
-
 function statisticsStudioHero(content) {
-  return `<section class="statistics-studio-hero" aria-label="${esc(uiText('נתוני המחקר'))}">
+    return `<section class="statistics-studio-hero" aria-label="${esc(uiText('נתוני המחקר'))}">
     <div class="statistics-studio-source">${content}</div>
     <div class="statistics-studio-art" aria-hidden="true">
       <span class="statistics-studio-system">
@@ -29,18 +27,18 @@ function statisticsStudioHero(content) {
     </div>
   </section>`;
 }
-
-function statisticsStudioPreview({headers, rows, observationCount, variableCount, missingCount}) {
-  if (!headers.length) return '';
-  const format = new Intl.NumberFormat(uiLocale());
-  const metrics = [
-    ['observations', 'תצפיות', observationCount],
-    ['variables', 'משתנים', variableCount],
-    ['missing', 'ערכים חסרים', missingCount]
-  ];
-  const columns = headers.slice(0, 4);
-  const sample = rows.slice(0, 3);
-  return `<dl class="statistics-studio-metrics" aria-label="${esc(uiText('תקציר נתונים'))}">
+function statisticsStudioPreview({ headers, rows, observationCount, variableCount, missingCount }) {
+    if (!headers.length)
+        return '';
+    const format = new Intl.NumberFormat(uiLocale());
+    const metrics = [
+        ['observations', 'תצפיות', observationCount],
+        ['variables', 'משתנים', variableCount],
+        ['missing', 'ערכים חסרים', missingCount]
+    ];
+    const columns = headers.slice(0, 4);
+    const sample = rows.slice(0, 3);
+    return `<dl class="statistics-studio-metrics" aria-label="${esc(uiText('תקציר נתונים'))}">
     ${metrics.map(([key, label, value]) => `<div><dt>${esc(uiText(label))}</dt>
       <dd data-statistics-metric="${key}">${Number.isFinite(value) ? format.format(value) : '—'}</dd></div>`).join('')}
   </dl>
@@ -50,9 +48,9 @@ function statisticsStudioPreview({headers, rows, observationCount, variableCount
       <table aria-labelledby="statistics-studio-preview-title">
         <thead><tr>${columns.map(name => `<th scope="col" dir="auto">${esc(name)}</th>`).join('')}</tr></thead>
         <tbody>${sample.map(row => `<tr>${columns.map((_, index) => {
-          const value = row[index];
-          return `<td dir="auto">${esc(value === '' || value == null ? '—' : value)}</td>`;
-        }).join('')}</tr>`).join('')}</tbody>
+        const value = row[index];
+        return `<td dir="auto">${esc(value === '' || value == null ? '—' : value)}</td>`;
+    }).join('')}</tr>`).join('')}</tbody>
       </table>
     </div>
   </section>`;
