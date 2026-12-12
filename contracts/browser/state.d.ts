@@ -107,3 +107,12 @@ interface TaskFilters {
 interface TaskViewState extends TaskFilters {
   mode: string;
 }
+interface Window { paperLayout?: string }
+type ProgressGroup = Record<'tasks' | 'chapters', (WorkspaceChapter | WorkspaceTask)[]>;
+interface ResearchProgress {
+  n: number;
+  total: number;
+  pct: number;
+  completed: ProgressGroup;
+  remaining: ProgressGroup;
+}

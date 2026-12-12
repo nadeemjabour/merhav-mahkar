@@ -36,7 +36,6 @@ declare const statuses: readonly string[], work: readonly string[], priority: re
 declare const schemas: Record<string,EditorSchema>;
 declare let galleryPaperId: string;
 declare let view: string, paperId: string, q: string, filter: string;
-declare const deskReduced: MediaQueryList;
 declare function articleOrder(): readonly DashboardPaper[];
 declare function uiLocale(): string;
 declare function progress(paper: DashboardPaper): {n:number, total:number, pct:number};
@@ -46,16 +45,10 @@ declare function uiPaperLanguage(value: string): string;
 declare function badge(work: string | undefined): string;
 declare function late(paper: Pick<WorkspaceTask,"status"|"due">): string;
 declare function workspaceIcon(name: string): string;
-declare function deskProgressGlobe(value: number): string;
 declare function next(paper: DashboardPaper, fallback?: string): string;
 declare function gallerySelectionIndex(papers: readonly DashboardPaper[]): number;
 declare function empty(label: string): string;
-declare function deskMotionEnabled(): boolean;
-declare function deskMotionLabel(): string;
 declare function action(label: string, handler: string, style?: string): string;
-declare function deskPaperOrder(): string;
-declare function deskGlobeFill(dial: Element | null): number;
-declare function animateDeskGlobe(dial: Element | null, from: number): void;
 declare function renderWorkspaceProject(): void;
 
 type WorkspaceLanguage = 'he' | 'ar' | 'en';
@@ -103,3 +96,8 @@ declare function activityViewControls(text: Record<string,string>, calendar?: bo
 declare function acceptSavedState(state: WorkspaceState): void;
 declare function queuedMutation(url: string, body: object): Promise<WorkspaceState>;
 declare function articleAwareEdit(kind: string, id: string | null, initial: object, fields: EditorSchema): void;
+declare function researchProgress(paper: DashboardPaper): ResearchProgress;
+declare function paperCard(paper: DashboardPaper): string;
+declare function sorted<T extends {id:string}>(rows: T[]): T[];
+declare function openResearchChat(study?: string): void;
+declare function bindTaskCardActions(root: HTMLElement | null): void;
