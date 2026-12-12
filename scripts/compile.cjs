@@ -10,7 +10,7 @@ const compiler = path.resolve(path.dirname(compilerPackage),require(compilerPack
 
 // Only these modules have a preserved implementation and a reviewed runtime path.
 const modules = ['research-read','aurora-tokens','scalable-type'];
-const browser = ['studio-core-locales','studio-module-locales','studio-visuals','instrument-studio-art','workspace-page-art','research-voice-sculpture','dashboard-orbit','studio-preferences','views/activity','views/opportunities','views/chat','views/settings','views/tasks','views/dashboard','task-priority','views/sources','materials-library','activity-calendar','workspace-page','chapter-writing-view','views/papers','chapter-workflow','chapter-writing','dashboard-desk','research-gallery','dashboard-workflow','research-gantt','task-workflow'];
+const browser = ['studio-core-locales','studio-module-locales','studio-visuals','instrument-studio-art','workspace-page-art','research-voice-sculpture','dashboard-orbit','studio-preferences','views/activity','views/opportunities','views/chat','views/settings','views/tasks','views/dashboard','task-priority','views/sources','materials-library','activity-calendar','workspace-page','chapter-writing-view','views/papers','chapter-workflow','chapter-writing','dashboard-desk','research-gallery','dashboard-workflow','research-gantt','task-workflow','task-workbench'];
 
 function compile(write = false) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(),'workspace-ts-'));

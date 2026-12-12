@@ -101,7 +101,7 @@ function openTaskRange(range: string) {
   go('tasks');
 }
 
-function mountTaskTimeline(root: HTMLElement, scope = '') {
+function mountTaskTimeline(root: HTMLElement | null | undefined, scope = '') {
   if (!root) return;
   ganttView.bind(root, ganttWorkspaceData(scope), {
     openTask: id => edit('tasks', id),
@@ -137,7 +137,7 @@ function bindTaskCardActions(root: HTMLElement | null) {
   });
 }
 
-function bindTaskWorkspace(root: HTMLElement) {
+function bindTaskWorkspace(root: HTMLElement | null) {
   if (!root) return;
   bindTaskCardActions(root);
   const scope = root.dataset.taskScope;
