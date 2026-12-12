@@ -8,6 +8,23 @@ const scopes = ['unassessed', 'complete', 'partial', 'not-answerable'];
 const methods = ['reflexive-thematic', 'codebook-thematic', 'framework', 'content', 'grounded', 'narrative', 'phenomenology', 'other'];
 const approaches = ['inductive', 'deductive', 'hybrid'];
 const depths = ['semantic', 'latent', 'both'];
+const validationMessages = {
+  addItem: 'הוסיפו לפחות שאלת מחקר או מטרה.',
+  wordingAndRationale: 'השלימו נוסח ונימוק סיווג לכל שאלה ומטרה.',
+  requiredEvidence: 'תארו אילו ראיות נדרשות לכל שאלה או מטרה שסווגה.',
+  evidenceScope: 'העריכו את היקף הראיות לכל שאלה או מטרה איכותנית.',
+  mixedComponents: 'פרטו את הרכיב האיכותני ואת הרכיב הכמותי בכל סעיף משולב.',
+  methodRationale: 'בחרו שיטת ניתוח איכותנית ונמקו את הבחירה.',
+  invalidField: 'השדה האיכותני אינו תקין.',
+  invalidChoice: 'הבחירה האיכותנית אינה תקינה.',
+  invalidDraft: 'טיוטת ניתוח אינה תקינה.',
+  staleWording: 'שאלות המחקר או המטרות עודכנו. טענו את הנוסחים העדכניים לפני השמירה.',
+  invalidItem: 'מזהה שאלה או מטרה אינו תקין.',
+  preserveWording: 'יש לשמור על נוסח השאלות והמטרות של המחקר.',
+  studyNotFound: 'המחקר לא נמצא.',
+  staleRevision: 'ההגדרה האיכותנית עודכנה בחלון אחר. פתחו את הגרסה העדכנית.',
+  invalidDecision: 'החלטת השמירה אינה תקינה.',
+} as const;
 
 function sourceWording(paper:Study) {
   const wording = (value:unknown) => typeof value === 'string' ? value : Array.isArray(value) ? value.join('\n') : '';
@@ -49,38 +66,38 @@ function createDraft(paper:Study, saved?:SetupDraft):SetupDraft {
 const hasQualitativeScope = (items:SetupItem[]) => items.some(item => ['qualitative','mixed'].includes(item.classification));
 
 function approvalError(draft:SetupDraft) {
-  if (!draft.items.length) return 'הוסיפו לפחות שאלת מחקר או מטרה.';
+  if (!draft.items.length) return validationMessages.addItem;
   for (const item of draft.items) {
-    if (!item.original.trim() || !item.rationale.trim()) return 'השלימו נוסח ונימוק סיווג לכל שאלה ומטרה.';
-    if (item.classification !== 'undetermined' && !item.requiredEvidence.trim()) return 'תארו אילו ראיות נדרשות לכל שאלה או מטרה שסווגה.';
-    if (['qualitative','mixed'].includes(item.classification) && item.scope === 'unassessed') return 'העריכו את היקף הראיות לכל שאלה או מטרה איכותנית.';
+    if (!item.original.trim() || !item.rationale.trim()) return validationMessages.wordingAndRationale;
+    if (item.classification !== 'undetermined' && !item.requiredEvidence.trim()) return validationMessages.requiredEvidence;
+    if (['qualitative','mixed'].includes(item.classification) && item.scope === 'unassessed') return validationMessages.evidenceScope;
     if (item.classification === 'mixed' && (!item.qualitativeComponent.trim() || !item.quantitativeComponent.trim())) {
-      return 'פרטו את הרכיב האיכותני ואת הרכיב הכמותי בכל סעיף משולב.';
+      return validationMessages.mixedComponents;
     }
   }
   if (hasQualitativeScope(draft.items) && (!draft.method.name || !draft.method.justification.trim())) {
-    return 'בחרו שיטת ניתוח איכותנית ונמקו את הבחירה.';
+    return validationMessages.methodRationale;
   }
   return '';
 }
 
 function text(value:unknown) {
-  if (typeof value !== 'string' || value.length > 20000) throw Error('השדה האיכותני אינו תקין.');
+  if (typeof value !== 'string' || value.length > 20000) throw Error(validationMessages.invalidField);
   return value;
 }
 
 function choice(value:string, options:string[]) {
-  if (!options.includes(value)) throw Error('הבחירה האיכותנית אינה תקינה.');
+  if (!options.includes(value)) throw Error(validationMessages.invalidChoice);
   return value;
 }
 
 function normalizeDraft(draft:SetupDraft, source:Wording):SetupDraft {
-  if (!draft || !Array.isArray(draft.items) || !draft.context || !draft.method) throw Error('טיוטת ניתוח אינה תקינה.');
-  if (!sameSource(draft.source,source)) throw Error('שאלות המחקר או המטרות עודכנו. טענו את הנוסחים העדכניים לפני השמירה.');
+  if (!draft || !Array.isArray(draft.items) || !draft.context || !draft.method) throw Error(validationMessages.invalidDraft);
+  if (!sameSource(draft.source,source)) throw Error(validationMessages.staleWording);
   const seen = new Set<string>();
   const items = draft.items.map(item => {
     if (!item || typeof item.id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(item.id) || seen.has(item.id)) {
-      throw Error('מזהה שאלה או מטרה אינו תקין.');
+      throw Error(validationMessages.invalidItem);
     }
     seen.add(item.id);
     return {
@@ -91,7 +108,7 @@ function normalizeDraft(draft:SetupDraft, source:Wording):SetupDraft {
     };
   });
   const imported = items.filter(item=>item.origin==='project').map(({kind,original})=>({kind,original}));
-  if (JSON.stringify(imported) !== JSON.stringify(sourceItems(source))) throw Error('יש לשמור על נוסח השאלות והמטרות של המחקר.');
+  if (JSON.stringify(imported) !== JSON.stringify(sourceItems(source))) throw Error(validationMessages.preserveWording);
   return {
     source,items,
     context:Object.fromEntries(contextFields.map(field=>[field,text(draft.context[field])])),
@@ -104,11 +121,11 @@ function normalizeDraft(draft:SetupDraft, source:Wording):SetupDraft {
 
 function save(state:SetupState, {paperId, expectedRevision, draft, approve}:SetupSave, stamp:string) {
   const paper = state.papers.find(item=>item.id===paperId);
-  if (!paper) throw Error('המחקר לא נמצא.');
+  if (!paper) throw Error(validationMessages.studyNotFound);
   const setup = paper.qualitativeSetup;
   const revision = setup?.revision ?? 0;
-  if (expectedRevision !== revision) throw Error('ההגדרה האיכותנית עודכנה בחלון אחר. פתחו את הגרסה העדכנית.');
-  if (typeof approve !== 'boolean') throw Error('החלטת השמירה אינה תקינה.');
+  if (expectedRevision !== revision) throw Error(validationMessages.staleRevision);
+  if (typeof approve !== 'boolean') throw Error(validationMessages.invalidDecision);
   const normalized = normalizeDraft(draft,sourceWording(paper));
   if (approve) {
     const error = approvalError(normalized);
@@ -142,5 +159,5 @@ function preserveOnStateSave(previous:Pick<SetupState,"papers">, next:Pick<Setup
   }
 }
 
-export = {contextFields,classifications,scopes,methods,approaches,depths,sourceWording,sameSource,
+export = {contextFields,classifications,scopes,methods,approaches,depths,validationMessages,sourceWording,sameSource,
   newItem,syncSource,createDraft,hasQualitativeScope,approvalError,save,preserveOnStateSave};
