@@ -10,16 +10,30 @@ const compiler = path.resolve(path.dirname(compilerPackage),require(compilerPack
 
 // Only these modules have a preserved implementation and a reviewed runtime path.
 const modules = ['research-read','aurora-tokens','scalable-type'];
+const browser = ['studio-core-locales','studio-module-locales'];
+
 function compile(write = false) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(),'workspace-ts-'));
   try {
     execFileSync(process.execPath,[compiler,'-p','tsconfig.emit.json','--outDir',temp],
       {cwd:root,stdio:'inherit',windowsHide:true});
-    for (const name of modules) {
-      const file = 'app/' + name + '.cjs';
+    execFileSync(process.execPath,[compiler,'-p','tsconfig.browser.json','--outDir',temp],
+      {cwd:root,stdio:'inherit',windowsHide:true});
+    const outputs = [
+      ...modules.map(name => [name,'.cts','.cjs']),
+      ...browser.map(name => [name,'.ts','.js'])
+    ];
+    for (const [name,source,extension] of outputs) {
+      const file = 'app/' + name + extension;
       const target = path.join(root,file);
-      const generated = '// Generated from app/' + name + '.cts by npm run compile.\n' +
-        fs.readFileSync(path.join(temp,file),'utf8');
+      let code = fs.readFileSync(path.join(temp,file),'utf8');
+      // TS 7 inserts a directive that could change the entire concatenated script.
+      // Preserve the original classic script context and any nested directives.
+      if (extension === '.js') {
+        code = code.replace(/^"use strict";\n/,'');
+        new (require('node:vm').Script)(code,{filename:file});
+      }
+      const generated = '// Generated from app/' + name + source + ' by npm run compile.\n' + code;
       if (write) fs.writeFileSync(target,generated);
       else if (!fs.existsSync(target) || fs.readFileSync(target,'utf8').replace(/\r\n/g,'\n') !== generated) {
         throw Error(file + ' is missing or stale. Run npm run compile and review the changes.');
