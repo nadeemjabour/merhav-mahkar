@@ -64,7 +64,6 @@ interface HostedStatistics {
  setStudy(id:string):void;
  updateChrome(active:boolean):void;
 }
-declare function backupCenter(): string;
 declare function statisticsPlan(): WorkspaceAnalysis | undefined;
 declare function renderStatistics():void;
 declare function renderQualitativeWorkspace():void;
