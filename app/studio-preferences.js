@@ -6,6 +6,8 @@
   const themeKey = 'merhav-theme';
   const names = { he: 'עברית', ar: 'العربية', en: 'English' };
   const chrome = {
+    'דילוג לתוכן': ['Skip to content', 'انتقل إلى المحتوى'],
+    'לסגור בלי לשמור את השינויים בטופס?': ['Close without saving the form changes?', 'هل تريد الإغلاق دون حفظ تغييرات النموذج؟'],
     'הוספה מהירה': ['Quick add', 'إضافة سريعة'],
     'מצב שמירה': ['Save status', 'حالة الحفظ'],
     'החשבון שלי': ['My account', 'حسابي'],

@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "main": false,
+      "codex/m00-m04-integration": false
+    }
+  },
   "buildCommand": "node build-vercel.cjs",
   "outputDirectory": "public",
   "functions": {

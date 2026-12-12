@@ -276,3 +276,61 @@ assert.match(prompt,/\{"research_project_id":"p2"\}/);
 assert.match(prompt,/כתוב לי טיוטה/);
 assert.doesNotMatch(prompt,/p1|Private/);
 console.log('PASS: research assistant handoff carries only the chosen ID and request; reading and writing intents stay distinct.');
+
+run(`S.papers=[{id:'a',title:'Study A'},{id:'b',title:'Study B'}]; S.chapters=[{id:'ca',paperId:'a',title:'Chapter A'},{id:'cb',paperId:'b',title:'Chapter B'}];
+S.sources=[{id:'sa',chapterId:'ca',title:'Chapter-only citation'},{id:'sb',chapterId:'cb',title:'Study B citation'}];
+S.files=[{id:'fa',chapterId:'ca',name:'Chapter-only file.csv'},{id:'fb',chapterId:'cb',name:'Study B file.csv'},{id:'internal',chapterId:'ca',name:'Internal sample.csv',sensitive:true}];`);
+const overview = run("researchOverview(S.papers[0],null)");
+assert.match(overview,/Chapter-only citation/);
+assert.match(overview,/Chapter-only file/);
+assert.doesNotMatch(overview,/Study B citation|Study B file|Internal sample/);
+const cabinet = run("files('', {study:'a'})");
+assert.match(cabinet,/Chapter-only file/);
+assert.doesNotMatch(cabinet,/Study B file|Internal sample/);
+
+function recoverForm(confirmOverwrite) {
+  const form = {elements:{title:{value:'Server title'},notes:{value:'Original notes'},goal:{value:'Updated goal'}}};
+  ctx.recoveryForm = form;
+  const questions = [];
+  ctx.window.confirm = message => { questions.push(message); return confirmOverwrite; };
+  run(`restoreDraftFields(recoveryForm,
+    {data:{title:'Draft title',notes:'Draft notes',goal:'Old goal'},initialValues:{title:'Old title',notes:'Original notes',goal:'Old goal'}},
+    [['title','Title'],['notes','Notes'],['goal','Goal']],{title:'Server title',notes:'Original notes',goal:'Updated goal'})`);
+  assert.equal(questions.length,1);
+  assert.match(questions[0],/Server title.*Draft title/);
+  assert.equal(form.elements.title.value,confirmOverwrite?'Draft title':'Server title');
+  assert.equal(form.elements.notes.value,'Draft notes');
+  assert.equal(form.elements.goal.value,'Updated goal');
+}
+recoverForm(false);
+recoverForm(true);
+console.log('PASS: chapter-linked project materials and concurrent form draft recovery.');
+
+run("paperId=''; S.drafts=[]; articleAwareEdit('sources',null,{paperIds:['a']})");
+const draftA = node('#editor').dataset.draftKey;
+run("articleAwareEdit('sources',null,{paperIds:['b']})");
+assert.notEqual(node('#editor').dataset.draftKey,draftA);
+run("articleAwareEdit('sources',null,{})");
+assert.equal(node('#editor').dataset.draftKey,'sources:new:');
+
+(async () => {
+  // Drive the actual form submit handler through a failed save and a retry.
+  run("paperId=''; S.notes=[]; S.papers=[{id:'a',title:'Example'}]; view='dashboard'; baseEdit('notes',null,{paperId:'a'})");
+  const form = node('#editor');
+  const fields = [['title','Offline note'],['content','Original wording'],['paperId','a']];
+  ctx.FormData = class extends Map { constructor() { super(fields); } };
+  ctx.attempts = [];
+  run(`queuedMutation = async (url,payload) => {
+    attempts.push(payload.data.id);
+    if (attempts.length===1) throw Error('Synthetic temporary save failure');
+    return {...S,rev:S.rev+1,notes:[payload.data]};
+  }; render=()=>{}; toast=()=>{};`);
+  await form.onsubmit({preventDefault(){},target:form});
+  assert.equal(run('S.notes.length'),0);
+  assert.equal(node('#modal').open,true);
+  await form.onsubmit({preventDefault(){},target:form});
+  assert.equal(ctx.attempts[0],ctx.attempts[1]);
+  assert.equal(run('S.notes[0].content'),'Original wording');
+  assert.equal(node('#modal').open,false);
+  console.log('PASS: scoped new-record drafts, rejected form save, stable-ID retry and server-confirmed record.');
+})().catch(error=>{ console.error(error); process.exitCode=1; });

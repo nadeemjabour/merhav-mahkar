@@ -1,0 +1,76 @@
+# Change history
+
+## 1.0 — 2026-12-11 — M00 documentation review bundle
+
+- Consolidated the final M00–M08 roadmap and original ADR-001–ADR-015 decisions.
+- Recovered and read the original Qualitative Master Prompt 3.1 in the authenticated conversation; documented stages 0–5 and scientific integrity contracts.
+- Read latest main and existing repository docs; separated it from the pre-existing local Aurora/TypeScript branch.
+- Prepared governance, design, security, feature inventory, architecture reconciliation, status, evidence, backlog and owner adoption notes.
+- Ran the existing local scientific preservation check: PASS, six original modules, complete inline analysis and 17 reference outputs/errors at source revision 833d869.
+- Did not alter source code, databases, permissions, Git branches or deployments. No remote publication occurred.
+
+This is local documentation history, not a repository release or production changelog.
+
+## 2026-12-11 — M00 approval and M01 audit
+
+- Recorded explicit user approval of M00 v1.0 and authorization for full M01 audit/baseline tests.
+- Completed isolated current-main audit, build, configured 70-test suite, supplemental Worker/local/export checks and browser smoke.
+- Reproduced three preservation defects in synthetic storage; recorded missing legacy fixtures and cloud schema prerequisites.
+- Original code/data fingerprints matched; no application source or deployment changed.
+- Detailed evidence is in the sibling M01-Audit-2026-12-11 package. M01 acceptance and M02 implementation remain pending.
+
+## 2026-12-11 — M01 approval and M02 implementation
+
+- Recorded user approval of M01 and authorization of the bounded M02 engineering scope.
+- Delivered local commit c6251a6 on codex/m02-engineering-foundation: portable existing vendor resolution, synthetic migration fixtures, isolated test runners, strict shared read contracts and CI definition.
+- Clean locked install and full verification passed: 86 tests, zero failures/skips; original code/data fingerprints matched.
+- F01–F03 and hosted schema prerequisites remained open at M02 delivery. No remote push, merge or deployment occurred. M02 acceptance was pending at that point.
+
+## 2026-12-11 — Authorized preservation follow-up
+
+- Recorded the user's subsequent “ok” and its acknowledged scope: M02 acceptance
+  and the three proposed F01–F03 fixes; M03 remains pending.
+- Delivered 70317d60339d86cc0e481c7e5e4fe06131febc8e in a separate local branch.
+- Verified consistent restore/chat publication, complete scoped source backups,
+  orphan study-link rejection and preservation of original code/data fingerprints.
+- Full suite: 110 passed, zero failures/skips; strict TypeScript, syntax and build
+  passed. No dependency change from M02.
+- Supplied preservation-only and cumulative patches, evidence, hosted/rollback
+  limits and the [review bundle](docs/PRESERVATION_FIXES.md).
+- No remote push, PR, merge, migration or deployment. Hosted/F06 and remote/Linux
+  checks remain pending; implementation acceptance is not presumed.
+
+## 2026-12-11 — Preservation approved; M03 Aurora authorized
+
+- Recorded the explicit preservation approval and M03 authorization, retaining
+  original code/data preservation, feature freeze and no deployment.
+- Added the [whole-plan entry point](PLAN-START-HERE.md); the canonical roadmap,
+  ADRs and six qualitative stages remain unchanged.
+- Implemented typed Aurora theme roles, component compatibility and accessibility
+  presentation in a separate M03 worktree. Initial complete regression: 114 passes.
+- Recorded representative desktop evidence and the unfinished acceptance matrix
+  after browser controller timeouts. M03 remains in progress, not approved/complete.
+- No remote publication, merge, schema change or deployment.
+
+## 2026-12-11 — M03 local verification completed; owner review pending
+
+- Recovered browser control and completed 204 route/language/theme/layout smoke
+  cases, plus keyboard, drawer, dialog, manual motion and synthetic edit/save checks.
+- Corrected and rechecked the dark Draft badge and a six-pixel source-library
+  overflow at 200% text size. Eight representative enlarged layouts pass.
+- Final full verification passed 114 tests, zero failures/skips; strict types,
+  syntax and build passed. Original code/data fingerprints matched.
+- Retained raw initial findings, audit-harness corrections and interrupted runs.
+  OS reduced-motion emulation, screen-reader, hosted and Linux/remote CI remain
+  unverified. No accessibility certification is claimed.
+- Updated the whole-plan index and review/status documents. M03 is ready for
+  owner visual review; M04 remains unauthorized. No deployment or publication.
+
+
+## 2026-12-11 — M03 approved and M04 delivered locally
+
+M04 commit dfe337c improves record and draft saves, task consistency, chapter-linked material visibility, and file recovery. The [review bundle](docs/M04-RESEARCH-MANAGEMENT.md) links the verification logs, patch and local sample project.
+
+## 2026-12-11 — GitHub integration authorized
+
+The owner requested GitHub integration of M00 through M04, including the approved master plan, audit, engineering foundation, preservation fixes, Aurora and existing management workflows. See the [delivery index](PLAN-START-HERE.md).

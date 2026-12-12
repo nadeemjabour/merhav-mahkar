@@ -1,10 +1,11 @@
 'use strict';
 
 function chapterEvidence(paper, chapter) {
-  return S.sources.filter(source =>
-    (chapter && source.chapterId === chapter) ||
-    (paper && (source.paperId === paper || source.paperIds?.includes(paper)))
-  );
+  return S.sources.filter(source => {
+    if (!paper || !sourceStudyContext(source).paperIds.has(paper)) return false;
+    return source.paperId === paper || (Array.isArray(source.paperIds) && source.paperIds.includes(paper)) ||
+      (!!chapter && source.chapterId === chapter);
+  });
 }
 
 function openEvidenceSheet(opener, source) {
@@ -106,7 +107,7 @@ function bindAuroraControls() {
     const form = dialog.querySelector('form');
     if (!form) return true;
     if (form.querySelector('button[type="submit"]:disabled')) return false;
-    return form.dataset.draftKey || !dirtyForms.has(form) || window.confirm('לסגור בלי לשמור את השינויים בטופס?');
+    return form.dataset.draftKey || !dirtyForms.has(form) || window.confirm(uiText('לסגור בלי לשמור את השינויים בטופס?'));
   }
 
   function closeMenu(returnFocus) {

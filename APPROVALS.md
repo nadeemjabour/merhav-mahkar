@@ -1,0 +1,15 @@
+# Milestone approvals
+
+The owner approved the plan and requested implementation in stages. These decisions apply to the frozen scope in [Master Plan v1.0](docs/MASTER_PLAN.md).
+
+| Stage | Decision |
+| --- | --- |
+| M00 | Approved the plan, governance and read-only baseline work. |
+| M01 | Approved the audit and authorized the bounded engineering foundation. |
+| M02 | Accepted the progressive TypeScript foundation and authorized the three preservation fixes. |
+| Preservation F01–F03 | Approved the fixes for state integrity, restore and project backup. |
+| M03 | Approved Aurora and authorized M04 work on existing research management workflows. |
+| M04 | Authorized GitHub integration through M04 on 11 December 2026. On 12 December, the owner approved merging PR #27 with automatic Vercel deployments from `main` disabled until they re-enable them. |
+| M05–M08 | Planned. Each stage requires its own scope and approval. |
+
+See the [milestone index](PLAN-START-HERE.md) for the implementation records and the [project status](docs/PROJECT_STATUS.md) for outstanding checks.

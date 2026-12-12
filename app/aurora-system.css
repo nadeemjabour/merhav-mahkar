@@ -1,0 +1,214 @@
+/* M03: Aurora B / Academic Studio. This is the shared compatibility boundary
+   after legacy sheets; record layout, navigation and scientific output stay intact. */
+@media screen {
+  html[data-theme] body,html[data-theme] body.dashboard-view {
+    color:var(--aurora-ink); background-color:var(--aurora-canvas);
+    background-image:radial-gradient(ellipse at 5% 0%,var(--aurora-high),transparent 58%);
+    font-family:var(--aurora-font); line-height:1.55;
+  }
+  html[data-theme] body > main,
+  html[data-theme] body.dashboard-view > main {
+    --workspace-ink:var(--aurora-ink); --workspace-muted:var(--aurora-muted);
+    --workspace-accent-deep:var(--aurora-accentDeep); --workspace-border:var(--aurora-border);
+    --workspace-serif:var(--aurora-font); --orbital-font:var(--aurora-font);
+    --desk-blue-panel:var(--aurora-surface); --desk-blue-panel-rim:var(--aurora-border);
+    --desk-blue-panel-base:var(--aurora-low); --desk-blue-tile:var(--aurora-surface);
+    --desk-blue-tile-rim:var(--aurora-border); --desk-blue-tile-edge:var(--aurora-border);
+    --desk-blue-tile-base:var(--aurora-low); --desk-blue-border:var(--aurora-border);
+    --desk-blue-ink:var(--aurora-ink); --desk-blue-muted:var(--aurora-muted);
+    --desk-blue-accent:var(--aurora-accentDeep); --desk-blue-icon:var(--aurora-tint);
+    --desk-blue-sheen:transparent; --desk-blue-shadow:transparent;
+    --desk-blue-action:var(--aurora-accent); --desk-blue-action-hover:var(--aurora-accentDeep);
+    color:var(--aurora-ink); background:transparent;
+  }
+  html[data-theme] body :is(main,dialog,input,textarea,select,button) { font-family:var(--aurora-font); }
+  html[data-theme] body > aside.spectral-rail {
+    --rail-ink:var(--aurora-ink); --rail-muted:var(--aurora-muted);
+    --rail-edge:var(--aurora-border); --rail-border:var(--aurora-controlBorder);
+    --rail-panel:var(--aurora-surface); --rail-active:var(--aurora-tint);
+    --rail-hover:var(--aurora-low); --rail-ring:var(--aurora-focus);
+    color:var(--aurora-ink); background:var(--aurora-rail);
+    border-color:var(--aurora-border); box-shadow:var(--aurora-shadow);
+  }
+  html[data-theme] body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button[aria-current="page"] {
+    color:var(--aurora-accentDeep); background:var(--aurora-tint);
+    border-color:var(--aurora-controlBorder); box-shadow:inset 3px 0 var(--aurora-accent);
+  }
+  html[data-theme][dir="ltr"] body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button[aria-current="page"] {
+    box-shadow:inset -3px 0 var(--aurora-accent);
+  }
+  html[data-theme] body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button:not([aria-current]):hover,
+  html[data-theme] body > aside.spectral-rail :is(#workspace-more > summary,#workspace-rail-pin,#workspace-logout):hover,
+  html[data-theme] body > aside.spectral-rail :is(#workspace-more[open] > summary,#workspace-rail-pin[aria-pressed="true"]) {
+    color:var(--aurora-accentDeep); background:var(--aurora-tint);
+  }
+  html[data-theme] body > aside.spectral-rail #quickAdd.studio-icon {
+    color:var(--aurora-onAccent); background:var(--aurora-accent); border-color:var(--aurora-accent);
+  }
+  html[data-theme] body > aside.spectral-rail .workspace-project,
+  html[data-theme] body > aside.spectral-rail .workspace-project select {
+    color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-controlBorder);
+  }
+  html[data-theme] body > aside.spectral-rail .workspace-project label { color:var(--aurora-muted); }
+  html[data-theme] body .workspace-header-actions :is(.studio-icon,.studio-type button),
+  html[data-theme] body .workspace-header-actions details > :not(summary) {
+    color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-controlBorder);
+  }
+  html[data-theme] body main :is(.panel,.card,.research-card,.chapter-card,.writing-workbench,.desk-reading-index,.desk-reading-file,
+    .source-reading,.evidence-list,.instrument-match-panel,.conversation-main,.chat-evidence,.backup-restore,.backup-more) {
+    color:var(--aurora-ink); background-color:var(--aurora-surface);
+    border-color:var(--aurora-border); border-radius:var(--aurora-radius-card);
+    box-shadow:var(--aurora-shadow);
+  }
+  html[data-theme] body.dashboard-view #body .desk-reading-heading {
+    color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-border); box-shadow:none;
+  }
+  html[data-theme] body.dashboard-view #body .desk-reading-heading :is(h2,span,small) { color:var(--aurora-ink); }
+  html[data-theme] body.dashboard-view #body .desk-reading-status {
+    --deck-ink:var(--aurora-ink);
+    color:var(--aurora-ink); background:var(--aurora-successSurface); border:1px solid var(--aurora-border);
+  }
+  html[data-theme] body.dashboard-view #body .desk-reading-status-text > div { color:var(--aurora-success); }
+  html[data-theme] body.dashboard-view #body .desk-reading-status-text button {
+    color:var(--aurora-success); background:var(--aurora-surface); border-color:var(--aurora-success);
+  }
+  html[data-theme] body.dashboard-view #body .desk-reading-next { background:var(--aurora-low); border-color:var(--aurora-accent); }
+  html[data-theme] body.dashboard-view #body .workspace-top > .metric-strip > .metric-tile {
+    color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-border); box-shadow:var(--aurora-shadow);
+  }
+  html[data-theme] body.dashboard-view #body .metric-strip .metric-tile :is(strong,small) { color:var(--aurora-ink); }
+  html[data-theme] body.dashboard-view #body .metric-strip .metric-tile .metric-icon {
+    color:var(--aurora-accentDeep); background:var(--aurora-tint); border-color:var(--aurora-border); box-shadow:none;
+  }
+  html[data-theme] body main :is(button.primary,a.primary),
+  html[data-theme] body dialog button.primary,
+  html[data-theme] body :is(#app,dialog) button.primary:not(.danger),
+  html[data-theme] body.dashboard-view #body :is(.gallery-tools,.writing-workbench,.reminder-box) button.primary {
+    color:var(--aurora-onAccent); background:var(--aurora-accent); border-color:var(--aurora-accent);
+    box-shadow:none; border-radius:var(--aurora-radius-control);
+  }
+  html[data-theme] body :is(main,dialog) button.danger {
+    color:var(--aurora-danger); background:var(--aurora-dangerSurface); border-color:var(--aurora-danger);
+  }
+  html[data-theme] body main :is(button.primary,a.primary):hover,
+  html[data-theme] body :is(#app,dialog) button.primary:not(.danger):hover,
+  html[data-theme] body dialog button.primary:hover {
+    color:var(--aurora-onAccent); background:var(--aurora-accent); border-color:var(--aurora-accent); filter:brightness(.94);
+  }
+  html[data-theme] body :is(main,dialog) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea) {
+    color:var(--aurora-ink); background-color:var(--aurora-surface);
+    border-color:var(--aurora-controlBorder); border-radius:var(--aurora-radius-control); min-inline-size:0;
+  }
+  html[data-theme] body :is(input,textarea)::placeholder { color:var(--aurora-muted); opacity:1; }
+  html[data-theme] body :is(input[type="checkbox"],input[type="radio"],progress) { accent-color:var(--aurora-accent); }
+  html[data-theme] body :is(main,dialog) a { color:var(--aurora-accentDeep); text-underline-offset:.18em; }
+  html[data-theme] body :is(main,dialog) :is(.muted,small) { color:var(--aurora-muted); }
+  html[data-theme] body main :is(.tabs,.analysis-track-switch,.source-status-filters) button:is(.active,[aria-pressed="true"]),
+  html[data-theme] body main .interview-badge {
+    color:var(--aurora-accentDeep); background:var(--aurora-tint); border-color:var(--aurora-controlBorder);
+  }
+  html[data-theme] body main .interview-badge[data-approved="true"] { color:var(--aurora-success); background:var(--aurora-successSurface); }
+  html[data-theme] body main .research-overview-chapter-status {
+    color:var(--aurora-muted); background:var(--aurora-low);
+  }
+  html[data-theme] body main .research-overview-chapter-status[data-state="draft"] {
+    color:var(--aurora-accentDeep); background:var(--aurora-tint);
+  }
+  html[data-theme] body main .research-overview-chapter-status[data-state="complete"] {
+    color:var(--aurora-success); background:var(--aurora-successSurface);
+  }
+  html[data-theme] body :is(main,dialog) :is(table,th,td) { color:var(--aurora-ink); border-color:var(--aurora-border); }
+  html[data-theme] body :is(main,dialog) th { background:var(--aurora-low); }
+  html[data-theme] body :is(main,dialog) td { background-color:var(--aurora-surface); }
+  html[data-theme] body dialog { color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-border); border-radius:var(--aurora-radius-dialog); }
+  html[data-theme] body dialog::backdrop { background:#17102099; }
+  html[data-theme] body .workspace-editor :is(.workspace-editor-layout,.workspace-editor-outline) { color:var(--aurora-ink); background:var(--aurora-low); }
+  html[data-theme] body .workspace-editor :is(.workspace-editor-paper,textarea) { color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-border); }
+  html[data-theme] body .workspace-editor-context { color:var(--aurora-ink); background:var(--aurora-successSurface); }
+  html[data-theme] body main .chapter-writing-heading {
+    color:var(--aurora-ink); background:var(--aurora-low); border-color:var(--aurora-border); box-shadow:none;
+  }
+  html[data-theme] body main .chapter-writing-heading :is(.chapter-writing-subtitle,.chapter-writing-state) { color:var(--aurora-muted); }
+  html[data-theme] body main .chapter-writing-workspace .chapter-writing-save {
+    color:var(--aurora-onAccent); background:var(--aurora-accent); border-color:var(--aurora-accent); box-shadow:none;
+  }
+  html[data-theme] body main .chapter-writing-workspace .chapter-writing-properties {
+    color:var(--aurora-accentDeep); background:var(--aurora-surface); border-color:var(--aurora-controlBorder);
+  }
+  html[data-theme] body main .chapter-writing-workspace :is(.chapter-writing-save,.chapter-writing-properties):not(:disabled):hover { filter:brightness(.94); }
+  html[data-theme] body main .chapter-writing-sources { color:var(--aurora-ink); background:var(--aurora-successSurface); }
+  html[data-theme] body main .chapter-writing-workspace #chapter-draft {
+    color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-controlBorder);
+    font-family:var(--aurora-writing-font); line-height:1.9;
+  }
+  html[data-theme] body .workspace-editor-paper :is(textarea,h3),
+  html[data-theme] body .chapter-writing-editor textarea { font-family:var(--aurora-writing-font); line-height:1.9; }
+  html[data-theme][lang="ar"] body :is(.workspace-editor-paper,.chapter-writing-editor) :is(textarea,h3) { font-family:Arial,sans-serif; letter-spacing:normal; }
+
+  /* Analysis/qualitative styles already share these local variables. Rebind
+     their presentation without touching calculation or transcript modules. */
+  html[data-theme] body main .spectral-analysis {
+    --analysis-paper:var(--aurora-canvas); --analysis-card:var(--aurora-surface);
+    --analysis-field:var(--aurora-low); --analysis-ink:var(--aurora-ink);
+    --analysis-muted:var(--aurora-muted); --analysis-line:var(--aurora-controlBorder);
+    --analysis-purple:var(--aurora-accent); --analysis-accent-ink:var(--aurora-accentDeep);
+    --analysis-active:var(--aurora-tint); --analysis-lilac:var(--aurora-high);
+    --analysis-orange:var(--aurora-accent); --analysis-button-text:var(--aurora-onAccent);
+    --analysis-button-line:var(--aurora-accent); --analysis-outline:var(--aurora-focus);
+    --analysis-wash:var(--aurora-low); --analysis-shadow:var(--aurora-shadow);
+  }
+  html[data-theme] body main .analysis-planner {
+    --planner-ink:var(--aurora-ink); --planner-muted:var(--aurora-muted);
+    --planner-line:var(--aurora-controlBorder); --planner-paper:var(--aurora-surface);
+    --planner-field:var(--aurora-low); --planner-tint:var(--aurora-tint);
+    --planner-steps:var(--aurora-low); --planner-ice:var(--aurora-high);
+    --planner-blue:var(--aurora-accent); --planner-on-blue:var(--aurora-onAccent);
+    --planner-primary:var(--aurora-accent); --planner-pink:var(--aurora-tint);
+    --planner-ring:var(--aurora-focus); --planner-shadow:var(--aurora-shadow);
+  }
+  html[data-theme] body main .source-library-workspace {
+    --reading-edge:var(--aurora-border); --reading-wash:var(--aurora-low);
+    --reading-selected:var(--aurora-tint); --reading-focus:var(--aurora-focus); --reading-head:var(--aurora-low);
+  }
+  html[data-theme] body main .source-library-workspace :is(.source-library-heading,.source-list-head) {
+    color:var(--aurora-ink); background:var(--aurora-low);
+  }
+  html[data-theme] body main .source-library-workspace .evidence-item {
+    color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-border); box-shadow:none;
+  }
+  html[data-theme] body main .source-library-workspace .evidence-item[aria-pressed="true"] {
+    color:var(--aurora-ink); background:var(--aurora-tint); border-color:var(--aurora-accent);
+  }
+  html[data-theme] body :focus-visible {
+    outline:3px solid var(--aurora-focus) !important; outline-offset:3px;
+  }
+  html[data-theme] body .studio-language:has(select:focus-visible) { outline:3px solid var(--aurora-focus); outline-offset:3px; }
+  html[data-theme] body ::selection { color:var(--aurora-onAccent); background:var(--aurora-accent); }
+  html[data-theme] body :is(.workspace-editor-paper,.interview-copy,.chapter-writing-editor) { overflow-wrap:anywhere; }
+  html[data-theme] body :is(code,bdi,[dir="auto"]) { unicode-bidi:isolate; }
+  .aurora-skip-link { position:fixed; inset-block-start:.5rem; inset-inline-start:.5rem; z-index:1000; padding:.75rem 1rem;
+    color:var(--aurora-onAccent); background:var(--aurora-accent); border-radius:var(--aurora-radius-control); transform:translateY(-200%); }
+  .aurora-skip-link:focus { transform:none; }
+}
+@media (max-width:700px) {
+  html[data-theme] body main .materials-navigation :is(nav,label) {
+    inline-size:100%; min-inline-size:0; max-inline-size:100%;
+  }
+  html[data-theme] body main .materials-navigation nav button {
+    min-inline-size:0; max-inline-size:100%; overflow-wrap:anywhere;
+  }
+  html[data-theme] body main :is(.toolbar,.sectionhead,.qualitative-actions,.modalfoot) { flex-wrap:wrap; }
+  html[data-theme] body main :is(.toolbar,.sectionhead,.qualitative-actions) > * { min-inline-size:0; max-inline-size:100%; }
+  html[data-theme] body dialog { max-inline-size:calc(100vw - 1rem); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto !important; }
+  html body *,html body *::before,html body *::after {
+    animation:none !important; transition:none !important; scroll-behavior:auto !important;
+  }
+}
+@media (forced-colors:active) {
+  html body :focus-visible { outline:3px solid Highlight !important; }
+  html body button[aria-current="page"] { border:2px solid Highlight; }
+}
+@media print { .aurora-skip-link { display:none; } }

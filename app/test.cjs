@@ -1,7 +1,18 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process');
-const JSZip=require(require.resolve('jszip',{paths:['C:/Users/PSH-Nadeem/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules']}));
-const dir=path.join(__dirname,'test-results','data-'+Date.now());fs.mkdirSync(dir,{recursive:true});const port=4431,base='http://127.0.0.1:'+port;let child,cookie;
-function start(){child=spawn(process.execPath,['server.cjs'],{cwd:__dirname,env:{...process.env,POSTDOC_DATA:dir,PORT:String(port)},stdio:['ignore','pipe','pipe']});return new Promise((resolve,reject)=>{child.stdout.once('data',resolve);child.once('error',reject);child.once('exit',c=>{if(c)reject(Error('Server exited '+c))})})}
+const {JSZip}=require('./document-libraries.cjs');
+const {createTestDirectory,testEnvironment}=require('../tests/helpers/isolation.cjs');
+const dir=createTestDirectory('local-integration-');let child,cookie,base;
+function start(){
+ child=spawn(process.execPath,[path.join(__dirname,'server.cjs')],{cwd:dir,env:{...testEnvironment(dir),PORT:'0'},stdio:['ignore','pipe','pipe']});
+ return new Promise((resolve,reject)=>{
+  let output='',errors='';
+  const timer=setTimeout(()=>{child.kill();reject(Error('Synthetic server startup timed out: '+errors))},10000);
+  child.stderr.on('data',chunk=>{errors+=chunk;});
+  child.stdout.on('data',chunk=>{output+=chunk;const match=output.match(/Postdoc: (http:\/\/127\.0\.0\.1:\d+)\//);if(match){base=match[1];clearTimeout(timer);resolve();}});
+  child.once('error',error=>{clearTimeout(timer);reject(error)});
+  child.once('exit',code=>{clearTimeout(timer);reject(Error('Server exited '+code+': '+errors))});
+ });
+}
 async function open(){let r=await fetch(base);assert.equal(r.status,200);cookie=r.headers.get('set-cookie').split(';')[0];let html=await r.text();new Function(html.split('<script>')[1].split('</script>')[0]);}
 async function api(url,data,ok=true){let r=await fetch(base+url,{method:data?'POST':'GET',headers:{cookie,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});let b=await r.json();if(ok)assert.equal(r.status,200,JSON.stringify(b));else assert.notEqual(r.status,200);return b}
 const persist=s=>api('/api/state',{state:s,rev:s.rev});

@@ -2,6 +2,8 @@
 
 Production: https://merhav-mahkar-wine.vercel.app/
 
+Automatic Vercel deployments from `main` are disabled until the project owner re-enables them in [vercel.json](vercel.json).
+
 The Vercel project must build with `node build-vercel.cjs`. The public output
 directory is `public`; all application routes are handled by
 `api/workspace.mjs`. A successful upload of this repository without that build

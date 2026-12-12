@@ -1,6 +1,4 @@
-const {createRequire}=require('node:module');
-const r=createRequire(require('node:path').join(process.env.CODEX_PACKAGES||'C:/Users/PSH-Nadeem/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules','_entry.cjs'));
-const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,Table,TableRow,TableCell,WidthType,ShadingType,PageOrientation}=r('docx');
+const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,Table,TableRow,TableCell,WidthType,ShadingType,PageOrientation}=require('./document-libraries.cjs').docx;
 
 module.exports=async function analysisReport(data){
  const font='David',blue='384968',berry='9D5068',border={style:'single',size:1,color:'CBD6E5'},hebrewLanguage={value:'he-IL',eastAsia:'he-IL',bidirectional:'he-IL'};
@@ -34,7 +32,7 @@ module.exports=async function analysisReport(data){
   sections:[{properties:{page:{orientation:PageOrientation.LANDSCAPE,margin:{top:1134,bottom:1134,left:1134,right:1134}},},children}]
  });
  const buffer=await Packer.toBuffer(doc);
- const JSZipLibrary=typeof JSZip!=='undefined'?JSZip:require(require.resolve('jszip',{paths:[process.env.CODEX_PACKAGES||'C:/Users/PSH-Nadeem/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules']}));
+ const JSZipLibrary=typeof JSZip!=='undefined'?JSZip:require('./document-libraries.cjs').JSZip;
  const zip=await JSZipLibrary.loadAsync(buffer);let xml=await zip.file('word/document.xml').async('string');
  xml=xml.replace(/<w:sectPr([^>]*)>([\s\S]*?)<\/w:sectPr>/g,(full,attrs,body)=>{if(/<w:bidi\b/.test(body))return full;const bidi='<w:bidi/>';const anchor=body.search(/<w:(?:rtlGutter|docGrid|printerSettings)\b/);return `<w:sectPr${attrs}>${anchor>=0?body.slice(0,anchor)+bidi+body.slice(anchor):body+bidi}</w:sectPr>`});
  if(!/<w:bidi\b/.test(xml)||!/<w:rtl\b/.test(xml)||!/<w:bidiVisual\b/.test(xml))throw new Error('Word report is missing required right-to-left paragraph, text, or table settings.');

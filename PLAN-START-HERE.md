@@ -1,0 +1,15 @@
+# Research Workspace plan and delivery
+
+[Master Plan v1.0](docs/MASTER_PLAN.md) defines the frozen feature scope, M00–M08 sequence, acceptance criteria and progressive TypeScript approach. The [approval record](APPROVALS.md) identifies the milestones authorized so far.
+
+| Milestone | Project record |
+| --- | --- |
+| M00 | [Decisions](docs/DECISION_REGISTER.md), [Aurora and languages](docs/DESIGN_SYSTEM.md), [existing features](docs/FEATURE_INVENTORY.md), [qualitative requirements](docs/QUALITATIVE_REQUIREMENTS.md), [security](docs/SECURITY.md) |
+| M01 | [Baseline audit, tests and findings](docs/milestones/M01/README.md) |
+| M02 | [Engineering and TypeScript foundation](docs/M02-ENGINEERING.md) |
+| Preservation | [State, backup and recovery fixes](docs/PRESERVATION_FIXES.md) |
+| M03 | [Aurora implementation and verification](docs/M03-AURORA.md) |
+| M04 | [Existing research management, verification and sample project](docs/M04-RESEARCH-MANAGEMENT.md) |
+| M05–M08 | [Qualitative research, quantitative validation, AI and security review, production readiness](docs/MASTER_PLAN.md#4-canonical-milestone-sequence) |
+
+The [status record](docs/PROJECT_STATUS.md) tracks remaining verification. The [pinned source inventory](docs/MAIN_TREE.md) records the baseline used for the audit.

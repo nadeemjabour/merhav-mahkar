@@ -30,6 +30,23 @@ A Hebrew-first research workspace for managing research projects, chapters, task
 
 ## Build
 
+For a reproducible local engineering check, use Node 22.17 or later:
+
+```sh
+npm ci --ignore-scripts
+npm run verify
+```
+
+Verification checks the scoped TypeScript contract, JavaScript syntax, the build,
+and existing Vercel/Worker/local tests. Tests use synthetic temporary storage under
+`.preview-data/tests/`, sanitize cloud credentials and use an available loopback
+port. No developer-specific dependency path or `CODEX_PACKAGES` setting is needed.
+See [the M02 engineering scope and limitations](docs/M02-ENGINEERING.md).
+The subsequent [preservation fixes and recovery limits](docs/PRESERVATION_FIXES.md)
+cover restore consistency, complete scoped backups and study-reference validation.
+The [M03 Aurora implementation and verification boundary](docs/M03-AURORA.md)
+documents the shared theme system, completed local checks and review limits.
+
 From the repository root, run:
 
 ```sh
@@ -38,6 +55,10 @@ node build.cjs
 
 The output is written to `dist/server/index.js`. Hosted deployment requires the configured Sites project and its `BUCKET` R2 binding. The application relies on private Sites access enforcement; configure authentication before deploying the Worker independently.
 
-The optional instrument-matching integration requires a server-side `OPENAI_API_KEY`. Never commit secret values. Local development helpers retain some paths from the original Windows environment and may need adjustment on another machine.
+The optional instrument-matching integration requires a server-side `OPENAI_API_KEY`. Never commit secret values. The local server and exports use the same committed DOCX/ZIP bundles as the Worker. The one-time `app/import-existing.cjs` helper still contains its original author-specific import path; it is outside the supported test/start flow and is not run by verification.
 
 This repository contains application source. Research datasets, uploaded documents, runtime databases, and credentials are not included. Publishing the source repository does not change access to the hosted research workspace.
+
+## Plan and milestones
+
+The [full plan and delivery index](PLAN-START-HERE.md) links the approved scope, audit and implementation records. The [M04 sample project](docs/M04-RESEARCH-MANAGEMENT.md#open-the-sample-project) runs locally with fictional data.

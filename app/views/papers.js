@@ -95,8 +95,8 @@ function paper() {
 function researchOverview(paper, current) {
   const chapters = S.chapters.filter(chapter => chapter.paperId === paper.id).sort((a,b) => (a.order || 0) - (b.order || 0));
   const chaptersById = new Map(chapters.map(chapter => [chapter.id, chapter]));
-  const sources = S.sources.filter(source => source.paperId === paper.id || source.paperIds?.includes(paper.id));
-  const linkedFiles = S.files.filter(file => file.paperId === paper.id && !file.sensitive).sort((a,b) =>
+  const sources = S.sources.filter(source => sourceStudyContext(source).paperIds.has(paper.id));
+  const linkedFiles = chapterWritingFiles(paper, chapters).sort((a,b) =>
     Number(b.id === paper.workingFileId) - Number(a.id === paper.workingFileId) || String(b.date || '').localeCompare(String(a.date || ''))
   );
   const excerpt = String(current ? chapterWritingPreview(current) || '' : '').replace(/[#*|]/g,'').replace(/\s+/g,' ').trim();
