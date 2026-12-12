@@ -6,18 +6,25 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 function workspace(original = false) {
-  let code = require('../app/render-workspace.cjs')().split('<script>')[1].split('</script>')[0];
-  const stop = code.lastIndexOf('load().then(');
-  assert.ok(stop > 0);
-  code = code.slice(0,stop);
+  const render = require('../app/render-workspace.cjs');
+  let html;
   if (original) {
-    const root = path.resolve(__dirname,'..');
-    for (const name of fs.readdirSync(path.join(root,'compat/views')).filter(n=>n.endsWith('.js'))) {
-      const read = folder => fs.readFileSync(path.join(root,folder,'views',name),'utf8');
-      assert.ok(code.includes(read('app')),name);
-      code = code.replace(read('app'),()=>read('compat'));
-    }
-  }
+    // Substitute files before composition so nested markers and startup run in the same order.
+    const read = fs.readFileSync;
+    const app = path.resolve(__dirname,'../app');
+    fs.readFileSync = (file,...args) => {
+      if (typeof file === 'string' && file.startsWith(app + path.sep) && file.endsWith('.js')) {
+        const old = path.join(__dirname,'../compat',path.relative(app,file));
+        if (fs.existsSync(old)) return read(old,...args);
+      }
+      return read(file,...args);
+    };
+    try { html = render(); } finally { fs.readFileSync = read; }
+  } else html = render();
+  const script = html.split('<script>')[1].split('</script>')[0];
+  const stop = script.lastIndexOf('load().then(');
+  assert.ok(stop > 0);
+  const code = script.slice(0,stop);
   const node = {addEventListener(){},style:{},dataset:{},classList:{add(){},toggle(){}},append(){},setAttribute(){}};
   const ctx = vm.createContext({
     document:{documentElement:{lang:'he',dir:'rtl'},querySelector:()=>node,querySelectorAll:()=>[],
@@ -56,5 +63,26 @@ test('migration preserves task scope, prerequisite ranking, original research an
   assert.equal(active("orderTaskFocus(S.tasks.slice(0,2),S.tasks,today())[0].task.id"),'b');
   assert.doesNotMatch(active("tasks('p1')"),/Outside/);
   assert.doesNotMatch(active('dashboard()'),/Private attachment/);
+  assert.equal(active('JSON.stringify(S)'),before);
+});
+
+test('classic planner, questionnaire, directory and layout outputs match preserved implementations', ()=>{
+  const old = workspace(true), active = workspace();
+  for (const run of [old,active]) run(`
+    S.tools = [{id:'tool',name:'Memory questionnaire',type:'scale',measures:'memory',paperIds:['p1']}];
+    S.opportunities = [{id:'op',title:'Conference',paperId:'p1',due:'2027-03-01'}];
+    S.analyses = [{id:'saved',paperId:'p1',title:'ניתוח',questionText:'بحث?',type:'analysis_plan'}];
+  `);
+  const before = active('JSON.stringify(S)');
+  for (const expr of [
+    'analysisWizardForm("builder","p1")',
+    "ResearchPlanner.suggest(S.tools,'memory')", "instrumentLinkedStudies(S.tools[0])",
+    "ResearchPlanner.recommend({approach:'qual',question:'Why?',variables:'Context',dataDescription:'Text',qualGoal:'theory'})",
+    "plannerMethodsFor({outcomeScale:'ratio',predictorScale:'ordinal'})",
+    'renderAnalysisPlanCard(S.analyses[0])','visiblePublicationOpportunities()',
+    'publicationDeadline(S.opportunities[0])','taskOrbitArrange(4,850,110,75,170,100,true)',
+    'taskOrbitArrange(3,390,110,75,120,80,false)'
+  ]) assert.equal(active('JSON.stringify('+expr+')'),old('JSON.stringify('+expr+')'),expr);
+  assert.equal(active("ResearchPlanner.suggest(S.tools,'memory')[0].tool.id"),'tool');
   assert.equal(active('JSON.stringify(S)'),before);
 });
