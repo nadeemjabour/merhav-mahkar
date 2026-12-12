@@ -192,7 +192,7 @@ interface Publication extends StoredRow {
 }
 interface WorkspaceAnalysis extends StoredRow {
   paperId?:string; type?:string; questionText?:string; method?:string; statisticsTest?:string;
-  planningSource?:string; planningInputs?: AnalysisDraft; mapping?:{name:string}[];
+  planningSource?:string; planningInputs?: AnalysisDraft; mapping?:ColumnSelection[];
   outcome?:string; predictor?:string; outcomeScale?:string; predictorScale?:string;
   variables?:string; assumptions?:string; rationale?:string; alternatives?:string; limitations?:string; notes?:string;
 }

@@ -35,3 +35,32 @@ test('unchanged statistics, errors, ties and missing-value behavior in Node and 
   assert.deepEqual(Object.keys(active).sort(),[...new Set(cases.map(row=>row[0]))].sort());
   assert.deepEqual(cases,before);
 });
+
+async function scores(folder) {
+  const source = require('node:fs').readFileSync(require.resolve('../'+folder+'/analysis-workbench.js'),'utf8');
+  const context = {
+    window:{}, document:{head:{append(){}},createElement:()=>({}),querySelector:()=>null,querySelectorAll:()=>[]},
+    renderBody(){}, go(){}, clearTimeout(){}, uiText:s=>s, toast(s,error){if(error)throw Error(s);},
+    StatisticsEngine:require('../'+folder+'/statistics-engine.cjs')
+  };
+  vm.runInNewContext(source,context);
+  const w=context.window, state=w.analysisWorkbench;
+  state.mapping=['א','ب','C'].map(name=>({
+    name,scale:'ordinal',coding:'1 = low; 5 = high',observedNums:[1,2,3,4,5],treat99Missing:true
+  }));
+  state.rows=[['1','high','1'],['2','4','3'],['3','3','3'],['5','low','4'],['99','2',''],['','1','5']];
+  state.measures=['complete','partial'].map(missing=>({
+    name:missing,items:[0,1,2],reverse:[1],minimum:2,rule:'mean',missing
+  }));
+  await w.analysisCalculate();
+  w.analysisRunCronbach();
+  return structuredClone({scores:state.results,reliability:state.reliabilityResults});
+}
+test('workbench preserves coded responses, reverse scoring, missing rules and item reliability', async()=>{
+  const expected=await scores('compat');
+  assert.deepEqual(expected.scores[0].scores,[1,7/3,3,14/3,null,null]);
+  assert.equal(expected.scores[1].scores.at(-1),5);
+  assert.equal(expected.reliability[0].validN,4);
+  assert.ok(Number.isFinite(expected.reliability[0].alpha));
+  assert.deepEqual(await scores('app'),expected);
+});
