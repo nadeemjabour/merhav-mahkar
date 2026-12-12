@@ -1,3 +1,4 @@
+import type { RecordState, RecordKind } from './contracts/storage.js';
 import type { Collection } from './contracts/mcp.js';
 type Fields = Record<string, string>;
 interface Principal {
@@ -8,8 +9,8 @@ interface Principal {
 type Read = () => Promise<ResearchState | { s: ResearchState; etag?: string }>;
 type Write = (state: ResearchState, etag?: string) => Promise<ResearchState>;
 type Save = (
-  state: ResearchState,
-  input: { kind: Collection; data: RecordRow; baseline: Partial<RecordRow> },
+  state: ResearchState & RecordState,
+  input: { kind: Collection & RecordKind; data: RecordRow; baseline: Partial<RecordRow> },
 ) => void;
 interface Dispatch {
   readState: Read;
@@ -1072,7 +1073,7 @@ async function writeResearchRecord(
       throw new McpError('STORAGE_UNAVAILABLE', 'The selected record collection is unavailable.');
     const { data, current, changed } = operation.prepare(state, stamp, baseline);
     baseline ??= current;
-    if (changed) saveRecord(state, { kind, data, baseline: current ?? {} });
+    if (changed) saveRecord(state as ResearchState & RecordState, { kind: kind as Collection & RecordKind, data, baseline: current ?? {} });
     // Commit the receipt with the record. Even a no-op gets a receipt so a later
     // retry cannot reapply the update after an intervening edit.
     state[store] = {
