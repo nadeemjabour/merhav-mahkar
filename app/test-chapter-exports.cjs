@@ -12,10 +12,12 @@ const { createTestDirectory } = require('../tests/helpers/isolation.cjs');
             { id: 'c1', paperId: 'p', title: 'מבוא ורציונל', content: 'תוכן עברי נשמר במדויק.', order: 1 },
             { id: 'c2', parentId: 'c1', paperId: 'p', title: 'סעיף משנה', content: 'מידע נוסף.', order: 2 },
             { id: 'c3', paperId: 'p', title: 'מתודולוגיה', content: 'Methodology العربية', order: 3 },
+            { id: 'c4', paperId: 'p', title: 'נספח', content: '', order: 4 },
         ],
         files: [],
     };
-    let run = (format, chapterId) => exportWriting({ s, paperId: 'p', chapterId, format, root, paperDir, word });
+    const original = structuredClone({ papers: s.papers, chapters: s.chapters });
+    const run = (format, chapterId, documentLanguage) => exportWriting({ s, paperId: 'p', chapterId, format, documentLanguage, root, paperDir, word });
     const md = await run('md', 'c1'), txt = fs.readFileSync(path.join(root, md.storage), 'utf8');
     assert.ok(txt.includes('תוכן עברי נשמר במדויק.'));
     assert.ok(txt.includes('סעיף משנה'));
@@ -31,6 +33,20 @@ const { createTestDirectory } = require('../tests/helpers/isolation.cjs');
     assert.match(xml, /w:bidi/);
     const full = await run('docx');
     assert.ok(full.name.includes('מאמר-מלא'));
+    for (const [language, tag, empty, rtl] of [
+        ['en', 'en-US', 'No text entered', false],
+        ['ar', 'ar', 'لم يُدخَل نص', true],
+    ]) {
+        const chosen = await run('docx', undefined, language);
+        const result = await JSZip.loadAsync(fs.readFileSync(path.join(root, chosen.storage)));
+        const document = await result.file('word/document.xml').async('string');
+        assert.ok(document.includes('Methodology العربية'));
+        assert.ok(document.includes('תוכן עברי נשמר במדויק.'));
+        assert.ok(document.includes(empty));
+        assert.ok(document.includes('w:val="' + tag + '"'));
+        assert.equal(/<w:bidi\b/.test(document), rtl);
+    }
+    assert.deepEqual({ papers: s.papers, chapters: s.chapters }, original);
     await assert.rejects(run('md', 'unknown'));
     console.log('PASS: individual and full Markdown/Word exports, nested sections, exact content, RTL and same-day version preservation.');
 })().catch((e) => {

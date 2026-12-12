@@ -22,6 +22,7 @@
     'מעבר למצב בהיר': ['Switch to light theme', 'تفعيل المظهر الفاتح'],
     'השפה תתעדכן באזור העריכה לאחר סיום העריכה.': ['This editor will use the new language after you finish editing.', 'ستظهر اللغة الجديدة في هذا المحرر بعد الانتهاء من التحرير.'],
     'אזורי עבודה': ['Workspace navigation', 'التنقل في مساحة العمل'],
+    'תפריט': ['Menu', 'القائمة'],
     'פעולות במרחב המחקר': ['Workspace actions', 'إجراءات مساحة البحث'],
     'לוח בקרה': ['Dashboard', 'لوحة المتابعة'],
     'המחקרים שלי': ['My research', 'أبحاثي'],
@@ -82,12 +83,12 @@
   const storedTheme = read(themeKey);
   let explicitTheme: WorkspaceTheme | null = keyIsTheme(storedTheme) ? storedTheme : null;
 
-  function t(source: string): string {
-    if (language === 'he' || typeof source !== 'string' || !source) return source;
+  function t(source: string, targetLanguage: WorkspaceLanguage = language): string {
+    if (targetLanguage === 'he' || typeof source !== 'string' || !source) return source;
     const key = source.trim();
     const pair = chrome[key] || window.MerhavCoreLocales?.[key] ||
       window.MerhavModuleLocales?.[key] || window.MerhavMessages?.[key];
-    const translation = Array.isArray(pair) && pair[language === 'en' ? 0 : 1];
+    const translation = Array.isArray(pair) && pair[targetLanguage === 'en' ? 0 : 1];
     return translation ? source.replace(key, () => translation) : source;
   }
 

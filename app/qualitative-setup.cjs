@@ -9,6 +9,23 @@ const scopes = ['unassessed', 'complete', 'partial', 'not-answerable'];
 const methods = ['reflexive-thematic', 'codebook-thematic', 'framework', 'content', 'grounded', 'narrative', 'phenomenology', 'other'];
 const approaches = ['inductive', 'deductive', 'hybrid'];
 const depths = ['semantic', 'latent', 'both'];
+const validationMessages = {
+    addItem: 'הוסיפו לפחות שאלת מחקר או מטרה.',
+    wordingAndRationale: 'השלימו נוסח ונימוק סיווג לכל שאלה ומטרה.',
+    requiredEvidence: 'תארו אילו ראיות נדרשות לכל שאלה או מטרה שסווגה.',
+    evidenceScope: 'העריכו את היקף הראיות לכל שאלה או מטרה איכותנית.',
+    mixedComponents: 'פרטו את הרכיב האיכותני ואת הרכיב הכמותי בכל סעיף משולב.',
+    methodRationale: 'בחרו שיטת ניתוח איכותנית ונמקו את הבחירה.',
+    invalidField: 'השדה האיכותני אינו תקין.',
+    invalidChoice: 'הבחירה האיכותנית אינה תקינה.',
+    invalidDraft: 'טיוטת ניתוח אינה תקינה.',
+    staleWording: 'שאלות המחקר או המטרות עודכנו. טענו את הנוסחים העדכניים לפני השמירה.',
+    invalidItem: 'מזהה שאלה או מטרה אינו תקין.',
+    preserveWording: 'יש לשמור על נוסח השאלות והמטרות של המחקר.',
+    studyNotFound: 'המחקר לא נמצא.',
+    staleRevision: 'ההגדרה האיכותנית עודכנה בחלון אחר. פתחו את הגרסה העדכנית.',
+    invalidDecision: 'החלטת השמירה אינה תקינה.',
+};
 function sourceWording(paper) {
     const wording = (value) => typeof value === 'string' ? value : Array.isArray(value) ? value.join('\n') : '';
     return { objective: wording(paper.goal), question: wording(paper.questions) };
@@ -45,42 +62,42 @@ function createDraft(paper, saved) {
 const hasQualitativeScope = (items) => items.some(item => ['qualitative', 'mixed'].includes(item.classification));
 function approvalError(draft) {
     if (!draft.items.length)
-        return 'הוסיפו לפחות שאלת מחקר או מטרה.';
+        return validationMessages.addItem;
     for (const item of draft.items) {
         if (!item.original.trim() || !item.rationale.trim())
-            return 'השלימו נוסח ונימוק סיווג לכל שאלה ומטרה.';
+            return validationMessages.wordingAndRationale;
         if (item.classification !== 'undetermined' && !item.requiredEvidence.trim())
-            return 'תארו אילו ראיות נדרשות לכל שאלה או מטרה שסווגה.';
+            return validationMessages.requiredEvidence;
         if (['qualitative', 'mixed'].includes(item.classification) && item.scope === 'unassessed')
-            return 'העריכו את היקף הראיות לכל שאלה או מטרה איכותנית.';
+            return validationMessages.evidenceScope;
         if (item.classification === 'mixed' && (!item.qualitativeComponent.trim() || !item.quantitativeComponent.trim())) {
-            return 'פרטו את הרכיב האיכותני ואת הרכיב הכמותי בכל סעיף משולב.';
+            return validationMessages.mixedComponents;
         }
     }
     if (hasQualitativeScope(draft.items) && (!draft.method.name || !draft.method.justification.trim())) {
-        return 'בחרו שיטת ניתוח איכותנית ונמקו את הבחירה.';
+        return validationMessages.methodRationale;
     }
     return '';
 }
 function text(value) {
     if (typeof value !== 'string' || value.length > 20000)
-        throw Error('השדה האיכותני אינו תקין.');
+        throw Error(validationMessages.invalidField);
     return value;
 }
 function choice(value, options) {
     if (!options.includes(value))
-        throw Error('הבחירה האיכותנית אינה תקינה.');
+        throw Error(validationMessages.invalidChoice);
     return value;
 }
 function normalizeDraft(draft, source) {
     if (!draft || !Array.isArray(draft.items) || !draft.context || !draft.method)
-        throw Error('טיוטת ניתוח אינה תקינה.');
+        throw Error(validationMessages.invalidDraft);
     if (!sameSource(draft.source, source))
-        throw Error('שאלות המחקר או המטרות עודכנו. טענו את הנוסחים העדכניים לפני השמירה.');
+        throw Error(validationMessages.staleWording);
     const seen = new Set();
     const items = draft.items.map(item => {
         if (!item || typeof item.id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(item.id) || seen.has(item.id)) {
-            throw Error('מזהה שאלה או מטרה אינו תקין.');
+            throw Error(validationMessages.invalidItem);
         }
         seen.add(item.id);
         return {
@@ -92,7 +109,7 @@ function normalizeDraft(draft, source) {
     });
     const imported = items.filter(item => item.origin === 'project').map(({ kind, original }) => ({ kind, original }));
     if (JSON.stringify(imported) !== JSON.stringify(sourceItems(source)))
-        throw Error('יש לשמור על נוסח השאלות והמטרות של המחקר.');
+        throw Error(validationMessages.preserveWording);
     return {
         source, items,
         context: Object.fromEntries(contextFields.map(field => [field, text(draft.context[field])])),
@@ -105,13 +122,13 @@ function normalizeDraft(draft, source) {
 function save(state, { paperId, expectedRevision, draft, approve }, stamp) {
     const paper = state.papers.find(item => item.id === paperId);
     if (!paper)
-        throw Error('המחקר לא נמצא.');
+        throw Error(validationMessages.studyNotFound);
     const setup = paper.qualitativeSetup;
     const revision = setup?.revision ?? 0;
     if (expectedRevision !== revision)
-        throw Error('ההגדרה האיכותנית עודכנה בחלון אחר. פתחו את הגרסה העדכנית.');
+        throw Error(validationMessages.staleRevision);
     if (typeof approve !== 'boolean')
-        throw Error('החלטת השמירה אינה תקינה.');
+        throw Error(validationMessages.invalidDecision);
     const normalized = normalizeDraft(draft, sourceWording(paper));
     if (approve) {
         const error = approvalError(normalized);
@@ -147,5 +164,5 @@ function preserveOnStateSave(previous, next) {
             delete paper.qualitativeSetup;
     }
 }
-module.exports = { contextFields, classifications, scopes, methods, approaches, depths, sourceWording, sameSource,
+module.exports = { contextFields, classifications, scopes, methods, approaches, depths, validationMessages, sourceWording, sameSource,
     newItem, syncSource, createDraft, hasQualitativeScope, approvalError, save, preserveOnStateSave };

@@ -32,6 +32,82 @@ test('both classic catalogs preserve source keys, text, pair order and overrides
     for (const i of [0, 1])
         assert.ok(actual[i] === expected[i], 'catalog changed at step ' + i);
 });
+test('Q0 save and approval messages use the interface language and keep the original draft', async () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const paper = {
+        id: 'study-1',
+        title: 'بحث · מחקר · Study',
+        questions: 'איך מתארים את הלמידה؟',
+    };
+    const stamp = '2026-12-12T00:00:00.000Z';
+    const state = { papers: [paper], activity: [] };
+    const originalState = structuredClone(state);
+    const draft = setup.createDraft(paper);
+    const staleRevision = setup.validationMessages.staleRevision;
+    assert.throws(() => setup.save(state, { paperId: paper.id, expectedRevision: 7, draft, approve: false }, stamp), {
+        message: staleRevision,
+    });
+    const expectedConflict = {
+        he: staleRevision,
+        en: 'Qualitative setup changed in another window. Open the latest version.',
+        ar: 'تغيّر إعداد البحث النوعي في نافذة أخرى. افتحوا النسخة الأحدث.',
+    };
+    for (const language of ['he', 'en', 'ar']) {
+        const feedback = { textContent: '', hidden: true };
+        const fields = { disabled: false };
+        const form = {
+            querySelector: (s) => s === '[data-qual-feedback]' ? feedback : fields,
+            isConnected: true,
+        };
+        const titleElement = { dataset: {}, style: { setProperty() { } }, toggleAttribute() { } };
+        const toasts = [];
+        let requested = false;
+        const context = vm.createContext({
+            document: {
+                readyState: 'loading',
+                documentElement: titleElement,
+                querySelector: () => null,
+                addEventListener() { },
+            },
+            localStorage: { getItem: (key) => key === 'merhav-language' ? language : null },
+            matchMedia: () => ({ matches: false, addEventListener() { } }),
+            addEventListener() { },
+            menus: {},
+            QualitativeSetup: setup,
+            form, paper,
+            view: 'qualitative',
+            toast: (message) => toasts.push(message),
+            async queuedMutation(path, data) {
+                requested = true;
+                assert.equal(path, '/api/workspace');
+                assert.equal(data.draft.items[0].original, paper.questions);
+                setup.save(state, { ...data, expectedRevision: 7 }, stamp);
+            },
+        });
+        context.window = context;
+        context.uiText = (message) => context.MerhavUI.t(message);
+        for (const file of ['studio-core-locales', 'studio-module-locales', 'studio-preferences', 'qualitative-workspace'])
+            run('app', file, context);
+        for (const message of Object.values(setup.validationMessages)) {
+            const translated = context.uiText(message);
+            if (language === 'he')
+                assert.equal(translated, message);
+            else
+                assert.notEqual(translated, message);
+        }
+        await vm.runInContext('saveQualitativeWorkspace(form,paper,true)', context);
+        assert.equal(feedback.textContent, context.uiText(setup.validationMessages.wordingAndRationale));
+        assert.equal(requested, false);
+        await vm.runInContext('saveQualitativeWorkspace(form,paper,false)', context);
+        assert.equal(requested, true);
+        assert.equal(feedback.textContent, expectedConflict[language]);
+        assert.equal(feedback.hidden, false);
+        assert.equal(fields.disabled, false);
+        assert.deepEqual(toasts, [expectedConflict[language]]);
+        assert.equal(vm.runInContext('qualitativeDrafts.get(paper.id).draft.items[0].original', context), paper.questions);
+    }
+    assert.deepEqual(state, originalState);
+});
 function visuals(dir) {
     const log = [];
     const media = {

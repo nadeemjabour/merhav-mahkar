@@ -1,3 +1,5 @@
+type AnalysisReportLanguage = import('./language.js').WorkspaceLanguage;
+
 interface WorkDescription {
   n: number;
   mean: number | null;

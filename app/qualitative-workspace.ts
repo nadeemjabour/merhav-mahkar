@@ -93,14 +93,28 @@ Object.assign(window.MerhavMessages ||= {}, {
   'שמירת טיוטה':['Save draft','حفظ المسودة'],
   'אישור סיווג, היקף ושיטה':['Approve classification, scope and method','اعتماد التصنيف والنطاق والطريقة'],
   'הטיוטה האיכותנית נשמרה.':['Qualitative draft saved.','تم حفظ المسودة النوعية.'],
-  'הגדרת המחקר האיכותני אושרה.':['Qualitative setup approved.','تم اعتماد إعداد البحث النوعي.'],
-  'הוסיפו לפחות שאלת מחקר או מטרה.':['Add at least one research question or objective.','أضيفوا سؤال بحث أو هدفًا واحدًا على الأقل.'],
-  'השלימו נוסח ונימוק סיווג לכל שאלה ומטרה.':['Enter the wording and rationale for each question and objective.','أكملوا النص ومبررات التصنيف لكل سؤال وهدف.'],
-  'תארו אילו ראיות נדרשות לכל שאלה או מטרה שסווגה.':['Describe the evidence each classified item requires.','صفوا الأدلة المطلوبة لكل بند مصنّف.'],
-  'העריכו את היקף הראיות לכל שאלה או מטרה איכותנית.':['Assess the evidence coverage for every qualitative item.','قيّموا نطاق الأدلة لكل بند نوعي.'],
-  'פרטו את הרכיב האיכותני ואת הרכיב הכמותי בכל סעיף משולב.':['Describe both components of every mixed-methods item.','بيّنوا المكوّنين النوعي والكمي لكل بند مختلط.'],
-  'בחרו שיטת ניתוח איכותנית ונמקו את הבחירה.':['Choose a qualitative method and explain the choice.','اختاروا طريقة تحليل نوعية وعلّلوا الاختيار.']
+  'הגדרת המחקר האיכותני אושרה.':['Qualitative setup approved.','تم اعتماد إعداد البحث النوعي.']
 });
+{
+  const messages = QualitativeSetup.validationMessages;
+  Object.assign(window.MerhavMessages, {
+    [messages.addItem]: ['Add at least one research question or objective.', 'أضيفوا سؤال بحث أو هدفًا واحدًا على الأقل.'],
+    [messages.wordingAndRationale]: ['Enter the wording and rationale for each question and objective.', 'أكملوا النص ومبررات التصنيف لكل سؤال وهدف.'],
+    [messages.requiredEvidence]: ['Describe the evidence each classified item requires.', 'صفوا الأدلة المطلوبة لكل بند مصنّف.'],
+    [messages.evidenceScope]: ['Assess the evidence coverage for every qualitative item.', 'قيّموا نطاق الأدلة لكل بند نوعي.'],
+    [messages.mixedComponents]: ['Describe both components of every mixed-methods item.', 'بيّنوا المكوّنين النوعي والكمي لكل بند مختلط.'],
+    [messages.methodRationale]: ['Choose a qualitative method and explain the choice.', 'اختاروا طريقة تحليل نوعية وعلّلوا الاختيار.'],
+    [messages.invalidField]: ['A qualitative setup field is invalid.', 'أحد حقول إعداد البحث النوعي غير صالح.'],
+    [messages.invalidChoice]: ['A qualitative setup selection is invalid.', 'أحد الخيارات في إعداد البحث النوعي غير صالح.'],
+    [messages.invalidDraft]: ['The analysis draft is invalid.', 'مسودة التحليل غير صالحة.'],
+    [messages.staleWording]: ['The research questions or objectives have changed. Load the latest wording before saving.', 'تغيّرت أسئلة البحث أو أهدافه. حمّلوا النصوص الأحدث قبل الحفظ.'],
+    [messages.invalidItem]: ['A question or objective has an invalid ID.', 'معرّف أحد الأسئلة أو الأهداف غير صالح.'],
+    [messages.preserveWording]: ['Keep the original wording of the research questions and objectives.', 'حافظوا على النص الأصلي لأسئلة البحث وأهدافه.'],
+    [messages.studyNotFound]: ['Study not found.', 'لم يُعثر على البحث.'],
+    [messages.staleRevision]: ['Qualitative setup changed in another window. Open the latest version.', 'تغيّر إعداد البحث النوعي في نافذة أخرى. افتحوا النسخة الأحدث.'],
+    [messages.invalidDecision]: ['The save decision is invalid.', 'قرار الحفظ غير صالح.'],
+  } satisfies Record<(typeof messages)[keyof typeof messages], TranslationPair>);
+}
 menus.qualitative = '◇  ניתוח איכותני';
 
 let qualitativeStudyId = '';

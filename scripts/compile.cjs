@@ -39,6 +39,7 @@ const modules = [
     'qualitative-setup',
     'qualitative-interviews',
     'statistics-engine',
+    'analysis-report-copy',
     'analysis-report',
     'mcp-research-resources',
     'standalone-window',

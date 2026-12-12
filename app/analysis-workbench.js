@@ -1,6 +1,29 @@
 // Generated from app/analysis-workbench.ts by npm run compile.
 // CSV analysis workspace. Parsing and all calculations run in the browser.
 (() => {
+    Object.assign((window.MerhavMessages ||= {}), {
+        'שפת הייצוא': ['Export language', 'لغة التصدير'],
+        'הטבלה כוללת שורה לכל היגד בכל מדד, וגם שורת סיכום לכל מדד. נתוני האלפא מופיעים בשורת הסיכום אם חושבו. קובץ Excel שומר את הערכים המספריים ומשתמש בכיוון של שפת הייצוא.': [
+            'The table shows one row per item and a summary row for each measure. Alpha appears in the summary when available. Excel keeps numeric values and uses the direction of the selected export language.',
+            'يعرض الجدول صفًا لكل بند وصفًا ملخصًا لكل مقياس. يظهر معامل ألفا في الملخص عند توفره. يحافظ ملف Excel على القيم الرقمية ويستخدم اتجاه لغة التصدير المختارة.',
+        ],
+        'שפת הדוח אינה נתמכת.': ['The report language is unsupported.', 'لغة التقرير غير مدعومة.'],
+        'קובץ הנתונים השמור לא נמצא': ['The saved data file was not found.', 'لم يُعثر على ملف البيانات المحفوظ.'],
+        'אין מדדים מחושבים להכללה בדוח': ['There are no calculated measures to include in the report.', 'لا توجد مقاييس محسوبة لإدراجها في التقرير.'],
+    });
+    const reportLanguages = { he: 'עברית', en: 'English', ar: 'العربية' };
+    let chosenReportLanguage;
+    function reportLanguage() {
+        return chosenReportLanguage ?? window.MerhavUI?.language ?? 'he';
+    }
+    function reportLanguageControl() {
+        const selected = reportLanguage();
+        return `<label class="analysis-field">${uiText('שפת הייצוא')}
+      <select data-analysis-report-language>
+        ${Object.entries(reportLanguages).map(([language, label]) => `<option value="${language}" lang="${language}" ${selected === language ? 'selected' : ''}>${label}</option>`).join('')}
+      </select>
+    </label>`;
+    }
     const A = (window.analysisWorkbench = {
         file: null,
         name: '',
@@ -1301,6 +1324,11 @@
         renderBody();
     };
     function bindResultControls() {
+        const reportSelect = document.querySelector('[data-analysis-report-language]');
+        reportSelect?.addEventListener('change', () => {
+            if (Object.hasOwn(reportLanguages, reportSelect.value))
+                chosenReportLanguage = reportSelect.value;
+        });
         document
             .querySelectorAll('[data-output-choice]')
             .forEach((el) => (el.onchange = () => window.analysisSetOutputChoice(el.dataset.outputChoice, el.value)));
@@ -1889,26 +1917,27 @@
         }
         return rows;
     }
+    const consolidationHeaders = [
+        'מדד',
+        'סוג שורה',
+        'היגד / מדד',
+        'N תקף',
+        'חסרים',
+        'ממוצע',
+        'חציון',
+        'רבעון 1',
+        'רבעון 3',
+        'שכיח',
+        'סטיית תקן מדגמית',
+        'שונות מדגמית',
+        'מינימום',
+        'מקסימום',
+        'טווח',
+        'אלפא קרונבאך',
+    ];
     function renderDataConsolidation() {
-        const data = consolidatedData(), fmt = (x) => (Number.isFinite(x) ? x.toFixed(2) : '—'), headers = [
-            'מדד',
-            'סוג שורה',
-            'היגד / מדד',
-            'N תקף',
-            'חסרים',
-            'ממוצע',
-            'חציון',
-            'רבעון 1',
-            'רבעון 3',
-            'שכיח',
-            'סטיית תקן מדגמית',
-            'שונות מדגמית',
-            'מינימום',
-            'מקסימום',
-            'טווח',
-            'אלפא קרונבאך',
-        ];
-        return `<section class="analysis-spss-output analysis-data-consolidation"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('ריכוז תוצאות')}</span><h3>${uiText('ריכוז נתונים')}</h3></div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisPrintConsolidation()">${uiText('הדפסה')}</button><button type="button" class="primary" onclick="analysisDownloadConsolidationExcel()">${uiText('⬇ הורדת קובץ Excel')}</button><button type="button" onclick="analysisToggleDataConsolidation()">${uiText('סגירה')}</button></div></div><p class="analysis-help">${uiText('הטבלה כוללת שורה לכל היגד בכל מדד, וגם שורת סיכום לכל מדד. נתוני האלפא מופיעים בשורת הסיכום אם חושבו. קובץ Excel נשמר עם ערכים מספריים ותצוגה מימין לשמאל.')}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr>${headers.map((x) => `<th>${uiText(x)}</th>`).join('')}</tr></thead><tbody>${data.map((x) => `<tr class="${x.type === 'סיכום המדד' ? 'analysis-spss-total' : ''}"><td>${escA(x.measure)}</td><td>${escA(uiText(x.type))}</td><td class="spss-name">${escA(x.name)}</td><td>${x.valid}</td><td>${x.missing}</td><td>${fmt(x.mean)}</td><td>${fmt(x.median)}</td><td>${fmt(x.q1)}</td><td>${fmt(x.q3)}</td><td>${fmt(x.mode)}</td><td>${fmt(x.sd)}</td><td>${fmt(x.variance)}</td><td>${fmt(x.min)}</td><td>${fmt(x.max)}</td><td>${fmt(x.range)}</td><td>${fmt(x.alpha)}</td></tr>`).join('')}</tbody></table></div></section>`;
+        const data = consolidatedData(), fmt = (x) => (Number.isFinite(x) ? x.toFixed(2) : '—');
+        return `<section class="analysis-spss-output analysis-data-consolidation"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('ריכוז תוצאות')}</span><h3>${uiText('ריכוז נתונים')}</h3></div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisPrintConsolidation()">${uiText('הדפסה')}</button><button type="button" class="primary" onclick="analysisDownloadConsolidationExcel()">${uiText('⬇ הורדת קובץ Excel')}</button><button type="button" onclick="analysisToggleDataConsolidation()">${uiText('סגירה')}</button></div></div><p class="analysis-help">${uiText('הטבלה כוללת שורה לכל היגד בכל מדד, וגם שורת סיכום לכל מדד. נתוני האלפא מופיעים בשורת הסיכום אם חושבו. קובץ Excel שומר את הערכים המספריים ומשתמש בכיוון של שפת הייצוא.')}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr>${consolidationHeaders.map((x) => `<th>${uiText(x)}</th>`).join('')}</tr></thead><tbody>${data.map((x) => `<tr class="${x.type === 'סיכום המדד' ? 'analysis-spss-total' : ''}"><td>${escA(x.measure)}</td><td>${escA(uiText(x.type))}</td><td class="spss-name">${escA(x.name)}</td><td>${x.valid}</td><td>${x.missing}</td><td>${fmt(x.mean)}</td><td>${fmt(x.median)}</td><td>${fmt(x.q1)}</td><td>${fmt(x.q3)}</td><td>${fmt(x.mode)}</td><td>${fmt(x.sd)}</td><td>${fmt(x.variance)}</td><td>${fmt(x.min)}</td><td>${fmt(x.max)}</td><td>${fmt(x.range)}</td><td>${fmt(x.alpha)}</td></tr>`).join('')}</tbody></table></div></section>`;
     }
     window.analysisToggleDataConsolidation = () => {
         A.showDataConsolidation = !A.showDataConsolidation;
@@ -1999,32 +2028,15 @@
         const data = consolidatedData();
         if (!data.length)
             return toast(uiText('אין עדיין תוצאות לריכוז.'), true);
-        const ctx = articleContext(), headers = [
-            'מדד',
-            'סוג שורה',
-            'היגד / מדד',
-            'N תקף',
-            'חסרים',
-            'ממוצע',
-            'חציון',
-            'רבעון 1',
-            'רבעון 3',
-            'שכיח',
-            'סטיית תקן מדגמית',
-            'שונות מדגמית',
-            'מינימום',
-            'מקסימום',
-            'טווח',
-            'אלפא קרונבאך',
-        ], matrix = [
-            ['ריכוז נתונים סטטיסטיים'],
-            ['מחקר', ctx.paper?.title || 'לא נבחר מחקר'],
-            ['קובץ', A.name, 'מספר שורות', A.rows.length],
+        const language = reportLanguage(), text = (source) => window.MerhavUI?.t(source, language) ?? source, ctx = articleContext(), headers = consolidationHeaders.map(text), matrix = [
+            [text('ריכוז נתונים סטטיסטיים')],
+            [text('מחקר'), ctx.paper?.title || text('לא נבחר מחקר')],
+            [text('קובץ'), A.name, text('מספר שורות'), A.rows.length],
             [],
             headers,
             ...data.map((x) => [
                 x.measure,
-                x.type,
+                text(x.type),
                 x.name,
                 x.valid,
                 x.missing,
@@ -2074,7 +2086,7 @@
             },
             {
                 name: 'xl/workbook.xml',
-                body: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="ריכוז נתונים" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029"/></workbook>',
+                body: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="${escapeXml(text('ריכוז נתונים'))}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029"/></workbook>`,
             },
             {
                 name: 'xl/_rels/workbook.xml.rels',
@@ -2086,12 +2098,12 @@
             },
             {
                 name: 'xl/worksheets/sheet1.xml',
-                body: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView rightToLeft="1" showGridLines="1"><selection activeCell="A1" sqref="A1"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="3" width="48" customWidth="1"/><col min="4" max="16" width="16" customWidth="1"/></cols><sheetData>${sheetRows}</sheetData><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`,
+                body: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0" rightToLeft="${language === 'en' ? '0' : '1'}" showGridLines="1"><selection activeCell="A1" sqref="A1"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="3" width="48" customWidth="1"/><col min="4" max="16" width="16" customWidth="1"/></cols><sheetData>${sheetRows}</sheetData><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`,
             },
         ];
-        const bytes = makeStoredZip(files), blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), url = URL.createObjectURL(blob), a = document.createElement('a'), code = ctx.paper?.code || 'מחקר';
+        const bytes = makeStoredZip(files), blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), url = URL.createObjectURL(blob), a = document.createElement('a'), code = ctx.paper?.code || text('מחקר');
         a.href = url;
-        a.download = `${uiText('ריכוז_נתונים_')}${code}.xlsx`;
+        a.download = `${text('ריכוז_נתונים_')}${code}.xlsx`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 3000);
     };
@@ -2194,7 +2206,7 @@
             : '<aside class="analysis-context-card warning">' +
                 uiText('יש לבחור מחקר כדי ליצור פסקה מותאמת לתוכנו.') +
                 '</aside>';
-        return `<section id="analysis-results-panel" class="analysis-panel analysis-results-panel"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('תוצאות')}</span><h3>${uiText('מדדים שאושרו וחושבו')}</h3></div><div class="analysis-results-actions"><button type="button" onclick="go('dashboard')">${uiText('← חזרה ללוח הבקרה')}</button><button type="button" class="analysis-word-report" onclick="analysisDownloadWordReport()">${uiText('⬇ הפקת דוח מסכם ב־Word')}</button><button type="button" onclick="analysisRestoreSaved()">${uiText('↻ שחזור ניתוח שמור')}</button><button type="button" onclick="analysisDownload()">${uiText('הורדת CSV עם ציונים')}</button><button type="button" class="primary" onclick="analysisToggleDataConsolidation()">${uiText('ריכוז נתונים')}</button></div></div>${A.showDataConsolidation ? renderDataConsolidation() : ''}<div class="analysis-save-banner"><b>${uiText('שמירת הניתוח')}</b><span class="analysis-save-status">${escA(A.saveStatus || uiText('השינויים נשמרים באחסון הפרטי של האתר לפי הקובץ והמחקר.'))}</span><small>${uiText('לשחזור בהמשך: פתחו שוב את אותו קובץ CSV או לחצו על „שחזור ניתוח שמור”.')}</small></div><div class="analysis-result-tabs"><button type="button" class="${A.resultView === 'cards' ? 'active' : ''}" onclick="analysisSetResultView('cards')">${uiText('כרטיסי מדדים')}</button><button type="button" class="${A.resultView === 'spss' ? 'active' : ''}" onclick="analysisSetResultView('spss')">${uiText('טבלאות פלט')}</button><button type="button" class="${A.resultView === 'inferential' ? 'active' : ''}" onclick="analysisSetResultView('inferential')">${uiText('מבחנים ומתאמים ואלפא')}</button></div>${A.resultView === 'cards' ? summary : A.resultView === 'inferential' ? renderInferentialTools() + measureComparisonTables() : renderSpssOutput(f) + spss + measureComparisonTables()}<h3 id="analysis-article-context" class="analysis-subtitle">${uiText('התאמה למאמר ופסקה לכתיבה')}</h3>${draft}${contextPanel}<div class="analysis-stop-note">${uiText('הפסקה היא טיוטה תיאורית לפי תוכן המחקר השמור. היא אינה קובעת שהמשתנה משפיע על המחקר ואינה מחליפה בדיקת התאמה תאורטית ושאלת מחקר.')}</div></section>`;
+        return `<section id="analysis-results-panel" class="analysis-panel analysis-results-panel"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('תוצאות')}</span><h3>${uiText('מדדים שאושרו וחושבו')}</h3></div><div class="analysis-results-actions"><button type="button" onclick="go('dashboard')">${uiText('← חזרה ללוח הבקרה')}</button>${reportLanguageControl()}<button type="button" class="analysis-word-report" onclick="analysisDownloadWordReport()">${uiText('⬇ הפקת דוח מסכם ב־Word')}</button><button type="button" onclick="analysisRestoreSaved()">${uiText('↻ שחזור ניתוח שמור')}</button><button type="button" onclick="analysisDownload()">${uiText('הורדת CSV עם ציונים')}</button><button type="button" class="primary" onclick="analysisToggleDataConsolidation()">${uiText('ריכוז נתונים')}</button></div></div>${A.showDataConsolidation ? renderDataConsolidation() : ''}<div class="analysis-save-banner"><b>${uiText('שמירת הניתוח')}</b><span class="analysis-save-status">${escA(A.saveStatus || uiText('השינויים נשמרים באחסון הפרטי של האתר לפי הקובץ והמחקר.'))}</span><small>${uiText('לשחזור בהמשך: פתחו שוב את אותו קובץ CSV או לחצו על „שחזור ניתוח שמור”.')}</small></div><div class="analysis-result-tabs"><button type="button" class="${A.resultView === 'cards' ? 'active' : ''}" onclick="analysisSetResultView('cards')">${uiText('כרטיסי מדדים')}</button><button type="button" class="${A.resultView === 'spss' ? 'active' : ''}" onclick="analysisSetResultView('spss')">${uiText('טבלאות פלט')}</button><button type="button" class="${A.resultView === 'inferential' ? 'active' : ''}" onclick="analysisSetResultView('inferential')">${uiText('מבחנים ומתאמים ואלפא')}</button></div>${A.resultView === 'cards' ? summary : A.resultView === 'inferential' ? renderInferentialTools() + measureComparisonTables() : renderSpssOutput(f) + spss + measureComparisonTables()}<h3 id="analysis-article-context" class="analysis-subtitle">${uiText('התאמה למאמר ופסקה לכתיבה')}</h3>${draft}${contextPanel}<div class="analysis-stop-note">${uiText('הפסקה היא טיוטה תיאורית לפי תוכן המחקר השמור. היא אינה קובעת שהמשתנה משפיע על המחקר ואינה מחליפה בדיקת התאמה תאורטית ושאלת מחקר.')}</div></section>`;
     }
     window.analysisDownloadReport = () => {
         if (!A.results?.length)
@@ -2247,6 +2259,7 @@
                     catch { }
                     comparisons.push({
                         pair: a.name + ' מול ' + b.name,
+                        measures: [a.name, b.name],
                         n: pairs.length,
                         meanDifference,
                         t: `t(${pairs.length - 1}) = ${Number.isFinite(t) ? t.toFixed(2) : '∞'}`,
@@ -2271,10 +2284,15 @@
                 items: r.items,
                 reverse: r.reverse,
                 itemsTable: itemDescriptives(r),
-                paragraph: A.paragraphs[String(i)] ?? makeParagraph(r, ctx),
+                paragraph: A.paragraphs[String(i)],
             })), payload = {
                 paperId: A.paperId,
                 fileId: A.savedFileId,
+                reportLanguage: reportLanguage(),
+                paragraphContext: {
+                    chapterTitle: ctx.chapter && 'id' in ctx.chapter ? ctx.chapter.title : undefined,
+                    excerpt: ctx.text,
+                },
                 rowCount: A.rows.length,
                 columnCount: A.headers.length,
                 paperTitle: ctx.paper?.title || 'לא נבחר מחקר',
@@ -2300,7 +2318,7 @@
             });
             const saved = await res.json();
             if (!res.ok)
-                throw Error(saved.error || uiText('הפקת הדוח נכשלה'));
+                throw Error(uiText(saved.error || 'הפקת הדוח נכשלה'));
             acceptSavedState(saved.state);
             const fileRes = await fetch('/api/file/' + encodeURIComponent(saved.file.id));
             if (!fileRes.ok)

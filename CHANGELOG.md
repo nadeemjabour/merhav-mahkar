@@ -130,3 +130,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 ## 2026-12-12 — M04.1 Windows checkout
 
 - Keep LF line endings in TypeScript sources so Windows Git checkouts produce the same multiline templates. A checkout with CRLF conversion enabled passed all 144 tests on both Linux Node versions. Windows CI remains pending.
+
+## 2026-12-12 — M04.2 localization
+
+- Localized qualitative setup feedback and missing labels across existing research workflows.
+- Added independent language selection to statistical Word and Excel exports and to chapter and session Word exports. Original research text and stored values are preserved.
+- Verified 149 tests on both Linux Node versions. The synthetic browser run covered 168 screen checks and 18 downloads. See the [milestone record](docs/milestones/M04.2/README.md) for evidence and remaining review.

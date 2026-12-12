@@ -597,6 +597,7 @@ const server = http.createServer(async (req, res) => {
                 paperId: b.paperId,
                 chapterId: b.chapterId,
                 format: b.format,
+                documentLanguage: b.documentLanguage,
                 root,
                 paperDir,
                 word,
@@ -624,7 +625,7 @@ const server = http.createServer(async (req, res) => {
                 let base = p.code + '_' + safe(c.title).replaceAll(' ', '-') + '_' + date, n = 1, name = base + '.docx', dir = path.join(paperDir(p), 'טיוטות ופרקים');
                 while (fs.existsSync(path.join(dir, name)))
                     name = base + '_v' + ++n + '.docx';
-                let dest = path.join(dir, name), buffer = await word(p, c.id === 'full' ? chapters : [c]);
+                let dest = path.join(dir, name), buffer = await word(p, c.id === 'full' ? chapters : [c], b.documentLanguage);
                 fs.writeFileSync(dest, buffer, { flag: 'wx' });
                 for (let old of s.files.filter((f) => f.paperId === p.id && f.chapterId === c.id && f.generated))
                     old.latest = false;

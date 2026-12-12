@@ -1,3 +1,7 @@
+Object.assign(window.MerhavMessages ||= {}, {
+  'תצוגת משימות': ['Task view', 'عرض المهام'],
+} satisfies WorkspaceCatalog);
+
 const taskRanges = ['הכול','היום','השבוע','באיחור','ממתין לשותף'];
 const taskViewStates = new Map<string,TaskViewState>();
 

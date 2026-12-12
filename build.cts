@@ -28,6 +28,7 @@ for (const name of [
   'folder-upload',
   'migrate-legacy',
   'word',
+  'analysis-report-copy',
   'analysis-report',
   'instrument-match',
 ]) {

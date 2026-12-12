@@ -1,22 +1,35 @@
 // Generated from app/word.cts by npm run compile.
 "use strict";
 const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, PageNumber, Footer, Table, TableRow, TableCell, WidthType, } = require('./document-libraries.cjs').docx;
-module.exports = async function word(p, chapters) {
-    const rtl = p.language !== 'English', font = p.font || (p.language === 'العربية' ? 'Arial' : rtl ? 'David' : 'Times New Roman');
+const layouts = {
+    he: { rtl: true, font: 'David', tag: 'he-IL', empty: 'לא הוזן' },
+    en: { rtl: false, font: 'Times New Roman', tag: 'en-US', empty: 'No text entered' },
+    ar: { rtl: true, font: 'Arial', tag: 'ar', empty: 'لم يُدخَل نص' },
+};
+module.exports = async function word(p, chapters, language) {
+    const output = language ?? (p.language === 'English' ? 'en' : p.language === 'العربية' ? 'ar' : 'he');
+    if (!Object.hasOwn(layouts, output))
+        throw Error('שפת המסמך אינה נתמכת.');
+    const { rtl, font: defaultFont, tag, empty } = layouts[output];
+    const font = p.font || defaultFont;
+    const typography = {
+        font,
+        language: { value: tag, eastAsia: tag, bidirectional: tag },
+        ...(rtl ? { rightToLeft: true } : {}),
+    };
     const size = Math.min(36, Math.max(8, Number(p.fontSize) || 12)) * 2, line = Math.min(3, Math.max(1, Number(p.lineSpacing) || 1.5)) * 240, margin = Math.min(5, Math.max(1, Number(p.marginCm) || 2.54)) * 567;
     function runs(text) {
-        return String(text || 'לא הוזן')
+        return String(text || empty)
             .split(/(\*\*.*?\*\*)/g)
             .map((t) => new TextRun({
             text: t.startsWith('**') ? t.slice(2, -2) : t,
             bold: t.startsWith('**'),
-            rightToLeft: rtl,
-            font,
+            ...typography,
         }));
     }
     function para(text, heading) {
         return new Paragraph({
-            bidirectional: rtl,
+            ...(rtl ? { bidirectional: true } : {}),
             alignment: rtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
             heading,
             spacing: { line, after: 120 },
@@ -33,7 +46,7 @@ module.exports = async function word(p, chapters) {
             .map((s) => s.trim()));
         return new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
-            visuallyRightToLeft: rtl,
+            ...(rtl ? { visuallyRightToLeft: true } : {}),
             rows: rows.map((row, i) => new TableRow({
                 tableHeader: i === 0,
                 children: row.map((cell) => new TableCell({ shading: i === 0 ? { fill: 'E8F0F8' } : undefined, children: [para(cell)] })),
@@ -49,7 +62,7 @@ module.exports = async function word(p, chapters) {
             parent = byId.get(parent).parentId;
         }
         children.push(para(c.title, [null, HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.HEADING_3][depth]));
-        let lines = (c.content || 'לא הוזן').split('\n');
+        let lines = (c.content || empty).split('\n');
         for (let i = 0; i < lines.length; i++) {
             if (lines[i].trim().startsWith('|')) {
                 let group = [];
@@ -68,7 +81,7 @@ module.exports = async function word(p, chapters) {
     }
     return Packer.toBuffer(new Document({
         styles: {
-            default: { document: { run: { font, size }, paragraph: { spacing: { line } } } },
+            default: { document: { run: { ...typography, size }, paragraph: { spacing: { line } } } },
             paragraphStyles: [
                 {
                     id: 'Title',

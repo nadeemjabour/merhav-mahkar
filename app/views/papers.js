@@ -70,6 +70,21 @@ Object.assign((window.MerhavMessages ||= {}), {
     ],
     'הוספת פרק ראשון': ['Add first chapter', 'إضافة الفصل الأول'],
     'הוסיפו פרק כדי להתחיל לכתוב.': ['Add a chapter to start writing.', 'أضيفوا فصلًا للبدء بالكتابة.'],
+    'שפת מסמך Word': ['Word document language', 'لغة مستند Word'],
+    'ייצוא Word': ['Export Word', 'تصدير Word'],
+    'שפת המסמך אינה נתמכת.': ['The document language is unsupported.', 'لغة المستند غير مدعومة.'],
+    'פורמט ייצוא לא נתמך': ['The export format is unsupported.', 'تنسيق التصدير غير مدعوم.'],
+    'מחקר לא נמצא': ['Study not found.', 'لم يُعثر على البحث.'],
+    'פרק לא נמצא': ['Chapter not found.', 'لم يُعثر على الفصل.'],
+    'פרק לא נמצא במחקר שנבחר': ['The chapter was not found in the selected study.', 'لم يُعثر على الفصل في البحث المحدد.'],
+    'הוסיפו פרק לפני ייצוא': ['Add a chapter before exporting.', 'أضيفوا فصلًا قبل التصدير.'],
+    'הוסיפו פרק לפני ייצוא המחקר': ['Add a chapter before exporting the study.', 'أضيفوا فصلًا قبل تصدير البحث.'],
+    'הוסיפו פרק לפני הפקת Word': ['Add a chapter before generating Word documents.', 'أضيفوا فصلًا قبل إنشاء مستندات Word.'],
+    'ייצוא הקובץ לא הושלם': ['The file export did not finish.', 'لم يكتمل تصدير الملف.'],
+    'נוצרו ונשמרו {count} קובצי Word. הם זמינים בלשונית הקבצים.': [
+        'Created and saved {count} Word documents. They are available in Files.',
+        'عدد مستندات Word التي أُنشئت وحُفظت: {count}. تجدونها في تبويب الملفات.',
+    ],
 });
 function researchOverviewWritingButton(paper, chapter, label, attributes = '') {
     return `<button type="button" ${attributes} data-paper-id="${esc(paper.id)}" data-chapter-id="${esc(chapter.id)}" onclick="openChapterWriting(this.dataset.paperId,this.dataset.chapterId)">${label}</button>`;
@@ -198,11 +213,34 @@ function chapters() {
             .replace(/[#*|]/g, '')
             .replace(/\s+/g, ' ')
             .trim(), stage = c.status === 'הושלם' ? 'הושלם' : preview ? 'טיוטה' : 'טרם התחיל';
-        return `<article class="chapter-card"><div class="chapter-topline"><span class="chapter-number">${uiText('פרק')} ${String(i + 1).padStart(2, '0')}</span>${c.parentId ? '<span class="chapter-sub">' + uiText('תת־פרק') + '</span>' : ''}</div><h3 title="${esc(c.title)}">${esc(c.title)}</h3><p class="chapter-preview">${esc(preview ? preview.slice(0, 150) + (preview.length > 150 ? '…' : '') : 'הפרק מוכן לרעיונות, לתובנות ולטיוטה הראשונה שלך.…')}</p><div class="chapter-status"><span class="tag ${stage === 'הושלם' ? 'green' : stage === 'טיוטה' ? 'orange' : 'gray'}">${stage}</span>${c.status !== stage && c.status !== 'טרם התחיל' ? badge(c.status) : ''}</div>${chapterChildren(c, all)}${chapterAttachments(c)}<button type="button" class="chapter-upload" onclick="uploadToChapter('${c.id}')">${uiText('＋ העלאת קובץ לפרק')}</button><div class="chapter-actions">${action(uiText('פתיחת הפרק ←'), `edit('chapters','${c.id}')`, 'primary')}<div class="chapter-exports">${action('MD ↓', `exportWriting('md','${c.id}')`)}${action('Word ↓', `exportWriting('docx','${c.id}')`)}</div></div></article>`;
+        return `<article class="chapter-card"><div class="chapter-topline"><span class="chapter-number">${uiText('פרק')} ${String(i + 1).padStart(2, '0')}</span>${c.parentId ? '<span class="chapter-sub">' + uiText('תת־פרק') + '</span>' : ''}</div><h3 title="${esc(c.title)}">${esc(c.title)}</h3><p class="chapter-preview">${esc(preview ? preview.slice(0, 150) + (preview.length > 150 ? '…' : '') : uiText('הפרק מוכן לרעיונות, לתובנות ולטיוטה הראשונה שלך.…'))}</p><div class="chapter-status"><span class="tag ${stage === 'הושלם' ? 'green' : stage === 'טיוטה' ? 'orange' : 'gray'}">${esc(uiText(stage))}</span>${c.status !== stage && c.status !== 'טרם התחיל' ? badge(c.status) : ''}</div>${chapterChildren(c, all)}${chapterAttachments(c)}<button type="button" class="chapter-upload" onclick="uploadToChapter('${c.id}')">${uiText('＋ העלאת קובץ לפרק')}</button><div class="chapter-actions">${action(uiText('פתיחת הפרק ←'), `edit('chapters','${c.id}')`, 'primary')}<div class="chapter-exports">${action('MD ↓', `exportWriting('md','${c.id}')`)}${action('Word ↓', `exportWriting('docx','${c.id}')`)}</div></div></article>`;
     })
         .join('')}</div>${list.length ? '' : empty(uiText('עדיין אין פרקים במחקר הזה. אפשר להוסיף פרק חדש או להתחיל ממבנה הפרקים שלהלן.')) + action(uiText('הוספת תשעת פרקי המחקר'), 'addChapterStructure()')}`;
 }
 let exportInProgress = false;
+function chooseWritingOutputLanguage(studyId) {
+    const studyLanguage = S.papers.find(p => p.id === studyId)?.language;
+    const initial = studyLanguage === 'English' ? 'en' : studyLanguage === 'العربية' ? 'ar' : 'he';
+    const names = { he: 'עברית', en: 'English', ar: 'العربية' };
+    const dialog = $('#modal');
+    dialog.innerHTML = `<form method="dialog"><h2>${esc(uiText('ייצוא Word'))}</h2>
+    <label class="field">${esc(uiText('שפת מסמך Word'))}<select name="language" autofocus>
+      ${Object.entries(names).map(([value, label]) => `<option value="${value}" lang="${value}" ${value === initial ? 'selected' : ''}>${label}</option>`).join('')}
+    </select></label>
+    <div class="modalfoot"><button value="cancel">${esc(uiText('ביטול'))}</button>
+      <button class="primary" value="export">${esc(uiText('ייצוא Word'))}</button></div>
+    </form>`;
+    const selection = dialog.querySelector('select');
+    dialog.returnValue = '';
+    return new Promise(resolve => {
+        dialog.addEventListener('close', () => {
+            const language = selection.value;
+            resolve(dialog.returnValue === 'export' && Object.hasOwn(names, language)
+                ? language : null);
+        }, { once: true });
+        dialog.showModal();
+    });
+}
 async function exportWriting(format, chapterId = '', targetPaperId = paperId) {
     if (exportInProgress) {
         toast(uiText('ייצוא קודם עדיין מתבצע'));
@@ -210,8 +248,11 @@ async function exportWriting(format, chapterId = '', targetPaperId = paperId) {
     }
     exportInProgress = true;
     try {
+        const documentLanguage = format === 'docx' ? await chooseWritingOutputLanguage(targetPaperId) : undefined;
+        if (documentLanguage === null)
+            return;
         toast(uiText('מכין ושומר את הקובץ…'));
-        let result = await api('/api/export-writing', { paperId: targetPaperId, chapterId, format });
+        let result = await api('/api/export-writing', { paperId: targetPaperId, chapterId, format, documentLanguage });
         S = result.state;
         renderBody();
         let a = document.createElement('a');
@@ -220,10 +261,10 @@ async function exportWriting(format, chapterId = '', targetPaperId = paperId) {
         document.body.append(a);
         a.click();
         a.remove();
-        toast('הקובץ נוצר ונשמר: ' + result.file.name);
+        toast(uiText('הקובץ נוצר ונשמר: ') + result.file.name);
     }
     catch (e) {
-        toast('הייצוא נכשל: ' + e.message + ' התוכן נשמר ללא שינוי.', true);
+        toast(uiText('הייצוא נכשל: ') + uiText(e.message) + uiText(' התוכן נשמר ללא שינוי.'), true);
     }
     finally {
         exportInProgress = false;
@@ -264,14 +305,18 @@ async function addChapterStructure() {
 }
 async function endSession(id) {
     try {
+        const documentLanguage = await chooseWritingOutputLanguage(id);
+        if (!documentLanguage)
+            return;
         toast(uiText('מפיק ושומר קובצי Word…'));
-        let b = await api('/api/session', { paperId: id });
+        let b = await api('/api/session', { paperId: id, documentLanguage });
         S = b.state;
         render();
-        toast('נוצרו ונשמרו ' + b.outputs.length + ' קובצי Word. הם זמינים בלשונית הקבצים.');
+        toast(uiText('נוצרו ונשמרו {count} קובצי Word. הם זמינים בלשונית הקבצים.')
+            .replace('{count}', () => new Intl.NumberFormat(uiLocale()).format(b.outputs.length)));
     }
     catch (e) {
-        toast('הפקת Word נכשלה: ' + e.message + ' התוכן השמור נשמר.', true);
+        toast(uiText('הפקת Word נכשלה: ') + uiText(e.message) + uiText(' התוכן השמור נשמר.'), true);
     }
 }
 schemas.papers.push(['font', 'גופן Word (ריק לברירת מחדל)'], ['fontSize', 'גודל טקסט Word (8–36)', 'number'], ['lineSpacing', 'ריווח שורות (1–3)', 'number'], ['marginCm', 'שוליים בסנטימטרים (1–5)', 'number']);

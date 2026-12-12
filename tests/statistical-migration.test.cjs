@@ -149,3 +149,195 @@ test('Word report preserves the complete RTL document XML, cells and rounded val
     assert.match(active, /מחקר · بحث · Study/);
     assert.equal(active, await xml('compat'));
 });
+test('Word report language applies to content, date, styles and layout without translating research text', async () => {
+    const { JSZip } = require('../app/document-libraries.cjs');
+    const report = require('../app/analysis-report.cjs');
+    const { scores: measures, reliability } = await scores('app');
+    const edited = 'טיוטה מקורית · نص أصلي · Original {quote}';
+    const title = 'ממוצע'; // This also occurs as a system label.
+    const quote = 'סימן {study} · اقتباس أصلي · Quoted text';
+    const data = {
+        measures: [
+            { ...measures[0], name: 'مقياس · מדד · A', rule: 'סכום הפריטים', missingRule: 'לפחות 2 תשובות תקפות' },
+            { ...measures[1], name: 'B', paragraph: edited },
+        ],
+        reliabilityResults: reliability,
+        paperTitle: title,
+        fileName: 'Research מקור.csv',
+        createdAt: '2026-12-12T08:00:00Z',
+        paragraphContext: { chapterTitle: 'פרק א · الفصل أ', excerpt: quote },
+        inferentialResults: [
+            {
+                title: 'מבחן t מזווג',
+                stats: [
+                    ['הפרש ממוצעים', 2.25],
+                    ['רווח סמך 95% להפרש', '-1.234 to 4.567'],
+                ],
+                variables: { x: 'שם המשתנה', y: 'اسم المتغير' },
+            },
+        ],
+    };
+    const original = structuredClone(data);
+    for (const [reportLanguage, locale, heading, study, lower, missing] of [
+        ['he', 'he-IL', 'דוח ניתוח נתונים', 'מחקר', '-1.234 עד 4.567', 'לפחות 2 תשובות תקפות'],
+        ['en', 'en-US', 'Data analysis report', 'Study', '-1.234 to 4.567', 'At least 2 valid responses'],
+        ['ar', 'ar', 'تقرير تحليل البيانات', 'الدراسة', '-1.234 إلى 4.567', 'إجابات صالحة لا تقل عن 2'],
+    ]) {
+        const zip = await JSZip.loadAsync(await report({ ...data, reportLanguage }));
+        const xml = await zip.file('word/document.xml').async('string');
+        const styles = await zip.file('word/styles.xml').async('string');
+        for (const value of [
+            heading,
+            study + ': ' + title,
+            edited,
+            quote,
+            'Research מקור.csv',
+            'פרק א · الفصل أ',
+            '2.25',
+            lower,
+            missing,
+            new Date(data.createdAt).toLocaleDateString(locale, { timeZone: 'UTC' }),
+        ]) {
+            assert.ok(xml.includes(value), reportLanguage + ': ' + value);
+        }
+        assert.ok(styles.includes('w:val="' + locale + '"'));
+        assert.ok(xml.includes('w:val="' + locale + '"'));
+        if (reportLanguage === 'en') {
+            assert.doesNotMatch(xml, /<w:(?:bidi|bidiVisual|rtl)\b/);
+            assert.doesNotMatch(xml, /דוח ניתוח נתונים|הפרש ממוצעים/);
+            assert.match(xml, /<w:jc w:val="left"/);
+        }
+        else {
+            assert.match(xml, /<w:sectPr\b[^>]*>[\s\S]*?<w:bidi\b/);
+            assert.match(xml, /<w:bidiVisual\b/);
+            assert.match(xml, /<w:rtl\b/);
+            if (reportLanguage === 'ar')
+                assert.doesNotMatch(xml, /דוח ניתוח נתונים|הפרש ממוצעים/);
+        }
+        assert.deepEqual(data, original);
+    }
+});
+test('the browser sends the chosen report language separately from the interface and source', async () => {
+    const { scores: measures } = await scores('app');
+    const original = 'فقرة أصلية · נוסח מקורי';
+    const paper = { id: 'p1', title: 'Mixed study · بحث', language: 'עברית' };
+    let changeLanguage = () => {
+        throw Error('Report language selector was not bound');
+    };
+    const select = {
+        value: 'ar',
+        addEventListener(_event, handler) {
+            changeLanguage = handler;
+        },
+    };
+    const posted = [];
+    const toasts = [];
+    const context = vm.createContext({
+        window: { MerhavUI: { language: 'en' } },
+        document: {
+            head: { append() { } },
+            createElement: () => ({ click() { } }),
+            querySelector: (s) => (s === '[data-analysis-report-language]' ? select : null),
+            querySelectorAll: () => [],
+        },
+        hostedStatisticsView: null,
+        view: 'statistics',
+        S: { papers: [paper], chapters: [] },
+        go() { },
+        renderDataAnalysisSurface() { },
+        changeDataAnalysisStage() { },
+        uiText: String,
+        renderBody() { },
+        acceptSavedState() { },
+        toast(message, error) {
+            assert.equal(error, undefined, message);
+            toasts.push(message);
+        },
+        URL: { createObjectURL: () => 'blob:test' },
+        setTimeout() { },
+        async fetch(route, args) {
+            if (route === '/api/analysis-report' && args) {
+                posted.push(JSON.parse(args.body));
+                return { ok: true, json: async () => ({ file: { id: 'report1', name: 'report.docx' }, state: {} }) };
+            }
+            assert.equal(route, '/api/file/report1');
+            return { ok: true, blob: async () => new Blob() };
+        },
+        StatisticsEngine: require('../app/statistics-engine.cjs'),
+    });
+    const source = require('node:fs').readFileSync(require.resolve('../app/analysis-workbench.js'), 'utf8');
+    vm.runInContext(source, context);
+    Object.assign(context.window.analysisWorkbench, {
+        paperId: paper.id,
+        savedFileId: 'csv1',
+        results: [measures[0]],
+        paragraphs: { '0': original },
+    });
+    await context.window.analysisDownloadWordReport();
+    vm.runInContext('hostedStatisticsView.render()', context);
+    changeLanguage();
+    context.window.MerhavUI.language = 'he';
+    await context.window.analysisDownloadWordReport();
+    assert.deepEqual(posted.map((x) => x.reportLanguage), ['en', 'ar']);
+    assert.ok(posted.every((x) => x.measures[0].paragraph === original));
+    assert.equal(toasts.length, 2);
+    assert.equal(paper.language, 'עברית');
+});
+test('Excel export localizes the worksheet and retains numeric values and measure names', async () => {
+    const { scores: measures } = await scores('app');
+    const { JSZip } = require('../app/document-libraries.cjs');
+    const fileName = 'مادة · données.csv';
+    const measureName = 'ממוצע';
+    const arabicLabels = { 'ממוצע': 'المتوسط', 'ריכוז נתונים': 'ملخص البيانات' };
+    const englishLabels = { 'ממוצע': 'Mean', 'ריכוז נתונים': 'Data summary' };
+    const exportedFiles = [];
+    const context = vm.createContext({
+        window: {
+            MerhavUI: {
+                language: 'en',
+                t(source, language) {
+                    return (language === 'ar' ? arabicLabels : englishLabels)[source] ?? source;
+                },
+            },
+        },
+        document: { head: { append() { } }, createElement: () => ({ click() { } }) },
+        S: { papers: [{ id: 'p1', title: 'Synthetic study', language: 'עברית' }], chapters: [] },
+        go() { },
+        uiText: String,
+        TextEncoder,
+        Blob,
+        URL: {
+            createObjectURL(blob) {
+                exportedFiles.push(blob);
+                return 'blob:excel';
+            },
+        },
+        setTimeout() { },
+    });
+    const source = require('node:fs').readFileSync(require.resolve('../app/analysis-workbench.js'), 'utf8');
+    vm.runInContext(source, context);
+    Object.assign(context.window.analysisWorkbench, {
+        name: fileName,
+        paperId: 'p1',
+        results: [{ ...measures[0], name: measureName, items: [], mean: 3.125 }],
+    });
+    for (const [lang, direction, header, sheetName] of [
+        ['en', '0', 'Mean', 'Data summary'],
+        ['ar', '1', 'المتوسط', 'ملخص البيانات'],
+    ]) {
+        context.window.MerhavUI.language = lang;
+        context.window.analysisDownloadConsolidationExcel();
+        const newestExport = exportedFiles.pop();
+        if (!newestExport)
+            throw Error('Expected a downloadable workbook');
+        const zip = await JSZip.loadAsync(await newestExport.arrayBuffer());
+        const sheet = await zip.file('xl/worksheets/sheet1.xml').async('string');
+        const book = await zip.file('xl/workbook.xml').async('string');
+        assert.ok(sheet.includes('rightToLeft="' + direction + '"'));
+        assert.ok(sheet.includes('>' + header + '</t>'));
+        assert.ok(sheet.includes('>' + measureName + '</t>'));
+        assert.ok(sheet.includes(fileName));
+        assert.ok(sheet.includes('<v>3.125</v>'));
+        assert.ok(book.includes('name="' + sheetName + '"'));
+    }
+});

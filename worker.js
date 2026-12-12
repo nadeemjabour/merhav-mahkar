@@ -72,7 +72,7 @@ async function save(env, s, etag, previous, advanceRevision = true) {
 async function fileObject(env, f) {
     return (await env.BUCKET.get(fileKey(f))) || fail('קובץ לא נמצא באחסון');
 }
-async function generated(env, s, p, chapterId, format, chapters) {
+async function generated(env, s, p, chapterId, format, chapters, documentLanguage) {
     if (!['md', 'docx'].includes(format))
         fail('פורמט ייצוא לא נתמך');
     const label = chapterId === 'full' ? 'מאמר-מלא' : chapters[0].title, base = p.code + '_' + safe(label).replaceAll(' ', '-') + '_' + dateStamp();
@@ -80,7 +80,7 @@ async function generated(env, s, p, chapterId, format, chapters) {
     while (s.files.some((f) => f.paperId === p.id && f.name === name))
         name = base + '_v' + ++version + '.' + format;
     const data = format === 'docx'
-        ? await require('./word.cjs')(p, chapters)
+        ? await require('./word.cjs')(p, chapters, documentLanguage)
         : Buffer.from('# ' +
             p.title +
             '\n\n' +
@@ -317,7 +317,7 @@ export default {
                     ...b,
                     paperTitle: p.title,
                     fileName: f.name,
-                    createdAt: new Date().toLocaleDateString('he-IL'),
+                    createdAt: new Date().toISOString(),
                 });
                 const name = p.code + '_דוח_ניתוח_' + dateStamp() + '.docx', out = {
                     id: crypto.randomUUID(),
@@ -463,7 +463,7 @@ export default {
                 if (b.chapterId && !selected)
                     fail('פרק לא נמצא');
                 const chapters = require('./chapter-structure.cjs').orderedChapters(all, selected);
-                const file = await generated(env, s, p, b.chapterId || 'full', b.format, chapters);
+                const file = await generated(env, s, p, b.chapterId || 'full', b.format, chapters, b.documentLanguage);
                 log(s, 'יוצא ונשמר קובץ ' + b.format + ': ' + file.name, p.id);
                 return json({ state: await save(env, s, etag), file });
             }
@@ -473,10 +473,10 @@ export default {
                     fail('הוסיפו פרק לפני הפקת Word');
                 const outputs = [];
                 for (const c of chapters.filter((c) => !c.exportedAt || c.updated > c.exportedAt)) {
-                    outputs.push(await generated(env, s, p, c.id, 'docx', [c]));
+                    outputs.push(await generated(env, s, p, c.id, 'docx', [c], b.documentLanguage));
                     c.exportedAt = new Date().toISOString();
                 }
-                outputs.push(await generated(env, s, p, 'full', 'docx', chapters));
+                outputs.push(await generated(env, s, p, 'full', 'docx', chapters, b.documentLanguage));
                 log(s, 'סיום מפגש: הופקו ' + outputs.length + ' קובצי Word', p.id);
                 return json({ state: await save(env, s, etag), outputs });
             }
