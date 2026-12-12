@@ -59,6 +59,7 @@ interface ChatMessage { role: string; text: string; links?: ChatLink[] }
 interface ChatConversation { messages: ChatMessage[] }
 interface WorkspaceState {
   rev: number;
+  drafts: WritingDraft[];
   papers: DashboardPaper[];
   chapters: WorkspaceChapter[];
   tasks: WorkspaceTask[];
@@ -90,6 +91,7 @@ type WorkspaceSelector = <K extends string>(key: K) => K extends keyof Workspace
 type EditorSchema = [name: string, label: string, format?: string | readonly string[], ...options: unknown[]][];
 
 interface WritingDraft {
+  baselineContent?: string;
   key: string;
   date: string;
   data: {content: string};
