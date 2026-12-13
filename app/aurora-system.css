@@ -64,14 +64,6 @@
     color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-border); box-shadow:none;
   }
   html[data-theme] body.dashboard-view #body .desk-reading-heading :is(h2,span,small) { color:var(--aurora-ink); }
-  html[data-theme] body.dashboard-view #body .desk-reading-status {
-    --deck-ink:var(--aurora-ink);
-    color:var(--aurora-ink); background:var(--aurora-successSurface); border:1px solid var(--aurora-border);
-  }
-  html[data-theme] body.dashboard-view #body .desk-reading-status-text > div { color:var(--aurora-success); }
-  html[data-theme] body.dashboard-view #body .desk-reading-status-text button {
-    color:var(--aurora-success); background:var(--aurora-surface); border-color:var(--aurora-success);
-  }
   html[data-theme] body.dashboard-view #body .desk-reading-next { background:var(--aurora-low); border-color:var(--aurora-accent); }
   html[data-theme] body.dashboard-view #body .workspace-top > .metric-strip > .metric-tile {
     color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-border); box-shadow:var(--aurora-shadow);

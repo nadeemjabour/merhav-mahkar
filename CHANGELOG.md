@@ -136,3 +136,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Localized qualitative setup feedback and missing labels across existing research workflows.
 - Added independent language selection to statistical Word and Excel exports and to chapter and session Word exports. Original research text and stored values are preserved.
 - Verified 149 tests on both Linux Node versions. The synthetic browser run covered 168 screen checks and 18 downloads. See the [milestone record](docs/milestones/M04.2/README.md) for evidence and remaining review.
+
+## 2026-12-13 — Research progress dashboard review
+
+- Kept the overall calculation and introduced four study-level indicators for task completion, chapter writing, documented data collection and saved analysis results.
+- Added explanatory labels in Hebrew, Arabic and English, responsive Aurora cards and keyboard access to the existing progress details.
+- Verified 156 tests on both Linux Node versions and 18 synthetic Chromium profiles. The local feature branch is ready for review. [Dashboard review record](docs/RESEARCH-PROGRESS-DASHBOARD.md)

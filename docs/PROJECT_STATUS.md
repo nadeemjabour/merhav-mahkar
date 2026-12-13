@@ -1,6 +1,6 @@
 # Project status · M04.2 localization
 
-**12 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
+**13 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
 - Integrated through M04 at [PR #27](https://github.com/nadeemjabour/merhav-mahkar/pull/27), commit `9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b`. Deployment from main remains disabled in the repository configuration.
 - [Wave 1 results](milestones/M04.1/WAVE-1.md) cover research reads (`7e26598`) followed by Aurora (`ea9128a`). Both are implemented and tested. The owner authorized integration of this wave. Git-triggered Vercel builds are disabled for the integration branch and main. See [ADR-017](DECISION_REGISTER.md#adr-017).
@@ -13,7 +13,8 @@
 - [Wave 8](milestones/M04.1/WAVE-8.md) converted 7 modules at `61e7270` for server, worker and build entry points. 102 of the 134 baseline modules have been converted. 32 remain.
 - [Wave 9](milestones/M04.1/WAVE-9.md) converted 32 modules at `c996609` for tests, tools and dormant browser scripts. All 134 baseline files and eight additions now have TypeScript sources. See the [conversion register](milestones/M04.1/conversion.csv).
 - M04.1 was merged in [the TypeScript migration PR](https://github.com/nadeemjabour/merhav-mahkar/pull/28). The Windows checkout fix is on main at `7e62929`. [GitHub verification](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/48967890496) passed all 144 tests on Windows and Ubuntu.
-- [M04.2 first slice](milestones/M04.2/README.md) localizes qualitative setup feedback, closes verified interface gaps and adds independent language selection to statistical Word, writing Word and Excel exports. The candidate is on `codex/m04-2-localization`. The master plan records the delivery and review sequence. The first slice is ready for a pull request. Windows and Ubuntu CI for this branch and full milestone review are pending.
+- The first M04.2 delivery localizes qualitative setup feedback and adds independent language selection to statistical Word, writing Word and Excel exports. It was merged into `main` at `46d03f3` after 149 tests passed on Windows and Ubuntu. Full milestone review is pending. [Delivery record](milestones/M04.2/README.md) · [PR #30](https://github.com/nadeemjabour/merhav-mahkar/pull/30) · [Verification](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/49026427905)
+- The research desk dashboard update is prepared for review on `codex/research-progress-dashboard`. It preserves the overall percentage and shows separate task, chapter, collection and analysis indicators for the selected study. Verification passed 156 tests on both Linux Node versions and 18 synthetic Chromium profiles. [Dashboard review record](RESEARCH-PROGRESS-DASHBOARD.md)
 - Remaining risks include classic script bindings, literal source assembly, three storage paths, private transcript handling, statistical parity, language gaps and the unresolved F06 hosted schema prerequisites. See the [verification limits](milestones/M04.1/README.md#evidence-for-this-inventory).
 - **Next** · Finish localization coverage for dynamic errors and less common output cases. Review the complete M04.2 matrix before implementing M05.
 

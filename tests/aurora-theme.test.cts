@@ -33,6 +33,7 @@ for (const [name, theme] of Object.entries(themes)) {
       ].map((background) => ['ink', background]),
       ...['surface', 'low', 'canvas', 'rail'].map((background) => ['muted', background]),
       ['accentDeep', 'surface'],
+      ['accentDeep', 'low'],
       ['accentDeep', 'tint'],
       ['onAccent', 'accent'],
       ['success', 'successSurface'],
@@ -47,7 +48,9 @@ for (const [name, theme] of Object.entries(themes)) {
   test('Aurora ' + name + ' control boundaries and focus indicators meet 3:1 contrast', () => {
     for (const [foreground, background] of [
       ['controlBorder', 'surface'],
+      ['accentDeep', 'high'],
       ['focus', 'surface'],
+      ['focus', 'low'],
       ['focus', 'canvas'],
       ['focus', 'rail'],
     ]) {

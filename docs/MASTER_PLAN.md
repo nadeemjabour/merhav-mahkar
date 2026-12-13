@@ -2,7 +2,9 @@
 
 12 December 2026 · Delivery order revised with owner approval. The product scope and scientific requirements from v1.0 remain frozen.
 
-**Current work** · [M04.2 Hebrew, Arabic and English localization](milestones/M04.2/README.md). The approved order is **M04 → M04.1 → M04.2 → M05 → M06 → M07 → M08**. M04.1 covered all 134 original first-party JavaScript files and eight additions. The migration and follow-up are on main at `7e62929`, with [Windows and Ubuntu verification](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/48967890496). The [conversion register](milestones/M04.1/conversion.csv) preserves the source and revision mappings. The first localization delivery has passed local verification and is ready for a GitHub pull request.
+**Current work** · [M04.2 Hebrew, Arabic and English localization](milestones/M04.2/README.md). The approved order is **M04 → M04.1 → M04.2 → M05 → M06 → M07 → M08**. M04.1 covered all 134 original first-party JavaScript files and eight additions. The migration and follow-up are on main at `7e62929`, with [Windows and Ubuntu verification](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/48967890496). The [conversion register](milestones/M04.1/conversion.csv) preserves the source and revision mappings. The first localization delivery is on main at `46d03f3`. [PR #30](https://github.com/nadeemjabour/merhav-mahkar/pull/30)
+
+The owner requested a focused update to the research desk. The [dashboard review record](RESEARCH-PROGRESS-DASHBOARD.md) documents the preserved overall formula, the four study-level indicators and their acceptance checks.
 
 [Original v1.0 at the merge](https://github.com/nadeemjabour/merhav-mahkar/blob/9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b/docs/MASTER_PLAN.md) · [Order decision](DECISION_REGISTER.md#adr-016)
 See the [approval record](../APPROVALS.md) for milestone decisions and release authority.
@@ -75,9 +77,9 @@ Test Hebrew and Arabic RTL and English LTR in light and dark Aurora, on desktop 
 
 ### M04.2 delivery and review
 
-1. **Review the first localization delivery.** The local branch contains translated Q0 feedback, fixes to visible labels and independent language selection for statistical Word and Excel reports and writing Word exports. The candidate passed 149 tests on each of Node 22 and 24, plus 168 synthetic browser screen checks and 18 exported files. [Verification record](milestones/M04.2/README.md)
-2. **Integrate the reviewed delivery through GitHub.** Open a pull request from `codex/m04-2-localization` into `main`. Review the files and confirm that Windows and Ubuntu verification succeeded for the current revision. Merge the pull request and confirm the merged revision is on `main`. Automatic Vercel deployments stay disabled for both branches.
-3. **Complete M04.2 acceptance.** Review uncommon server and recovery messages, dynamic copy, print and legacy HTML exports, and display in Word and Excel. Review the completed language matrix and any exceptions with the owner. The first delivery can be integrated while these checks continue.
+1. **First localization delivery.** Localized Q0 feedback, fixed visible labels and added independent language selection for statistical Word and Excel reports and writing Word exports. The candidate passed 149 tests on each of Node 22 and 24, plus 168 synthetic browser screen checks and 18 exported files. [Verification record](milestones/M04.2/README.md)
+2. **GitHub integration.** The first delivery was merged into `main` after Windows and Ubuntu verification. [PR #30](https://github.com/nadeemjabour/merhav-mahkar/pull/30) · [Verification](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/49026427905)
+3. **Complete M04.2 acceptance.** Review uncommon server and recovery messages, dynamic copy, print and legacy HTML exports, and display in Word and Excel. Review the completed language matrix and any exceptions with the owner.
 4. **Begin M05 with Q0 after localization acceptance.** Review the existing setup and classification workflow against Master Prompt 3.1. Present the evidence and acceptance checks before starting separately authorized qualitative implementation.
 
 ## 5. Six qualitative stages
