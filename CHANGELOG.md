@@ -148,3 +148,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Made the sign-in form immediately available with a still background and an optional introduction film.
 - The authenticated homepage checks workspace existence with metadata. The worker uses the data request's existing snapshot for its first read.
 - Passed 157 tests on Linux under Node 24 and Node 22. Measured sign-in readiness and authenticated startup before and after on the same synthetic fixture. Checked three languages, both themes and desktop and mobile layouts. [Startup performance review](docs/WORKSPACE-STARTUP-PERFORMANCE.md)
+
+## 2026-12-13 — Sidebar layout stability
+
+- Keep the research area in place while pointer hover or keyboard focus expands the [sidebar](app/spectral-sidebar.css). The sidebar's controls keep their positions while the rail reveals them. Explicit pinning reserves extra space on wide screens.
+- At a 1112 px viewport, the Hebrew light dashboard previously changed width by 152 px during a hover. Chromium recorded zero hover-related layout shifts after the fix across 14 desktop profiles with synthetic data. The checks covered Hebrew, Arabic and English, light and dark, reduced motion, enlarged type, pinning and keyboard navigation. Six 390 px profiles matched the existing mobile drawer behavior.
+- The build, type checks and verification suite passed locally on Linux with Node 24.
