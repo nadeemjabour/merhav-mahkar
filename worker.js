@@ -50,10 +50,12 @@ function validate(s) {
             fail('מבנה נתונים לא תקין');
     return s;
 }
-async function load(env) {
-    const obj = await env.BUCKET.get('state.json'), s = obj ? { ...blank(), ...(await obj.json()) } : { ...blank(), rev: 0 };
+async function load(env, snapshot) {
+    const obj = snapshot ?? await env.BUCKET.get('state.json');
+    const stored = obj ? (await obj.json()) : { rev: 0 };
+    const s = { ...blank(), ...stored };
     baselines.set(s, structuredClone(s));
-    return { s, etag: obj?.etag };
+    return { s, etag: obj?.etag ?? undefined };
 }
 async function save(env, s, etag, previous, advanceRevision = true) {
     validateStudyLinks(s, previous || baselines.get(s) || (await load(env)).s);
@@ -177,7 +179,8 @@ export default {
                 return json({ error: 'אחסון האתר לא חובר' }, 503);
             if (route === '/api/health')
                 return json({ ok: true, storage: 'R2', private: true });
-            const { s, etag } = await load(env);
+            // The adapter can supply the first read. Retry paths still ask storage for a fresh version.
+            const { s, etag } = await load(env, env.INITIAL_WORKSPACE_STATE);
             if (route === '/api/qualitative-interviews') {
                 if (request.method === 'GET')
                     return json(qualitativeInterviews.read(s, Object.fromEntries(u.searchParams)));

@@ -4,6 +4,7 @@ import type {
   RuntimeFile,
   RuntimePaper,
   RuntimeChapter,
+  WorkspaceStateSnapshot,
   RequestError,
   Upload,
   Reassign,
@@ -24,6 +25,7 @@ interface BucketObject {
 interface Environment {
   MCP_OWNER_EMAIL?: string;
   OPENAI_API_KEY?: string;
+  INITIAL_WORKSPACE_STATE?: WorkspaceStateSnapshot;
   BUCKET: {
     get(key: 'state.json'): Promise<(Omit<BucketObject, 'json'> & { json(): Promise<RuntimeState> }) | null>;
     get(key: string): Promise<BucketObject | null>;
@@ -109,11 +111,12 @@ function validate(s: RuntimeState) {
   for (const k of keys) if (!Array.isArray(s[k])) fail('מבנה נתונים לא תקין');
   return s;
 }
-async function load(env: Environment) {
-  const obj = await env.BUCKET.get('state.json'),
-    s: RuntimeState = obj ? { ...blank(), ...(await obj.json()) } : ({ ...blank(), rev: 0 } as RuntimeState);
+async function load(env: Environment, snapshot?: WorkspaceStateSnapshot) {
+  const obj = snapshot ?? await env.BUCKET.get('state.json');
+  const stored = obj ? (await obj.json()) as RuntimeState : { rev: 0 };
+  const s = { ...blank(), ...stored } as RuntimeState;
   baselines.set(s, structuredClone(s));
-  return { s, etag: obj?.etag };
+  return { s, etag: obj?.etag ?? undefined };
 }
 async function save(
   env: Environment,
@@ -256,7 +259,8 @@ export default {
         });
       if (!env.BUCKET) return json({ error: 'אחסון האתר לא חובר' }, 503);
       if (route === '/api/health') return json({ ok: true, storage: 'R2', private: true });
-      const { s, etag } = await load(env);
+      // The adapter can supply the first read. Retry paths still ask storage for a fresh version.
+      const { s, etag } = await load(env, env.INITIAL_WORKSPACE_STATE);
       if (route === '/api/qualitative-interviews') {
         if (request.method === 'GET')
           return json(qualitativeInterviews.read(s, Object.fromEntries(u.searchParams) as InterviewQuery));

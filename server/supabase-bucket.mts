@@ -29,6 +29,18 @@ export class SupabaseBucket {
     const id = /^files\/([a-zA-Z0-9_-]+)$/.exec(key);
     return this.workspace + '/' + (id ? id[1] : key);
   }
+  async hasWorkspaceState() {
+    const query = new URLSearchParams({
+      workspace_id: 'eq.' + this.workspace,
+      key: 'eq.state.json',
+      select: 'version',
+      limit: '1',
+    });
+    const response = await this.request('/rest/v1/workspace_runtime_objects?' + query);
+    if (!response.ok) throw Error('לא ניתן לקרוא את נתוני המרחב');
+    const [row] = (await response.json()) as { version: string }[];
+    return Boolean(row);
+  }
   async get(key: string) {
     if (this.isDocument(key)) {
       const q = new URLSearchParams({

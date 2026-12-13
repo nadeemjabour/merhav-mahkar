@@ -51,11 +51,18 @@ test('read-only discovery and denial precede all state access', async () => {
   }
 });
 
-test('login markup stays intact and serialized browser functions still parse', async () => {
+test('authentication controls stay intact and serialized browser functions still parse', async () => {
   const { authPage } = await import('../server/auth-page.mjs');
   const { authPage: before } = await import('../compat/platform/server/' + 'auth-page.mjs');
   const vm = require('node:vm');
-  const markup = (page: string) => page.replace(/<script[\s\S]*?<\/script>/gi, '');
+  const markup = (page: string) => page
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<(section|dialog) id="entrance"[\s\S]*?<\/\1>/, '')
+    .replace(/<div class="login-background"[\s\S]*?<\/div>/, '')
+    .replace(/<body class="login-(?:photo|video)-page">/, '<body>')
+    .replace(/<button type="button" class="intro-action"[\s\S]*?<\/button>/, '')
+    .replace(/>\s+</g, '><');
   const scripts = (page: string) =>
     Array.from(page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi), (m) => m[1]);
   for (const options of [

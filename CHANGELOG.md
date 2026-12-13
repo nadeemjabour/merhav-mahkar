@@ -142,3 +142,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Kept the overall calculation and introduced four study-level indicators for task completion, chapter writing, documented data collection and saved analysis results.
 - Added explanatory labels in Hebrew, Arabic and English, responsive Aurora cards and keyboard access to the existing progress details.
 - Verified 156 tests on both Linux Node versions and 18 synthetic Chromium profiles. The local feature branch is ready for review. [Dashboard review record](docs/RESEARCH-PROGRESS-DASHBOARD.md)
+
+## 2026-12-13 — Workspace startup performance
+
+- Made the sign-in form immediately available with a still background and an optional introduction film.
+- The authenticated homepage checks workspace existence with metadata. The worker uses the data request's existing snapshot for its first read.
+- Passed 157 tests on Linux under Node 24 and Node 22. Measured sign-in readiness and authenticated startup before and after on the same synthetic fixture. Checked three languages, both themes and desktop and mobile layouts. [Startup performance review](docs/WORKSPACE-STARTUP-PERFORMANCE.md)

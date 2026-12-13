@@ -197,10 +197,61 @@ test('missing runtime state fails explicitly instead of inventing an empty works
           ? Response.json([{ role: 'owner' }])
           : Response.json([]),
   });
-  assert.equal((await h(req('/api/state', { headers: { cookie: 'rw-access=valid' } }))).status, 503);
+  for (const path of ['/', '/api/state']) {
+    assert.equal((await h(req(path, { headers: { cookie: 'rw-access=valid' } }))).status, 503);
+  }
 });
 
-test('logout revokes the current session, clears both cookies and returns to the entrance', async () => {
+test('hosted startup checks membership and fetches the full workspace only for the initial data request', async () => {
+  const calls: string[] = [];
+  const saved = {
+    rev: 7,
+    papers: [{ id: 'fixture-study', title: 'Synthetic study' }],
+    tasks: [{ id: 'fixture-task', title: 'Synthetic task', paperId: 'fixture-study' }],
+    qualitativeInterviews: [{ sourceText: 'Private synthetic transcript' }],
+  };
+  const handle = createHandler({
+    env,
+    fetcher: async (input) => {
+      const url = new URL(input as string);
+      if (url.pathname === '/auth/v1/user') {
+        calls.push('identity');
+        return Response.json({ id: 'fixture-viewer', email: 'viewer@example.test' });
+      }
+      assert.equal(url.searchParams.get('workspace_id'), 'eq.' + env.RESEARCH_WORKSPACE_ID);
+      if (url.pathname === '/rest/v1/workspace_members') {
+        assert.equal(url.searchParams.get('user_id'), 'eq.fixture-viewer');
+        calls.push('membership');
+        return Response.json([{ role: 'viewer' }]);
+      }
+      assert.equal(url.pathname, '/rest/v1/workspace_runtime_objects');
+      assert.equal(url.searchParams.get('key'), 'eq.state.json');
+      const select = url.searchParams.get('select');
+      calls.push(select!);
+      if (select === 'version') return Response.json([{ version: 'fixture-version' }]);
+      assert.equal(select, 'data,version');
+      return Response.json([{ data: saved, version: 'fixture-version' }]);
+    },
+  });
+  const session = { headers: { cookie: 'rw-access=valid' } };
+  const home = await handle(req('/', session));
+  assert.equal(home.status, 200);
+  assert.equal(home.headers.get('cache-control'), 'private, no-store');
+  assert.doesNotMatch(await home.text(), /Private synthetic transcript|Synthetic task/);
+  assert.deepEqual(calls, ['identity', 'membership', 'version']);
+  calls.length = 0;
+  const response = await handle(req('/api/state', session));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  const state = await response.json() as typeof saved;
+  assert.equal(state.rev, saved.rev);
+  assert.deepEqual(state.papers, saved.papers);
+  assert.deepEqual(state.tasks, saved.tasks);
+  assert.equal(Object.hasOwn(state, 'qualitativeInterviews'), false);
+  assert.deepEqual(calls, ['identity', 'membership', 'data,version']);
+});
+
+test('logout revokes the current session, clears both cookies and returns to sign-in', async () => {
   const calls: string[] = [];
   const handle = createHandler({
     env,
@@ -232,7 +283,10 @@ test('logout revokes the current session, clears both cookies and returns to the
     assert.match(cookie, /HttpOnly; SameSite=Lax; Secure/);
   }
   assert.equal((await handle(req('/api/state'))).status, 401);
-  assert.match(await (await handle(req('/'))).text(), /id="entrance"/);
+  const html = await (await handle(req('/'))).text();
+  assert.match(html, /<form id="login"/);
+  assert.match(html, /<dialog id="entrance"/);
+  assert.doesNotMatch(html, /<dialog[^>]+\bopen\b|dataset\.entrance\s*=/);
   const again = await handle(
     req('/auth/logout', { method: 'POST', headers: { Origin: 'https://workspace.example' }, body: '{}' }),
   );
@@ -255,19 +309,27 @@ test('the direct login route displays the form without replaying the entrance', 
   assert.match(html, /type="password"/);
   assert.doesNotMatch(html, /id="entrance"|local-open|localSignedOut/);
 });
-test('bundled background video belongs to sign-in and stays outside other auth and workspace views', () => {
+test('sign-in has a still background and loads the intro video only on request', () => {
   for (const options of [{ entrance: false }, { entrance: false, googleOnly: true }, { entrance: true }]) {
     const html = authPage(options);
-    assert.match(html, /<video id="login-background-video" autoplay muted loop playsinline/);
-    assert.match(html, /poster="\/media\/login-bg\.jpg"/);
-    assert.match(html, /data-src="\/media\/login-bg\.mp4"/);
+    assert.match(html, /class="login-background"/);
+    assert.match(html, /\/media\/login-bg\.jpg/);
+    assert.doesNotMatch(html, /login-bg\.mp4|dataset\.entrance\s*=/);
+    if (options.entrance) {
+      assert.match(html, /data-play-entrance aria-haspopup="dialog"/);
+      assert.match(html, /<dialog id="entrance" aria-labelledby="entrance-name">/);
+      assert.match(html, /<video playsinline preload="none" data-src="\/media\/research-space-loop\.mp4"/);
+      assert.doesNotMatch(html, /<video[^>]*\s(?:src|poster|autoplay)(?:[\s=>])/);
+    } else {
+      assert.doesNotMatch(html, /data-play-entrance|<video/);
+    }
     assert.doesNotMatch(html, /klingai\.com/);
   }
   for (const options of [{ pending: true, email: 'approved@example.com' }, { confirmed: true }]) {
-    assert.doesNotMatch(authPage(options), /id="login-background-video"/);
+    assert.doesNotMatch(authPage(options), /class="login-background"|data-play-entrance|<video/);
   }
   const require = createRequire(import.meta.url);
-  assert.doesNotMatch(require('./app/render-workspace.cjs')(), /id="login-background-video"/);
+  assert.doesNotMatch(require('./app/render-workspace.cjs')(), /id="login-background-video"|data-play-entrance/);
 });
 
 test('local authorization reuses membership checks without loading hosted data', async () => {
