@@ -19,6 +19,7 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         read('statistics-engine.cjs') +
         '\nreturn module.exports;\n})();';
     const featureScripts = [
+        'research-progress.js',
         'workspace-core.js',
         'materials-library.js',
         'workspace-views.js',
@@ -93,6 +94,7 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         'research-sources.css',
         'instrument-studio.css',
         'dashboard-orbit.css',
+        'research-progress.css',
         'statistics-studio.css',
         'workspace-publications-activity.css',
         'workspace-page.css',
@@ -134,6 +136,7 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         'research-gallery.js',
         'research-chat-ui.js',
         'dashboard-desk.js',
+        'research-progress-view.js',
         'dashboard-orbit.js',
         'file-cabinet.js',
         'backup-center.js',

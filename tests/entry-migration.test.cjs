@@ -7,18 +7,31 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
-test('local renderer matches M04 with the same assets in each desktop variant', () => {
+test('local renderer preserves M04 composition and includes the dashboard assets in each desktop variant', () => {
     const file = require.resolve('../app/render-workspace.cjs');
     const render = require(file);
+    const app = path.dirname(file);
+    const readAsset = (name) => fs.readFileSync(path.join(app, name), 'utf8');
+    const scalableType = require('../app/scalable-type.cjs');
+    const dashboardAssets = [
+        '<style id="research-progress">\n' + scalableType(readAsset('research-progress.css')) + '\n</style>\n',
+        readAsset('research-progress.js') + '\n',
+        readAsset('research-progress-view.js') + '\n',
+    ];
     const original = fs.readFileSync(path.join(__dirname, '../compat/render-workspace.cjs'), 'utf8');
     const old = { exports: {} };
-    vm.compileFunction(original, ['require', 'module', '__dirname'])(createRequire(file), old, path.dirname(file));
+    vm.compileFunction(original, ['require', 'module', '__dirname'])(createRequire(file), old, app);
     for (const options of [
         {},
         { legacyInterface: true },
         { writingDraftScope: 'a_b-c', localChatSpeech: true },
         { writingDraftScope: '<unsafe>' },
     ]) {
-        assert.ok(old.exports(options) === render(options));
+        let actual = render(options);
+        for (const asset of dashboardAssets) {
+            assert.ok(actual.includes(asset), 'Dashboard asset is missing');
+            actual = actual.replace(asset, '');
+        }
+        assert.ok(old.exports(options) === actual, 'Other rendered assets or desktop options changed');
     }
 });

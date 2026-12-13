@@ -162,7 +162,7 @@ function badge(s: string | undefined) {
   return `<span class="tag ${colors[work.indexOf(s!)] || 'gray'}">${esc(displayChoice(s, work))}</span>`;
 }
 function overdue(t: Pick<WorkspaceTask, 'status' | 'due'>) {
-  return t.due && t.due < today() && !['הושלם', 'התקבל', 'פורסם'].includes(t.status!);
+  return t.due && taskOverdueAt(t, today());
 }
 function late(t: Pick<WorkspaceTask, 'status' | 'due'>) {
   return overdue(t) ? '<span class="late">' + uiText('◷ באיחור') + '</span>' : '';
@@ -171,18 +171,7 @@ function pname(id?: string) {
   return S.papers.find((p) => p.id === id)?.title || uiText('כללי');
 }
 function researchProgress(paper: DashboardPaper) {
-  const completed: ProgressGroup = { tasks: [], chapters: [] };
-  const remaining: ProgressGroup = { tasks: [], chapters: [] };
-  for (const kind of ['tasks', 'chapters'] as const) {
-    for (const record of S[kind]) {
-      if (record.paperId !== paper.id) continue;
-      const group = record.status === 'הושלם' ? completed : remaining;
-      group[kind].push(record);
-    }
-  }
-  const n = completed.tasks.length + completed.chapters.length;
-  const total = n + remaining.tasks.length + remaining.chapters.length;
-  return { n, total, pct: total ? Math.round((n / total) * 100) : 0, completed, remaining };
+  return summarizeOverallProgress(paper.id, S);
 }
 
 function progress(paper: DashboardPaper) {

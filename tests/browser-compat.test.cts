@@ -295,7 +295,7 @@ function library(dir: string) {
     { id: '2', title: 'מחקר', partners: 'A,C' },
   ];
   const context = vm.createContext({
-    matchMedia: () => ({ matches: true }),
+    matchMedia: () => ({ matches: true, addEventListener() {} }),
     statuses: [],
     work: [],
     priority: [],
@@ -307,6 +307,8 @@ function library(dir: string) {
     deskMotionEnabled: () => false,
     deskReduced: { matches: true },
     progress: () => ({ n: 1, total: 2, pct: 50 }),
+    researchProgressView: { render: () =>
+      '<section data-progress-example><button data-gallery-action="progress"></button><button data-gallery-action="tasks"></button></section>' },
   });
   context.window = context;
   for (const fn of [
@@ -319,10 +321,10 @@ function library(dir: string) {
     'badge',
     'late',
     'workspaceIcon',
-    'deskProgressGlobe',
     'next',
   ])
     context[fn] = String;
+  context.deskProgressGlobe = () => '<button data-gallery-action="progress"></button>';
   run(dir, 'dashboard-orbit', context);
   const desk = vm.runInContext('deskLibrary', context);
   const results = [desk.render(), desk.selectedPaper().id];
@@ -330,8 +332,18 @@ function library(dir: string) {
   results.push(desk.render());
   return results;
 }
-test('dashboard renders selected and empty research lists like M04', () => {
-  assert.deepEqual(library('app'), library('compat'));
+test('dashboard keeps M04 selection, filters, and research actions when rendering the new progress panel', () => {
+  const [actual, selected, empty] = library('app');
+  const [original, originalSelection, originalEmpty] = library('compat');
+  const results = (html: string) => html.match(/<div class="desk-library-filters">[\s\S]+?(?=<article)/)?.[0];
+  const researchActions = (html: string) => html.match(/data-gallery-action="[a-z]+"/g)?.sort();
+  assert.equal(selected, originalSelection);
+  assert.equal(results(actual), results(original));
+  assert.deepEqual(researchActions(actual), researchActions(original));
+  assert.match(actual, /<section data-progress-example>/);
+  const emptyResults = (html: string) => html.match(/<div class="desk-library-results">([\s\S]*?)<\/div>/)?.[1];
+  assert.equal(emptyResults(empty), emptyResults(originalEmpty));
+  assert.doesNotMatch(empty, /data-gallery-current|data-progress-example/);
 });
 
 function preferences(dir: string, blocked: boolean) {

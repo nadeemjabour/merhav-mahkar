@@ -38,8 +38,6 @@ const deskLibrary = (() => {
   }
 
   function paperDetail(paper: DashboardPaper) {
-    const {n, total, pct} = progress(paper);
-    const count = new Intl.NumberFormat(uiLocale());
     const metadata = [paper.status && displayChoice(paper.status,statuses),
       paper.due && uiText('יעד') + ' · ' + date(paper.due),
       paper.language && uiPaperLanguage(paper.language)].filter(Boolean);
@@ -51,22 +49,16 @@ const deskLibrary = (() => {
       <header class="desk-reading-heading">
         <div class="desk-reading-id"><bdi>${esc(paper.code)}</bdi>${badge(paper.work)}${late(paper)}</div>
         <h2 dir="auto" id="desk-reading-title">${esc(paper.title)}</h2>
+        ${metadata.length ? `<div class="desk-reading-meta">${metadata.map(item => `<span>${esc(item)}</span>`).join('')}</div>` : ''}
       </header>
-      <div class="desk-reading-status">
-        <div class="desk-reading-status-text">
-          <div>${metadata.map(item => `<span>${esc(item)}</span>`).join('')}</div>
-          <strong><bdi>${count.format(n)}/${count.format(total)}</bdi> ${esc(uiText('משימות ופרקים הושלמו'))}</strong>
-          <button type="button" class="desk-study-tasks" data-gallery-action="tasks">${workspaceIcon('tasks')} ${esc(uiText('משימות המחקר'))}</button>
-        </div>
-        <div class="gallery-progress">${deskProgressGlobe(pct)}</div>
-      </div>
+      <div class="desk-reading-actions">${controls.map(([key,label]) =>
+        `<button type="button" class="${key === 'open' ? 'primary' : ''}" data-gallery-action="${key}">${esc(uiText(label))}</button>`).join('')}</div>
+      ${researchProgressView.render(paper.id)}
       <dl class="desk-reading-fields">
         ${([['הצעד הבא:',next(paper,uiText('טרם הוגדרה משימה הבאה'))],['נושא',paper.topic],['שותפים',paper.partners]] satisfies Array<[string, unknown]>)
           .filter(([,value]) => String(value || '').trim())
           .map(([label,value]) => `<div><dt>${esc(uiText(label))}</dt><dd dir="auto">${esc(Array.isArray(value) ? value.join(', ') : value)}</dd></div>`).join('')}
-      </dl>
-      <footer class="desk-reading-actions">${controls.map(([key,label]) =>
-        `<button type="button" class="${key === 'open' ? 'primary' : ''}" data-gallery-action="${key}">${esc(uiText(label))}</button>`).join('')}</footer>`;
+      </dl>`;
   }
 
   function selectedPaper(papers = filteredPapers()) {
@@ -95,11 +87,10 @@ const deskLibrary = (() => {
 
   function render() {
     if (state.filter && !knownFilters.includes(state.filter) && !S.papers.some(paper => filterValues(paper).includes(state.filter))) state.filter = '';
-    return `<section class="desk-library" aria-labelledby="desk-library-title" data-motion="${deskMotionEnabled()?'on':'off'}">
+    return `<section class="desk-library" aria-labelledby="desk-library-title">
       <div class="desk-reading-toolbar">
         <h1 id="desk-library-title">${esc(uiText('כל המחקרים'))}</h1>
         <div class="gallery-tools gallery-tools-actions">
-          ${S.papers.length ? `<button type="button" data-motion-toggle ${deskReduced.matches ? 'disabled' : ''} onclick="toggleDeskMotion()">${esc(deskMotionLabel())}</button>` : ''}
           ${action(uiText('＋ מחקר חדש'),"edit('papers')",'primary')}
         </div>
       </div>
@@ -119,10 +110,9 @@ const deskLibrary = (() => {
     if (!library) return;
     const results = library.querySelector<HTMLElement>('.desk-library-results')!;
     const redraw = () => {
-      const from = deskGlobeFill(results.querySelector('.desk-dial'));
       reading = false;
       results.innerHTML = libraryResults();
-      animateDeskGlobe(results.querySelector('.desk-dial'), from);
+      loadVisibleProgress(results);
       renderWorkspaceProject();
     };
     library.querySelector<HTMLElement>('[data-library-search]')!.addEventListener('input', ({target}) => {
@@ -156,10 +146,8 @@ const deskLibrary = (() => {
       galleryPaperId = paper.id;
       rows.querySelector<HTMLElement>('[aria-current="true"]')?.setAttribute('aria-current','false');
       row.setAttribute('aria-current','true');
-      const from = deskGlobeFill(file.querySelector('.desk-dial'));
       file.dataset.galleryCurrent = paper.id;
       file.innerHTML = paperDetail(paper);
-      animateDeskGlobe(file.querySelector('.desk-dial'), from);
       renderWorkspaceProject();
       if (narrow.matches) {
         reading = true;
@@ -167,6 +155,7 @@ const deskLibrary = (() => {
         file.scrollIntoView({block:'start', behavior:'instant'});
         file.querySelector<HTMLElement>('[data-desk-back]')!.focus({preventScroll:true});
       }
+      loadVisibleProgress(results);
     }
 
     results.addEventListener('click', event => {
@@ -193,38 +182,18 @@ const deskLibrary = (() => {
       else returnToRows(room);
     };
     window.addEventListener('popstate', navigateReading);
-    bindDeskDepth(library);
+    loadVisibleProgress(results);
   }
 
+  function loadVisibleProgress(root: ParentNode) {
+    if (!narrow.matches || reading) {
+      void researchProgressView.loadInterviews(root.querySelector<HTMLElement>('.desk-reading-file'));
+    }
+  }
+
+  narrow.addEventListener('change', () => {
+    const library = document.querySelector('.desk-library');
+    if (library) loadVisibleProgress(library);
+  });
   return {render, bind, filteredPapers, selectedPaper};
 })();
-
-
-function bindDeskDepth(library: HTMLElement | null) {
-  if (!library) return;
-  let frame = 0, x = 0, y = 0, stage: HTMLElement | null = null;
-  library.addEventListener('pointermove', event => {
-    const surface = (event.target as Element).closest<HTMLElement>('.desk-instrument');
-    if (!surface || event.pointerType !== 'mouse' || !deskMotionEnabled()) return;
-    stage = surface.querySelector<HTMLElement>('.desk-depth');
-    if (!stage) return;
-    const bounds = surface.getBoundingClientRect();
-    x = ((event.clientX - bounds.left) / bounds.width - .5) * 10;
-    y = ((event.clientY - bounds.top) / bounds.height - .5) * -10;
-    if (!frame) frame = requestAnimationFrame(() => {
-      frame = 0;
-      if (!stage?.isConnected || !deskMotionEnabled()) return;
-      stage.style.setProperty('--desk-tilt-x', y.toFixed(1) + 'deg');
-      stage.style.setProperty('--desk-tilt-y', x.toFixed(1) + 'deg');
-    });
-  }, {passive:true});
-  library.addEventListener('pointerout', event => {
-    const surface = (event.target as Element).closest<HTMLElement>('.desk-instrument');
-    if (!surface || surface.contains(event.relatedTarget as Node | null)) return;
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    const current = surface.querySelector<HTMLElement>('.desk-depth');
-    current?.style.removeProperty('--desk-tilt-x');
-    current?.style.removeProperty('--desk-tilt-y');
-  });
-}

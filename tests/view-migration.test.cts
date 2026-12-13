@@ -137,7 +137,8 @@ test('migration preserves task scope, prerequisite ranking, original research an
     'sourceCredit(S.sources[0])',
     'sourcePick(S.sources[0])',
     "tasks('p1')",
-    'dashboard()',
+    'progress(S.papers[0]).pct',
+    'dashboard().slice(dashboard().indexOf(\'<section class="writing-workbench"\'))',
   ])
     assert.equal(active(expr), old(expr), expr);
   assert.equal(active("importantActivity({message:'גיבוי הושלם'})"), 'backup');

@@ -354,7 +354,7 @@ assert.doesNotMatch(selectedPlanHtml, /First question/);
 assert.match(selectedPlanHtml, /data-open-analysis-plan="plan-b"/);
 console.log('PASS: split views keep detail, active study and plan actions on the selected record.');
 
-/* The globe represents the same completed tasks and chapters as the library. */
+/* The redesigned dashboard preserves the overall progress calculation. */
 for (const [completed, total, expected] of [
   [0, 0, 0],
   [0, 4, 0],
@@ -366,10 +366,9 @@ for (const [completed, total, expected] of [
     `S.tasks=Array.from({length:${total}},(_,i)=>({id:'orb-'+i,paperId:'p1',status:i<${completed}?'הושלם':'לביצוע'}));S.chapters=[];`,
   );
   const html = run('deskLibrary.render()');
-  assert.match(html, new RegExp('role="progressbar"[^>]*aria-valuenow="' + expected + '"'));
-  assert.match(html, new RegExp('--fill:' + expected + '%'));
+  assert.match(html, new RegExp('role="progressbar" aria-labelledby="research-progress-overall"[^>]*aria-valuenow="' + expected + '"[^>]*--progress-fill:' + expected + '%'));
 }
-console.log('PASS: the 3D globe exposes and fills to the actual completion percentage.');
+console.log('PASS: the overall progress bar exposes and fills to the established completion percentage.');
 
 // Resuming writing uses the latest draft for the requested study, even after its text was cleared.
 run(`S.chapters=[

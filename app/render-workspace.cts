@@ -25,6 +25,7 @@ export = function renderWorkspace({
     read('statistics-engine.cjs') +
     '\nreturn module.exports;\n})();';
   const featureScripts = [
+    'research-progress.js',
     'workspace-core.js',
     'materials-library.js',
     'workspace-views.js',
@@ -101,6 +102,7 @@ export = function renderWorkspace({
     'research-sources.css',
     'instrument-studio.css',
     'dashboard-orbit.css',
+    'research-progress.css',
     'statistics-studio.css',
     'workspace-publications-activity.css',
     'workspace-page.css',
@@ -151,6 +153,7 @@ export = function renderWorkspace({
         'research-gallery.js',
         'research-chat-ui.js',
         'dashboard-desk.js',
+        'research-progress-view.js',
         'dashboard-orbit.js',
         'file-cabinet.js',
         'backup-center.js',
