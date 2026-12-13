@@ -21,6 +21,8 @@ The authenticated startup consists of the workspace document and `/api/state`. I
 
 Both builds ran on the same Linux Chromium browser against a local Vercel adapter using a fixed-latency storage fixture with about 530 kB of synthetic state. The results apply to the local comparison. The signed-in document remained about 2 MB before compression. The sign-in form and keyboard access to the film were checked with Hebrew, Arabic and English in light and dark at desktop and mobile widths. Type checking and all 157 tests passed on Linux with Node 24 and with Node 22.17.0 in a CRLF-converting checkout.
 
+Automatic Vercel deployments are disabled for `codex/workspace-startup-performance` during review.
+
 ## Next performance pass
 
 Measure the signed-in dashboard with an approved account after rollout. Profile the bundle and move report and statistics code to the screens that use it. Cache static assets by version and keep workspace responses private. Verify report and export behavior and the retained local runtime before integrating that change.

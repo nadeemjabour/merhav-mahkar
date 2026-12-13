@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/workspace-startup-performance": false,
       "codex/research-progress-dashboard": false,
       "codex/m04-2-localization": false,
       "codex/m04-1-windows-checkout": false,
