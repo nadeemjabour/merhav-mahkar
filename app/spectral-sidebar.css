@@ -84,21 +84,21 @@
   html body:has(> aside.spectral-rail) {
     --spectral-closed:72px;
     --spectral-expanded:clamp(224px,19vw,254px);
-    --spectral-rail-width:var(--spectral-closed);
     --spectral-rail-gap:12px;
+    --spectral-rail-padding:12px;
     --spectral-content-inset:calc(var(--spectral-closed) + 2 * var(--spectral-rail-gap));
-  }
-  html body:has(> aside.spectral-rail[data-pinned], > aside.spectral-rail :focus-visible, > aside.spectral-rail details[open]) {
-    --spectral-rail-width:var(--spectral-expanded);
   }
   html body > aside.spectral-rail {
     position:fixed; z-index:40; inset:auto;
     inset-block:var(--spectral-rail-gap); inset-inline-start:var(--spectral-rail-gap);
-    box-sizing:border-box; inline-size:var(--spectral-rail-width); block-size:auto; max-block-size:none;
+    box-sizing:border-box; inline-size:var(--spectral-closed); block-size:auto; max-block-size:none;
     display:flex; flex-direction:column; align-items:stretch; gap:8px; overflow:hidden auto; overscroll-behavior:contain;
-    padding:12px; margin:0; border-radius:23px;
+    padding:var(--spectral-rail-padding); margin:0; border-radius:23px;
     scrollbar-width:thin; scrollbar-color:#ad89d6 transparent;
     transition:inline-size .28s cubic-bezier(.2,.72,.24,1);
+  }
+  html body > aside.spectral-rail:is([data-pinned],:has(:focus-visible),:has(details[open])) {
+    inline-size:var(--spectral-expanded);
   }
   html body:has(> aside.spectral-rail) > main,
   html body:has(> aside.spectral-rail).dashboard-view > main,
@@ -114,29 +114,35 @@
   html body > aside.spectral-rail :is(#workspace-more > summary,#workspace-rail-pin,#workspace-logout) svg { justify-self:center; }
   html body > aside.spectral-rail .sidebar-brand { column-gap:8px; }
   html body > aside.spectral-rail .sidebar-brandmark { margin-inline-start:4px; }
+  /* Keep the rail controls in place while the fixed rail reveals them. */
+  html body > aside.spectral-rail > :is(.sidebar-brand,#nav,#workspace-project,.workspace-sidebar-tools,.workspace-sidebar-footer) {
+    inline-size:calc(var(--spectral-expanded) - 2 * (var(--spectral-rail-padding) + 1px));
+  }
   html body > aside.spectral-rail :is(.sidebar-brand > div,.nav-category-label,#workspace-more > summary span,#workspace-logout span,#workspace-rail-pin span) {
     min-inline-size:0; visibility:hidden; opacity:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
     transition:opacity .18s,visibility .18s;
   }
-  html body > aside.spectral-rail :is(#workspace-project,.workspace-sidebar-tools) { display:none; }
+  html body > aside.spectral-rail :is(#workspace-project,.workspace-sidebar-tools) { visibility:hidden; }
   html body > aside.spectral-rail:is([data-pinned],:has(:focus-visible),:has(details[open])) :is(.sidebar-brand > div,.nav-category-label,#workspace-more > summary span,#workspace-logout span,#workspace-rail-pin span) {
     visibility:visible; opacity:1;
   }
-  html body > aside.spectral-rail:is([data-pinned],:has(:focus-visible),:has(details[open])) :is(#workspace-project:not(:empty),.workspace-sidebar-tools) {
-    display:block;
+  html body > aside.spectral-rail:is([data-pinned],:has(:focus-visible),:has(details[open])) :is(#workspace-project,.workspace-sidebar-tools) {
+    visibility:visible;
   }
 }
 
 @media screen and (min-width:851px) and (hover:hover) and (pointer:fine) {
-  html body:has(> aside.spectral-rail:hover) { --spectral-rail-width:var(--spectral-expanded); }
+  html body > aside.spectral-rail:hover { inline-size:var(--spectral-expanded); }
   html body > aside.spectral-rail:hover :is(.sidebar-brand > div,.nav-category-label,#workspace-more > summary span,#workspace-logout span,#workspace-rail-pin span) {
     visibility:visible; opacity:1;
   }
-  html body > aside.spectral-rail:hover :is(#workspace-project:not(:empty),.workspace-sidebar-tools) { display:block; }
+  html body > aside.spectral-rail:hover :is(#workspace-project,.workspace-sidebar-tools) { visibility:visible; }
 }
 
 @media screen and (min-width:1031px) {
-  html body:has(> aside.spectral-rail) { --spectral-content-inset:calc(var(--spectral-rail-width) + 2 * var(--spectral-rail-gap)); }
+  html body:has(> aside.spectral-rail[data-pinned]) {
+    --spectral-content-inset:calc(var(--spectral-expanded) + 2 * var(--spectral-rail-gap));
+  }
 }
 
 @media screen and (max-width:850px) {
