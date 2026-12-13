@@ -3,6 +3,7 @@ declare module '*/dist/server/workspace.mjs' {
   const worker: {fetch(request:Request,env:{
     BUCKET:import('../server/supabase-bucket.mjs').SupabaseBucket;
     OPENAI_API_KEY?:string;
+    INITIAL_WORKSPACE_STATE?:import('./runtime.js').WorkspaceStateSnapshot;
   }):Promise<Response>};
   export default worker;
 }

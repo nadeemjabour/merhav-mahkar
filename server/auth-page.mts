@@ -3,7 +3,7 @@ import { entranceMarkup, startEntrance } from './research-entrance.mjs';
 import { fieldDiagram } from './auth-art.mjs';
 import { authStyle } from './auth-style.mjs';
 import { loginCosmos } from './login-cosmos.mjs';
-import { loginBackgroundMarkup, loginBackgroundStyle, startLoginBackground } from './login-background.mjs';
+import { loginBackgroundMarkup, loginBackgroundStyle } from './login-background.mjs';
 
 export const escapeHtml = (value: unknown) =>
   String(value ?? '').replace(
@@ -28,7 +28,8 @@ const copy = {
     googleUnavailable: 'החיבור ל־Google ממתין להפעלה בידי בעל המרחב.',
     googleFailed: 'הכניסה עם Google לא הושלמה. נסו שוב.',
     googleCancelled: 'הכניסה עם Google בוטלה. אפשר לנסות שוב.',
-    skipFilm: 'דילוג לכניסה',
+    playFilm: 'צפייה בסרטון היכרות',
+    skipFilm: 'חזרה לכניסה',
     title: 'כניסה למרחב המחקר',
     brand: 'מרחב המחקר',
     signIn: 'כניסה',
@@ -72,7 +73,8 @@ const copy = {
     googleUnavailable: 'Google sign-in is waiting for the workspace owner to enable it.',
     googleFailed: 'Google sign-in could not be completed. Please try again.',
     googleCancelled: 'Google sign-in was cancelled. You can try again.',
-    skipFilm: 'Skip to sign in',
+    playFilm: 'Watch the introduction',
+    skipFilm: 'Back to sign-in',
     title: 'Sign in to Research Workspace',
     brand: 'Research Workspace',
     signIn: 'Sign in',
@@ -117,7 +119,8 @@ const copy = {
     googleUnavailable: 'تسجيل الدخول باستخدام Google بانتظار التفعيل من مالك المساحة.',
     googleFailed: 'تعذّر إكمال تسجيل الدخول باستخدام Google. حاول مجددًا.',
     googleCancelled: 'تم إلغاء تسجيل الدخول باستخدام Google. يمكنك المحاولة مجددًا.',
-    skipFilm: 'تخطَّ إلى تسجيل الدخول',
+    playFilm: 'مشاهدة الفيديو التعريفي',
+    skipFilm: 'العودة إلى تسجيل الدخول',
     title: 'تسجيل الدخول إلى مساحة البحث',
     brand: 'مساحة البحث',
     signIn: 'دخول',
@@ -225,14 +228,14 @@ export function authPage({
 
   return `<!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.he.title}</title>
-<script>${initialize}
-${showEntrance ? "document.documentElement.dataset.entrance='ready';" : ''}</script><style>${authStyle}${showLoginBackground ? loginBackgroundStyle : ''}</style></head>
-<body${showLoginBackground ? ' class="login-video-page"' : ''}>${showEntrance ? entranceMarkup(mark, localized) : ''}${showLoginBackground ? loginBackgroundMarkup : loginCosmos}<div class="shell">
+<script>${initialize}</script><style>${authStyle}${showLoginBackground ? loginBackgroundStyle : ''}</style></head>
+<body${showLoginBackground ? ' class="login-photo-page"' : ''}>${showLoginBackground ? loginBackgroundMarkup : loginCosmos}<div class="shell">
 <header><div class="brand">${mark}${localized('brand')}</div><div class="preferences">
 <label class="control">${globe}<select id="language" aria-label="${copy.he.language}"><option value="he" lang="he">עברית</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select></label>
 <button id="theme" class="control theme" type="button" aria-label="${copy.he.dark}" title="${copy.he.dark}">${themes}</button></div></header>
-<main><div class="spread"><section class="paper"><div class="form-content">${content}<p id="message" role="status" aria-live="polite" data-error="${Boolean(notice)}"></p></div></section>
+<main><div class="spread"><section class="paper"><div class="form-content">${content}<p id="message" role="status" aria-live="polite" data-error="${Boolean(notice)}"></p>${showEntrance ? `<button type="button" class="intro-action" data-play-entrance aria-haspopup="dialog" aria-controls="entrance">${localized('playFilm')}</button>` : ''}</div></section>
 <aside class="atlas">${fieldDiagram}<div class="atlas-caption"><h2>${localized('atlas')}</h2><p>${localized('atlasIntro')}</p></div></aside></div></main></div>
+${showEntrance ? entranceMarkup(mark, localized) : ''}
 <script>
 (() => {
   const dictionary = ${JSON.stringify(copy)};
@@ -359,7 +362,6 @@ ${showEntrance ? "document.documentElement.dataset.entrance='ready';" : ''}</scr
   }
   document.querySelector('#logout')?.addEventListener('click', () => action('/auth/logout'));
   refreshLabels();
-  ${showLoginBackground ? `(${startLoginBackground.toString()})();` : ''}
   ${
     showEntrance
       ? `${mountEntranceTitle.toString()}

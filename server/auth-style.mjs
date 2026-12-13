@@ -67,7 +67,6 @@ input::placeholder { color: var(--muted); opacity:.8; }
 .atlas-caption h2 { font: 520 clamp(2rem, 3vw, 3rem)/1.2 Georgia, 'Times New Roman', serif; }
 .atlas-caption p { color: #f7bdd5; max-width: 36ch; font-size: .97rem; }
 @media (prefers-reduced-motion:no-preference) {
-  .spread { animation: arrive .5s ease-out both; }
   .diagram-mesh { animation: trace-in .75s .05s ease-out both; }
   .diagram-sun { animation: arrive .75s .04s ease-out both; transform-origin: 315px 116px; }
   @keyframes arrive { from { opacity: 0; transform: translateY(9px); } to { opacity:1; transform: translateY(0); } }
@@ -93,12 +92,16 @@ input::placeholder { color: var(--muted); opacity:.8; }
   .brand svg { width: 1.7rem; }
   .actions { flex-direction: column; }
 }
-#entrance { display:none; }
-html[data-entrance="ready"] { overflow:hidden; }
-html[data-entrance] .shell { display:none; }
-html[data-entrance] #entrance {
-  position:fixed; inset:0; z-index:30; isolation:isolate;
+.intro-action {
+  min-height:44px; margin-block-start:.55rem; padding:.45rem .85rem;
+  color:var(--ink); background:var(--entry); border:1px solid var(--edge); border-radius:14px;
+}
+.intro-action:hover { background:var(--notice); }
+html:has(#entrance[open]) { overflow:hidden; }
+#entrance[open] {
+  position:fixed; inset:0; isolation:isolate;
   display:block;
+  width:100%; height:100%; max-width:none; max-height:none; margin:0; border:0;
   background:#1d293e; color:#f8f8ff;
   padding: max(clamp(16px,3vw,32px),env(safe-area-inset-top))
            max(clamp(16px,4vw,64px),env(safe-area-inset-right))
@@ -149,16 +152,6 @@ body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
 .fields input { border-radius:14px; }
 @media(max-width:760px) { .spread { border-radius:22px; } }
 
-/* Keep the final frame readable, then dissolve into the sign-in page. */
-html[data-entrance] #entrance { opacity:1; transition:opacity 1.1s ease-in-out; }
-html[data-entrance="leaving"] .shell { display:block; animation:entrance-login-reveal 1.1s ease-in-out both; }
-html[data-entrance="leaving"] #entrance { opacity:0; pointer-events:none; }
-@keyframes entrance-login-reveal { from { opacity:0; } to { opacity:1; } }
-@media (prefers-reduced-motion:reduce) {
-  html[data-entrance] #entrance { transition-duration:.18s; }
-  html[data-entrance="leaving"] .shell { animation-duration:.18s; }
-}
-
 .password-field { display:grid; gap:.38rem; }
 .password-input { position:relative; display:block; width:100%; }
 .password-input input { padding-right:3.3rem; }
@@ -196,8 +189,6 @@ body {
 .cosmos { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
 .cosmos-map { display:block; width:100%; height:100%; transform:translate3d(var(--space-x,0px),var(--space-y,0px),0) scale(1.035); transition:transform 1.2s ease-out; }
 .cosmos-mobile-planet { display:none; }
-html[data-entrance] .cosmos { opacity:0; }
-html[data-entrance="leaving"] .cosmos { opacity:1; animation:entrance-login-reveal 1.1s ease-in-out both; }
 .shell { position:relative; z-index:1; width:min(1280px,calc(100% - 5rem)); }
 .shell header { border-color:#8296b632; }
 main { padding-block:clamp(1.5rem,5vh,4rem); }
@@ -240,6 +231,5 @@ main { padding-block:clamp(1.5rem,5vh,4rem); }
 @media (prefers-reduced-motion:reduce) {
   .cosmos-map { transition:none; transform:none; }
   .cosmos-mobile-planet { animation:none; }
-  html[data-entrance="leaving"] .cosmos { animation-duration:.18s; }
 }
 `;

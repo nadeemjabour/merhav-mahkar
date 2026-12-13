@@ -306,10 +306,16 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                 return finish(response);
             }
             // Prevent a failed initialization from silently presenting an empty workspace.
-            if (!(await bucket.head('state.json')))
+            const initialState = path === '/' ? undefined : await bucket.get('state.json');
+            const stateReady = path === '/' ? await bucket.hasWorkspaceState() : Boolean(initialState);
+            if (!stateReady)
                 return finish(json({ error: 'נתוני המרחב טרם הוכנו. אין צורך להעלות את הקבצים מחדש.' }, 503));
             const worker = (await loadWorker()).default;
-            let response = await worker.fetch(request, { BUCKET: bucket, OPENAI_API_KEY: env.OPENAI_API_KEY });
+            let response = await worker.fetch(request, {
+                BUCKET: bucket,
+                OPENAI_API_KEY: env.OPENAI_API_KEY,
+                INITIAL_WORKSPACE_STATE: initialState ?? undefined,
+            });
             if (path === '/' && response.ok) {
                 const writingDraftScope = createHash('sha256')
                     .update(workspace + ':' + identity.data.id)

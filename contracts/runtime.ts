@@ -44,6 +44,10 @@ export interface RuntimeState {
   conversations?: ConversationRecord[];
   conversationObjectKeys?: Record<string, string>;
 }
+export interface WorkspaceStateSnapshot {
+  etag?: string | null;
+  json(): Promise<unknown>;
+}
 export interface Upload {
   name: string;
   data: string;
