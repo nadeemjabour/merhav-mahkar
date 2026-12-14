@@ -4,7 +4,10 @@ export interface SetupItem {
   rationale:string; requiredEvidence:string; availableEvidence:string; scope:string;
   qualitativeComponent:string; quantitativeComponent:string;
 }
-export interface SetupMethod {name:string; approach:string; depth:string; justification:string; adaptation:string}
+export interface SetupMethod {
+  name:string; approach:string; depth:string; justification:string; adaptation:string;
+  otherName?:string; approachReason?:string; depthReason?:string;
+}
 export interface SetupDraft {
   paperId?:string; source:Wording; context:Record<string,string>; items:SetupItem[]; method:SetupMethod;
 }

@@ -133,10 +133,25 @@ const persist = (s) => api('/api/state', { state: s, rev: s.rev });
         assert.deepEqual(afterErrors.papers[0].qualitativeSetup, stored);
         assert.equal(afterErrors.papers[1].qualitativeSetup, undefined);
         question.availableEvidence = '  Synthetic observation 1  ';
-        s = await api('/api/workspace', { ...approval, confirmedEvidence: [question.id] });
+        const confirmed = { ...approval, confirmedEvidence: [question.id] };
+        const incomplete = await api('/api/workspace', confirmed, false);
+        assert.equal(incomplete.error, setup.validationMessages.approach);
+        Object.assign(draft.method, {
+            approach: 'inductive', depth: 'not-applicable', adaptation: '  Preserve the sequence of each account  ',
+        });
+        const noReason = await api('/api/workspace', confirmed, false);
+        assert.equal(noReason.error, setup.validationMessages.depthReason);
+        draft.method.depthReason = '  נשמור את רצף הסיפור · سنحافظ على تسلسل السرد  ';
+        const noContext = await api('/api/workspace', confirmed, false);
+        assert.equal(noContext.error, setup.validationMessages.openIssues);
+        assert.deepEqual((await api('/api/state')).papers[0].qualitativeSetup, stored);
+        draft.context.openIssues = 'Synthetic trial only. No conclusions about other settings.';
+        s = await api('/api/workspace', confirmed);
         const approvedSetup = s.papers[0].qualitativeSetup;
         assert.equal(approvedSetup.current.status, 'approved');
         assert.deepEqual(approvedSetup.current.items, [question]);
+        assert.deepEqual(approvedSetup.current.method, draft.method);
+        assert.equal(approvedSetup.current.context.openIssues, draft.context.openIssues);
         assert.deepEqual(approvedSetup.current.confirmedEvidence, [question.id]);
         let conflict = await api('/api/state', { state: s, rev: s.rev - 1 }, false);
         assert.match(conflict.error, /השתנו/);

@@ -16,7 +16,7 @@ function setupApproved(paper) {
     return setup?.status === 'approved' &&
         QualitativeSetup.sameSource(setup.source, QualitativeSetup.sourceWording(paper)) &&
         setup.items.some(QualitativeSetup.claimsCoverage) && !QualitativeSetup.needsEvidenceReview(setup) &&
-        !!setup.method.name;
+        !QualitativeSetup.methodIssue(setup);
 }
 function text(value, limit, error, allowEmpty = false) {
     if (typeof value !== 'string' || value.length > limit || (!allowEmpty && !value.trim()) || value.includes('\0')) {

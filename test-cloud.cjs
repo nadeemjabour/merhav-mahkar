@@ -296,10 +296,24 @@ class Bucket {
     assert.deepEqual(await readSetup(), planned);
     draft.items[0].availableEvidence = '  Synthetic observation A  ';
     mixed.availableEvidence = 'Synthetic interview excerpt B';
+    await rejectedSetup(setupAction(1, draft, true, ids));
+    draft.context.openIssues = 'Synthetic context only. Restrict interpretation to the sample.';
+    const withMethod = (changes) => ({
+        ...draft, method: { ...draft.method, ...changes },
+    });
+    for (const changes of [
+        { approach: '' }, { depth: 'not-applicable', depthReason: '  ' }, { adaptation: '   ' },
+        { name: 'other' }, { approach: 'invalid' }, { depth: 'invalid' },
+    ])
+        await rejectedSetup(setupAction(1, withMethod(changes), true, ids));
+    assert.deepEqual(await readSetup(), planned);
     await request('/api/workspace', setupAction(1, draft, true, ids));
     const approved = (await readSetup()).current;
     assert.equal(approved.status, 'approved');
     assert.deepEqual(approved.confirmedEvidence, ids);
+    assert.deepEqual(approved.method, draft.method);
+    assert.equal(approved.context.openIssues, draft.context.openIssues);
+    await rejectedSetup(setupAction(2, withMethod({ adaptation: '  ' }), true, ids));
     assert.equal(approved.items[0].availableEvidence, '  Synthetic observation A  ');
     await rejectedSetup(setupAction(2, { ...approved, confirmedEvidence: ids }, true));
     assert.deepEqual((await readSetup()).current, approved);

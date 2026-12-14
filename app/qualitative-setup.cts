@@ -5,9 +5,9 @@ const contextFields = [
 ];
 const classifications = ['undetermined', 'qualitative', 'quantitative', 'mixed'];
 const scopes = ['unassessed', 'complete', 'partial', 'not-answerable'];
-const methods = ['reflexive-thematic', 'codebook-thematic', 'framework', 'content', 'grounded', 'narrative', 'phenomenology', 'other'];
-const approaches = ['inductive', 'deductive', 'hybrid'];
-const depths = ['semantic', 'latent', 'both'];
+const methods = ['reflexive-thematic', 'codebook-thematic', 'framework', 'content', 'grounded', 'narrative', 'phenomenology', 'other'] as const;
+const approaches = ['inductive', 'deductive', 'hybrid', 'not-applicable'];
+const depths = ['semantic', 'latent', 'both', 'not-applicable'];
 const validationMessages = {
   addItem: 'הוסיפו לפחות שאלת מחקר או מטרה.',
   wordingAndRationale: 'השלימו נוסח ונימוק סיווג לכל שאלה ומטרה.',
@@ -18,6 +18,13 @@ const validationMessages = {
   wrongStudy: 'הטיוטה אינה משויכת למחקר הזה. פתחו את הגדרת המחקר מחדש.',
   mixedComponents: 'פרטו את הרכיב האיכותני ואת הרכיב הכמותי בכל סעיף משולב.',
   methodRationale: 'בחרו שיטת ניתוח איכותנית ונמקו את הבחירה.',
+  otherName: 'ציינו את שם שיטת הניתוח שבחרתם.',
+  approach: 'בחרו גישת ניתוח או ציינו שהאפשרויות אינן מתאימות לשיטה.',
+  approachReason: 'הסבירו מדוע גישות הניתוח המוצעות אינן מתאימות לשיטה.',
+  depth: 'בחרו עומק פרשנות או ציינו שהאפשרויות אינן מתאימות לשיטה.',
+  depthReason: 'הסבירו מדוע רמות הפרשנות המוצעות אינן מתאימות לשיטה.',
+  adaptation: 'תארו כיצד תיישמו את השיטה במחקר ואילו התאמות נדרשות, אם יש כאלה.',
+  openIssues: 'השלימו את פרטי ההקשר החסרים או הסבירו כיצד החוסר משפיע על הפרשנות.',
   invalidField: 'השדה האיכותני אינו תקין.',
   invalidChoice: 'הבחירה האיכותנית אינה תקינה.',
   invalidDraft: 'טיוטת ניתוח אינה תקינה.',
@@ -92,6 +99,35 @@ function needsEvidenceReview(version:SetupVersion) {
 
 type ApprovalIssue = {message:(typeof validationMessages)[keyof typeof validationMessages]; field:string; itemId?:string};
 
+const hasText = (value:unknown) => typeof value==='string' && !!value.trim();
+
+function contextGaps({context,method}:SetupDraft) {
+  const gaps = ['problem','rationale','design','sampling','analysisLanguage','reportLanguage','ethics']
+    .filter(field=>!hasText(context[field]));
+  if (!hasText(context.interviewProtocol) && !hasText(context.instruments)) gaps.push('collection');
+  if ((method.name==='framework' || ['deductive','hybrid'].includes(method.approach)) &&
+      !hasText(context.theory) && !hasText(context.concepts)) gaps.push('basis');
+  return gaps;
+}
+
+function methodIssue(draft:SetupDraft):ApprovalIssue | undefined {
+  if (!hasQualitativeScope(draft.items)) return;
+  const {method,context} = draft;
+  const issue = (field:keyof SetupDraft['method']|'openIssues') => ({
+    field, message:field==='name' || field==='justification'
+      ? validationMessages.methodRationale : validationMessages[field]
+  });
+  if (!methods.some(name=>name===method.name)) return issue('name');
+  if (method.name==='other' && !hasText(method.otherName)) return issue('otherName');
+  if (!approaches.includes(method.approach)) return issue('approach');
+  if (method.approach==='not-applicable' && !hasText(method.approachReason)) return issue('approachReason');
+  if (!depths.includes(method.depth)) return issue('depth');
+  if (method.depth==='not-applicable' && !hasText(method.depthReason)) return issue('depthReason');
+  if (!hasText(method.justification)) return issue('justification');
+  if (!hasText(method.adaptation)) return issue('adaptation');
+  if (!hasText(context.openIssues) && contextGaps(draft).length) return issue('openIssues');
+}
+
 function approvalIssue(draft:SetupDraft, confirmedEvidence:readonly string[] = []):ApprovalIssue | undefined {
   if (!draft.items.length) return {message:validationMessages.addItem,field:'add'};
   const confirmed = new Set(confirmedEvidence);
@@ -112,9 +148,7 @@ function approvalIssue(draft:SetupDraft, confirmedEvidence:readonly string[] = [
       if (!confirmed.has(item.id)) return issue(validationMessages.confirmEvidence,'confirmEvidence');
     }
   }
-  if (hasQualitativeScope(draft.items) && (!draft.method.name || !draft.method.justification.trim())) {
-    return {message:validationMessages.methodRationale,field:draft.method.name?'justification':'name'};
-  }
+  return methodIssue(draft);
 }
 
 function approvalError(draft:SetupDraft, confirmedEvidence:readonly string[] = []) {
@@ -156,7 +190,10 @@ function normalizeDraft(draft:SetupDraft, paper:Study):SetupDraft {
     context:Object.fromEntries(contextFields.map(field=>[field,text(draft.context[field])])),
     method:{
       name:choice(draft.method.name,['',...methods]), approach:choice(draft.method.approach,['',...approaches]),
-      depth:choice(draft.method.depth,['',...depths]), justification:text(draft.method.justification), adaptation:text(draft.method.adaptation)
+      depth:choice(draft.method.depth,['',...depths]), justification:text(draft.method.justification), adaptation:text(draft.method.adaptation),
+      ...Object.fromEntries(['otherName','approachReason','depthReason']
+        .filter(field=>Object.hasOwn(draft.method,field))
+        .map(field=>[field,text(draft.method[field as keyof SetupDraft['method']])]))
     }
   };
 }
@@ -207,6 +244,10 @@ function save(state:SetupState, {paperId, expectedRevision, draft, approve, conf
     status:approve ? 'approved' : 'draft', updatedAt:stamp
   };
   if (approve) {
+    // Keep alternate explanations in drafts. Approve only the selected decisions.
+    if (current.method.name!=='other') delete current.method.otherName;
+    if (current.method.approach!=='not-applicable') delete current.method.approachReason;
+    if (current.method.depth!=='not-applicable') delete current.method.depthReason;
     current.approvedAt = stamp;
     current.confirmedEvidence = claims;
   }
@@ -230,4 +271,4 @@ function preserveOnStateSave(previous:Pick<SetupState,"papers">, next:Pick<Setup
 }
 
 export = {contextFields,classifications,scopes,methods,approaches,depths,validationMessages,sourceWording,sameSource,
-  newItem,syncSource,createDraft,hasQualitativeScope,claimsCoverage,needsEvidenceReview,approvalIssue,approvalError,save,preserveOnStateSave};
+  newItem,syncSource,createDraft,hasQualitativeScope,claimsCoverage,needsEvidenceReview,contextGaps,methodIssue,approvalIssue,approvalError,save,preserveOnStateSave};

@@ -393,6 +393,14 @@ test('print and HTML follow the export choice, keep edited text and align varian
   }
 });
 
+function setSyntheticFramework(draft:import('../contracts/qualitative.js').SetupDraft) {
+  Object.assign(draft.method,{
+    name:'framework',justification:'Compare cases',approach:'hybrid',depth:'semantic',
+    adaptation:'Map accounts in a case-by-topic matrix with source references',
+  });
+  draft.context.openIssues = 'Pilot data only. Limit interpretation to these cases.';
+}
+
 test('Q0 coverage requires each qualitative description and a fresh researcher confirmation in both loaders', () => {
   const setupModules: (typeof import('../app/qualitative-setup.cjs'))[] = [
     require('../app/qualitative-setup.cjs'), workspace()('QualitativeSetup'),
@@ -407,7 +415,7 @@ test('Q0 coverage requires each qualitative description and a fresh researcher c
     insufficient.scope = 'not-answerable';
     quantitative.classification = 'quantitative';
     unresolved.classification = 'undetermined';
-    Object.assign(draft.method,{name:'framework',justification:'Compare cases'});
+    setSyntheticFramework(draft);
     const confirmations = [first.id,mixed.id];
     first.availableEvidence = ' \n ';
     assert.equal(setup.approvalIssue(draft,confirmations)?.itemId,first.id);
@@ -439,7 +447,7 @@ test('Q0 binds repeated wording and IDs to a study and preserves the previous ap
     classification:'qualitative',scope:'partial',requiredEvidence:'Observations',
     rationale:'Context',availableEvidence:'  Synthetic observation  ',
   });
-  Object.assign(draft.method,{name:'framework',justification:'Compare cases'});
+  setSyntheticFramework(draft);
   const command = {paperId:paper.id,expectedRevision:0,draft,approve:true,confirmedEvidence:ids};
   const reject = (request:import('../contracts/qualitative.js').SetupSave,message:string) => {
     const before = structuredClone(state);
@@ -477,7 +485,9 @@ test('Q0 readiness excludes insufficient and unconfirmed legacy records without 
   const draft = setup.createDraft(paper);
   const item = draft.items[0];
   Object.assign(item,{classification:'qualitative',scope:'not-answerable',requiredEvidence:'Notes',rationale:'Context'});
-  Object.assign(draft.method,{name:'content',justification:'Compare categories'});
+  Object.assign(draft.method,{name:'content',justification:'Compare categories',approach:'inductive',
+    depth:'semantic',adaptation:'Use complete responses as units of analysis'});
+  draft.context.openIssues = 'Pilot only. No inference about other research sites.';
   const command = {paperId:paper.id,expectedRevision:0,draft,approve:true};
   setup.save(state,command,'first');
   const ready = () => interviews.read(state,{paperId:paper.id}).setupApproved;
@@ -500,4 +510,155 @@ test('Q0 readiness excludes insufficient and unconfirmed legacy records without 
   setup.save(state,{...command,draft:copy,expectedRevision:2,confirmedEvidence:[item.id]},'third');
   assert.equal(ready(),true);
   assert.deepEqual(paper.qualitativeSetup!.history.at(-1),before.papers[0].qualitativeSetup!.current);
+});
+
+test('Q0 method review distinguishes omitted decisions from explained exceptions in both loaders', () => {
+  const modules:(typeof import('../app/qualitative-setup.cjs'))[] = [
+    require('../app/qualitative-setup.cjs'),workspace()('QualitativeSetup'),
+  ];
+  for (const setup of modules) {
+    const draft = setup.createDraft({id:'study',questions:'How?'});
+    const item = draft.items[0];
+    const issue = () => setup.methodIssue(draft)?.field;
+    for (const classification of ['quantitative','undetermined']) {
+      item.classification = classification;
+      assert.equal(issue(),undefined);
+    }
+    item.classification = 'mixed';
+    assert.equal(issue(),'name');
+    const method = draft.method;
+    method.name = 'other';
+    assert.equal(issue(),'otherName');
+    method.otherName = '  Synthetic case study  ';
+    assert.equal(issue(),'approach');
+    method.approach = 'not-applicable';
+    method.approachReason = '   ';
+    assert.equal(issue(),'approachReason');
+    method.approachReason = 'Trace events chronologically';
+    assert.equal(issue(),'depth');
+    method.depth = 'not-applicable';
+    assert.equal(issue(),'depthReason');
+    method.depthReason = 'Keep each account in sequence';
+    assert.equal(issue(),'justification');
+    method.justification = 'Compare cases';
+    method.adaptation = '  ';
+    assert.equal(issue(),'adaptation');
+    method.adaptation = 'Preserve turning points and changes in perspective';
+    assert.equal(issue(),'openIssues');
+    draft.context.openIssues = '   ';
+    assert.equal(issue(),'openIssues');
+    draft.context.openIssues = '  Synthetic cases only. Other settings are outside the scope.  ';
+    assert.equal(issue(),undefined);
+    for (const name of setup.methods) {
+      method.name = name;
+      assert.equal(issue(),undefined);
+    }
+  }
+});
+
+test('Q0 identifies context gaps by method and approach without requiring irrelevant material', () => {
+  const setup:typeof import('../app/qualitative-setup.cjs') = require('../app/qualitative-setup.cjs');
+  const draft = setup.createDraft({id:'study',questions:'How?',language:'ar'});
+  draft.items[0].classification = 'qualitative';
+  Object.assign(draft.method,{name:'narrative',justification:'Sequence matters',approach:'inductive',
+    depth:'semantic',adaptation:'Retain full accounts'});
+  Object.assign(draft.context,{problem:'Problem',rationale:'Why',design:'Design',sampling:'Sampling',
+    interviewProtocol:'Protocol',analysisLanguage:'he',ethics:'Synthetic only'});
+  assert.deepEqual(setup.contextGaps(draft),[]);
+  assert.equal(setup.methodIssue(draft),undefined);
+  draft.context.interviewProtocol = ' ';
+  assert.deepEqual(setup.contextGaps(draft),['collection']);
+  draft.context.instruments = 'Observation guide';
+  draft.method.name = 'framework';
+  assert.deepEqual(setup.contextGaps(draft),['basis']);
+  draft.context.concepts = 'Emerging framework';
+  assert.deepEqual(setup.contextGaps(draft),[]);
+  draft.method.name = 'content';
+  draft.context.concepts = '';
+  for (const approach of ['hybrid','deductive']) {
+    draft.method.approach = approach;
+    assert.deepEqual(setup.contextGaps(draft),['basis']);
+  }
+  draft.context.theory = 'Conceptual model';
+  assert.equal(setup.methodIssue(draft),undefined);
+  draft.context.ethics = ' ';
+  assert.deepEqual(setup.contextGaps(draft),['ethics']);
+  assert.equal(setup.methodIssue(draft)?.field,'openIssues');
+  draft.context.openIssues = 'No use of participant material until permissions are verified.';
+  assert.equal(setup.methodIssue(draft),undefined);
+  assert.deepEqual(setup.contextGaps(draft),['ethics']);
+});
+
+test('Q0 incomplete method drafts round-trip and method reviews preserve prior approvals and readiness', () => {
+  const setup: typeof import('../app/qualitative-setup.cjs') = require('../app/qualitative-setup.cjs');
+  const interviews: typeof import('../app/qualitative-interviews.cjs') = require('../app/qualitative-interviews.cjs');
+  const paper: import('../contracts/qualitative.js').Study = {id:'study',questions:'  How?  '};
+  const state: import('../contracts/qualitative.js').SetupState = {papers:[paper],activity:[]};
+  const draft = setup.createDraft(paper);
+  const item = draft.items[0];
+  Object.assign(item,{classification:'qualitative',scope:'partial',rationale:'Practice',
+    requiredEvidence:'Notes',availableEvidence:'Synthetic observation'});
+  setSyntheticFramework(draft);
+  Object.assign(draft.method,{name:'other',otherName:'  שיטה · طريقة  ',depth:'not-applicable',depthReason:' '});
+  const command = {paperId:paper.id,draft,expectedRevision:0,approve:false};
+  setup.save(state,command,'draft');
+  const opened = setup.createDraft(paper,paper.qualitativeSetup!.current);
+  assert.deepEqual(opened.method,draft.method);
+  const submit = {...command,draft:opened,expectedRevision:1,approve:true,confirmedEvidence:[item.id]};
+  const before = structuredClone(state);
+  assert.throws(()=>setup.save(state,submit,'invalid'),{message:setup.validationMessages.depthReason});
+  for (const invalid of [{otherName:45},{approachReason:null},{depthReason:'x'.repeat(20001)}]) {
+    const malformed = {...opened,method:{...opened.method,...invalid}} as unknown as typeof opened;
+    assert.throws(()=>setup.save(state,{...submit,draft:malformed},'invalid'),{message:setup.validationMessages.invalidField});
+  }
+  assert.deepEqual(state,before);
+  opened.method.depthReason = '  Preserve case-level chronological order  ';
+  setup.save(state,submit,'approved');
+  const ready = () => interviews.read(state,{paperId:paper.id}).setupApproved;
+  assert.equal(ready(),true);
+  const current = paper.qualitativeSetup!.current;
+  assert.deepEqual(current.method,opened.method);
+  current.method.adaptation = '';
+  const legacy = structuredClone(current);
+  assert.equal(ready(),false);
+  const replacement = setup.createDraft(paper,current);
+  replacement.method.name = 'narrative';
+  replacement.method.depth = 'semantic';
+  const revise = {...submit,draft:replacement,expectedRevision:2};
+  assert.throws(()=>setup.save(state,revise,'invalid'),{message:setup.validationMessages.adaptation});
+  assert.deepEqual(paper.qualitativeSetup!.current,legacy);
+  assert.equal(state.activity.length,1);
+  replacement.method.adaptation = 'Describe the sequence of each narrative';
+  setup.save(state,revise,'reapproved');
+  assert.equal(ready(),true);
+  assert.deepEqual(paper.qualitativeSetup!.history,[legacy]);
+  assert.equal(paper.qualitativeSetup!.current.method.otherName,undefined);
+  assert.equal(paper.qualitativeSetup!.current.method.depthReason,undefined);
+  assert.equal(paper.qualitativeSetup!.current.items[0].id,item.id);
+  assert.equal(state.activity.length,2);
+});
+
+test('Q0 renders separate guidance for all eight methods and keeps user text escaped in three languages', () => {
+  const setup:typeof import('../app/qualitative-setup.cjs') = require('../app/qualitative-setup.cjs');
+  const all = new Set<string>();
+  for (const lang of ['he','ar','en'] as const) {
+    const read = workspace(false,lang);
+    for (const name of setup.methods) {
+      const hint = read('qualitativeMethodHint('+JSON.stringify(name)+')');
+      assert.ok(hint.length>30);
+      assert.match(hint,lang==='he'?/[א-ת]/:lang==='ar'?/[ء-ي]/:/^[A-Z]/);
+      all.add(hint);
+    }
+    const html = read(`(()=>{
+      const draft=QualitativeSetup.createDraft({id:'q',questions:'How?'});
+      draft.items[0].classification='qualitative';
+      Object.assign(draft.method,{name:'other',otherName:'</textarea><script>bad</script>',
+        depth:'not-applicable',depthReason:'  טקסט مهم  '});
+      return qualitativeMethodSection(draft,false);
+    })()`);
+    assert.ok(html.includes('  טקסט مهم  '));
+    assert.ok(!html.includes('<script>'));
+    assert.ok(html.includes('data-qual-gap-list'));
+  }
+  assert.equal(all.size,24);
 });

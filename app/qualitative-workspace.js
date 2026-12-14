@@ -7,17 +7,30 @@ const qualitativeLabels = {
         framework: 'ניתוח מסגרת', content: 'ניתוח תוכן איכותני', grounded: 'תאוריה מעוגנת',
         narrative: 'ניתוח נרטיבי', phenomenology: 'ניתוח פנומנולוגי', other: 'שיטה אחרת'
     },
-    approach: { inductive: 'אינדוקטיבית', deductive: 'דדוקטיבית', hybrid: 'משולבת' },
-    depth: { semantic: 'סמנטית', latent: 'סמויה', both: 'סמנטית וסמויה' }
+    approach: { inductive: 'אינדוקטיבית', deductive: 'דדוקטיבית', hybrid: 'משולבת', 'not-applicable': 'לא מתאים לשיטה זו' },
+    depth: { semantic: 'סמנטית', latent: 'סמויה', both: 'סמנטית וסמויה', 'not-applicable': 'לא מתאים לשיטה זו' }
 };
 const qualitativeContextLabels = {
     problem: 'בעיית המחקר', rationale: 'רציונל המחקר', design: 'מערך המחקר', hypotheses: 'השערות, אם יש',
     theory: 'מסגרת תאורטית', concepts: 'מסגרת מושגית', sampling: 'מדגם ומאפייני משתתפים',
     interviewProtocol: 'פרוטוקול הריאיון', instruments: 'כלי איסוף הנתונים', literature: 'ספרות זמינה',
     analysisLanguage: 'שפת הניתוח', reportLanguage: 'שפת הדיווח', ethics: 'אתיקה והסכמה לשימוש',
-    openIssues: 'מידע חסר והשלכותיו'
+    collection: 'פרוטוקול ריאיון או כלי איסוף', basis: 'מסגרת תאורטית או מושגית', openIssues: 'מידע חסר והשלכותיו'
 };
 Object.assign(window.MerhavMessages ||= {}, {
+    'פרוטוקול ריאיון או כלי איסוף': ['Interview protocol or collection instruments', 'بروتوكول المقابلة أو أدوات جمع البيانات'],
+    'מסגרת תאורטית או מושגית': ['Theoretical or conceptual framework', 'الإطار النظري أو المفاهيمي'],
+    'יש הערה על המידע החסר בסעיף הקשר המחקר.': ['There is a note about the gaps in Research context.', 'توجد ملاحظة بشأن المعلومات الناقصة في قسم سياق البحث.'],
+    'נימוק לבחירת השיטה, הגישה ועומק הפרשנות': ['Rationale for the method, approach and interpretive depth', 'مبررات اختيار الطريقة والنهج وعمق التفسير'],
+    'פרטי הקשר חסרים': ['Missing study context', 'معلومات ناقصة عن سياق البحث'],
+    'השלימו את הפרטים או תארו את השפעת החוסר על הפרשנות.': ['Fill in the details or describe how the gaps affect interpretation.', 'أكملوا التفاصيل أو صفوا أثر المعلومات الناقصة في التفسير.'],
+    'בדיקת הקשר המחקר': ['Review study context', 'مراجعة سياق البحث'],
+    'שם השיטה האחרת': ['Name of the other method', 'اسم الطريقة الأخرى'],
+    'לא מתאים לשיטה זו': ['Not applicable to this method', 'لا ينطبق على هذه الطريقة'],
+    'מדוע גישות אלה אינן מתאימות?': ['Why do these approaches not apply?', 'لماذا لا تنطبق هذه النُهج؟'],
+    'מדוע רמות הפרשנות האלה אינן מתאימות?': ['Why do these levels of interpretation not apply?', 'لماذا لا تنطبق مستويات التفسير هذه؟'],
+    'יישום השיטה והתאמות למחקר': ['How you will apply and adapt the method', 'كيفية تطبيق الطريقة وتكييفها مع البحث'],
+    'פתחו גרסה חדשה להשלמת בחירת השיטה והקשר המחקר. הגרסה הקודמת תישמר.': ['Start a new version to review the method and study context. The previous version will be kept.', 'افتحوا نسخة جديدة لمراجعة الطريقة وسياق البحث. ستُحفظ النسخة السابقة.'],
     'ניתוח כמותי': ['Quantitative analysis', 'التحليل الكمي'],
     'ניתוח איכותני': ['Qualitative analysis', 'التحليل النوعي'],
     'מסלול ניתוח': ['Analysis track', 'مسار التحليل'],
@@ -65,7 +78,7 @@ Object.assign(window.MerhavMessages ||= {}, {
     'סעיף זה נשאר פתוח עד שיהיו מספיק ראיות.': ['This item stays open until there is enough evidence.', 'يبقى هذا البند مفتوحًا إلى أن تتوفر أدلة كافية.'],
     'הרכיב הכמותי נשאר לבחינה נפרדת במסלול הכמותי.': ['The quantitative component still needs separate review in the quantitative track.', 'يبقى المكوّن الكمي بحاجة إلى مراجعة مستقلة في المسار الكمي.'],
     'פתחו גרסה חדשה כדי לבדוק את הראיות ולאשר את היקף המענה. הגרסה הקודמת תישמר.': ['Start a new version to review the evidence and confirm coverage. The previous version will be kept.', 'افتحوا نسخة جديدة لمراجعة الأدلة واعتماد نطاق الإجابة. ستُحفظ النسخة السابقة.'],
-    'בדקו מחדש את הראיות לפני אישור גרסה זו. האישור הקודם נשמר.': ['Review the evidence again before approving this version. The previous approval is preserved.', 'راجعوا الأدلة مجددًا قبل اعتماد هذه النسخة. يبقى الاعتماد السابق محفوظًا.'],
+    'בדקו את הראיות, השיטה והקשר המחקר לפני אישור גרסה זו. האישור הקודם נשמר.': ['Review the evidence, method and study context before approving this version. The previous approval is preserved.', 'راجعوا الأدلة والطريقة وسياق البحث قبل اعتماد هذه النسخة. يبقى الاعتماد السابق محفوظًا.'],
     'היקף מענה איכותני': ['Qualitative coverage', 'نطاق الإجابة النوعية'],
     'הרכיב האיכותני': ['Qualitative component', 'المكوّن النوعي'],
     'הרכיב הכמותי': ['Quantitative component', 'المكوّن الكمي'],
@@ -97,8 +110,6 @@ Object.assign(window.MerhavMessages ||= {}, {
     'סמנטית': ['Semantic', 'دلالي'],
     'סמויה': ['Latent', 'كامن'],
     'סמנטית וסמויה': ['Semantic and latent', 'دلالي وكامن'],
-    'נימוק לבחירת השיטה': ['Method rationale', 'مبررات اختيار الطريقة'],
-    'תפקיד התאוריה והתאמות לקידוד, קטגוריות ותמות': ['Role of theory and adaptations to coding, categories and themes', 'دور النظرية وتكييف الترميز والفئات والموضوعات'],
     'שמירת טיוטה': ['Save draft', 'حفظ المسودة'],
     'אישור סיווג, היקף ושיטה': ['Approve classification, scope and method', 'اعتماد التصنيف والنطاق والطريقة'],
     'הטיוטה האיכותנית נשמרה.': ['Qualitative draft saved.', 'تم حفظ المسودة النوعية.'],
@@ -116,6 +127,13 @@ Object.assign(window.MerhavMessages ||= {}, {
         [messages.wrongStudy]: ['This draft does not belong to this study. Reopen the research setup.', 'هذه المسودة غير مرتبطة بهذه الدراسة. أعيدوا فتح إعداد البحث.'],
         [messages.mixedComponents]: ['Describe both components of every mixed-methods item.', 'بيّنوا المكوّنين النوعي والكمي لكل بند مختلط.'],
         [messages.methodRationale]: ['Choose a qualitative method and explain the choice.', 'اختاروا طريقة تحليل نوعية وعلّلوا الاختيار.'],
+        [messages.otherName]: ['Enter the name of your analysis method.', 'أدخلوا اسم طريقة التحليل التي اخترتموها.'],
+        [messages.approach]: ['Choose an approach or indicate that these options do not apply.', 'اختاروا نهج التحليل أو بيّنوا أن الخيارات لا تنطبق.'],
+        [messages.approachReason]: ['Explain why these approaches do not apply to your method.', 'اشرحوا لماذا لا تنطبق هذه النُهج على طريقتكم.'],
+        [messages.depth]: ['Choose an interpretive depth or indicate that these options do not apply.', 'اختاروا عمق التفسير أو بيّنوا أن الخيارات لا تنطبق.'],
+        [messages.depthReason]: ['Explain why these levels of interpretation do not apply to your method.', 'اشرحوا لماذا لا تنطبق مستويات التفسير هذه على طريقتكم.'],
+        [messages.adaptation]: ['Describe how you will use the method and any adaptations needed.', 'صفوا كيفية تطبيق الطريقة وأي تعديلات تحتاجونها.'],
+        [messages.openIssues]: ['Complete the missing study context or explain how the gaps affect interpretation.', 'أكملوا معلومات سياق البحث الناقصة أو اشرحوا أثر نقصها في التفسير.'],
         [messages.invalidField]: ['A qualitative setup field is invalid.', 'أحد حقول إعداد البحث النوعي غير صالح.'],
         [messages.invalidChoice]: ['A qualitative setup selection is invalid.', 'أحد الخيارات في إعداد البحث النوعي غير صالح.'],
         [messages.invalidDraft]: ['The analysis draft is invalid.', 'مسودة التحليل غير صالحة.'],
@@ -127,6 +145,50 @@ Object.assign(window.MerhavMessages ||= {}, {
         [messages.invalidDecision]: ['The save decision is invalid.', 'قرار الحفظ غير صالح.'],
     });
 }
+const qualitativeMethodGuides = {
+    'reflexive-thematic': [
+        'כיצד תשפיע נקודת המבט שלכם על הקידוד ועל פיתוח תמות סביב דפוסי משמעות?',
+        'How will your perspective shape coding and the development of themes around patterns of meaning?',
+        'كيف ستؤثر وجهة نظركم في الترميز وتطوير الموضوعات حول أنماط المعنى؟'
+    ],
+    'codebook-thematic': [
+        'כיצד תגדירו קודים בספר הקידוד, תעדכנו את גבולותיהם ותתעדו שינויים?',
+        'How will you define codes in the codebook, refine their boundaries and record changes?',
+        'كيف ستعرّفون الرموز في دليل الترميز وتنقّحون حدودها وتوثّقون التغييرات؟'
+    ],
+    framework: [
+        'כיצד תבנו מטריצה להשוואה בין מקרים ותשמרו את ההקשר של כל מקרה?',
+        'How will you build a matrix to compare cases while keeping each case in context?',
+        'كيف ستبنون مصفوفة لمقارنة الحالات مع الحفاظ على سياق كل حالة؟'
+    ],
+    content: [
+        'מהי יחידת הניתוח וכיצד תקבעו מה נכלל בכל קטגוריה ומה נשאר מחוץ לה?',
+        'What is the unit of analysis and how will you decide what each category includes and excludes?',
+        'ما وحدة التحليل وكيف ستحدّدون ما يندرج في كل فئة وما يُستبعد منها؟'
+    ],
+    grounded: [
+        'כיצד תשוו בין מקרים ותיעזרו במזכרים אנליטיים כדי לפתח מושגים מתוך הנתונים?',
+        'How will you compare cases and use analytic memos to develop concepts from the data?',
+        'كيف ستقارنون الحالات وتستخدمون المذكرات التحليلية لتطوير مفاهيم من البيانات؟'
+    ],
+    narrative: [
+        'כיצד תשמרו על רצף הסיפור, על נקודות המפנה ועל קול המספר בהקשר המקורי?',
+        'How will you preserve the sequence, turning points and voice of the narrator in context?',
+        'كيف ستحافظون على تسلسل السرد ونقاط التحوّل وصوت الراوي في سياقه؟'
+    ],
+    phenomenology: [
+        'כיצד תבחנו את החוויה כפי שנחוותה ותבחינו בין תיאור המשתתפים לפרשנות שלכם?',
+        'How will you examine lived experience and distinguish participants’ descriptions from your interpretation?',
+        'كيف ستدرسون التجربة المعيشة وتميّزون بين وصف المشاركين وتفسيركم؟'
+    ],
+    other: [
+        'מהם שלבי השיטה שבחרתם וכיצד יקשרו בין החומר המקורי לפרשנות?',
+        'What steps will you follow and how will they connect the source material to your interpretation?',
+        'ما خطوات الطريقة المختارة وكيف ستربطون المادة الأصلية بالتفسير؟'
+    ]
+};
+for (const [label, en, ar] of Object.values(qualitativeMethodGuides))
+    window.MerhavMessages[label] = [en, ar];
 menus.qualitative = '◇  ניתוח איכותני';
 let qualitativeStudyId = '';
 let qualitativeSaving = false;
@@ -182,7 +244,7 @@ function qualitativeItemCard(item, index, confirmed, locked) {
       <div data-qual-scope ${qual ? '' : 'hidden'}>
         ${qualitativeSelect('item', 'scope', 'היקף מענה איכותני', item.scope, qualitativeLabels.scope)}
       </div>
-      <div class="qualitative-rationale">${qualitativeTextarea('item', 'rationale', 'נימוק הסיווג', item.rationale)}</div>
+      <div class="qualitative-wide">${qualitativeTextarea('item', 'rationale', 'נימוק הסיווג', item.rationale)}</div>
       ${qualitativeTextarea('item', 'requiredEvidence', 'ראיות נדרשות', item.requiredEvidence)}
       <div class="qualitative-evidence">
         ${qualitativeTextarea('item', 'availableEvidence', 'ראיות זמינות', item.availableEvidence)}
@@ -207,6 +269,60 @@ function qualitativeItemCard(item, index, confirmed, locked) {
     ${item.origin === 'manual' ? `<button type="button" data-qual-remove>${text('הסרת סעיף מהטיוטה')}</button>` : ''}
   </fieldset>`;
 }
+function qualitativeMethodHint(name) {
+    const selected = QualitativeSetup.methods.find(method => method === name);
+    return selected ? uiText(qualitativeMethodGuides[selected][0]) : '';
+}
+function qualitativeMissingContext(draft) {
+    if (!QualitativeSetup.hasQualitativeScope(draft.items))
+        return '';
+    return QualitativeSetup.contextGaps(draft).map(key => uiText(qualitativeContextLabels[key])).join(' · ');
+}
+function qualitativeGapMessage(draft) {
+    return uiText(draft.context.openIssues?.trim()
+        ? 'יש הערה על המידע החסר בסעיף הקשר המחקר.'
+        : 'השלימו את הפרטים או תארו את השפעת החוסר על הפרשנות.');
+}
+function qualitativeMethodSection(draft, locked) {
+    const text = (label) => esc(uiText(label));
+    const method = draft.method;
+    const hint = qualitativeMethodHint(method.name);
+    const missing = qualitativeMissingContext(draft);
+    return `<section class="qualitative-section" aria-labelledby="qualitative-method-heading">
+    <h3 id="qualitative-method-heading">${text('בחירת שיטת ניתוח')}</h3>
+    <div class="qualitative-fields">
+      <div class="qualitative-choice">
+        ${qualitativeSelect('method', 'name', 'שיטת ניתוח איכותנית', method.name, qualitativeLabels.method, 'בחרו לפי מערך המחקר')}
+        <div data-qual-other ${method.name === 'other' ? '' : 'hidden'}>
+          ${qualitativeTextarea('method', 'otherName', 'שם השיטה האחרת', method.otherName || '', 1)}
+        </div>
+      </div>
+      <p class="qualitative-method-hint" data-qual-method-hint aria-live="polite" ${hint ? '' : 'hidden'}>${esc(hint)}</p>
+      <div class="qualitative-wide qualitative-fields qualitative-decisions">
+        <div class="qualitative-choice">
+          ${qualitativeSelect('method', 'approach', 'גישת הניתוח', method.approach, qualitativeLabels.approach, 'טרם נקבע')}
+          <div data-qual-approach-reason ${method.approach === 'not-applicable' ? '' : 'hidden'}>
+            ${qualitativeTextarea('method', 'approachReason', 'מדוע גישות אלה אינן מתאימות?', method.approachReason || '')}
+          </div>
+        </div>
+        <div class="qualitative-choice">
+          ${qualitativeSelect('method', 'depth', 'עומק פרשנות, לפי השיטה', method.depth, qualitativeLabels.depth, 'טרם נקבע')}
+          <div data-qual-depth-reason ${method.depth === 'not-applicable' ? '' : 'hidden'}>
+            ${qualitativeTextarea('method', 'depthReason', 'מדוע רמות הפרשנות האלה אינן מתאימות?', method.depthReason || '')}
+          </div>
+        </div>
+      </div>
+      ${qualitativeTextarea('method', 'justification', 'נימוק לבחירת השיטה, הגישה ועומק הפרשנות', method.justification, 3)}
+      ${qualitativeTextarea('method', 'adaptation', 'יישום השיטה והתאמות למחקר', method.adaptation, 3)}
+    </div>
+    <div class="qualitative-context-review" data-qual-gaps ${missing ? '' : 'hidden'}>
+      <strong>${text('פרטי הקשר חסרים')}</strong>
+      <p data-qual-gap-list>${esc(missing)}</p>
+      ${!locked || draft.context.openIssues?.trim() ? `<p class="qualitative-help" data-qual-gap-message>${esc(qualitativeGapMessage(draft))}</p>` : ''}
+      ${locked ? '' : `<button type="button" data-qual-open-context>${text('בדיקת הקשר המחקר')}</button>`}
+    </div>
+  </section>`;
+}
 function qualitativeSetupContent(paper) {
     const text = (label) => esc(uiText(label));
     const setup = paper.qualitativeSetup;
@@ -217,7 +333,10 @@ function qualitativeSetupContent(paper) {
     const locked = !!previous || (saved?.status === 'approved' && !entry);
     const stale = !previous && !QualitativeSetup.sameSource(record.source, QualitativeSetup.sourceWording(paper));
     const histories = setup?.history || [];
-    const review = !previous && locked && !!saved && QualitativeSetup.needsEvidenceReview(saved);
+    const evidenceReview = !previous && locked && !!saved && QualitativeSetup.needsEvidenceReview(saved);
+    const methodReview = !previous && locked && !!saved && !!QualitativeSetup.methodIssue(saved);
+    const review = evidenceReview || methodReview;
+    const missing = qualitativeMissingContext(record);
     const revising = !locked && (saved?.status === 'approved' || histories.length > 0);
     const confirmations = (previous || saved)?.confirmedEvidence;
     const confirmed = locked ? new Set(Array.isArray(confirmations) ? confirmations : []) : entry?.confirmed;
@@ -233,15 +352,23 @@ function qualitativeSetupContent(paper) {
   </div>
   ${stale ? `<p class="qualitative-notice">${text('שאלות המחקר או המטרות השתנו. עדכנו את הנוסחים לפני שמירה או אישור.')}`
         + (!locked ? ` <button type="button" data-qual-sync>${text('עדכון נוסחים מהמחקר')}</button>` : '') + '</p>' : ''}
-  ${!stale && (review || revising) ? `<p class="qualitative-notice" data-qual-review>${text(review
+  ${!stale && (review || revising) ? `<p class="qualitative-notice" data-qual-review>${text(evidenceReview
         ? 'פתחו גרסה חדשה כדי לבדוק את הראיות ולאשר את היקף המענה. הגרסה הקודמת תישמר.'
-        : 'בדקו מחדש את הראיות לפני אישור גרסה זו. האישור הקודם נשמר.')}</p>` : ''}
+        : methodReview ? 'פתחו גרסה חדשה להשלמת בחירת השיטה והקשר המחקר. הגרסה הקודמת תישמר.'
+            : 'בדקו את הראיות, השיטה והקשר המחקר לפני אישור גרסה זו. האישור הקודם נשמר.')}</p>` : ''}
   <form class="qualitative-form" data-qual-form>
     <fieldset class="qualitative-form-fields" ${locked || qualitativeSaving ? 'disabled' : ''}>
       <details class="qualitative-section" data-qual-context>
         <summary>${text('הקשר המחקר')}</summary>
         <div class="qualitative-fields">
-          ${QualitativeSetup.contextFields.map(key => qualitativeTextarea('context', key, qualitativeContextLabels[key], record.context[key])).join('')}
+          ${QualitativeSetup.contextFields.filter(key => key !== 'openIssues').map(key => qualitativeTextarea('context', key, qualitativeContextLabels[key], record.context[key])).join('')}
+          <div class="qualitative-wide">
+            <div data-qual-gaps ${missing ? '' : 'hidden'}>
+              <strong>${text('פרטי הקשר חסרים')}</strong>
+              <p class="qualitative-help" data-qual-gap-list>${esc(missing)}</p>
+            </div>
+            ${qualitativeTextarea('context', 'openIssues', qualitativeContextLabels.openIssues, record.context.openIssues, 3)}
+          </div>
         </div>
       </details>
       <section class="qualitative-section" aria-labelledby="qualitative-items-heading">
@@ -254,16 +381,7 @@ function qualitativeSetupContent(paper) {
         </div>`}</div>
         <div class="qualitative-items">${record.items.map((item, index) => qualitativeItemCard(item, index, !!confirmed?.has(item.id) && (!locked || !!item.availableEvidence?.trim()), locked)).join('')}</div>
       </section>
-      <section class="qualitative-section" aria-labelledby="qualitative-method-heading">
-        <h3 id="qualitative-method-heading">${text('בחירת שיטת ניתוח')}</h3>
-        <div class="qualitative-fields">
-          ${qualitativeSelect('method', 'name', 'שיטת ניתוח איכותנית', record.method.name, qualitativeLabels.method, 'בחרו לפי מערך המחקר')}
-          ${qualitativeSelect('method', 'approach', 'גישת הניתוח', record.method.approach, qualitativeLabels.approach, 'טרם נקבע')}
-          ${qualitativeSelect('method', 'depth', 'עומק פרשנות, לפי השיטה', record.method.depth, qualitativeLabels.depth, 'טרם נקבע')}
-          ${qualitativeTextarea('method', 'justification', 'נימוק לבחירת השיטה', record.method.justification)}
-          ${qualitativeTextarea('method', 'adaptation', 'תפקיד התאוריה והתאמות לקידוד, קטגוריות ותמות', record.method.adaptation)}
-        </div>
-      </section>
+      ${qualitativeMethodSection(record, locked)}
       ${locked ? '' : `<div class="qualitative-actions qualitative-footer">
         <p id="qualitative-feedback" data-qual-feedback role="alert" hidden></p>
         <button type="submit" value="draft" ${stale ? 'disabled' : ''}>${text('שמירת טיוטה')}</button>
@@ -316,6 +434,27 @@ function editQualitativeDraft(paper) {
     }
     return qualitativeDrafts.get(paper.id);
 }
+function refreshQualitativeContext(form, draft) {
+    const missing = qualitativeMissingContext(draft);
+    const feedback = form.querySelector('[data-qual-gap-message]');
+    const message = qualitativeGapMessage(draft);
+    if (feedback.textContent !== message)
+        feedback.textContent = message;
+    for (const panel of form.querySelectorAll('[data-qual-gaps]')) {
+        panel.hidden = !missing;
+        const list = panel.querySelector('[data-qual-gap-list]');
+        if (list.textContent !== missing)
+            list.textContent = missing;
+    }
+}
+function refreshQualitativeMethod(form, { method }) {
+    const hint = form.querySelector('[data-qual-method-hint]');
+    hint.textContent = qualitativeMethodHint(method.name);
+    hint.hidden = !hint.textContent;
+    form.querySelector('[data-qual-other]').hidden = method.name !== 'other';
+    form.querySelector('[data-qual-approach-reason]').hidden = method.approach !== 'not-applicable';
+    form.querySelector('[data-qual-depth-reason]').hidden = method.depth !== 'not-applicable';
+}
 function bindQualitativeWorkspace(root, paper) {
     if (!root)
         return;
@@ -334,6 +473,12 @@ function bindQualitativeWorkspace(root, paper) {
         renderBody();
     });
     const form = root.querySelector('[data-qual-form]');
+    form.querySelector('[data-qual-open-context]')?.addEventListener('click', () => {
+        form.querySelector('[data-qual-context]').open = true;
+        const notes = form.querySelector('[data-qual-field="openIssues"]');
+        notes.focus();
+        notes.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
     form.addEventListener('input', event => {
         const { qualArea, qualField } = event.target.dataset;
         if (!qualArea || !qualField || event.target.disabled)
@@ -342,6 +487,10 @@ function bindQualitativeWorkspace(root, paper) {
         const { draft, confirmed } = editQualitativeDraft(paper);
         if (qualArea !== 'item') {
             draft[qualArea][qualField] = event.target.value;
+            if (qualArea === 'method' && ['name', 'approach', 'depth'].includes(qualField))
+                refreshQualitativeMethod(form, draft);
+            if (qualArea === 'context' || qualField === 'name' || qualField === 'approach')
+                refreshQualitativeContext(form, draft);
             return;
         }
         const card = event.target.closest('[data-qual-item]');
@@ -363,6 +512,7 @@ function bindQualitativeWorkspace(root, paper) {
                 !QualitativeSetup.hasQualitativeScope([item]) || item.scope !== 'not-answerable';
         }
         if (qualField === 'classification') {
+            refreshQualitativeContext(form, draft);
             card.querySelector('[data-qual-mixed]').hidden = item.classification !== 'mixed';
             card.querySelector('[data-qual-scope]').hidden = !QualitativeSetup.hasQualitativeScope([item]);
             card.querySelector('[data-qual-quantitative]').hidden = item.classification !== 'quantitative';
@@ -419,6 +569,8 @@ async function saveQualitativeWorkspace(form, paper, approve) {
         const container = issue.itemId ? form.querySelector(`[data-qual-item="${CSS.escape(issue.itemId)}"]`) : form;
         const field = container?.querySelector(issue.field === 'add' ? '[data-qual-add]' : `[data-qual-field="${issue.field}"]`);
         if (field) {
+            if (issue.field === 'openIssues')
+                form.querySelector('[data-qual-context]').open = true;
             field.setAttribute('aria-invalid', 'true');
             field.setAttribute('aria-describedby', 'qualitative-feedback');
             const hint = document.createElement('span');

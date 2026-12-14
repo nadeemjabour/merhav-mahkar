@@ -18,7 +18,7 @@ function setupApproved(paper:Study) {
   return setup?.status === 'approved' &&
     QualitativeSetup.sameSource(setup.source, QualitativeSetup.sourceWording(paper)) &&
     setup.items.some(QualitativeSetup.claimsCoverage) && !QualitativeSetup.needsEvidenceReview(setup) &&
-    !!setup.method.name;
+    !QualitativeSetup.methodIssue(setup);
 }
 
 function text(value:unknown, limit:number, error:string, allowEmpty = false) {

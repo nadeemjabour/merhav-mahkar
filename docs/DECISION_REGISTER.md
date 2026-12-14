@@ -136,3 +136,11 @@ Keep every test and runtime path, including tests added during the migration. Pr
 For the [first local Q0 change](Q0-REVIEW.md), require the researcher to describe and explicitly confirm available material for each full or partial qualitative claim. A study may still have incomplete drafts, insufficient evidence, quantitative work and unresolved questions. Keep the researcher's text verbatim. Do not infer availability from keywords, language, transcript counts or the presence of files.
 
 Confirmations apply to one approval and are recorded by item ID on that version. An edit requires fresh confirmation. Keep earlier versions readable and intact. Flag unsupported current approvals for review before treating the setup as ready in the interview workspace. Retain access to existing interviews. Bind draft saves to their study, source wording and revision. Use the same rules in the browser, local service and Worker. No database migration or publication is part of this change.
+
+## ADR-027
+
+**14 December 2026 · Method and interpretation in Q0**
+
+Continue the [method review](Q0-METHODOLOGY.md) on the evidence branch's verified result. Keep a single set of rules for the browser, local service and Worker. For qualitative or mixed items, record why the method fits, how it will be used and the researcher's choices of approach and depth. Allow a separately explained exception to either choice. Present guidance for each method without choosing an approach, assigning codes or claiming a procedure took place.
+
+Show gaps that may affect interpretation. Accept missing context with a description of its implications in the existing open issues field. This does not grant consent or permission to use material. Preserve older approvals and indicate when a fresh review is needed. Keep incomplete drafts editable and quantitative-only and unresolved-only setups independent of qualitative method requirements. Keep GitHub integration and deployment deferred.

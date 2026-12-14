@@ -152,8 +152,46 @@ html body main .qualitative-workspace :is(textarea, select) {
   font-weight: 400;
 }
 
-.qualitative-workspace .qualitative-rationale {
+.qualitative-workspace .qualitative-wide {
   grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+
+.qualitative-workspace .qualitative-choice {
+  display: grid;
+  align-content: start;
+  gap: .65rem;
+  min-inline-size: 0;
+}
+
+.qualitative-workspace .qualitative-decisions {
+  margin-block-start: 0;
+}
+
+.qualitative-workspace .qualitative-method-hint {
+  align-self: center;
+  margin: 0;
+  padding: .65rem .8rem;
+  color: var(--analysis-accent-ink);
+  background: var(--analysis-active);
+  border-inline-start: .22rem solid var(--analysis-purple);
+  border-radius: .5rem;
+  line-height: 1.5;
+}
+
+.qualitative-workspace .qualitative-context-review {
+  border-block-start: 1px solid var(--analysis-line);
+  margin-block-start: 1rem;
+  padding-block-start: .8rem;
+}
+
+.qualitative-workspace [data-qual-gap-list] {
+  margin: .3rem 0 .7rem;
+  line-height: 1.6;
+}
+
+.qualitative-workspace [data-qual-open-context] {
+  margin-block-start: .55rem;
 }
 
 .qualitative-workspace .qualitative-evidence {
