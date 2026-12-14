@@ -173,3 +173,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Added [guidance for all eight method choices](docs/Q0-METHODOLOGY.md) in Hebrew, Arabic and English. Researchers can explain why a listed approach or depth does not apply and describe how they will use their chosen method.
 - Show missing study context and the researcher's note about its implications. Keep drafts editable and earlier approvals intact. Identify setups requiring review before reporting readiness in the interview workspace.
 - Local revision `db6b1e2` passed 167 tests on each of Node 22.17.0 and 24.22.3 on Linux and 12 Chromium profiles using synthetic data. GitHub and the deployed application are unchanged.
+
+## 2026-12-14 — Q0 approvals and review of changes
+
+- Recorded a workspace account reference or explicitly self-reported name on each new approval at `4dfd35d`. Added versioned analysis links for questions and objectives at `9c500c2`.
+- Added a review of changes against the last approval at `0585945`. The interview workspace warns about pending changes while preserving access to existing transcripts.
+- Updated the [master plan](docs/MASTER_PLAN.md) and [verification and recovery record](docs/Q0-APPROVAL.md). All 170 tests passed on each of Node 22.17.0 and 24.22.3 on Linux. All 12 Chromium profiles passed with synthetic records. Owner review, Windows and remote checks remain pending. No GitHub upload or deployment.
