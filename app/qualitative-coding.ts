@@ -42,7 +42,7 @@ Object.assign(window.MerhavMessages ||= {}, {
   'טרם נבדקו':['Pending','بانتظار المراجعة'],
   'בחירת ריאיון':['Choose interview','اختيار مقابلة'],
   'הקטע הבא לבדיקה':['Next pending segment','المقطع التالي للمراجعة'],
-  'קטעי משתתפים':['Participant segments','مقاطع المشاركين'],
+  'נבדקו בריאיון הזה':['Reviewed in this interview','تمت مراجعتها في هذه المقابلة'],
   'הקשר בלבד':['Context only','للسياق فقط'],
   'קטע לקידוד':['Passage to code','مقطع للترميز'],
   'בחרו קטע של משתתף בתמליל.':['Select a participant passage in the transcript.','اختاروا مقطعًا لأحد المشاركين في التفريغ.'],
@@ -105,6 +105,13 @@ type Q2Assignment = import('../contracts/qualitative-coding.js').Assignment;
 type Q2Code = import('../contracts/qualitative-coding.js').CodeDefinition;
 type Q2Source = Q2Scope['sources'][number];
 type Q2Ref = import('../contracts/qualitative-coding.js').SegmentRef;
+
+window.addEventListener('beforeunload',event=>{
+  if (document.querySelector('[data-coding-unsaved]')) {
+    event.preventDefault();
+    event.returnValue=true;
+  }
+});
 
 function q2Draft(scope:Q2Scope, version?:Q2Draft):Q2Draft {
   const sources=scope.sources.map(({interviewId,versionId})=>({interviewId,versionId}));
@@ -419,14 +426,20 @@ async function mountQualitativeCoding(root:HTMLElement,paper:DashboardPaper) {
   function transcript() {
     if (!interview || !source) return `<p role="status">${t('טוען ראיונות…')}</p>`;
     const {coded,omitted}=coverage();
+    const {interviewId,participantSegments}=source;
+    const reviewed=participantSegments.filter(id=>coded.has(interviewId+'/'+id) || omitted.has(interviewId+'/'+id)).length;
     const parts=interview.selected.segments;
     const pages=Math.ceil(parts.length/tabSize);
     return `<div class="q2-layout">
       <section class="qualitative-section q2-stack">
         <label>${t('בחירת ריאיון')}<select data-q2-interviews>
           ${scope!.sources.map(s=>`<option value="${esc(s.interviewId)}" ${s.interviewId===source!.interviewId?'selected':''}>
-            ${sourceTitle(s)} · ${s.participantSegments.length} ${t('קטעי משתתפים')}</option>`).join('')}
+            ${sourceTitle(s)}</option>`).join('')}
         </select></label>
+        <div class="q2-line qualitative-help">
+          <span>${t('נבדקו בריאיון הזה')}</span>
+          <bdi dir="ltr" data-q2-interview-count>${reviewed} / ${participantSegments.length}</bdi>
+        </div>
         <details><summary>${t('סיכום הריאיון')} · ${t('מזכר קריאה')}</summary>
           ${copy(interview.selected.summary || '')}${copy(interview.selected.memo)}
           ${interview.source?.restrictions?`<strong>${t('תנאי שימוש והגבלות')}</strong>${copy(interview.source.restrictions)}`:''}
