@@ -59,6 +59,6 @@ The local changes on `codex/m04-2-localization-review` at `b4fad32` use the same
 
 1. Open a draft PR against `main`. Check Windows and Ubuntu on the proposed revision. A Linux checkout with CRLF does not establish a Windows CI result.
 2. Inspect representative Hebrew, Arabic and English samples in Microsoft Word and Excel, including the mixed-script heading, direction and column widths. Microsoft Office was unavailable here. Visual checks used LibreOffice. Browser tests used synthetic records and sampled states.
-3. Record the owner's localization acceptance. The [Q0 proposal](../../Q0-REVIEW.md) is for a separate decision. No M05 changes are included.
+3. Record the owner's localization acceptance. The [first local Q0 change](../../Q0-REVIEW.md) is on a separate branch based on this work. This M04.2 branch contains only the localization follow-up and documentation.
 
 For recovery, close the draft PR before merge or revert the reviewed change if merged. Compare to `97d2a92` in a separate checkout and rerun verification. The review branch and `main` disable automatic Vercel deployment. No production data or deployment was involved.

@@ -161,3 +161,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Applied the chosen output language to printed consolidation and legacy HTML. Filled the missing variance cells, corrected right-to-left alignment in Word and fitted the Excel summary to one printed page across.
 - Verified the [follow-up](docs/milestones/M04.2/README.md#follow-up-results) at `b4fad32` with 160 passing tests in each of two Linux environments and 168 synthetic browser screen checks. Native Office, new GitHub CI and owner review remain open.
 - Updated the [master plan](docs/MASTER_PLAN.md) and documented a [Q0 proposal](docs/Q0-REVIEW.md) using in-memory examples. No change to qualitative approval logic, storage schema or production.
+
+## 2026-12-14 — Q0 evidence and coverage
+
+- Added [per-item evidence confirmation](docs/Q0-REVIEW.md#local-results) to full and partial qualitative coverage, including the qualitative part of mixed questions. Incomplete drafts remain editable. The interface identifies the field to review in Hebrew, Arabic or English.
+- Preserved source wording, IDs and earlier approvals. The interview workspace flags unsupported approvals for review while retaining transcript access. The researcher remains responsible for evaluating the evidence.
+- Verified `d401906` locally on Linux with Node 24.22.3 and 22.17.0. Both passed all 163 tests. Twelve Chromium profiles passed. GitHub integration, Windows and Ubuntu CI, and deployment remain deferred.
