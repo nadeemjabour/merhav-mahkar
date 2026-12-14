@@ -21,6 +21,8 @@ for (const name of [
     'transcript-review',
     'qualitative-interviews',
     'qualitative-coding',
+    'category-matrix',
+    'qualitative-categories',
     'research-links',
     'conversation-storage',
     'workspace-actions',

@@ -191,7 +191,23 @@ const persist = (s) => api('/api/state', { state: s, rev: s.rev });
         assert.equal(approvedCoding.state.qualitativeCoding, undefined);
         assert.equal((await api(q2Read)).readyForCategories, true);
         assert.equal((await api(q2 + '?paperId=p2')).selected, undefined);
-        s = approvedCoding.state;
+        const q3 = '/api/qualitative-categories';
+        const q3Read = q3 + '?paperId=p1';
+        const q3Submission = { paperId: 'p1', action: 'submit', expectedRevision: 0, draft: {
+                codingVersionId: approvedCoding.selected.id, adaptation: 'Private local reasoning', unplaced: [],
+                categories: [{ id: crypto.randomUUID(), name: 'Local grouping', definition: 'Example', inclusion: 'Present', exclusion: 'Other',
+                        rationale: 'Reviewed', itemIds: [question.id], emergent: false, codeIds: [term.id],
+                        evidence: [{ assignmentId: record.id, role: 'support' }], gaps: [] }]
+            } };
+        const q3Review = await api(q3, q3Submission);
+        assert.equal(q3Review.selected.status, 'in-review');
+        const approvedCategories = await api(q3, { action: 'approve', paperId: 'p1', expectedRevision: 1, versionId: q3Review.selected.id,
+            researcherName: 'Local', reviewedByHuman: true, note: 'Verified' });
+        assert.deepEqual(approvedCategories.selected.decision.actor, { source: 'self', name: 'Local' });
+        assert.equal(approvedCategories.state.qualitativeCategories, undefined);
+        assert.equal((await api(q3Read)).readyForThemes, true);
+        assert.equal((await api(q3 + '?paperId=p2')).selected, undefined);
+        s = approvedCategories.state;
         let conflict = await api('/api/state', { state: s, rev: s.rev - 1 }, false);
         assert.match(conflict.error, /השתנו/);
         for (let i = 1; i <= 2; i++)
@@ -321,6 +337,7 @@ const persist = (s) => api('/api/state', { state: s, rev: s.rev });
         assert.deepEqual(scopedState.qualitativeInterviews[0].current, eligible.interview.selected);
         assert.deepEqual(scopedState.qualitativeInterviews[0].history[0], confirmedInterview.interview.selected);
         assert.deepEqual(scopedState.qualitativeCoding[0].current, approvedCoding.selected);
+        assert.deepEqual(scopedState.qualitativeCategories[0].current, approvedCategories.selected);
         assert.equal(scopedState.papers[0].id, 'p1');
         assert.ok(scopedState.files.every((f) => f.paperId === 'p1' || !f.paperId));
         assert.equal(scopedState.conversations.length, 1);
@@ -365,6 +382,9 @@ const persist = (s) => api('/api/state', { state: s, rev: s.rev });
         assert.deepEqual(restoredInterview, eligible.interview);
         assert.deepEqual((await api(q2Read)).selected, approvedCoding.selected);
         assert.equal(fresh.qualitativeCoding, undefined);
+        assert.equal(fresh.qualitativeCategories, undefined);
+        assert.deepEqual((await api(q3Read)).selected, approvedCategories.selected);
+        assert.equal((await fetch(base + q3Read)).status, 403);
         assert.equal((await fetch(base + q2Read)).status, 403);
         assert.equal(restoredInterview.sourceText, sourceText);
         assert.equal((await fetch(base + q1Read)).status, 403);

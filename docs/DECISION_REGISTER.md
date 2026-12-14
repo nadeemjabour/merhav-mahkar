@@ -168,3 +168,13 @@ Keep the original text, segment IDs and previous approvals intact. Store speaker
 Use the approved Q0 setup and current Q1 transcripts as the authority for [Q2](Q2-CODING.md). Store private, versioned coding by study. A quotation is an exact range of the approved participant text. Keep the imported line and translations separately accessible. Retain multiple codes and alternative interpretations without inferring findings. Require explicit inclusion and exclusion rules for codebook thematic analysis. Support evolving definitions for other methods.
 
 Freeze submissions for a separate researcher decision. Derive attribution from the same trusted source as Q0 and Q1. Keep earlier versions readable when evidence changes. Withhold readiness on stale or incomplete dependencies. A replacement draft may retain unchanged evidence with the same setup and source IDs. Never silently retarget a quotation. Keep Q3 and GitHub publication outside this work.
+
+## ADR-031
+
+**14 December 2026 · Evidence and participant review in Q3**
+
+Use a private, versioned study register tied to a single approved Q2 version. A category can share codes with other categories. Link evidence by approved assignment ID with an explicit supporting or contradictory role. Preserve the researcher's definition, boundaries, reasoning and method adaptation. Explain ungrouped and ambiguous codes.
+
+Derive participant rows from the approved interviews by participant code. Derive distinct occurrences by source version, segment and exact quotation offsets. Multiple codes on the same passage count once within that category. A row with contradictory evidence still has evidence. A row without links stays unreviewed until explicitly classified and explained. Do not infer disagreement, importance or causation.
+
+Keep the Q2 history as the evidence source for prior versions. Start a separate blank draft on changed coding. Never transfer old evidence decisions to new assignments automatically. Require explicit human review of the frozen register before it can be marked ready for the next stage.

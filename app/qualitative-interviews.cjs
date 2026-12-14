@@ -217,9 +217,9 @@ function save(state, input, stamp, approvalAccount) {
     throw Error('פעולת תמלול אינה נתמכת.');
 }
 function publicState(value) {
-    if (!value || typeof value !== 'object' || (!Object.hasOwn(value, 'qualitativeInterviews') && !Object.hasOwn(value, 'qualitativeCoding')))
+    if (!value || typeof value !== 'object' || (!Object.hasOwn(value, 'qualitativeInterviews') && !Object.hasOwn(value, 'qualitativeCoding') && !Object.hasOwn(value, 'qualitativeCategories')))
         return value;
-    const { qualitativeInterviews, qualitativeCoding, ...publicValue } = value;
+    const { qualitativeInterviews, qualitativeCoding, qualitativeCategories, ...publicValue } = value;
     return publicValue;
 }
 function publicResponse(value) {
