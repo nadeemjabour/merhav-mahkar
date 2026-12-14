@@ -74,15 +74,20 @@ function versionSummary(version) {
     return { id, number, status, updatedAt, approvedAt,
         segmentCount: version.segments.length, reviewCount: version.segments.filter(segment => segment.review).length };
 }
-function interviewSummary(interview) {
+function interviewSummary(interview, setupVersionId) {
     const { id, paperId, participantCode, language, date, revision } = interview;
     return { id, paperId, participantCode, language, date, revision, current: versionSummary(interview.current),
-        consentRecorded: !!interview.consentConfirmedAt, sourceKind: interview.source?.kind };
+        consentRecorded: !!interview.consentConfirmedAt, sourceKind: interview.source?.kind,
+        readyForCoding: !!(setupVersionId && interview.consentConfirmedAt && interview.current.status === 'approved' &&
+            interview.current.setupVersionId === setupVersionId && interview.current.reviewedAll && interview.current.approvedBy &&
+            interview.current.summary?.trim() && interview.current.memo.trim()) };
 }
 function read(state, { paperId, interviewId = '', versionId = '' }) {
     const paper = study(state, paperId);
     const interviews = (state.qualitativeInterviews || []).filter(interview => interview.paperId === paperId);
-    const result = { setupApproved: setupApproved(paper), interviews: interviews.map(interviewSummary) };
+    const setupVersionId = setupApproved(paper) ? paper.qualitativeSetup?.current.id : undefined;
+    const result = { setupApproved: !!setupVersionId, setupVersionId,
+        interviews: interviews.map(row => interviewSummary(row, setupVersionId)) };
     if (QualitativeSetup.pendingReview(paper))
         result.setupReviewPending = true;
     if (!interviewId)
@@ -94,7 +99,8 @@ function read(state, { paperId, interviewId = '', versionId = '' }) {
     const selected = versionId ? versions.find(version => version.id === versionId) : interview.current;
     if (!selected)
         throw Error('גרסת התמליל לא נמצאה.');
-    result.interview = { ...interviewSummary(interview), sourceText: interview.sourceText, source: interview.source,
+    result.interview = { ...interviewSummary(interview, selected === interview.current ? setupVersionId : undefined),
+        sourceText: interview.sourceText, source: interview.source,
         consentConfirmedAt: interview.consentConfirmedAt, versions: versions.map(versionSummary), selected };
     return result;
 }
@@ -160,7 +166,7 @@ function transcriptSegments(segments, previous) {
         return { id: segment.id, text: value, review: segment.review, ...segmentMetadata(segment, previous[index]) };
     });
 }
-function saveVersion(state, input, stamp) {
+function saveVersion(state, paper, input, stamp, approvalAccount) {
     const interview = (state.qualitativeInterviews || []).find(item => item.paperId === input.paperId && item.id === input.interviewId);
     if (!interview)
         throw Error('הריאיון לא נמצא במחקר הזה.');
@@ -175,23 +181,39 @@ function saveVersion(state, input, stamp) {
     const issue = TranscriptReview.firstIssue(segments, sourceLines(interview.sourceText), interview.source?.duration, input.approve);
     if (issue)
         throw Error(issue.message);
+    const summary = text(input.summary === undefined ? previous.summary || '' : input.summary, 20000, 'סיכום הריאיון ארוך מדי.', true);
+    let approval = {};
+    if (input.approve) {
+        if (!interview.consentConfirmedAt)
+            throw Error('לא תועד אישור שימוש');
+        if (!summary.trim() || !memo.trim())
+            throw Error('השלימו סיכום ומזכר קריאה לריאיון המלא.');
+        if (input.reviewedAll !== true)
+            throw Error('אשרו שבדקתם את הריאיון המלא לפני האישור.');
+        const setupVersionId = setupApproved(paper) ? paper.qualitativeSetup?.current.id : undefined;
+        if (input.setupVersionId !== setupVersionId) {
+            throw Object.assign(Error('הגדרת המחקר התעדכנה. שמרו טיוטה ופתחו אותה מחדש לפני האישור.'), { status: 409 });
+        }
+        approval = { approvedAt: stamp, reviewedAll: true, approvedBy: QualitativeSetup.approvalActor(approvalAccount, input.researcherName),
+            ...(setupVersionId ? { setupVersionId } : {}) };
+    }
     const newVersion = previous.status === 'approved';
     if (newVersion)
         interview.history.push(previous);
     interview.current = {
         id: newVersion ? crypto.randomUUID() : previous.id,
         number: previous.number + Number(newVersion), status: input.approve ? 'approved' : 'draft',
-        segments, memo, updatedAt: stamp, ...(input.approve ? { approvedAt: stamp } : {})
+        segments, memo, summary, updatedAt: stamp, ...approval
     };
     interview.revision += 1;
     return true;
 }
-function save(state, input, stamp) {
-    study(state, input.paperId);
+function save(state, input, stamp, approvalAccount) {
+    const paper = study(state, input.paperId);
     if (input.action === 'import')
         return importTranscript(state, input, stamp);
     if (input.action === 'save-version')
-        return saveVersion(state, input, stamp);
+        return saveVersion(state, paper, input, stamp, approvalAccount);
     throw Error('פעולת תמלול אינה נתמכת.');
 }
 function publicState(value) {
@@ -240,7 +262,24 @@ function validateBackup(state) {
                 if (version.segments.some((s, i) => s.id !== segments[i]?.id))
                     return true;
                 const checked = transcriptSegments(version.segments, version.segments);
-                if (TranscriptReview.firstIssue(checked, originals, source.duration, false))
+                if (version.summary !== undefined)
+                    text(version.summary, 20000, 'סיכום הריאיון ארוך מדי.', true);
+                const hasApproval = version.reviewedAll !== undefined || version.approvedBy !== undefined || version.setupVersionId !== undefined;
+                if (hasApproval) {
+                    const actor = version.approvedBy;
+                    if (version.status !== 'approved' || version.reviewedAll !== true || !actor || !version.summary?.trim() ||
+                        !version.memo.trim() || !version.approvedAt || !interview.consentConfirmedAt)
+                        return true;
+                    if (actor.source === 'account' && typeof actor.reference === 'string')
+                        QualitativeSetup.approvalActor(actor.reference, undefined);
+                    else if (actor.source === 'self')
+                        QualitativeSetup.approvalActor(undefined, actor.name);
+                    else
+                        return true;
+                    if (version.setupVersionId !== undefined && !uuidPattern.test(version.setupVersionId))
+                        return true;
+                }
+                if (TranscriptReview.firstIssue(checked, originals, source.duration, hasApproval))
                     return true;
             }
         }

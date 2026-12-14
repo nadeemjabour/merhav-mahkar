@@ -1,6 +1,21 @@
 let qualitativeInterviewRoute:InterviewRoute | null = null;
 
 Object.assign(window.MerhavMessages ||= {}, {
+  "סיכום הריאיון":["Interview summary","ملخّص المقابلة"],
+  "תארו את הריאיון כולו, כולל נקודות שונות או סותרות.":["Summarize the whole interview, including differences or contradictions.","لخّصوا المقابلة كاملة، بما في ذلك الآراء المختلفة أو المتناقضة."],
+  "סיכום הריאיון ארוך מדי.":["The interview summary is too long.","ملخّص المقابلة أطول من الحد المسموح."],
+  "השלימו סיכום ומזכר קריאה לריאיון המלא.":["Complete both the summary and the reading memo for the full interview.","أكملوا الملخّص ومذكرة القراءة للمقابلة كاملة."],
+  "אשרו שבדקתם את הריאיון המלא לפני האישור.":["Confirm you reviewed the entire interview before approval.","أكدوا مراجعة المقابلة كاملة قبل اعتمادها."],
+  "הגדרת המחקר התעדכנה. שמרו טיוטה ופתחו אותה מחדש לפני האישור.":["The research setup changed. Save a draft and reopen it before approval.","تغيّر إعداد البحث. احفظوا المسودة وأعيدوا فتحها قبل الاعتماد."],
+  "קראתי את הריאיון כולו ובדקתי את התמליל, התיקונים והתרגומים מול המקור.":["I read the entire interview and checked the transcript, corrections and translations against the source.","قرأت المقابلة كاملة وراجعت التفريغ والتصحيحات والترجمات بالرجوع إلى المصدر."],
+  "מוכנים לקידוד":["Ready for coding","جاهزة للترميز"],
+  "ממתינים לבדיקה או לאישור":["Pending review or approval","بانتظار المراجعة أو الاعتماد"],
+  "נדרשת בדיקה מול הגדרת המחקר הנוכחית":["Review against the current setup required","تجب مراجعة المقابلة في ضوء إعداد البحث الحالي"],
+  "כדי להכין את התמליל לקידוד, פתחו גרסה חדשה ובדקו אותה מול הגדרת המחקר המאושרת.":["To prepare for coding, open a new version and review it against the approved study setup.","للاستعداد للترميز، افتحوا نسخة جديدة وراجعوها في ضوء إعداد البحث المعتمد."],
+  "אפשר לאשר את התמליל כעת. לאחר אישור הגדרת המחקר תידרש בדיקה חוזרת לפני הקידוד.":["You can approve the transcript now. After the study setup is approved, review it again before coding.","يمكنكم اعتماد التفريغ الآن. بعد اعتماد إعداد البحث يجب مراجعته مجددًا قبل الترميز."],
+  "לצאת בלי לשמור את השינויים בתמליל?":["Leave without saving transcript changes?","هل تريدون المغادرة دون حفظ التغييرات في التفريغ؟"],
+  "בדיקת הריאיון המלא":["Full interview review","مراجعة المقابلة كاملة"],
+  "הקטעים המסומנים":["Flagged segments","المقاطع المحددة للمراجعة"],
   "משתתף":["Participant","مشارك"],
   "מראיין":["Interviewer","مُحاوِر"],
   "דובר אחר":["Other speaker","متحدث آخر"],
@@ -214,12 +229,15 @@ function interviewImportForm() {
     '<button type="submit" class="primary">' + t('שמירת תמליל') + '</button></div></fieldset></form>';
 }
 
-function interviewInventory(interviews: InterviewSummary[]) {
+function interviewInventory(interviews: InterviewSummary[], setupReady:boolean) {
   const t = interviewText;
+  const ready = setupReady ? interviews.filter(row=>row.readyForCoding).length : 0;
   return '<section class="qualitative-section" aria-label="' + t('ראיונות במחקר') + '">' +
     '<div class="qualitative-section-header"><h3>' + t('ראיונות במחקר') + '</h3>' +
     '<button type="button" class="primary" data-interview-new>' + t('הוספת תמליל') + '</button></div>' +
     (!interviews.length ? empty('טרם נוספו תמלילים למחקר הזה.') :
+      '<div class="interview-progress" data-interview-counts><span>'+t('מוכנים לקידוד')+' <bdi>'+ready+'</bdi></span>' +
+        '<span>'+t('ממתינים לבדיקה או לאישור')+' <bdi>'+(interviews.length-ready)+'</bdi></span></div>' +
       '<div class="interview-list">' + interviews.map(interview =>
         '<button type="button" class="interview-tile" data-interview-open="' + esc(interview.id) + '">' +
         '<strong><bdi>' + esc(interview.participantCode) + '</bdi></strong>' +
@@ -228,7 +246,12 @@ function interviewInventory(interviews: InterviewSummary[]) {
         '</span><span>'+interviewSourceLabel(interview.sourceKind)+'</span>' +
         '<span class="interview-badge" data-approved="' + (interview.current.status === 'approved') + '">' +
         t(interview.current.status === 'approved' ? 'התמליל המאושר' : 'תמליל לבדיקה') +
-        ' <bdi>· ' + interview.current.number + '</bdi></span></button>').join('') + '</div>') +
+        ' <bdi>· ' + interview.current.number + '</bdi></span>' +
+        '<span data-interview-readiness>'+t(!interview.consentRecorded ? 'לא תועד אישור שימוש' :
+          interview.current.status==='draft' ? 'הקטעים המסומנים' : !setupReady ? 'ממתין לאישור הגדרת המחקר' :
+          interview.readyForCoding ? 'מוכן לקידוד' : 'נדרשת בדיקה מול הגדרת המחקר הנוכחית') +
+          (interview.current.status==='draft' && interview.consentRecorded ? ' <bdi>'+interview.current.reviewCount+'</bdi>' : '')+
+        '</span></button>').join('') + '</div>') +
     '</section>';
 }
 
@@ -297,8 +320,11 @@ function interviewEditor(data: InterviewResult, draft: TranscriptDraft | null, i
   const total = Math.max(1, Math.ceil(visible.length / interviewPageSize));
   const page = Math.min(index, total - 1);
   const memo = editing ? draft.memo : selected.memo;
+  const summary = editing ? draft.summary : selected.summary || '';
+  const repeatReview = current && selected.status==='approved' && data.setupApproved && !interview.readyForCoding;
   const ready = !current ? 'גרסה קודמת' : !data.setupApproved ? 'ממתין לאישור הגדרת המחקר' :
-    interview.current.status === 'approved' ? 'מוכן לקידוד' : 'ממתין לאישור גרסת התמליל הנוכחית';
+    repeatReview ? 'נדרשת בדיקה מול הגדרת המחקר הנוכחית' :
+    interview.readyForCoding ? 'מוכן לקידוד' : 'ממתין לאישור גרסת התמליל הנוכחית';
   const readOnly = !current || selected.status === 'approved';
   const status = readOnly && !editing ? 'גרסה מאושרת' : 'תמליל לבדיקה';
   return '<form class="qualitative-section interview-editor" data-interview-editor>' +
@@ -321,7 +347,10 @@ function interviewEditor(data: InterviewResult, draft: TranscriptDraft | null, i
             '<option value="' + esc(version.id) + '" ' + (version.id === selected.id ? 'selected' : '') + '>' +
             version.number + ' · ' + t(version.status === 'approved' ? 'גרסה מאושרת' : 'טיוטה') + '</option>').join('') +
           '</select></label>' : '') +
-    '</div>'+interviewSourceDetails(interview)+'<details class="interview-source"><summary>' + t('נוסח המקור') + '</summary>' +
+    '</div>'+(readOnly && !editing ? qualitativeAttribution(selected) : '') +
+    (repeatReview && !editing ? '<p class="qualitative-notice" data-interview-revalidate>'+
+      t('כדי להכין את התמליל לקידוד, פתחו גרסה חדשה ובדקו אותה מול הגדרת המחקר המאושרת.')+'</p>' : '') +
+    interviewSourceDetails(interview)+'<details class="interview-source"><summary>' + t('נוסח המקור') + '</summary>' +
       '<div class="interview-copy" dir="auto">' + esc(interview.sourceText) + '</div></details>' +
     '<section aria-label="' + t('קטעי תמליל') + '">' +
       '<div class="qualitative-section-header"><h3>' + t('קטעי תמליל') + '</h3>' +
@@ -337,12 +366,20 @@ function interviewEditor(data: InterviewResult, draft: TranscriptDraft | null, i
         '<button type="button" data-interview-page="' + (page + 1) + '" ' + (page === total - 1 ? 'disabled' : '') + '>' +
         t('הבאים') + '</button></div>' : '') + '</section>' +
     (editing
-      ? '<label>' + t('מזכר קריאה') + '<textarea name="memo" dir="auto" rows="3" placeholder="' +
+      ? '<section class="interview-review"><h3>'+t('בדיקת הריאיון המלא')+'</h3>' +
+        '<label>'+t('סיכום הריאיון')+'<textarea name="summary" dir="auto" rows="4" placeholder="' +
+          t('תארו את הריאיון כולו, כולל נקודות שונות או סותרות.')+'" maxlength="'+transcriptMemoLimit+'">\n'+esc(summary)+'</textarea></label>' +
+        '<label>' + t('מזכר קריאה') + '<textarea name="memo" dir="auto" rows="3" placeholder="' +
         t('תצפיות, שאלות ראשוניות וקשר אפשרי למחקר') + '" maxlength="' + transcriptMemoLimit + '">\n' + esc(memo) + '</textarea></label>' +
+        (!data.setupApproved ? '<p class="qualitative-help">'+t('אפשר לאשר את התמליל כעת. לאחר אישור הגדרת המחקר תידרש בדיקה חוזרת לפני הקידוד.')+'</p>' : '') +
+        qualitativeAttribution(undefined,draft.researcherName) +
+        '<label class="qualitative-confirm"><input type="checkbox" name="reviewedAll" '+(draft.reviewedAll?'checked':'')+'><span>'+
+          t('קראתי את הריאיון כולו ובדקתי את התמליל, התיקונים והתרגומים מול המקור.')+'</span></label></section>'+
         '<div class="qualitative-actions qualitative-footer"><p data-interview-feedback role="alert" hidden></p>' +
         '<button type="submit" value="draft">' + t('שמירת טיוטת תמליל') + '</button>' +
         '<button type="submit" value="approve" class="primary">' + t('אישור התמליל') + '</button></div>'
-      : memo ? '<section><h3>' + t('מזכר קריאה') + '</h3><p class="interview-copy" dir="auto">' + esc(memo) + '</p></section>' : '') +
+      : (summary ? '<section><h3>'+t('סיכום הריאיון')+'</h3><p class="interview-copy" dir="auto">'+esc(summary)+'</p></section>' : '') +
+        (memo ? '<section><h3>' + t('מזכר קריאה') + '</h3><p class="interview-copy" dir="auto">' + esc(memo) + '</p></section>' : '')) +
     '</fieldset></form>';
 }
 
@@ -388,8 +425,8 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
   const current = () => data.interview?.selected;
   const editable = () => current()?.id === data.interview?.current.id && current()?.status === 'draft';
   const startDraft = () => {
-    const {segments,memo} = current()!;
-    draft = {segments:segments.map(segment=>({...segment})),memo};
+    const {segments,memo,summary=''} = current()!;
+    draft = {segments:segments.map(segment=>({...segment})),memo,summary,reviewedAll:false,researcherName:''};
   };
   if (editable()) startDraft();
   const selectedLine = current()?.segments.findIndex(segment => segment.id === route.segmentId) ?? -1;
@@ -408,7 +445,7 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
     const notice = pending ? '<p class="qualitative-notice" data-interview-setup-review>' +
       interviewText('הגדרת המחקר השתנתה. בדקו את ההשפעה על הניתוח ואשרו את ההגדרה מחדש. התמלילים נשמרים.') + '</p>' : '';
     panel.innerHTML = notice + (data.interview ? interviewEditor(pending ? {...data,setupApproved:false} : data,draft,page,onlyReview)
-      : importing ? interviewImportForm() : interviewInventory(data.interviews));
+      : importing ? interviewImportForm() : interviewInventory(data.interviews,!!data.setupApproved && !pending));
     refreshPlayback();
   };
   renderPanel();
@@ -430,6 +467,8 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
       renderPanel();
       root.querySelector<HTMLElement>('h3')!.focus();
     } else if (Object.hasOwn(controls,'interviewCancel')) {
+      if (panel.hasAttribute('data-interview-unsaved') && !confirm(uiText('לצאת בלי לשמור את השינויים בתמליל?'))) return;
+      panel.removeAttribute('data-interview-unsaved');
       importing = false;
       renderPanel();
       root.querySelector<HTMLElement>('[data-interview-new]')!.focus();
@@ -458,17 +497,39 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
       if (recording) root.querySelector<HTMLDetailsElement>('.interview-playback')!.open = true;
     }
     if ((event.target as Element).matches('[data-transcript-version]') && !busy) {
-      showInterviews(paper.id,{interviewId:data.interview!.id,versionId:(event.target as HTMLInputElement).value});
+      const version = event.target as HTMLSelectElement;
+      showInterviews(paper.id,{interviewId:data.interview!.id,versionId:version.value});
+      if (root.isConnected) version.value = current()!.id;
     }
   });
 
   root.addEventListener('input',event=>{
-    if (!draft || busy) return;
-    if ((event.target as HTMLInputElement).name === 'memo') {
-      draft.memo = (event.target as HTMLInputElement).value;
+    const input = event.target as HTMLInputElement;
+    if (busy) return;
+    if (input.closest('[data-interview-import]')) panel.setAttribute('data-interview-unsaved','');
+    if (!draft) return;
+    if (!input.closest('[data-interview-editor]') || input.matches('[data-transcript-version]')) return;
+    panel.setAttribute('data-interview-unsaved','');
+    panel.querySelector('#interview-segment-error')?.remove();
+    panel.querySelectorAll('[aria-invalid]').forEach(field=>{
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+    });
+    panel.querySelector<HTMLElement>('[data-interview-feedback]')!.hidden = true;
+    if (input.name==='reviewedAll') {
+      draft.reviewedAll = input.checked;
       return;
     }
-    const input = event.target as HTMLInputElement;
+    draft.reviewedAll = false;
+    panel.querySelector<HTMLInputElement>('[name="reviewedAll"]')!.checked = false;
+    if (input.dataset.qualField==='researcherName') {
+      draft.researcherName = input.value;
+      return;
+    }
+    if (input.name==='memo' || input.name==='summary') {
+      draft[input.name] = input.value;
+      return;
+    }
     const line = input.closest<HTMLElement>('[data-transcript-line]');
     if (!line) return;
     const index = draft.segments.findIndex(item=>item.id===line.dataset.transcriptLine);
@@ -520,6 +581,22 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
         input.focus();
         return;
       }
+      if (approve) {
+        const missing = !draft.summary.trim() ? '[name="summary"]' : !draft.memo.trim() ? '[name="memo"]' : '';
+        const noName = !qualitativeAccount() && !QualitativeSetup.validResearcherName(draft.researcherName);
+        if (missing || noName || !draft.reviewedAll) {
+          const selector = missing || (noName ? '[data-qual-field="researcherName"]' : '[name="reviewedAll"]');
+          feedback.textContent = uiText(missing ? 'השלימו סיכום ומזכר קריאה לריאיון המלא.' :
+            noName ? QualitativeSetup.validationMessages.researcherName : 'אשרו שבדקתם את הריאיון המלא לפני האישור.');
+          feedback.hidden = false;
+          feedback.id = 'interview-review-error';
+          const field = form.querySelector<HTMLElement>(selector)!;
+          field.setAttribute('aria-invalid','true');
+          field.setAttribute('aria-describedby',feedback.id);
+          field.focus();
+          return;
+        }
+      }
     }
     busy = fields.disabled = true;
     try {
@@ -531,12 +608,15 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
             : {kind:(values.get('file') as File)?.name?'txt':'text'})},
           sourceText:await importedTranscript(values)}
         : {action:'save-version',interviewId:data.interview!.id,expectedRevision:data.interview!.revision,
-          segments:draft!.segments,memo:draft!.memo,approve};
+          segments:draft!.segments,memo:draft!.memo,summary:draft!.summary,approve,
+          ...(approve ? {reviewedAll:draft!.reviewedAll,setupVersionId:data.setupVersionId,
+            researcherName:qualitativeAccount()?undefined:draft!.researcherName} : {})};
       const result = await queuedMutation('/api/qualitative-interviews',{...input,paperId:paper.id});
       acceptSavedState(result.state);
       toast(uiText(isImport ? 'התמליל נשמר במחקר.' : approve ? 'התמליל אושר.' : 'טיוטת התמליל נשמרה.'));
       if (!root.isConnected) return;
       data = result;
+      panel.removeAttribute('data-interview-unsaved');
       originals = TranscriptReview.lines(data.interview!.sourceText);
       importing = false;
       onlyReview = false;

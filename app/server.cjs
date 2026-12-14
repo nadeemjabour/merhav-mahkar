@@ -459,7 +459,7 @@ const server = http.createServer(async (req, res) => {
             if (req.method === 'POST') {
                 const input = await body(req), state = read();
                 try {
-                    const changed = qualitativeInterviews.save(state, input, new Date().toISOString());
+                    const changed = qualitativeInterviews.save(state, input, new Date().toISOString(), approvalAccount);
                     const saved = changed ? save(state, state.rev) : state;
                     return json(res, 200, {
                         state: saved,

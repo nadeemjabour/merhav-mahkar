@@ -661,6 +661,12 @@ const originalGo = go;
   { statisticsPlanId = '', interviews = null }: NavigationOptions = {},
 ) {
   const previousView = view;
+  if (previousView==='qualitative' && document.querySelector('[data-qual-interviews] [data-interview-unsaved]') &&
+    !confirm(uiText('לצאת בלי לשמור את השינויים בתמליל?'))) {
+    const study = document.querySelector<HTMLSelectElement>('[data-qual-study]');
+    if (study) study.value = qualitativeStudyId;
+    return;
+  }
   const previousScope = libraryStudyId;
   if (nextView === 'library') nextView = 'sources';
   const inLibrary = materialsLibrarySections.includes(nextView);

@@ -372,7 +372,7 @@ function qualitativeAccount() {
   return document.querySelector<HTMLElement>('[data-q0-account]')?.dataset.q0Account || '';
 }
 
-function qualitativeAttribution(version?:import('../contracts/qualitative.js').SetupVersion, name='') {
+function qualitativeAttribution(version?:{approvedBy?:import('../contracts/qualitative.js').SetupApprover}, name='') {
   const t = (key:string)=>esc(uiText(key));
   const account = qualitativeAccount();
   const actor = version?.approvedBy;

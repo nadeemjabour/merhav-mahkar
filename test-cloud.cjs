@@ -394,6 +394,8 @@ class Bucket {
         expectedRevision: 1,
         segments: transcript.interview.selected.segments,
         memo: 'סקירת הריאיון',
+        summary: 'Private synthetic interview summary', reviewedAll: true, researcherName: 'Ignored',
+        approvedBy: { source: 'account', reference: 'fake' },
         approve: true,
     };
     await expectInterviewError(confirmation, 400);
@@ -410,6 +412,9 @@ class Bucket {
     assert.equal(transcript.interview.selected.status, 'approved');
     assert.equal(transcript.interview.selected.id, firstVersionId);
     assert.equal(transcript.setupApproved, false);
+    assert.deepEqual(transcript.interview.selected.approvedBy, { source: 'account', reference: env.Q0_ACCOUNT_REF });
+    assert.equal(transcript.interview.readyForCoding, false);
+    assert.doesNotMatch(JSON.stringify(transcript.interviews), /Private synthetic|סקירת הריאיון|approvedBy/);
     const approvedSegments = transcript.interview.selected.segments;
     assert.equal(approvedSegments[1].translation, 'Then I returned.');
     assert.equal(approvedSegments[0].timestamp, '00:00:00');

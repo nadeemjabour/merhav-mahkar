@@ -267,7 +267,7 @@ export default {
           return json(qualitativeInterviews.read(s, Object.fromEntries(u.searchParams) as InterviewQuery));
         if (!post) return json({ error: 'פעולה לא נתמכת' }, 405);
         const input = (await request.json()) as ImportRequest | VersionRequest,
-          changed = qualitativeInterviews.save(s, input, new Date().toISOString());
+          changed = qualitativeInterviews.save(s, input, new Date().toISOString(), env.Q0_ACCOUNT_REF);
         const saved = changed ? await save(env, s, etag) : s;
         return json({
           state: saved,

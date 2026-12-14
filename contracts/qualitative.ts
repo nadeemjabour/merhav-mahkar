@@ -45,7 +45,8 @@ export interface Segment {
 }
 export interface Transcript {
   id:string; number:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;
-  segments:Segment[]; memo:string;
+  segments:Segment[]; memo:string; summary?:string;
+  approvedBy?:SetupApprover; reviewedAll?:true; setupVersionId?:string;
 }
 export interface InterviewSource {
   kind:'text'|'txt'|'recording';
@@ -65,16 +66,17 @@ export interface ImportRequest {
 }
 export interface VersionRequest {
   action:'save-version'; paperId:string; interviewId:string; expectedRevision:number;
-  segments:Segment[]; memo:string; approve:boolean;
+  segments:Segment[]; memo:string; summary?:string; approve:boolean;
+  researcherName?:string; reviewedAll?:boolean; setupVersionId?:string;
 }
-export type VersionSummary = Omit<Transcript,'segments'|'memo'> & {segmentCount:number; reviewCount:number};
+export type VersionSummary = Pick<Transcript,'id'|'number'|'status'|'updatedAt'|'approvedAt'> & {segmentCount:number; reviewCount:number};
 export type InterviewSummary = Omit<Interview,'history'|'current'|'sourceText'|'consentConfirmedAt'|'source'> & {
-  current:VersionSummary; sourceKind?:InterviewSource['kind']; consentRecorded:boolean;
+  current:VersionSummary; sourceKind?:InterviewSource['kind']; consentRecorded:boolean; readyForCoding:boolean;
 };
 export type InterviewDetail = InterviewSummary & {
   source?:InterviewSource;
   sourceText:string; consentConfirmedAt:string; versions:VersionSummary[]; selected:Transcript;
 };
 export interface InterviewResult {
-  setupApproved:boolean; setupReviewPending?:boolean; interviews:InterviewSummary[]; interview?:InterviewDetail;
+  setupApproved:boolean; setupVersionId?:string; setupReviewPending?:boolean; interviews:InterviewSummary[]; interview?:InterviewDetail;
 }

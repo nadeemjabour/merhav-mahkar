@@ -522,7 +522,7 @@ const server = http.createServer(async (req, res) => {
         const input = await body<ImportRequest | VersionRequest>(req),
           state = read();
         try {
-          const changed = qualitativeInterviews.save(state, input, new Date().toISOString());
+          const changed = qualitativeInterviews.save(state, input, new Date().toISOString(), approvalAccount);
           const saved = changed ? save(state, state.rev) : state;
           return json(res, 200, {
             state: saved,

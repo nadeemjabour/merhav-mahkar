@@ -311,6 +311,16 @@ function validResearcherName(value) {
     return typeof value === 'string' && value.length <= 80 && !!value.trim() &&
         !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value);
 }
+function approvalActor(approvalAccount, researcherName) {
+    if (approvalAccount !== undefined) {
+        if (!/^[\w-]{43}$/.test(approvalAccount))
+            throw Error(validationMessages.invalidDecision);
+        return { source: 'account', reference: approvalAccount };
+    }
+    if (!validResearcherName(researcherName))
+        throw Error(validationMessages.researcherName);
+    return { source: 'self', name: researcherName.trim() };
+}
 function save(state, request, stamp, approvalAccount) {
     const { paperId, expectedRevision, draft, approve, confirmedEvidence = [] } = request;
     const paper = state.papers.find(item => item.id === paperId);
@@ -350,16 +360,7 @@ function save(state, request, stamp, approvalAccount) {
             delete current.method.approachReason;
         if (current.method.depth !== 'not-applicable')
             delete current.method.depthReason;
-        if (approvalAccount !== undefined) {
-            if (!/^[\w-]{43}$/.test(approvalAccount))
-                throw Error(validationMessages.invalidDecision);
-            current.approvedBy = { source: 'account', reference: approvalAccount };
-        }
-        else {
-            if (!validResearcherName(request.researcherName))
-                throw Error(validationMessages.researcherName);
-            current.approvedBy = { source: 'self', name: request.researcherName.trim() };
-        }
+        current.approvedBy = approvalActor(approvalAccount, request.researcherName);
         const review = pendingReview(paper, current);
         if (review) {
             if (request.reviewedVersionId !== review.previousId)
@@ -390,4 +391,4 @@ function preserveOnStateSave(previous, next) {
     }
 }
 module.exports = { contextFields, classifications, scopes, methods, approaches, depths, validationMessages, sourceWording, sameSource,
-    newItem, syncSource, createDraft, hasQualitativeScope, analysisLink, claimsCoverage, needsEvidenceReview, contextGaps, methodIssue, approvalIssue, approvalError, lastApproval, pendingReview, validResearcherName, save, preserveOnStateSave };
+    newItem, syncSource, createDraft, hasQualitativeScope, analysisLink, claimsCoverage, needsEvidenceReview, contextGaps, methodIssue, approvalIssue, approvalError, lastApproval, pendingReview, validResearcherName, approvalActor, save, preserveOnStateSave };

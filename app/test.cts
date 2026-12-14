@@ -161,6 +161,23 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
     assert.deepEqual(approvedSetup.current.approvedBy,{source:'self',name:'باحث · א'});
     assert.equal(approvedSetup.current.context.openIssues,draft.context.openIssues);
     assert.deepEqual(approvedSetup.current.confirmedEvidence,[question.id]);
+    const q1 = '/api/qualitative-interviews';
+    const interviewIds = {paperId:'p1',interviewId:crypto.randomUUID()};
+    const sourceText = '  [غير واضح] דוגמה  ';
+    const q1Read = q1+'?'+new URLSearchParams(interviewIds);
+    const imported = await api(q1,{...interviewIds,action:'import',participantCode:'P01',date:'',language:'ar/he',
+      sourceText,consent:true,source:{kind:'recording',recordingCode:'R01',restrictions:'Synthetic only'}});
+    const version = {...interviewIds,action:'save-version',expectedRevision:1,approve:true,
+      setupVersionId:approvedSetup.current.id,reviewedAll:true,summary:'Translated synthetic case',memo:'Read in full',
+      segments:[{...imported.interview.selected.segments[0],review:false,reviewNote:'Kept marker',speaker:'unknown',
+        translation:'[unclear] example',translationLanguage:'English'}]};
+    assert.equal((await api(q1,version,false)).error,setup.validationMessages.researcherName);
+    const confirmedInterview=await api(q1,{...version,researcherName:'BB'});
+    assert.equal(confirmedInterview.interview.readyForCoding,true);
+    assert.deepEqual(confirmedInterview.interview.selected.approvedBy,{source:'self',name:'BB'});
+    assert.equal(confirmedInterview.state.qualitativeInterviews,undefined);
+    assert.doesNotMatch(JSON.stringify(await api(q1+'?paperId=p1')),/Kept marker|Translated synthetic case|Synthetic only/);
+    s=confirmedInterview.state;
     let conflict = await api('/api/state', { state: s, rev: s.rev - 1 }, false);
     assert.match(conflict.error, /השתנו/);
     for (let i = 1; i <= 2; i++)
@@ -307,6 +324,8 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
       manifest = JSON.parse(await scopedZip.file('backup.json').async('string'));
     assert.equal(manifest.scope, 'paper');
     assert.equal(scopedState.papers.length, 1);
+    assert.equal(scopedState.qualitativeInterviews.length,1);
+    assert.deepEqual(scopedState.qualitativeInterviews[0].current,confirmedInterview.interview.selected);
     assert.equal(scopedState.papers[0].id, 'p1');
     assert.ok(
       scopedState.files.every(
@@ -354,6 +373,11 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
     let fresh = await api('/api/state');
     assert.equal(fresh.papers.length, 3);
     assert.deepEqual(fresh.papers[0].qualitativeSetup,approvedSetup);
+    assert.equal(fresh.qualitativeInterviews,undefined);
+    const restoredInterview=(await api(q1Read)).interview;
+    assert.deepEqual(restoredInterview,confirmedInterview.interview);
+    assert.equal(restoredInterview.sourceText,sourceText);
+    assert.equal((await fetch(base+q1Read)).status,403);
     assert.equal(fresh.chapters[0].content, s.chapters[0].content);
     assert.equal(fresh.files.length, s.files.length);
     assert.equal(fresh.drafts[0].data.content, 'טיוטה אוטומטית');

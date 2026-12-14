@@ -186,7 +186,7 @@ export default {
                     return json(qualitativeInterviews.read(s, Object.fromEntries(u.searchParams)));
                 if (!post)
                     return json({ error: 'פעולה לא נתמכת' }, 405);
-                const input = (await request.json()), changed = qualitativeInterviews.save(s, input, new Date().toISOString());
+                const input = (await request.json()), changed = qualitativeInterviews.save(s, input, new Date().toISOString(), env.Q0_ACCOUNT_REF);
                 const saved = changed ? await save(env, s, etag) : s;
                 return json({
                     state: saved,

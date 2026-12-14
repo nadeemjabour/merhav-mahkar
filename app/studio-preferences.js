@@ -317,7 +317,7 @@
         }
     }
     function hasActiveEdits() {
-        if (document.querySelector('dialog[open]'))
+        if (document.querySelector('dialog[open], [data-interview-unsaved]'))
             return true;
         return Array.from(document.querySelectorAll('#app input, #app textarea, #app select, #app [contenteditable="true"]'))
             .some(field => edited.has(field) || (field.type === 'file' && field.files?.length));

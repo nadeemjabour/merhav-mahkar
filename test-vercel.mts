@@ -355,6 +355,11 @@ test('local authorization reuses membership checks without loading hosted data',
     cookie:'rw-access=valid','x-q0-account-ref':'spoofed',origin:'https://workspace.example'
   }}));
   assert.equal(write.status,200);
+  const interview = await handle(req('/api/qualitative-interviews',{method:'POST',headers:{
+    cookie:'rw-access=valid','x-q0-account-ref':'wrong',origin:'https://workspace.example'
+  }}));
+  assert.equal(interview.status,200);
+  assert.equal(interview.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
   assert.equal(write.headers.get('X-Q0-Account-Ref'),createHash('sha256')
     .update(JSON.stringify(['q0-approval','workspace-test','owner'])).digest('base64url'));
 });

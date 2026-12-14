@@ -58,7 +58,7 @@ function versionInput(state) {
     Object.assign(segments[1], { speaker: 'participant', speakerCode: 'P01', language: 'עברית / العربية', review: false,
         translationLanguage: 'English', translation: '  [unclear] answer  ', reviewNote: 'Uncertain passage retained.' });
     return { ...query, action: 'save-version', segments, approve: true, memo: 'Synthetic observations',
-        expectedRevision: detail.revision };
+        summary: 'Approved interview summary', reviewedAll: true, researcherName: 'AA', expectedRevision: detail.revision };
 }
 (0, node_test_1.test)('Q1 preserves originals, segments, researcher edits and separate translations across versions', () => {
     const state = fixture();
@@ -112,4 +112,82 @@ function versionInput(state) {
     assert.notEqual(rows[0].id, rows[1].id);
     assert.deepEqual(rows.map(s => s.review), [false, false, true, true, true]);
     assert.ok(rows.every(s => s.speaker === undefined && s.timestamp === undefined));
+});
+(0, node_test_1.test)('Q1 requires an attributed whole-interview review and keeps it out of drafts and generic records', () => {
+    const state = fixture();
+    const before = structuredClone(state);
+    const command = versionInput(state);
+    for (const patch of [{ summary: ' ' }, { memo: '' }, { reviewedAll: false }, { researcherName: ' ' },
+        { researcherName: '\u202eA' }, { summary: 'x'.repeat(20001) }, { paperId: 'other' }, { setupVersionId: 'stale' }]) {
+        assert.throws(() => interviews.save(state, { ...command, ...patch }, 'bad'));
+        assert.deepEqual(state, before);
+    }
+    const spoof = { ...command, approvedBy: { source: 'account', reference: 'a'.repeat(43) } };
+    interviews.save(state, { ...spoof, approve: false }, 'draft');
+    const draft = interviews.read(state, query).interview.selected;
+    assert.equal(draft.reviewedAll, undefined);
+    assert.equal(draft.approvedBy, undefined);
+    interviews.save(state, { ...spoof, expectedRevision: 2 }, 'approval');
+    const authorized = interviews.read(state, query).interview;
+    assert.equal(authorized.selected.reviewedAll, true);
+    assert.deepEqual(authorized.selected.approvedBy, { source: 'self', name: 'AA' });
+    assert.equal(authorized.readyForCoding, false);
+    assert.doesNotMatch(JSON.stringify(interviews.read(state, { paperId: query.paperId })), /summary|Synthetic observations|AA|reviewNote|approvedBy/);
+    assert.equal(interviews.publicResponse({ state }).state.qualitativeInterviews, undefined);
+    interviews.validateBackup(state);
+    const broken = structuredClone(state);
+    broken.qualitativeInterviews[0].current.summary = ' ';
+    assert.throws(() => interviews.validateBackup(broken));
+    const prior = structuredClone(state);
+    const legacy = prior.qualitativeInterviews[0].current;
+    delete legacy.summary;
+    delete legacy.approvedBy;
+    delete legacy.reviewedAll;
+    interviews.validateBackup(prior);
+    assert.equal(interviews.read(prior, query).interview.readyForCoding, false);
+});
+(0, node_test_1.test)('Q1 readiness belongs to the exact approved Q0 and transcript, with no silent revalidation', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const state = { ...fixture(), activity: [] };
+    const paper = state.papers[0];
+    paper.questions = 'First question';
+    const draft = setup.createDraft(paper);
+    draft.context.openIssues = 'Synthetic only';
+    Object.assign(draft.method, { name: 'framework', justification: 'Compare cases', approach: 'hybrid',
+        depth: 'semantic', adaptation: 'Examine the whole context' });
+    Object.assign(draft.items[0], { classification: 'qualitative', rationale: 'Cases', requiredEvidence: 'Accounts',
+        availableEvidence: 'Synthetic example', scope: 'partial' });
+    const approveSetup = { paperId: query.paperId, expectedRevision: 0, approve: true, draft, researcherName: 'AA',
+        confirmedEvidence: [draft.items[0].id] };
+    setup.save(state, approveSetup, 'first');
+    const setupVersionId = paper.qualitativeSetup.current.id;
+    const command = versionInput(state);
+    assert.throws(() => interviews.save(state, command, 'missing'), { status: 409 });
+    const approve = { ...command, setupVersionId };
+    interviews.save(state, approve, 'one', 'a'.repeat(43));
+    const approved = structuredClone(interviews.read(state, query).interview);
+    assert.deepEqual(approved.selected.approvedBy, { source: 'account', reference: 'a'.repeat(43) });
+    assert.equal(approved.selected.setupVersionId, setupVersionId);
+    assert.equal(approved.readyForCoding, true);
+    const list = () => interviews.read(state, { paperId: query.paperId }).interviews[0];
+    paper.questions = 'Replacement';
+    assert.equal(list().readyForCoding, false);
+    paper.questions = 'First question';
+    draft.method.adaptation = 'Review alternate accounts';
+    setup.save(state, { ...approveSetup, expectedRevision: 1, reviewedVersionId: setupVersionId }, 'changed');
+    const newId = paper.qualitativeSetup.current.id;
+    assert.notEqual(newId, setupVersionId);
+    assert.equal(list().readyForCoding, false);
+    const old = structuredClone(state);
+    assert.throws(() => interviews.save(state, { ...approve, expectedRevision: 2 }, 'stale'), { status: 409 });
+    assert.deepEqual(state, old);
+    interviews.save(state, { ...approve, expectedRevision: 2, setupVersionId: newId }, 'two');
+    assert.equal(list().readyForCoding, true);
+    const archived = interviews.read(state, { ...query, versionId: approved.selected.id }).interview;
+    assert.deepEqual(archived.selected, approved.selected);
+    assert.equal(archived.readyForCoding, false);
+    interviews.validateBackup(state);
+    interviews.save(state, { ...command, approve: false, expectedRevision: 3 }, 'new draft');
+    assert.equal(list().readyForCoding, false);
+    interviews.validateBackup(state);
 });

@@ -631,6 +631,13 @@ const workspaceRouteHashes = {
 const originalGo = go;
 go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = null } = {}) {
     const previousView = view;
+    if (previousView === 'qualitative' && document.querySelector('[data-qual-interviews] [data-interview-unsaved]') &&
+        !confirm(uiText('לצאת בלי לשמור את השינויים בתמליל?'))) {
+        const study = document.querySelector('[data-qual-study]');
+        if (study)
+            study.value = qualitativeStudyId;
+        return;
+    }
     const previousScope = libraryStudyId;
     if (nextView === 'library')
         nextView = 'sources';
