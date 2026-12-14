@@ -192,3 +192,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Added a private study register, exact participant quotation checks, evidence links, coverage and attributed decisions at `0fafbb1`. Prior versions remain readable when dependencies change. Full and scoped recovery check evidence against its source versions.
 - Connected transcript selection, code definitions, alternative readings, a coding register and the researcher review workflow at `a542a25`. Added per-interview progress and unsaved edit protection through `7aa41f3`.
 - Updated the [master plan](docs/MASTER_PLAN.md) and [Q2 verification record](docs/Q2-CODING.md#verification). All 185 tests passed on Linux with Node 22.17.0 and 24.22.3. All 12 local Chromium profiles passed. Native Windows, remote checks and owner review remain pending. No deployment, GitHub upload or use of real research data.
+
+## 2026-12-14 — Q3 categorization and participant matrix
+
+- Added a private, versioned category register and participant evidence checks at `345afa2`. The register resolves approved Q2 assignments and preserves historical decisions after source changes.
+- Connected the category map, code search, participant matrix, interview links and researcher review in Hebrew, Arabic and English at `a562572`. Linked evidence, reviewed absence, topics never elicited and pending review have distinct states.
+- Updated the [master plan](docs/MASTER_PLAN.md) and [Q3 verification record](docs/Q3-CATEGORIES.md#verification). All 192 tests passed on each Linux Node version and 12 Chromium profiles passed. Native Windows, remote checks and owner review remain pending. No GitHub upload, deployment or use of real research data.

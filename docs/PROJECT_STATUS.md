@@ -1,4 +1,4 @@
-# Project status · Q2 systematic qualitative coding
+# Project status · Q3 categorization and participant evidence
 
 **14 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
@@ -22,7 +22,8 @@
 - [Q0 approval and review](Q0-APPROVAL.md) on `codex/m05-q0-review` adds account or self-reported attribution at `4dfd35d`, per-item analysis links at `9c500c2` and review of changes since the previous approval at `0585945`. All 170 tests passed on each of Node 22.17.0 and 24.22.3 on Linux. All 12 synthetic Chromium profiles passed. Earlier approvals remain intact and transcripts remain accessible.
 - [Q1 interviews and familiarization](Q1-INTERVIEWS.md) on `codex/m05-q1-interviews` adds manual transcription with local playback at `cf7f671`, structured segment review at `9bdf403` and attributed whole-interview review through `cfaf9b2`. All 177 tests passed on both Linux Node versions. Twelve synthetic Chromium profiles passed. Audio remains on the researcher's device. Existing transcripts stay accessible. There is no automatic transcription or coding.
 - [Q2 systematic coding](Q2-CODING.md) on `codex/m05-q2-coding` adds evidence and version checks at `0fafbb1`, the coding register and review interface at `a542a25`, and per-interview progress and edit protection through `7aa41f3`. The researcher selects exact quotations and makes each coding decision. The server checks assignments and coverage against Q0 and Q1. Current results and limitations are in the [verification record](Q2-CODING.md#verification).
-- **Next** · Review the cumulative M04.2 and Q0–Q2 work with the owner. Q3 categorization needs its own authorization. GitHub integration, remote checks and deployment remain deferred.
+- [Q3 categorization](Q3-CATEGORIES.md) on `codex/m05-q3-categories` adds private versioned grouping and evidence checks at `345afa2` and a multilingual category map and participant matrix at `a562572`. The researcher chooses supporting and contradictory evidence and reviews each remaining cell. The register requires current approved Q2 coding before submission and decision. See [verification and limits](Q3-CATEGORIES.md#verification).
+- **Next** · Review the cumulative M04.2 and Q0–Q3 work with the owner. Q4 theme development needs its own authorization. GitHub integration, remote checks and deployment remain deferred.
 
 ## Historical delivery records
 

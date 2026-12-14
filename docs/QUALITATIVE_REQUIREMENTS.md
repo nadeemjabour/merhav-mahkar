@@ -25,6 +25,8 @@ The [local Q1 work](Q1-INTERVIEWS.md) adds device-only playback for manual trans
 
 The [local Q2 implementation](Q2-CODING.md) supports researcher-led coding on approved participant text. An exact range, code definition, context, rationale, scope and decision can be traced through their saved version. Coverage counts each participant segment once, with reasons for uncoded segments. Approval applies to the submitted set. Changed dependencies and pending interviews prevent readiness for Q3. Local implementation and software tests do not establish research findings or approval of a study.
 
+The [local Q3 register](Q3-CATEGORIES.md) relates conceptual groups to approved Q2 codes, exact supporting and contradictory passages, participant codes and relevant Q0 items. The researcher explains the grouping method and records why a code remains unplaced or ambiguous. Participant rows separate linked evidence, absence following review, topics never elicited and cells still awaiting review. An attributed decision applies to one submitted version. A change to the source approvals or a pending interview suspends readiness.
+
 ## Methodological safeguards
 
 Do not enforce one coding hierarchy on every method. Adapt stages 2–4 to reflexive thematic, codebook, framework, content, grounded, narrative, phenomenological or other justified methods. Do not require inter-rater reliability for reflexive thematic analysis or invent it. Do not claim a methodology, triangulation, participant validation or saturation was performed without evidence.
