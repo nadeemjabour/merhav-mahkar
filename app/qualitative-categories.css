@@ -1,0 +1,222 @@
+/* Q3 shares Aurora analysis tokens. The matrix itself scrolls when columns need more room. */
+.qualitative-workspace [data-qual-categories] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace :is(.q3-stack,.q3-cards) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: .85rem;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.qualitative-workspace .q3-cards {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.qualitative-workspace .q3-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .8rem;
+}
+
+.qualitative-workspace [data-qual-categories] :is(h3,p,blockquote,fieldset) {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.qualitative-workspace [data-qual-categories] :is(fieldset,.q3-code,.q3-counts,.q3-guidance) {
+  background: var(--analysis-card);
+  border: 1px solid var(--analysis-line);
+  border-radius: .8rem;
+  padding: .85rem;
+}
+
+.qualitative-workspace [data-qual-categories] .q3-guidance {
+  border-inline-start: .25rem solid var(--analysis-purple);
+}
+
+.qualitative-workspace [data-qual-categories] :is(.q3-copy,blockquote) {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace [data-qual-categories] :is(a,summary,legend,[data-q3-status]) {
+  color: var(--analysis-accent-ink);
+  font-weight: 650;
+}
+
+.qualitative-workspace [data-qual-categories] :is(summary,.interview-checkbox) {
+  cursor: pointer;
+}
+
+.qualitative-workspace [data-qual-categories] details[open] > summary {
+  margin-block-end: .65rem;
+}
+
+html body main .qualitative-workspace [data-qual-categories] input:is([type="text"],[type="search"]) {
+  box-sizing: border-box;
+  padding: .5rem .65rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .5rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  color: var(--analysis-ink);
+  background: var(--analysis-field);
+  font: inherit;
+  font-weight: 400;
+}
+
+.qualitative-workspace [data-qual-categories] :is(.q3-line > *, .q3-cards > *) {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.qualitative-workspace [data-qual-categories] :is(.q3-code,.q3-branch) {
+  background: var(--analysis-field);
+}
+
+.qualitative-workspace [data-qual-categories] .q3-code:has(input[name="member"]:checked) {
+  border-color: var(--analysis-purple);
+}
+
+.qualitative-workspace .q3-quote {
+  margin-block: .55rem;
+  padding-block: .5rem;
+  border-block-start: 1px solid var(--analysis-line);
+}
+
+.qualitative-workspace .q3-quote blockquote {
+  padding: .65rem .8rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-active);
+  border-inline-start: .2rem solid var(--analysis-purple);
+  border-radius: .45rem;
+}
+
+.qualitative-workspace .q3-branches {
+  border-inline-start: 2px solid var(--analysis-line);
+  padding-inline-start: .85rem;
+}
+
+.qualitative-workspace .q3-branch {
+  position: relative;
+  padding: .65rem .8rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .65rem;
+}
+
+.qualitative-workspace .q3-branch::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -.95rem;
+  inset-block-start: 1.25rem;
+  inline-size: .85rem;
+  border-block-start: 2px solid var(--analysis-line);
+}
+
+.qualitative-workspace .q3-chip {
+  display: inline-block;
+  justify-self: start;
+  max-inline-size: 100%;
+  font-size: .85rem;
+  font-weight: 650;
+  color: var(--analysis-accent-ink);
+  background: var(--analysis-active);
+  border-radius: .45rem;
+  padding: .18rem .45rem;
+}
+
+.qualitative-workspace .q3-chip[data-role="contradiction"] {
+  background: var(--analysis-card);
+  color: var(--analysis-outline);
+  border: 1px solid currentColor;
+}
+
+.qualitative-workspace .q3-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border-radius: .75rem;
+  border: 1px solid var(--analysis-line);
+}
+
+html body main .qualitative-workspace table.q3-grid {
+  width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+  color: var(--analysis-ink);
+  background: var(--analysis-card);
+  margin: 0;
+}
+
+html body main .qualitative-workspace .q3-grid :is(th,td) {
+  min-inline-size: 7rem;
+  white-space: normal;
+  padding: .6rem;
+  border-block-end: 1px solid var(--analysis-line);
+  text-align: start;
+}
+
+html body main .qualitative-workspace .q3-grid :is(thead,tfoot) :is(th,td) {
+  background: var(--analysis-active);
+  color: var(--analysis-accent-ink);
+  font-weight: 650;
+}
+
+html body main .qualitative-workspace [data-qual-categories] button {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  white-space: normal;
+  block-size: auto;
+  overflow-wrap: anywhere;
+}
+
+html body main .qualitative-workspace .q3-grid button[data-q3="cell"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  inline-size: 100%;
+  margin: 0;
+  color: var(--analysis-muted);
+  background: var(--analysis-field);
+  border: 1px solid var(--analysis-line);
+  text-align: start;
+}
+
+html body main .qualitative-workspace .q3-grid button[data-state="present"] {
+  color: var(--analysis-accent-ink);
+  font-weight: 650;
+  background: var(--analysis-active);
+}
+
+html body main .qualitative-workspace .q3-grid button:is(:hover,[aria-pressed="true"]) {
+  border-color: var(--analysis-purple);
+  box-shadow: inset 0 0 0 1px var(--analysis-purple);
+}
+
+.qualitative-workspace [data-qual-categories] :is([tabindex],button,input,textarea,select) {
+  scroll-margin-block: 5rem;
+}
+
+.qualitative-workspace [data-qual-categories] :disabled {
+  opacity: .65;
+  cursor: default;
+}
+
+@container spectral-analysis (max-width: 32rem) {
+  .qualitative-workspace [data-qual-categories] :is(.qualitative-section,fieldset,.q3-guidance,.q3-counts,.q3-code) {
+    padding: .65rem;
+  }
+  html body main .qualitative-workspace .q3-grid :is(th,td) {
+    padding: .4rem;
+    min-inline-size: 6rem;
+  }
+}

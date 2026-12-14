@@ -107,7 +107,7 @@ type Q2Source = Q2Scope['sources'][number];
 type Q2Ref = import('../contracts/qualitative-coding.js').SegmentRef;
 
 function guardUnsavedCoding(event:BeforeUnloadEvent) {
-  if (!document.querySelector('[data-coding-unsaved]')) return;
+  if (!document.querySelector('[data-coding-unsaved], [data-categories-unsaved]')) return;
   event.preventDefault();
   event.returnValue=true;
 }
@@ -285,7 +285,7 @@ async function mountQualitativeCoding(root:HTMLElement,paper:DashboardPaper) {
       </div>
       ${stale?`<p class="qualitative-notice" data-q2-stale>${t('מקורות הקידוד השתנו. בדקו את הגדרת המחקר ואת גרסאות התמלילים.')}
         ${canFork?t('הגרסה הקודמת תישמר. רק שיוכים שההגדרה וגרסת התמליל שלהם לא השתנו יעברו לטיוטה.'):''}</p>`:''}
-      ${!draft && !stale && result.readyForCategories ? `<p class="qualitative-help" data-q2-ready>${t('הקידוד מוכן לבניית קטגוריות.')}</p>`:''}
+      ${!draft && !stale && result.readyForCategories ? `<p class="qualitative-help" data-q2-ready>${t('הקידוד מוכן לבניית קטגוריות.')} ${button('categories','בניית קטגוריות')}</p>`:''}
       ${result.pendingInterviews?`<div class="q2-line"><span>${t('ראיונות הממתינים לאישור או לבדיקה חוזרת')} · ${result.pendingInterviews}</span>${button('interviews','ראיונות ותמלול')}</div>`:''}
       ${!draft && v?.decision ? `<section class="q2-decision"><strong>${t('החלטת החוקר')}</strong>
         <bdi>${esc(date(v.decision.at))}</bdi> · ${qualitativeAttribution({approvedBy:v.decision.actor},'','נבדק על ידי')}
@@ -660,6 +660,7 @@ async function mountQualitativeCoding(root:HTMLElement,paper:DashboardPaper) {
     const action=hit?.dataset.q2;
     if (!hit || !action || busy) return;
     if (action==='reload') return loadVersion();
+    if (action==='categories') return go('qualitative',paperId,{categories:true});
     if (action==='setup') return go('qualitative',paperId);
     if (action==='interviews') return showInterviews(paperId);
     if (action==='cancel') {

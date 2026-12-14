@@ -130,9 +130,9 @@ const interviewText = (label:string) => esc(uiText(label));
 const showInterviews = (paperId:string, route:InterviewRoute = {}) => go('qualitative', paperId, {interviews:route});
 
 function interviewHash(interview: Pick<InterviewSummary,'id'|'paperId'>, version: Pick<Transcript,'id'>,
-  segment: Pick<InterviewSegment,'id'>) {
+  segment?: Pick<InterviewSegment,'id'>) {
   return '#analyses/qualitative/' + encodeURIComponent(interview.paperId) +
-    '/interviews/' + interview.id + '/' + version.id + '/' + segment.id;
+    '/interviews/' + interview.id + '/' + version.id + (segment ? '/' + segment.id : '');
 }
 
 function interviewSourceLabel(kind:InterviewSummary['sourceKind']) {

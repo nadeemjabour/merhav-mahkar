@@ -12,6 +12,10 @@ test('local renderer preserves M04 composition and includes the dashboard and tr
   const readAsset = (name: string) => fs.readFileSync(path.join(app, name), 'utf8');
   const scalableType: typeof import('../app/scalable-type.cjs') = require('../app/scalable-type.cjs');
   const addedAssets = [
+    readAsset('qualitative-categories.js') + '\n',
+    '<style id="qualitative-categories">\n'+scalableType(readAsset('qualitative-categories.css'))+'\n</style>\n',
+    'const CategoryMatrix = (() => {\nconst module = {exports:{}};\n'+
+      readAsset('category-matrix.cjs')+'\nreturn module.exports;\n})();\n',
     readAsset('qualitative-coding.js') + '\n',
     '<style id="qualitative-coding">\n'+scalableType(readAsset('qualitative-coding.css'))+'\n</style>\n',
     'const TranscriptReview = (() => {\nconst module = {exports:{}};\n'+

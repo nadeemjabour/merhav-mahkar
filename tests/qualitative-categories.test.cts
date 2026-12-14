@@ -48,10 +48,13 @@ test('Q3 counts exact passages once per category and preserves contradictory evi
   const {state,read,category,submit}=scenario('content',['P01','P02','P03']);
   const scope=read().source!;
   assert.deepEqual(scope.participants,['P01','P02','P03']);
+  assert.equal(scope.interviews.filter(s=>s.participantCode==='P01').length,2);
+  assert.deepEqual(scope.interviews.map(s=>s.versionId).sort(),state.qualitativeInterviews!.map(i=>i.current.id).sort());
   const projection=Matrix.project(category,Matrix.index(scope));
   assert.equal(projection.participants,2);
   assert.equal(projection.occurrences,3);
   assert.equal(projection.pending,1);
+  assert.equal(Matrix.pending(category,Matrix.index(scope)),projection.pending);
   assert.deepEqual(projection.rows.map(r=>[r.status,r.count,r.links.length]),[
     ['present',2,3],['present',1,1],['unreviewed',0,0]]);
   assert.equal(projection.rows[1].links[0].role,'contradiction');
@@ -62,6 +65,7 @@ test('Q3 counts exact passages once per category and preserves contradictory evi
   assert.equal(Matrix.project(category,Matrix.index(scope)).rows[2].status,'not-elicited');
   category.gaps[0]={participantCode:'P03',status:'absent',reason:'Asked, no linked evidence'};
   assert.equal(Matrix.project(category,Matrix.index(scope)).rows[2].status,'absent');
+  assert.equal(Matrix.pending(category,Matrix.index(scope)),0);
   Categories.save(state,submit,'checked');
   assert.equal(read().readyForThemes,false);
 });

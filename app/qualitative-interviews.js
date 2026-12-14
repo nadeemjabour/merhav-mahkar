@@ -129,7 +129,7 @@ const interviewText = (label) => esc(uiText(label));
 const showInterviews = (paperId, route = {}) => go('qualitative', paperId, { interviews: route });
 function interviewHash(interview, version, segment) {
     return '#analyses/qualitative/' + encodeURIComponent(interview.paperId) +
-        '/interviews/' + interview.id + '/' + version.id + '/' + segment.id;
+        '/interviews/' + interview.id + '/' + version.id + (segment ? '/' + segment.id : '');
 }
 function interviewSourceLabel(kind) {
     const labels = { recording: 'הקלטה מקומית', text: 'טקסט שהוזן', txt: 'קובץ תמליל (TXT)' };

@@ -36,4 +36,12 @@ function project(category, source) {
     });
     return { participants: grouped.size, occurrences, rows, pending };
 }
-module.exports = { index, project };
+// The progress strip needs only the number of unreviewed cells, even for a large matrix.
+function pending(category, source) {
+    const reviewed = new Set(category.evidence.map(e => source.assignments.get(e.assignmentId).participantCode));
+    for (const gap of category.gaps)
+        if (gap.reason.trim())
+            reviewed.add(gap.participantCode);
+    return source.participants.size - reviewed.size;
+}
+module.exports = { index, project, pending };

@@ -2,6 +2,7 @@ import type {Assignment,CodeDefinition,CodingScope,CodingState,CodingStatus,Codi
 
 export interface CategorySource extends Pick<CodingScope,'setupVersionId'|'method'|'items'> {
   codingVersionId:string; number:number; participants:string[]; codes:CodeDefinition[]; assignments:Assignment[];
+  interviews:Omit<CodingScope['sources'][number],'participantSegments'>[];
 }
 export interface EvidenceLink {assignmentId:string; role:'support'|'contradiction'}
 export interface MatrixGap {participantCode:string; status:'absent'|'not-elicited'; reason:string}

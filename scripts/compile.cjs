@@ -106,6 +106,7 @@ const browser = [
     'qualitative-workspace',
     'qualitative-interviews',
     'qualitative-coding',
+    'qualitative-categories',
     'statistics-studio',
     'data-analysis',
     'statistics-workspace',

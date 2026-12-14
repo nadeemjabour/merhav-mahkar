@@ -62,6 +62,7 @@ function source(result) {
         fail(errors.stale);
     return { codingVersionId: version.id, number: version.number, setupVersionId: scope.setupVersionId, method: scope.method,
         items: scope.items, participants: [...new Set(scope.sources.map(s => s.participantCode))],
+        interviews: scope.sources.map(({ interviewId, versionId, participantCode, version }) => ({ interviewId, versionId, participantCode, version })),
         codes: version.codes, assignments: version.assignments };
 }
 function read(state, { paperId, versionId }) {

@@ -57,7 +57,7 @@ interface ResearchRecognition {
   abort():void;
 }
 interface InterviewRoute {interviewId?:string; versionId?:string; segmentId?:string}
-interface NavigationOptions {coding?:boolean; statisticsPlanId?:string; interviews?:InterviewRoute | null}
+interface NavigationOptions {categories?:boolean; coding?:boolean; statisticsPlanId?:string; interviews?:InterviewRoute | null}
 interface HostedStatistics {
  selectStage(target:string):void;
  studyId():string;
@@ -75,5 +75,6 @@ type TranscriptDraft = Pick<Transcript,'memo' | 'segments'> & {
   summary:string; researcherName:string; reviewedAll:boolean;
 };
 type InterviewSegment = import('../qualitative.js').Segment;
+declare const CategoryMatrix:typeof import('../../app/category-matrix.cjs');
 declare const TranscriptReview:typeof import('../../app/transcript-review.cjs');
 declare const QualitativeSetup:typeof import('../../app/qualitative-setup.cjs');
