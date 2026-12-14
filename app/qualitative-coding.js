@@ -98,12 +98,12 @@ Object.assign(window.MerhavMessages ||= {}, {
     'למחוק את השיוך מהטיוטה?': ['Remove this assignment from the draft?', 'هل تريدون إزالة هذا الإسناد من المسودة؟'],
     'שמרו את טיוטת הקידוד כדי להמשיך מאוחר יותר.': ['Save the coding draft to resume later.', 'احفظوا مسودة الترميز للمتابعة لاحقًا.'],
 });
-window.addEventListener('beforeunload', event => {
-    if (document.querySelector('[data-coding-unsaved]')) {
-        event.preventDefault();
-        event.returnValue = true;
-    }
-});
+function guardUnsavedCoding(event) {
+    if (!document.querySelector('[data-coding-unsaved]'))
+        return;
+    event.preventDefault();
+    event.returnValue = true;
+}
 function q2Draft(scope, version) {
     const sources = scope.sources.map(({ interviewId, versionId }) => ({ interviewId, versionId }));
     const valid = new Map(sources.map(s => [s.interviewId, s.versionId]));
@@ -146,7 +146,12 @@ async function mountQualitativeCoding(root, paper) {
     const match = (r) => r.interviewId === source?.interviewId && r.segmentId === segment?.id;
     const pendingSetup = () => !!QualitativeSetup.pendingReview(paper, qualitativeDrafts.get(paperId)?.draft);
     function changed() {
-        root.toggleAttribute('data-coding-unsaved', dirty || pendingForm || !!decisionName || !!decisionNote || checked);
+        const unsaved = dirty || pendingForm || !!decisionName || !!decisionNote || checked;
+        root.toggleAttribute('data-coding-unsaved', unsaved);
+        if (unsaved)
+            window.addEventListener('beforeunload', guardUnsavedCoding);
+        else
+            window.removeEventListener('beforeunload', guardUnsavedCoding);
         const mark = find('[data-q2-dirty]');
         if (mark)
             mark.textContent = uiText(dirty || pendingForm ? 'שינויים שטרם נשמרו' :
@@ -199,6 +204,7 @@ async function mountQualitativeCoding(root, paper) {
     async function loadVersion(versionId = '') {
         const token = ++request;
         root.removeAttribute('data-coding-unsaved');
+        window.removeEventListener('beforeunload', guardUnsavedCoding);
         root.setAttribute('aria-busy', 'true');
         root.innerHTML = `<p role="status">${t('טוען קידוד…')}</p>`;
         try {

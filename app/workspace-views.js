@@ -639,6 +639,8 @@ go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = nul
             study.value = qualitativeStudyId;
         return;
     }
+    if (unsavedCoding)
+        window.removeEventListener('beforeunload', guardUnsavedCoding);
     const previousScope = libraryStudyId;
     if (nextView === 'library')
         nextView = 'sources';

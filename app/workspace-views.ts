@@ -668,6 +668,7 @@ const originalGo = go;
     if (study) study.value = qualitativeStudyId;
     return;
   }
+  if (unsavedCoding) window.removeEventListener('beforeunload',guardUnsavedCoding);
   const previousScope = libraryStudyId;
   if (nextView === 'library') nextView = 'sources';
   const inLibrary = materialsLibrarySections.includes(nextView);

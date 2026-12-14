@@ -106,12 +106,11 @@ type Q2Code = import('../contracts/qualitative-coding.js').CodeDefinition;
 type Q2Source = Q2Scope['sources'][number];
 type Q2Ref = import('../contracts/qualitative-coding.js').SegmentRef;
 
-window.addEventListener('beforeunload',event=>{
-  if (document.querySelector('[data-coding-unsaved]')) {
-    event.preventDefault();
-    event.returnValue=true;
-  }
-});
+function guardUnsavedCoding(event:BeforeUnloadEvent) {
+  if (!document.querySelector('[data-coding-unsaved]')) return;
+  event.preventDefault();
+  event.returnValue=true;
+}
 
 function q2Draft(scope:Q2Scope, version?:Q2Draft):Q2Draft {
   const sources=scope.sources.map(({interviewId,versionId})=>({interviewId,versionId}));
@@ -158,7 +157,10 @@ async function mountQualitativeCoding(root:HTMLElement,paper:DashboardPaper) {
   const match=(r:Q2Ref)=>r.interviewId===source?.interviewId && r.segmentId===segment?.id;
   const pendingSetup=()=>!!QualitativeSetup.pendingReview(paper,qualitativeDrafts.get(paperId)?.draft);
   function changed() {
-    root.toggleAttribute('data-coding-unsaved',dirty || pendingForm || !!decisionName || !!decisionNote || checked);
+    const unsaved=dirty || pendingForm || !!decisionName || !!decisionNote || checked;
+    root.toggleAttribute('data-coding-unsaved',unsaved);
+    if (unsaved) window.addEventListener('beforeunload',guardUnsavedCoding);
+    else window.removeEventListener('beforeunload',guardUnsavedCoding);
     const mark=find('[data-q2-dirty]');
     if (mark) mark.textContent=uiText(dirty || pendingForm ? 'שינויים שטרם נשמרו' :
       result.selected?.status==='draft' ? 'הטיוטה נשמרה' : 'שמרו את טיוטת הקידוד כדי להמשיך מאוחר יותר.');
@@ -208,6 +210,7 @@ async function mountQualitativeCoding(root:HTMLElement,paper:DashboardPaper) {
   async function loadVersion(versionId='') {
     const token=++request;
     root.removeAttribute('data-coding-unsaved');
+    window.removeEventListener('beforeunload',guardUnsavedCoding);
     root.setAttribute('aria-busy','true');
     root.innerHTML=`<p role="status">${t('טוען קידוד…')}</p>`;
     try {
