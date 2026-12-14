@@ -172,7 +172,26 @@ const persist = (s) => api('/api/state', { state: s, rev: s.rev });
         assert.deepEqual(confirmedInterview.interview.selected.approvedBy, { source: 'self', name: 'BB' });
         assert.equal(confirmedInterview.state.qualitativeInterviews, undefined);
         assert.doesNotMatch(JSON.stringify(await api(q1 + '?paperId=p1')), /Kept marker|Translated synthetic case|Synthetic only/);
-        s = confirmedInterview.state;
+        const q2 = '/api/qualitative-coding';
+        const q2Read = q2 + '?paperId=p1';
+        const eligible = await api(q1, { ...version, expectedRevision: 2, researcherName: 'BB',
+            segments: [{ ...version.segments[0], speaker: 'participant' }] });
+        const reference = { interviewId: interviewIds.interviewId, versionId: eligible.interview.selected.id };
+        const term = { id: crypto.randomUUID(), name: 'Local coding', definition: 'Synthetic definition', inclusion: 'Use', exclusion: 'Omit' };
+        const record = { ...reference, id: crypto.randomUUID(), segmentId: version.segments[0].id, participantCode: 'P01', codeId: term.id,
+            start: sourceText.indexOf('דוגמה'), end: sourceText.indexOf('דוגמה') + 5, quote: 'דוגמה', observation: 'ordinary',
+            itemIds: [question.id], emergent: false, context: 'Synthetic context', rationale: 'Explicit example', alternatives: '', notes: '' };
+        const submission = { action: 'submit', paperId: 'p1', expectedRevision: 0, draft: { setupVersionId: approvedSetup.current.id,
+                sources: [reference], codes: [term], assignments: [record], skipped: [], memo: 'Confidential analysis' } };
+        const toReview = await api(q2, submission);
+        assert.equal(toReview.selected.status, 'in-review');
+        const approvedCoding = await api(q2, { action: 'approve', paperId: 'p1', expectedRevision: 1, versionId: toReview.selected.id,
+            researcherName: 'RC', reviewedByHuman: true, note: 'Reviewed locally' });
+        assert.deepEqual(approvedCoding.selected.decision.actor, { source: 'self', name: 'RC' });
+        assert.equal(approvedCoding.state.qualitativeCoding, undefined);
+        assert.equal((await api(q2Read)).readyForCategories, true);
+        assert.equal((await api(q2 + '?paperId=p2')).selected, undefined);
+        s = approvedCoding.state;
         let conflict = await api('/api/state', { state: s, rev: s.rev - 1 }, false);
         assert.match(conflict.error, /השתנו/);
         for (let i = 1; i <= 2; i++)
@@ -299,7 +318,9 @@ const persist = (s) => api('/api/state', { state: s, rev: s.rev });
         assert.equal(manifest.scope, 'paper');
         assert.equal(scopedState.papers.length, 1);
         assert.equal(scopedState.qualitativeInterviews.length, 1);
-        assert.deepEqual(scopedState.qualitativeInterviews[0].current, confirmedInterview.interview.selected);
+        assert.deepEqual(scopedState.qualitativeInterviews[0].current, eligible.interview.selected);
+        assert.deepEqual(scopedState.qualitativeInterviews[0].history[0], confirmedInterview.interview.selected);
+        assert.deepEqual(scopedState.qualitativeCoding[0].current, approvedCoding.selected);
         assert.equal(scopedState.papers[0].id, 'p1');
         assert.ok(scopedState.files.every((f) => f.paperId === 'p1' || !f.paperId));
         assert.equal(scopedState.conversations.length, 1);
@@ -341,7 +362,10 @@ const persist = (s) => api('/api/state', { state: s, rev: s.rev });
         assert.deepEqual(fresh.papers[0].qualitativeSetup, approvedSetup);
         assert.equal(fresh.qualitativeInterviews, undefined);
         const restoredInterview = (await api(q1Read)).interview;
-        assert.deepEqual(restoredInterview, confirmedInterview.interview);
+        assert.deepEqual(restoredInterview, eligible.interview);
+        assert.deepEqual((await api(q2Read)).selected, approvedCoding.selected);
+        assert.equal(fresh.qualitativeCoding, undefined);
+        assert.equal((await fetch(base + q2Read)).status, 403);
         assert.equal(restoredInterview.sourceText, sourceText);
         assert.equal((await fetch(base + q1Read)).status, 403);
         assert.equal(fresh.chapters[0].content, s.chapters[0].content);

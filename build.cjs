@@ -20,6 +20,7 @@ for (const name of [
     'qualitative-setup',
     'transcript-review',
     'qualitative-interviews',
+    'qualitative-coding',
     'research-links',
     'conversation-storage',
     'workspace-actions',

@@ -160,3 +160,11 @@ Bind the chosen method to every applicable question and objective in the approve
 Continue in the existing private interview workflow on top of `6119fc0`. Accept authorized transcripts and support manual transcription with local playback. Only store the submitted text, consent and source metadata. Keep recordings on the researcher's device. Never infer speakers, timestamps, translations or findings.
 
 Keep the original text, segment IDs and previous approvals intact. Store speaker roles, language notes, time references, corrections and optional translations alongside their segments. Require review of uncertainty and corrections, a whole-interview summary and memo, and explicit researcher confirmation for new approvals. Tie readiness for coding to the current approved setup and approved transcript version. Preserve access to earlier transcripts even when review is pending. See [Q1 verification criteria](Q1-INTERVIEWS.md).
+
+## ADR-030
+
+**14 December 2026 · Study-level Q2 coding and evidence review**
+
+Use the approved Q0 setup and current Q1 transcripts as the authority for [Q2](Q2-CODING.md). Store private, versioned coding by study. A quotation is an exact range of the approved participant text. Keep the imported line and translations separately accessible. Retain multiple codes and alternative interpretations without inferring findings. Require explicit inclusion and exclusion rules for codebook thematic analysis. Support evolving definitions for other methods.
+
+Freeze submissions for a separate researcher decision. Derive attribution from the same trusted source as Q0 and Q1. Keep earlier versions readable when evidence changes. Withhold readiness on stale or incomplete dependencies. A replacement draft may retain unchanged evidence with the same setup and source IDs. Never silently retarget a quotation. Keep Q3 and GitHub publication outside this work.

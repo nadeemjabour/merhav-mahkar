@@ -14,6 +14,7 @@ The owner approved the plan and requested implementation in stages. These decisi
 | M04.2 | Order approved after M04.1 and before M05. On 12 December 2026 the owner authorized starting the [localization work](docs/milestones/M04.2/README.md) within the existing workflows and exports. Milestone acceptance remains pending. |
 | M05 · Q0 | 14 December 2026 · Continue locally with the [first Q0 change](docs/Q0-REVIEW.md) while the localization follow-up awaits review. The owner then authorized continuing locally with [method selection, adaptations and context gaps](docs/Q0-METHODOLOGY.md). Approved the [three local Q0 review tasks](docs/Q0-APPROVAL.md) covering the approver, analysis links and review after changes. Defer GitHub integration. |
 | M05 · Q1 | 14 December 2026 · Proceed locally from the Q0 checkpoint with [interviews, transcripts and familiarization](docs/Q1-INTERVIEWS.md). Keep the work separate from publication, hosted processing, Q2 coding and approval of any actual study. |
+| M05 · Q2 | 14 December 2026 · Proceed locally with [systematic qualitative coding](docs/Q2-CODING.md) following Q1. This authorizes software work only. Study decisions remain with the researcher. GitHub integration and deployment remain deferred. |
 | Remaining M05 and M06–M08 | Planned. Each stage requires its own scope and approval. |
 
 See the [milestone index](PLAN-START-HERE.md) for the implementation records and the [project status](docs/PROJECT_STATUS.md) for outstanding checks.

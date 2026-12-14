@@ -11,7 +11,7 @@ function linkedPaperIds(record, state) {
     return [...ids];
 }
 const collections = ['chapters', 'tasks', 'notes', 'files', 'deletedFiles', 'tools', 'sources',
-    'opportunities', 'submissions', 'requirements', 'analyses', 'qualitativeInterviews'];
+    'opportunities', 'submissions', 'requirements', 'analyses', 'qualitativeInterviews', 'qualitativeCoding'];
 function validateStudyLinks(next, previous = { papers: [] }) {
     const papers = new Set(next.papers.map(item => item.id));
     const oldPapers = new Set(previous.papers.map(item => item.id));

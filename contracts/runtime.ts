@@ -41,6 +41,7 @@ export interface RuntimeState {
   drafts: { key: string; date: string; data: { content?: string; [key: string]: unknown } }[];
   rev: number;
   qualitativeInterviews?: Interview[];
+  qualitativeCoding?: import('./qualitative-coding.js').CodingRegister[];
   conversations?: ConversationRecord[];
   conversationObjectKeys?: Record<string, string>;
 }

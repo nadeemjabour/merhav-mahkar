@@ -205,15 +205,14 @@ function save(state:InterviewState, input:ImportRequest | VersionRequest, stamp:
   throw Error('פעולת תמלול אינה נתמכת.');
 }
 
-function publicState<T extends object>(value:T & {qualitativeInterviews?:unknown}) {
-  if (!value || typeof value !== 'object' || !Object.hasOwn(value, 'qualitativeInterviews')) return value;
-  const {qualitativeInterviews, ...publicValue} = value;
+function publicState<T extends object>(value:T & {qualitativeInterviews?:unknown;qualitativeCoding?:unknown}) {
+  if (!value || typeof value !== 'object' || (!Object.hasOwn(value, 'qualitativeInterviews') && !Object.hasOwn(value,'qualitativeCoding'))) return value;
+  const {qualitativeInterviews, qualitativeCoding, ...publicValue} = value;
   return publicValue;
 }
 
-function publicResponse<T extends object>(value:T & {state?:object; qualitativeInterviews?:unknown}) {
-  return value?.state && Object.hasOwn(value.state, 'qualitativeInterviews')
-    ? {...value, state:publicState(value.state)} : publicState(value);
+function publicResponse<T extends object>(value:T & {state?:object; qualitativeInterviews?:unknown; qualitativeCoding?:unknown}) {
+  return value?.state ? {...publicState(value), state:publicState(value.state)} : publicState(value);
 }
 
 function preserveOnStateSave(previous:InterviewState, next:InterviewState) {

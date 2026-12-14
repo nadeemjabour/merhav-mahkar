@@ -358,6 +358,11 @@ test('local authorization reuses membership checks without loading hosted data',
   const interview = await handle(req('/api/qualitative-interviews',{method:'POST',headers:{
     cookie:'rw-access=valid','x-q0-account-ref':'wrong',origin:'https://workspace.example'
   }}));
+  const coding=await handle(req('/api/qualitative-coding',{method:'POST',headers:{
+    cookie:'rw-access=valid','x-q0-account-ref':'wrong',origin:'https://workspace.example'
+  }}));
+  assert.equal(coding.status,200);
+  assert.equal(coding.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
   assert.equal(interview.status,200);
   assert.equal(interview.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
   assert.equal(write.headers.get('X-Q0-Account-Ref'),createHash('sha256')

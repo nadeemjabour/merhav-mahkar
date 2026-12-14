@@ -560,14 +560,37 @@ class Bucket {
   assert.equal(archived.interview.selected.status, 'approved');
   assert.equal(archived.interview.sourceText, intake.sourceText);
 
+  const currentTranscript=await writeInterview({...revised,approve:true,expectedRevision:3,setupVersionId:reviewed.current.id});
+  const q2='/api/qualitative-coding';
+  const q2Read=q2+'?paperId='+study.id;
+  const sourceRef={interviewId:intake.interviewId,versionId:currentTranscript.interview.selected.id};
+  const passage=currentTranscript.interview.selected.segments[1];
+  const term={id:crypto.randomUUID(),name:'Return',definition:'Synthetic example',inclusion:'Return',exclusion:'Leave'};
+  const evidence={...sourceRef,id:crypto.randomUUID(),segmentId:passage.id,codeId:term.id,participantCode:'P01',
+    start:0,end:passage.text.length,quote:passage.text,itemIds:[],emergent:true,observation:'minority',
+    context:'After a prompt',rationale:'Stated experience',alternatives:'',notes:''};
+  const payload={paperId:study.id,action:'submit',expectedRevision:0,draft:{setupVersionId:reviewed.current.id,
+    codes:[term],assignments:[evidence],skipped:[],sources:[sourceRef],memo:'Private coding memo'}};
+  const sent=await (await request(q2,payload)).json();
+  const decision={paperId:study.id,action:'approve',expectedRevision:1,versionId:sent.selected.id,
+    reviewedByHuman:true,note:'Test review',researcherName:'Ignored'};
+  const q2Approved=await (await request(q2,decision)).json();
+  assert.deepEqual(q2Approved.selected.decision.actor,{source:'account',reference:env.Q0_ACCOUNT_REF});
+  assert.equal(q2Approved.readyForCategories,true);
+  const replay=await worker.fetch(new Request('https://example.test'+q2,{method:'POST',body:JSON.stringify(decision)}),env);
+  assert.equal(replay.status,409);
+  assert.equal((await (await request(q2+'?paperId=paper1')).json()).selected,undefined);
   const stateAfterInterviews = await (await request('/api/state')).json();
+  assert.equal(stateAfterInterviews.qualitativeCoding,undefined);
+  assert.doesNotMatch(JSON.stringify(stateAfterInterviews),/Private coding memo/);
   assert.equal(stateAfterInterviews.qualitativeInterviews, undefined);
   assert.ok(!JSON.stringify(stateAfterInterviews).includes(intake.sourceText));
   await request('/api/state', {
     rev: stateAfterInterviews.rev,
-    state: { ...stateAfterInterviews, qualitativeInterviews: [] },
+    state: { ...stateAfterInterviews, qualitativeInterviews: [],qualitativeCoding:[] },
   });
   assert.equal((await readInterviews(study.id)).interviews.length, 1);
+  assert.deepEqual((await (await request(q2Read)).json()).selected,q2Approved.selected);
   const transcriptBackupBytes = await (await request('/api/backup?paperId=' + study.id)).arrayBuffer();
   const transcriptBackup = await JSZip.loadAsync(transcriptBackupBytes);
   const transcriptSnapshot = JSON.parse(await transcriptBackup.file('state.json').async('string'));
@@ -576,6 +599,7 @@ class Bucket {
     [intake.interviewId],
   );
   assert.equal(transcriptSnapshot.qualitativeInterviews[0].sourceText, intake.sourceText);
+  assert.deepEqual(transcriptSnapshot.qualitativeCoding[0].current,q2Approved.selected);
   const restoredTranscript = await worker.fetch(
     new Request('https://example.test/api/restore', {
       method: 'POST',
@@ -585,6 +609,7 @@ class Bucket {
     env,
   );
   assert.equal(restoredTranscript.status, 200, await restoredTranscript.text());
+  assert.deepEqual((await (await request(q2Read)).json()).selected,q2Approved.selected);
   assert.equal(
     (await readInterviews(study.id, { interviewId: intake.interviewId })).interview.selected.number,
     2,

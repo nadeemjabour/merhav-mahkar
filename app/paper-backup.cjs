@@ -35,6 +35,8 @@ function selectPaperBackup(state, paperId) {
         'qualitativeInterviews',
     ])
         result[key] = clone((state[key] || []).filter((r) => r.paperId === paperId));
+    if (state.qualitativeCoding)
+        result.qualitativeCoding = clone(state.qualitativeCoding.filter(r => r.paperId === paperId));
     for (let key of ['tools', 'sources', 'opportunities'])
         result[key] = (state[key] || [])
             .filter((r) => linkedPaperIds(r, state).includes(paperId))

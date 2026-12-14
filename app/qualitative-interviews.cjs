@@ -217,14 +217,13 @@ function save(state, input, stamp, approvalAccount) {
     throw Error('פעולת תמלול אינה נתמכת.');
 }
 function publicState(value) {
-    if (!value || typeof value !== 'object' || !Object.hasOwn(value, 'qualitativeInterviews'))
+    if (!value || typeof value !== 'object' || (!Object.hasOwn(value, 'qualitativeInterviews') && !Object.hasOwn(value, 'qualitativeCoding')))
         return value;
-    const { qualitativeInterviews, ...publicValue } = value;
+    const { qualitativeInterviews, qualitativeCoding, ...publicValue } = value;
     return publicValue;
 }
 function publicResponse(value) {
-    return value?.state && Object.hasOwn(value.state, 'qualitativeInterviews')
-        ? { ...value, state: publicState(value.state) } : publicState(value);
+    return value?.state ? { ...publicState(value), state: publicState(value.state) } : publicState(value);
 }
 function preserveOnStateSave(previous, next) {
     if (previous.qualitativeInterviews)

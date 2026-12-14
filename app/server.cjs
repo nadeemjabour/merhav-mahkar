@@ -6,6 +6,7 @@ const { DatabaseSync } = require('node:sqlite');
 if (fs.existsSync('.env.local'))
     process.loadEnvFile('.env.local');
 const renderWorkspace = require('./render-workspace.cjs');
+const coding = require('./qualitative-coding.cjs');
 const qualitativeInterviews = require('./qualitative-interviews.cjs');
 const { validateStudyLinks } = require('./research-links.cjs');
 const validateConversations = require('./conversation-storage.cjs').validateConversations;
@@ -453,6 +454,22 @@ const server = http.createServer(async (req, res) => {
         }
         if (req.method === 'GET' && u.pathname === '/api/state')
             return json(res, 200, { ...read(), storage: folder });
+        if (u.pathname === '/api/qualitative-coding') {
+            try {
+                if (req.method === 'GET')
+                    return json(res, 200, coding.read(read(), { paperId: u.searchParams.get('paperId') || '', versionId: u.searchParams.get('versionId') || '' }));
+                if (req.method !== 'POST')
+                    return json(res, 405, { error: 'פעולה לא נתמכת' });
+                const input = await body(req);
+                const state = read();
+                coding.save(state, input, new Date().toISOString(), approvalAccount);
+                const saved = save(state, state.rev);
+                return json(res, 200, { state: saved, ...coding.read(saved, { paperId: input.paperId }) });
+            }
+            catch (error) {
+                return json(res, error.status || 400, { error: error.message });
+            }
+        }
         if (u.pathname === '/api/qualitative-interviews') {
             if (req.method === 'GET')
                 return json(res, 200, qualitativeInterviews.read(read(), Object.fromEntries(u.searchParams)));
@@ -512,6 +529,7 @@ const server = http.createServer(async (req, res) => {
             }
             require('./qualitative-setup.cjs').preserveOnStateSave(old, s);
             qualitativeInterviews.preserveOnStateSave(old, s);
+            coding.preserveOnStateSave(old, s);
             log(s, 'נשמר עדכון');
             return json(res, 200, save(s, b.rev));
         }
@@ -689,6 +707,7 @@ const server = http.createServer(async (req, res) => {
             const zip = await JSZip.loadAsync(payload);
             let s = JSON.parse(await zip.file('state.json').async('string'));
             qualitativeInterviews.validateBackup(s);
+            coding.validateBackup(s);
             for (const k of Object.keys(blank()))
                 if (!Array.isArray(s[k]))
                     throw Error('גיבוי לא תקין');
@@ -701,8 +720,10 @@ const server = http.createServer(async (req, res) => {
                 ...(s.deletedFiles || []).filter((file) => manifest.includesRecycledFileBytes || zip.file('files/' + file.id)),
             ];
             validateConversations(restoredChats, s, scope ? manifest.paperId : undefined);
-            if (scope)
+            if (scope) {
                 s = require('./paper-backup.cjs').mergePaperBackup(old, s, manifest.paperId);
+                coding.validateBackup(s);
+            }
             validateStudyLinks(s, old);
             const staged = [];
             for (const f of incomingFiles) {

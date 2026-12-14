@@ -8,6 +8,7 @@ import type {
   Upload,
   Reassign,
 } from '../contracts/runtime.js';
+import type { CodingSave } from '../contracts/qualitative-coding.js';
 import type { InterviewQuery, ImportRequest, VersionRequest } from '../contracts/qualitative.js';
 import type { DocumentLanguage } from '../contracts/documents.js';
 const http: typeof import('node:http') = require('node:http'),
@@ -22,6 +23,7 @@ const renderWorkspace: (options: {
   approvalAccount?: string;
   localChatSpeech: boolean;
 }) => string = require('./render-workspace.cjs');
+const coding:typeof import('./qualitative-coding.cjs') = require('./qualitative-coding.cjs');
 const qualitativeInterviews: typeof import('./qualitative-interviews.cjs') = require('./qualitative-interviews.cjs');
 const { validateStudyLinks }: typeof import('./research-links.cjs') = require('./research-links.cjs');
 const validateConversations: typeof import('./conversation-storage.cjs').validateConversations =
@@ -511,6 +513,19 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && u.pathname === '/api/state')
       return json(res, 200, { ...read(), storage: folder });
+    if (u.pathname === '/api/qualitative-coding') {
+      try {
+        if (req.method==='GET') return json(res,200,coding.read(read(),{paperId:u.searchParams.get('paperId') || '',versionId:u.searchParams.get('versionId') || ''}));
+        if (req.method!=='POST') return json(res,405,{error:'פעולה לא נתמכת'});
+        const input=await body<CodingSave>(req);
+        const state=read();
+        coding.save(state,input,new Date().toISOString(),approvalAccount);
+        const saved=save(state,state.rev);
+        return json(res,200,{state:saved,...coding.read(saved,{paperId:input.paperId})});
+      } catch (error) {
+        return json(res,(error as RequestError).status || 400,{error:(error as RequestError).message});
+      }
+    }
     if (u.pathname === '/api/qualitative-interviews') {
       if (req.method === 'GET')
         return json(
@@ -573,6 +588,7 @@ const server = http.createServer(async (req, res) => {
       }
       require('./qualitative-setup.cjs').preserveOnStateSave(old, s);
       qualitativeInterviews.preserveOnStateSave(old, s);
+      coding.preserveOnStateSave(old,s);
       log(s, 'נשמר עדכון');
       return json(res, 200, save(s, b.rev));
     }
@@ -769,6 +785,7 @@ const server = http.createServer(async (req, res) => {
       const zip = await JSZip.loadAsync(payload);
       let s: RuntimeState = JSON.parse(await zip.file('state.json')!.async('string'));
       qualitativeInterviews.validateBackup(s);
+      coding.validateBackup(s);
       for (const k of Object.keys(blank())) if (!Array.isArray(s[k])) throw Error('גיבוי לא תקין');
       const old = read(),
         manifest = zip.file('backup.json')
@@ -783,7 +800,10 @@ const server = http.createServer(async (req, res) => {
         ),
       ];
       validateConversations(restoredChats, s, scope ? manifest.paperId : undefined);
-      if (scope) s = require('./paper-backup.cjs').mergePaperBackup(old, s, manifest.paperId);
+      if (scope) {
+        s = require('./paper-backup.cjs').mergePaperBackup(old, s, manifest.paperId);
+        coding.validateBackup(s);
+      }
       validateStudyLinks(s, old);
       const staged: [string, Buffer][] = [];
       for (const f of incomingFiles) {
