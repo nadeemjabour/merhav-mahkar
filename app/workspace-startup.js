@@ -9,12 +9,12 @@ function applyWorkspaceDeepRoute() {
     const materials = materialsLibraryRoute(hash);
     if (materials)
         return materials;
-    const codingRoute = hash.match(/^#analyses\/qualitative\/([^/]+)\/(coding|categories)$/);
+    const codingRoute = hash.match(/^#analyses\/qualitative\/([^/]+)\/(coding|categories|themes)$/);
     if (codingRoute) {
         const study = S.papers.find(paper => encodeURIComponent(paper.id) === codingRoute[1]);
         if (!study)
             return '';
-        go('qualitative', study.id, { coding: codingRoute[2] === 'coding', categories: codingRoute[2] === 'categories' });
+        go('qualitative', study.id, { coding: codingRoute[2] === 'coding', categories: codingRoute[2] === 'categories', themes: codingRoute[2] === 'themes' });
         return 'qualitative';
     }
     const qualitativeRoute = hash.match(/^#analyses\/qualitative(?:\/([^/]+)(?:\/(interviews)(?:\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?)?)?)?$/);

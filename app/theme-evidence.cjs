@@ -22,13 +22,18 @@ function trace(theme, source) {
     const participants = new Set(), passages = new Set(), codes = new Set();
     const seen = new Set(), represented = new Set();
     let support = 0, contradictions = 0, pending = 0;
+    let firstPending;
+    function needsDecision(categoryId, assignmentId, field) {
+        pending++;
+        firstPending ??= { categoryId, assignmentId, field };
+    }
     for (const choice of theme.evidence) {
         const k = key(choice.categoryId, choice.assignmentId);
         const prior = source.links.get(k);
         const assignment = source.assignments.get(choice.assignmentId);
         seen.add(k);
         if (choice.role !== prior.role && !choice.reason.trim())
-            pending++;
+            needsDecision(choice.categoryId, choice.assignmentId, 'reason');
         if (choice.role === 'set-aside')
             continue;
         if (choice.role === 'support')
@@ -43,11 +48,11 @@ function trace(theme, source) {
     for (const id of theme.categoryIds) {
         for (const { assignmentId } of source.categories.get(id).evidence) {
             if (!seen.has(key(id, assignmentId)) && requiresReview(source, id, assignmentId))
-                pending++;
+                needsDecision(id, assignmentId, 'role');
         }
     }
     return { participants: [...participants], passages: passages.size, codes: [...codes], represented,
-        support, contradictions, pending };
+        support, contradictions, pending, firstPending };
 }
 // Stable depth-first order, with an iterative walk to handle long chains in imported data.
 function order(themes) {

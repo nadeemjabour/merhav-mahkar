@@ -209,7 +209,7 @@ async function mountQualitativeCategories(root, paper) {
       <strong>${t('החלטת החוקר')}</strong> <bdi>${esc(date(v.decision.at))}</bdi>
       ${qualitativeAttribution({ approvedBy: v.decision.actor }, '', 'נבדק על ידי')}
       ${copy(v.decision.note)}</section>` : ''}
-    ${!draft && !stale && result.readyForThemes ? `<p class="qualitative-notice" data-q3-ready>${t('הקטגוריות מוכנות לבדיקת תמות.')}</p>` : ''}`;
+    ${!draft && !stale && result.readyForThemes ? `<p class="qualitative-notice" data-q3-ready>${t('הקטגוריות מוכנות לבדיקת תמות.')} ${action('themes', 'פיתוח תמות')}</p>` : ''}`;
     }
     function guidance() {
         const method = source.method;
@@ -696,6 +696,8 @@ async function mountQualitativeCategories(root, paper) {
             return;
         if (key === 'reload')
             return load();
+        if (key === 'themes')
+            return go('qualitative', paperId, { themes: true });
         if (key === 'coding')
             return go('qualitative', paperId, { coding: true });
         if (key === 'setup')

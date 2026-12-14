@@ -23,12 +23,17 @@ function trace(theme:Theme,source:SourceIndex) {
   const participants=new Set<string>(), passages=new Set<string>(), codes=new Set<string>();
   const seen=new Set<string>(), represented=new Set<string>();
   let support=0,contradictions=0,pending=0;
+  let firstPending:{categoryId:string;assignmentId:string;field:'role'|'reason'}|undefined;
+  function needsDecision(categoryId:string,assignmentId:string,field:'role'|'reason') {
+    pending++;
+    firstPending??={categoryId,assignmentId,field};
+  }
   for (const choice of theme.evidence) {
     const k=key(choice.categoryId,choice.assignmentId);
     const prior=source.links.get(k)!;
     const assignment=source.assignments.get(choice.assignmentId)!;
     seen.add(k);
-    if (choice.role!==prior.role && !choice.reason.trim()) pending++;
+    if (choice.role!==prior.role && !choice.reason.trim()) needsDecision(choice.categoryId,choice.assignmentId,'reason');
     if (choice.role==='set-aside') continue;
     if (choice.role==='support') support++;
     else contradictions++;
@@ -39,11 +44,11 @@ function trace(theme:Theme,source:SourceIndex) {
   }
   for (const id of theme.categoryIds) {
     for (const {assignmentId} of source.categories.get(id)!.evidence) {
-      if (!seen.has(key(id,assignmentId)) && requiresReview(source,id,assignmentId)) pending++;
+      if (!seen.has(key(id,assignmentId)) && requiresReview(source,id,assignmentId)) needsDecision(id,assignmentId,'role');
     }
   }
   return {participants:[...participants],passages:passages.size,codes:[...codes],represented,
-    support,contradictions,pending};
+    support,contradictions,pending,firstPending};
 }
 
 // Stable depth-first order, with an iterative walk to handle long chains in imported data.

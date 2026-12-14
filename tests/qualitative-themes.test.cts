@@ -52,9 +52,11 @@ test('Q4 requires review of minority and contrary accounts and explains role cha
   for (const pos of [0,theme.evidence.length-1]) {
     const [link]=theme.evidence.splice(pos,1);
     assert.equal(Evidence.trace(theme,data).pending,1);
+    assert.deepEqual(Evidence.trace(theme,data).firstPending,{categoryId:link.categoryId,assignmentId:link.assignmentId,field:'role'});
     assert.throws(()=>Themes.save(state,submit,'omitted'),{message:Themes.errors.countercases});
     theme.evidence.splice(pos,0,{...link,role:'set-aside'});
     assert.throws(()=>Themes.save(state,submit,'silent'),{message:Themes.errors.countercases});
+    assert.deepEqual(Evidence.trace(theme,data).firstPending,{categoryId:link.categoryId,assignmentId:link.assignmentId,field:'reason'});
     theme.evidence[pos].role=link.role==='support'?'contradiction':'support';
     assert.throws(()=>Themes.save(state,submit,'reversed'),{message:Themes.errors.countercases});
     theme.evidence[pos].role='set-aside';
@@ -62,6 +64,32 @@ test('Q4 requires review of minority and contrary accounts and explains role cha
   }
   assert.deepEqual(Evidence.trace(theme,data).participants,['P01']);
   Themes.save(state,submit,'explained');
+});
+
+test('Q4 reviews overlapping categories independently and counts the same passages once',()=>{
+  const {theme,prior,state,draft,submit,read}=study();
+  const category={...prior.category,id:crypto.randomUUID(),name:'Second grouping'};
+  prior.draft.categories.push(category);
+  Categories.save(state,{...prior.submit,replaces:prior.read().selected!.id,expectedRevision:2},'revision');
+  Categories.save(state,prior.decision(),'approved');
+  const scope=read().source!;
+  draft.categoryVersionId=scope.categoryVersionId;
+  theme.categoryIds.push(category.id);
+  const index=Evidence.index(scope);
+  const missing=Evidence.trace(theme,index);
+  assert.equal(missing.firstPending!.categoryId,category.id);
+  assert.equal(missing.pending,4);
+  assert.throws(()=>Themes.save(state,submit,'missing'),{message:Themes.errors.countercases});
+  const other=theme.evidence.map(e=>({...e,categoryId:category.id}));
+  theme.evidence.push(...other.map(e=>({...e,role:'set-aside' as const,reason:'No evidence retained'})));
+  assert.throws(()=>Themes.save(state,submit,'unrepresented'),{message:Themes.errors.evidence});
+  theme.evidence.splice(4,4,...other);
+  const stats=Evidence.trace(theme,index);
+  assert.equal(stats.passages,3);
+  assert.equal(stats.support,4);
+  assert.equal(stats.represented.size,2);
+  assert.equal(stats.firstPending,undefined);
+  Themes.save(state,submit,'review');
 });
 
 test('Q4 rejects invented evidence, counts, links, quantitative-only items, duplicate or foreign IDs',()=>{
