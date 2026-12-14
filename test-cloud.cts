@@ -512,7 +512,15 @@ class Bucket {
   await rejectedSetup(setupAction(3, setupReadyDraft, true, readyIds));
   assert.equal((await readInterviews(study.id)).setupApproved, false);
   setupReadyDraft.items[1].availableEvidence = 'Approved synthetic transcript';
-  await request('/api/workspace', setupAction(3, setupReadyDraft, true, readyIds));
+  await rejectedSetup(setupAction(3, setupReadyDraft, true, readyIds));
+  assert.equal((await readInterviews(study.id)).setupReviewPending,true);
+  await request('/api/workspace', {...setupAction(3, setupReadyDraft, true, readyIds),reviewedVersionId:approved.id});
+  const reviewed = await readSetup();
+  assert.equal(reviewed.current.review.previousId,approved.id);
+  assert.deepEqual(reviewed.current.review.removedIds,[ids[1]]);
+  assert.deepEqual(reviewed.current.review.affectedIds,[setupReadyDraft.items[1].id]);
+  assert.deepEqual(reviewed.history,[approved]);
+  assert.equal((await readInterviews(study.id)).setupReviewPending,undefined);
   assert.equal((await readInterviews(study.id)).setupApproved, true);
 
   const revised = {

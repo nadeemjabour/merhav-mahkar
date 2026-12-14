@@ -29,23 +29,27 @@ const validationMessages = {
     invalidField: 'השדה האיכותני אינו תקין.',
     invalidChoice: 'הבחירה האיכותנית אינה תקינה.',
     invalidDraft: 'טיוטת ניתוח אינה תקינה.',
-    staleWording: 'שאלות המחקר או המטרות עודכנו. טענו את הנוסחים העדכניים לפני השמירה.',
+    staleWording: 'פרטי המחקר השתנו. עדכנו את ההגדרה מהמחקר לפני השמירה.',
     invalidItem: 'מזהה שאלה או מטרה אינו תקין.',
     preserveWording: 'יש לשמור על נוסח השאלות והמטרות של המחקר.',
     studyNotFound: 'המחקר לא נמצא.',
     staleRevision: 'ההגדרה האיכותנית עודכנה בחלון אחר. פתחו את הגרסה העדכנית.',
+    review: 'בדקו כיצד השינויים משפיעים על העבודה הקודמת וסמנו שבדקתם לפני האישור.',
     researcherName: 'הזינו שם או ראשי תיבות לאישור זה, עד 80 תווים.',
     invalidDecision: 'החלטת השמירה אינה תקינה.',
 };
 function sourceWording(paper) {
     const wording = (value) => typeof value === 'string' ? value : Array.isArray(value) ? value.join('\n') : '';
-    return { objective: wording(paper.goal), question: wording(paper.questions) };
+    return { objective: wording(paper.goal), question: wording(paper.questions),
+        ...(typeof paper.method === 'string' && paper.method ? { design: paper.method } : {}),
+        ...(paper.language ? { language: paper.language } : {}) };
 }
 function sourceItems(source) {
-    return Object.entries(source).flatMap(([kind, text]) => text.split(/\r?\n/).filter(line => line.trim()).map(original => ({ kind, original })));
+    return Object.entries({ objective: source.objective, question: source.question }).flatMap(([kind, text]) => text.split(/\r?\n/).filter(line => line.trim()).map(original => ({ kind, original })));
 }
 function sameSource(left, right) {
-    return left?.question === right.question && left?.objective === right.objective;
+    return left?.question === right.question && left?.objective === right.objective &&
+        left?.design === right.design && left?.language === right.language;
 }
 function newItem(kind, original = '', origin = 'manual') {
     return { id: crypto.randomUUID(), kind, original, origin, classification: 'undetermined', rationale: '',
@@ -65,7 +69,15 @@ function syncSource(draft, paper) {
     const source = sourceWording(paper);
     const match = sourceMatcher(draft.items);
     const imported = sourceItems(source).map(({ kind, original }) => match(kind, original) ?? newItem(kind, original, 'project'));
-    return { ...draft, paperId: paper.id, source, items: [...imported, ...draft.items.filter(item => item.origin === 'manual')] };
+    const context = { ...draft.context };
+    // Only update inherited values. Keep the researcher's own context edits.
+    if (draft.source) {
+        if (context.design === (draft.source.design || ''))
+            context.design = source.design || '';
+        if (context.reportLanguage === (draft.source.language || ''))
+            context.reportLanguage = source.language || '';
+    }
+    return { ...draft, paperId: paper.id, source, context, items: [...imported, ...draft.items.filter(item => item.origin === 'manual')] };
 }
 function createDraft(paper, saved) {
     if (saved) {
@@ -232,6 +244,69 @@ function checkItemIds(state, paper, items) {
         }
     }
 }
+function lastApproval(paper) {
+    const setup = paper.qualitativeSetup;
+    return setup?.current.status === 'approved' ? setup.current : setup?.history?.at(-1);
+}
+function pendingReview(paper, draft = paper.qualitativeSetup?.current) {
+    const prior = lastApproval(paper);
+    if (!prior || !draft)
+        return;
+    const source = sourceWording(paper);
+    if (draft === prior && sameSource(prior.source, source))
+        return;
+    const changes = new Set();
+    const affected = new Set();
+    const oldItems = new Map(prior.items.map(item => [item.id, item]));
+    const wording = prior.source.objective !== source.objective || prior.source.question !== source.question;
+    const context = prior.source.design !== source.design || prior.source.language !== source.language ||
+        contextFields.some(key => draft.context[key] !== prior.context[key]);
+    const methodKeys = ['name', 'approach', 'depth', 'justification', 'adaptation'];
+    if (draft.method.name === 'other')
+        methodKeys.push('otherName');
+    if (draft.method.approach === 'not-applicable')
+        methodKeys.push('approachReason');
+    if (draft.method.depth === 'not-applicable')
+        methodKeys.push('depthReason');
+    const method = methodKeys.some(key => draft.method[key] !== prior.method[key]);
+    if (wording)
+        changes.add('wording');
+    if (context)
+        changes.add('context');
+    if (method)
+        changes.add('method');
+    // Detect edited or removed project lines even before the researcher has synchronized the editor.
+    const match = sourceMatcher(draft.items);
+    const retained = !sameSource(draft.source, source)
+        ? new Set(sourceItems(source).map(({ kind, original }) => match(kind, original)?.id)) : undefined;
+    for (const item of draft.items) {
+        const old = oldItems.get(item.id);
+        oldItems.delete(item.id);
+        if (context || (method && hasQualitativeScope([item])))
+            affected.add(item.id);
+        if (!old || old.original !== item.original || (retained && item.origin === 'project' && !retained.has(item.id))) {
+            changes.add('wording');
+            affected.add(item.id);
+        }
+        if (!old)
+            continue;
+        if (old.classification !== item.classification || old.rationale !== item.rationale ||
+            old.qualitativeComponent !== item.qualitativeComponent || old.quantitativeComponent !== item.quantitativeComponent) {
+            changes.add('classification');
+            affected.add(item.id);
+        }
+        if (old.scope !== item.scope || old.requiredEvidence !== item.requiredEvidence || old.availableEvidence !== item.availableEvidence) {
+            changes.add('evidence');
+            affected.add(item.id);
+        }
+    }
+    if (oldItems.size)
+        changes.add('wording');
+    if (!changes.size)
+        return;
+    return { previousId: prior.id, previousVersion: prior.version, changes: [...changes],
+        affectedIds: [...affected], removedIds: [...oldItems.keys()] };
+}
 function validResearcherName(value) {
     return typeof value === 'string' && value.length <= 80 && !!value.trim() &&
         !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value);
@@ -285,6 +360,12 @@ function save(state, request, stamp, approvalAccount) {
                 throw Error(validationMessages.researcherName);
             current.approvedBy = { source: 'self', name: request.researcherName.trim() };
         }
+        const review = pendingReview(paper, current);
+        if (review) {
+            if (request.reviewedVersionId !== review.previousId)
+                throw Error(validationMessages.review);
+            current.review = review;
+        }
         current.analysisLinks = current.items.map(item => analysisLink(item, current.method));
         current.approvedAt = stamp;
         current.confirmedEvidence = claims;
@@ -309,4 +390,4 @@ function preserveOnStateSave(previous, next) {
     }
 }
 module.exports = { contextFields, classifications, scopes, methods, approaches, depths, validationMessages, sourceWording, sameSource,
-    newItem, syncSource, createDraft, hasQualitativeScope, analysisLink, claimsCoverage, needsEvidenceReview, contextGaps, methodIssue, approvalIssue, approvalError, validResearcherName, save, preserveOnStateSave };
+    newItem, syncSource, createDraft, hasQualitativeScope, analysisLink, claimsCoverage, needsEvidenceReview, contextGaps, methodIssue, approvalIssue, approvalError, lastApproval, pendingReview, validResearcherName, save, preserveOnStateSave };

@@ -1,4 +1,8 @@
-export type Wording = {question:string; objective:string}
+export type Wording = {question:string; objective:string; design?:string; language?:string}
+export type SetupChange = 'wording'|'classification'|'evidence'|'method'|'context';
+export interface SetupReview {
+  previousId:string; previousVersion:number; changes:SetupChange[]; affectedIds:string[]; removedIds:string[];
+}
 export interface SetupItem {
   id:string; kind:string; original:string; origin:string; classification:string;
   rationale:string; requiredEvidence:string; availableEvidence:string; scope:string;
@@ -16,6 +20,7 @@ export interface AnalysisLink {itemId:string; track:string; method:string|null}
 export interface SetupVersion extends SetupDraft {
   analysisLinks?:AnalysisLink[];
   approvedBy?:SetupApprover;
+  review?:SetupReview;
   confirmedEvidence?:string[];
   id:string; version:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;
 }
@@ -30,7 +35,7 @@ export interface SetupState {
 }
 export interface SetupSave {
   paperId:string; expectedRevision:number; draft:SetupDraft; approve:boolean;
-  confirmedEvidence?:string[]; researcherName?:string;
+  confirmedEvidence?:string[]; researcherName?:string; reviewedVersionId?:string;
 }
 export interface Segment {id:string; text:string; review:boolean}
 export interface Transcript {
@@ -57,5 +62,5 @@ export type InterviewDetail = InterviewSummary & {
   sourceText:string; consentConfirmedAt:string; versions:VersionSummary[]; selected:Transcript;
 };
 export interface InterviewResult {
-  setupApproved:boolean; interviews:InterviewSummary[]; interview?:InterviewDetail;
+  setupApproved:boolean; setupReviewPending?:boolean; interviews:InterviewSummary[]; interview?:InterviewDetail;
 }

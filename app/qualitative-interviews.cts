@@ -60,6 +60,7 @@ function read(state:InterviewState, {paperId, interviewId = '', versionId = ''}:
   const paper = study(state, paperId);
   const interviews = (state.qualitativeInterviews || []).filter(interview => interview.paperId === paperId);
   const result:InterviewResult = {setupApproved:setupApproved(paper), interviews:interviews.map(interviewSummary)};
+  if (QualitativeSetup.pendingReview(paper)) result.setupReviewPending = true;
   if (!interviewId) return result;
   const interview = interviews.find(item => item.id === interviewId);
   if (!interview) throw Error('הריאיון לא נמצא במחקר הזה.');

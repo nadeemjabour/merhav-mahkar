@@ -226,6 +226,23 @@ html body main .qualitative-workspace .qualitative-confirm input {
   resize: vertical;
 }
 
+.qualitative-workspace [data-qual-impact]:empty {
+  display: none;
+}
+
+.qualitative-workspace .qualitative-impact {
+  border-inline-start: .25rem solid var(--analysis-purple);
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace .qualitative-impact p {
+  margin: .45rem 0;
+}
+
+.qualitative-workspace .qualitative-impact .qualitative-confirm {
+  background: var(--analysis-card);
+}
+
 .qualitative-workspace .qualitative-link {
   margin: .8rem 0 0;
   border-block-start: 1px solid var(--analysis-line);

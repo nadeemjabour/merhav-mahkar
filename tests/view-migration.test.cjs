@@ -473,7 +473,7 @@ test('Q0 readiness excludes insufficient and unconfirmed legacy records without 
     const ready = () => interviews.read(state, { paperId: paper.id }).setupApproved;
     assert.equal(ready(), false);
     Object.assign(item, { scope: 'complete', availableEvidence: 'Synthetic observation' });
-    setup.save(state, { ...command, expectedRevision: 1, confirmedEvidence: [item.id] }, 'second');
+    setup.save(state, { ...command, expectedRevision: 1, confirmedEvidence: [item.id], reviewedVersionId: paper.qualitativeSetup.current.id }, 'second');
     assert.equal(ready(), true);
     paper.questions = 'A different question';
     assert.equal(ready(), false);
@@ -606,7 +606,7 @@ test('Q0 incomplete method drafts round-trip and method reviews preserve prior a
     assert.deepEqual(paper.qualitativeSetup.current, legacy);
     assert.equal(state.activity.length, 1);
     replacement.method.adaptation = 'Describe the sequence of each narrative';
-    setup.save(state, revise, 'reapproved');
+    setup.save(state, { ...revise, reviewedVersionId: legacy.id }, 'reapproved');
     assert.equal(ready(), true);
     assert.deepEqual(paper.qualitativeSetup.history, [legacy]);
     assert.equal(paper.qualitativeSetup.current.method.otherName, undefined);
@@ -676,4 +676,89 @@ test('Q0 approvals derive every item link from that version and reject a forged 
         assert.equal(new Set(labels).size, 4);
         assert.ok(labels[1].includes(labels[0]) && labels[1].includes(labels[2]));
     }
+});
+test('Q0 compares specific items against the last approval across draft saves and rejects stale review receipts', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const paper = { id: 'study', questions: 'One\nTwo\nThree' };
+    const state = { papers: [paper], activity: [] };
+    const draft = setup.createDraft(paper);
+    setSyntheticFramework(draft);
+    draft.items.forEach((item, i) => Object.assign(item, { classification: i === 2 ? 'quantitative' : 'qualitative',
+        rationale: 'Context', requiredEvidence: 'Observations', availableEvidence: 'Synthetic notes', scope: 'partial' }));
+    const [first, second, third] = draft.items.map(item => item.id);
+    const initial = { paperId: paper.id, expectedRevision: 0, draft, approve: true, confirmedEvidence: [first, second], researcherName: 'A' };
+    setup.save(state, initial, 'first');
+    const original = structuredClone(paper.qualitativeSetup.current);
+    const next = setup.createDraft(paper, original);
+    assert.equal(setup.pendingReview(paper, next), undefined);
+    next.method.name = 'content';
+    assert.deepEqual(setup.pendingReview(paper, next)?.affectedIds, [first, second]);
+    next.method.name = original.method.name;
+    next.context.sampling = 'Revised sample';
+    assert.deepEqual(setup.pendingReview(paper, next)?.affectedIds, [first, second, third]);
+    next.context.sampling = original.context.sampling;
+    next.items[1].rationale = 'Revised classification rationale';
+    assert.deepEqual(setup.pendingReview(paper, next)?.changes, ['classification']);
+    next.items[1].rationale = original.items[1].rationale;
+    next.items[1].availableEvidence = 'Additional synthetic note';
+    const impact = { previousId: original.id, previousVersion: 1, changes: ['evidence'], affectedIds: [second], removedIds: [] };
+    assert.deepEqual(setup.pendingReview(paper, next), impact);
+    setup.save(state, { ...initial, draft: next, approve: false, expectedRevision: 1 }, 'draft');
+    assert.deepEqual(setup.pendingReview(paper), impact);
+    assert.equal(paper.qualitativeSetup.current.approvedBy, undefined);
+    assert.equal(paper.qualitativeSetup.current.review, undefined);
+    const saved = structuredClone(state);
+    const approve = { ...initial, expectedRevision: 2, draft: next, researcherName: 'B' };
+    for (const reviewedVersionId of [undefined, 'other-study', paper.qualitativeSetup.current.id]) {
+        assert.throws(() => setup.save(state, { ...approve, reviewedVersionId }, 'bad'), { message: setup.validationMessages.review });
+        assert.deepEqual(state, saved);
+    }
+    setup.save(state, { ...approve, reviewedVersionId: original.id }, 'second');
+    assert.deepEqual(paper.qualitativeSetup.history, [original]);
+    assert.deepEqual(paper.qualitativeSetup.current.review, impact);
+    assert.deepEqual(paper.qualitativeSetup.current.approvedBy, { source: 'self', name: 'B' });
+    assert.equal(setup.pendingReview(paper), undefined);
+    assert.equal(state.activity.length, 2);
+});
+test('Q0 detects source and design changes while retaining researcher overrides and original transcripts', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const interviews = require('../app/qualitative-interviews.cjs');
+    const paper = { id: 'q', goal: 'Goal', questions: 'One\nTwo', method: 'Cases', language: 'en' };
+    const state = { papers: [paper], activity: [] };
+    const draft = setup.createDraft(paper);
+    assert.equal(draft.items.length, 3);
+    setSyntheticFramework(draft);
+    draft.context.reportLanguage = 'ar';
+    for (const item of draft.items)
+        Object.assign(item, { classification: 'qualitative', rationale: 'Cases',
+            requiredEvidence: 'Observations', availableEvidence: 'Synthetic notes', scope: 'partial' });
+    const ids = draft.items.map(item => item.id);
+    const save = { paperId: 'q', draft, expectedRevision: 0, approve: true, confirmedEvidence: ids, researcherName: 'AA' };
+    setup.save(state, save, 'first');
+    const original = structuredClone(paper.qualitativeSetup.current);
+    const query = { paperId: paper.id, interviewId: '12345678-1234-4123-9234-123456789abc' };
+    interviews.save(state, { ...query, action: 'import', language: 'en', date: '', participantCode: 'T01',
+        sourceText: 'Synthetic transcript', consent: true }, 'imported');
+    const before = structuredClone(state.qualitativeInterviews);
+    assert.equal(interviews.read(state, query).setupApproved, true);
+    paper.questions = 'Changed\nTwo';
+    assert.deepEqual(setup.pendingReview(paper)?.affectedIds, [ids[1]]);
+    assert.equal(interviews.read(state, query).setupApproved, false);
+    assert.equal(interviews.read(state, query).setupReviewPending, true);
+    assert.equal(interviews.read(state, query).interview.sourceText, 'Synthetic transcript');
+    const synced = setup.syncSource(setup.createDraft(paper, original), paper);
+    assert.deepEqual(setup.pendingReview(paper, synced)?.removedIds, [ids[1]]);
+    assert.deepEqual(setup.pendingReview(paper, synced)?.affectedIds, [synced.items[1].id]);
+    paper.questions = 'One\nTwo';
+    assert.equal(setup.pendingReview(paper), undefined);
+    paper.method = 'New design';
+    paper.language = 'he';
+    assert.deepEqual(setup.pendingReview(paper)?.changes, ['context']);
+    assert.throws(() => setup.save(state, { ...save, expectedRevision: 1 }, 'stale'), { message: setup.validationMessages.staleWording });
+    const updated = setup.syncSource(setup.createDraft(paper, original), paper);
+    assert.equal(updated.context.design, 'New design');
+    assert.equal(updated.context.reportLanguage, 'ar');
+    assert.deepEqual(updated.items.map(item => item.id), ids);
+    assert.deepEqual(state.qualitativeInterviews, before);
+    assert.deepEqual(paper.qualitativeSetup.current, original);
 });

@@ -24,6 +24,15 @@ Object.assign(window.MerhavMessages ||= {}, {
     'נימוק לבחירת השיטה, הגישה ועומק הפרשנות': ['Rationale for the method, approach and interpretive depth', 'مبررات اختيار الطريقة والنهج وعمق التفسير'],
     'שם או ראשי תיבות לאישור': ['Name or initials for approval', 'الاسم أو الأحرف الأولى للاعتماد'],
     'ללא חשבון מחובר. השם יישמר באישור כדיווח עצמי.': ['No signed-in account. The name will be recorded as self-reported on approval.', 'لا يوجد حساب متصل. سيُسجَّل الاسم عند الاعتماد على أنه مُدخل ذاتيًا.'],
+    'נדרשת בדיקת השינויים מאז גרסה': ['Review changes since version', 'راجِعوا التغييرات منذ النسخة'],
+    'נבדקה ההשפעה של השינויים מאז גרסה': ['Impact reviewed since version', 'تمت مراجعة أثر التغييرات منذ النسخة'],
+    'נוסח השאלות והמטרות': ['Question and objective wording', 'صياغة الأسئلة والأهداف'],
+    'סיווג ורכיבים': ['Classification and components', 'التصنيف والمكوّنات'],
+    'ראיות והיקף המענה': ['Evidence and coverage', 'الأدلة ونطاق الإجابة'],
+    'סעיפים מושפעים': ['Affected items', 'البنود المتأثرة'],
+    'סעיפים מהגרסה הקודמת שאינם מופיעים עוד': ['Items no longer present from the previous version', 'بنود من النسخة السابقة لم تعد موجودة'],
+    'בדקו אילו קודים, קטגוריות, תמות ומסקנות קודמים דורשים בחינה מחדש. התמלילים נשמרים.': ['Check which earlier codes, categories, themes and conclusions need review. Transcripts are preserved.', 'راجعوا الرموز والفئات والموضوعات والاستنتاجات السابقة التي تتأثر بهذه التغييرات. تبقى التفريغات محفوظة.'],
+    'בדקתי את השפעת השינויים על העבודה הקודמת.': ['I reviewed how the changes affect earlier work.', 'راجعتُ أثر التغييرات في العمل السابق.'],
     'שיוך לניתוח': ['Analysis method', 'طريقة التحليل'],
     'טרם נקבע מסלול ניתוח': ['Analysis track undecided', 'لم يُحدَّد مسار التحليل بعد'],
     'בחרו שיטה בסעיף שיטת הניתוח': ['Choose a method under Analysis method', 'اختاروا طريقة في قسم طريقة التحليل'],
@@ -55,8 +64,8 @@ Object.assign(window.MerhavMessages ||= {}, {
     'גרסה נוכחית': ['Current version', 'النسخة الحالية'],
     'גרסת הגדרה': ['Setup version', 'نسخة الإعداد'],
     'פתיחת גרסה חדשה': ['Start a new version', 'فتح نسخة جديدة'],
-    'שאלות המחקר או המטרות השתנו. עדכנו את הנוסחים לפני שמירה או אישור.': ['Questions or objectives changed. Sync their wording before saving or approving.', 'تغيّرت الأسئلة أو الأهداف. حدّثوا نصوصها قبل الحفظ أو الاعتماد.'],
-    'עדכון נוסחים מהמחקר': ['Sync wording from study', 'مزامنة النصوص من الدراسة'],
+    'עדכנו את פרטי המחקר לפני שמירה או אישור. בדקו את השאלות, המטרות, המערך והשפה.': ['Sync study details before saving or approving. Check the questions, objectives, design and language.', 'حدّثوا تفاصيل البحث قبل الحفظ أو الاعتماد. راجعوا الأسئلة والأهداف والتصميم واللغة.'],
+    'עדכון פרטים מהמחקר': ['Sync study details', 'مزامنة تفاصيل الدراسة'],
     'הקשר המחקר': ['Research context', 'سياق البحث'],
     'בעיית המחקר': ['Research problem', 'مشكلة البحث'],
     'רציונל המחקר': ['Research rationale', 'مبررات البحث'],
@@ -150,7 +159,8 @@ Object.assign(window.MerhavMessages ||= {}, {
         [messages.invalidField]: ['A qualitative setup field is invalid.', 'أحد حقول إعداد البحث النوعي غير صالح.'],
         [messages.invalidChoice]: ['A qualitative setup selection is invalid.', 'أحد الخيارات في إعداد البحث النوعي غير صالح.'],
         [messages.invalidDraft]: ['The analysis draft is invalid.', 'مسودة التحليل غير صالحة.'],
-        [messages.staleWording]: ['The research questions or objectives have changed. Load the latest wording before saving.', 'تغيّرت أسئلة البحث أو أهدافه. حمّلوا النصوص الأحدث قبل الحفظ.'],
+        [messages.staleWording]: ['Study details have changed. Sync the setup before saving.', 'تغيّرت تفاصيل الدراسة. زامنوا الإعداد قبل الحفظ.'],
+        [messages.review]: ['Review the impact on earlier work and check the box before approving.', 'راجعوا أثر التغييرات في العمل السابق وحدّدوا خانة المراجعة قبل الاعتماد.'],
         [messages.invalidItem]: ['A question or objective has an invalid ID.', 'معرّف أحد الأسئلة أو الأهداف غير صالح.'],
         [messages.preserveWording]: ['Keep the original wording of the research questions and objectives.', 'حافظوا على النص الأصلي لأسئلة البحث وأهدافه.'],
         [messages.studyNotFound]: ['Study not found.', 'لم يُعثر على البحث.'],
@@ -371,6 +381,32 @@ function qualitativeAttribution(version, name = '') {
     const ref = actor?.reference || account;
     return `<span data-qual-actor>${prefix}${t(ref === account ? 'החשבון שלי' : 'חשבון במרחב המחקר')} · <bdi dir="ltr">${esc(ref.slice(0, 12))}</bdi></span>`;
 }
+function qualitativeImpact(paper, record, locked, stale, completed) {
+    const impact = locked && !stale ? completed : QualitativeSetup.pendingReview(paper, record);
+    if (!impact)
+        return '';
+    const t = (key) => esc(uiText(key));
+    const labels = { wording: 'נוסח השאלות והמטרות', classification: 'סיווג ורכיבים',
+        evidence: 'ראיות והיקף המענה', method: 'שיטת ניתוח איכותנית', context: 'הקשר המחקר' };
+    const prior = paper.qualitativeSetup?.history.find(version => version.id === impact.previousId)
+        || QualitativeSetup.lastApproval(paper);
+    const affected = new Set(impact.affectedIds);
+    const numbers = record.items.flatMap((item, i) => affected.has(item.id) ? [i + 1] : []);
+    const removed = new Set(impact.removedIds);
+    const originals = prior?.items.filter(item => removed.has(item.id)) || [];
+    const reviewed = locked && !stale;
+    return `<section class="qualitative-notice qualitative-impact">
+    <strong>${t(reviewed ? 'נבדקה ההשפעה של השינויים מאז גרסה' : 'נדרשת בדיקת השינויים מאז גרסה')} <bdi>${impact.previousVersion}</bdi></strong>
+    <p>${impact.changes.map(key => t(labels[key])).join(' · ')}</p>
+    ${numbers.length ? `<p>${t('סעיפים מושפעים')} · <bdi dir="ltr">${numbers.join(', ')}</bdi></p>` : ''}
+    ${originals.length ? `<details><summary>${t('סעיפים מהגרסה הקודמת שאינם מופיעים עוד')} (${originals.length})</summary>
+      <ul>${originals.map(item => `<li dir="auto">${esc(item.original)}</li>`).join('')}</ul></details>` : ''}
+    ${reviewed ? '' : `<p>${t('בדקו אילו קודים, קטגוריות, תמות ומסקנות קודמים דורשים בחינה מחדש. התמלילים נשמרים.')}</p>`}
+    ${locked || stale ? '' : `<label class="qualitative-confirm">
+      <input type="checkbox" value="${esc(impact.previousId)}" data-qual-area="approval" data-qual-field="review">
+      <span>${t('בדקתי את השפעת השינויים על העבודה הקודמת.')}</span></label>`}
+  </section>`;
+}
 function qualitativeSetupContent(paper) {
     const text = (label) => esc(uiText(label));
     const setup = paper.qualitativeSetup;
@@ -401,8 +437,8 @@ function qualitativeSetupContent(paper) {
         ${item.version} · ${esc(date(item.approvedAt))}</option>`).join('')}</select></label>` : ''}
     ${locked && !previous ? `<button type="button" data-qual-edit>${text('פתיחת גרסה חדשה')}</button>` : ''}
   </div>
-  ${stale ? `<p class="qualitative-notice">${text('שאלות המחקר או המטרות השתנו. עדכנו את הנוסחים לפני שמירה או אישור.')}`
-        + (!locked ? ` <button type="button" data-qual-sync>${text('עדכון נוסחים מהמחקר')}</button>` : '') + '</p>' : ''}
+  ${stale ? `<p class="qualitative-notice">${text('עדכנו את פרטי המחקר לפני שמירה או אישור. בדקו את השאלות, המטרות, המערך והשפה.')}`
+        + (!locked ? ` <button type="button" data-qual-sync>${text('עדכון פרטים מהמחקר')}</button>` : '') + '</p>' : ''}
   ${!stale && (review || revising) ? `<p class="qualitative-notice" data-qual-review>${text(evidenceReview
         ? 'פתחו גרסה חדשה כדי לבדוק את הראיות ולאשר את היקף המענה. הגרסה הקודמת תישמר.'
         : methodReview ? 'פתחו גרסה חדשה להשלמת בחירת השיטה והקשר המחקר. הגרסה הקודמת תישמר.'
@@ -433,6 +469,7 @@ function qualitativeSetupContent(paper) {
         <div class="qualitative-items">${record.items.map((item, index) => qualitativeItemCard(item, index, !!confirmed?.has(item.id) && (!locked || !!item.availableEvidence?.trim()), locked, qualitativeLinkLabel(record.method, links.get(item.id)))).join('')}</div>
       </section>
       ${qualitativeMethodSection(record, locked)}
+      <div data-qual-impact>${qualitativeImpact(paper, record, locked, stale, (previous || saved)?.review)}</div>
       ${locked ? '' : `<div class="qualitative-actions qualitative-footer">
         ${qualitativeAttribution(undefined, entry?.researcherName)}
         <p id="qualitative-feedback" data-qual-feedback role="alert" hidden></p>
@@ -540,6 +577,18 @@ function bindQualitativeWorkspace(root, paper) {
         notes.focus();
         notes.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
+    const refreshImpact = (draft) => {
+        if (!QualitativeSetup.lastApproval(paper))
+            return;
+        const stale = !QualitativeSetup.sameSource(draft.source, QualitativeSetup.sourceWording(paper));
+        const region = form.querySelector('[data-qual-impact]');
+        const next = qualitativeImpact(paper, draft, false, stale);
+        if (region.innerHTML !== next)
+            region.innerHTML = next;
+        const check = region.querySelector('[data-qual-field="review"]');
+        if (check)
+            check.checked = false;
+    };
     form.addEventListener('input', event => {
         const { qualArea, qualField } = event.target.dataset;
         if (!qualArea || !qualField || event.target.disabled)
@@ -547,12 +596,14 @@ function bindQualitativeWorkspace(root, paper) {
         clearQualitativeFeedback(form);
         const entry = editQualitativeDraft(paper);
         if (qualArea === 'approval') {
-            entry.researcherName = event.target.value;
+            if (qualField === 'researcherName')
+                entry.researcherName = event.target.value;
             return;
         }
         const { draft, confirmed } = entry;
         if (qualArea !== 'item') {
             draft[qualArea][qualField] = event.target.value;
+            refreshImpact(draft);
             if (qualArea === 'method' && (qualField === 'name' || qualField === 'otherName'))
                 refreshQualitativeLinks(form, draft);
             if (qualArea === 'method' && ['name', 'approach', 'depth'].includes(qualField))
@@ -574,6 +625,7 @@ function bindQualitativeWorkspace(root, paper) {
         item[qualField] = event.target.value;
         confirmed.delete(item.id);
         checkbox.checked = false;
+        refreshImpact(draft);
         if (qualField === 'classification' || qualField === 'scope') {
             card.querySelector('[data-qual-claim]').hidden = !QualitativeSetup.claimsCoverage(item);
             card.querySelector('[data-qual-insufficient]').hidden =
@@ -633,6 +685,11 @@ async function saveQualitativeWorkspace(form, paper, approve) {
     const confirmedEvidence = approve ? [...entry.confirmed] : [];
     const researcherName = approve && !qualitativeAccount() ? entry.researcherName || '' : undefined;
     let issue = approve && QualitativeSetup.approvalIssue(entry.draft, confirmedEvidence);
+    const impact = approve && QualitativeSetup.pendingReview(paper, entry.draft);
+    const reviewedVersionId = impact && form.querySelector('[data-qual-field="review"]:checked')?.value || undefined;
+    if (!issue && impact && reviewedVersionId !== impact.previousId) {
+        issue = { field: 'review', message: QualitativeSetup.validationMessages.review };
+    }
     if (!issue && researcherName !== undefined && !QualitativeSetup.validResearcherName(researcherName)) {
         issue = { field: 'researcherName', message: QualitativeSetup.validationMessages.researcherName };
     }
@@ -661,7 +718,7 @@ async function saveQualitativeWorkspace(form, paper, approve) {
     let saved = false;
     try {
         const state = await queuedMutation('/api/workspace', {
-            action: 'save-qualitative-setup', paperId: paper.id, expectedRevision: entry.revision, draft: entry.draft, approve, confirmedEvidence, researcherName
+            action: 'save-qualitative-setup', paperId: paper.id, expectedRevision: entry.revision, draft: entry.draft, approve, confirmedEvidence, researcherName, reviewedVersionId
         });
         acceptSavedState(state);
         qualitativeDrafts.delete(paper.id);

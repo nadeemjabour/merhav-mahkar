@@ -2,6 +2,7 @@ let qualitativeInterviewRoute:InterviewRoute | null = null;
 
 Object.assign(window.MerhavMessages ||= {}, {
   'שלבי ניתוח איכותני':['Qualitative analysis stages','مراحل التحليل النوعي'],
+  'הגדרת המחקר השתנתה. בדקו את ההשפעה על הניתוח ואשרו את ההגדרה מחדש. התמלילים נשמרים.':['The study setup changed. Review its impact on the analysis and approve the setup again. Transcripts are preserved.','تغيّر إعداد البحث. راجعوا أثره في التحليل واعتمدوا الإعداد مجددًا. تبقى التفريغات محفوظة.'],
   'הגדרת המחקר':['Research setup','إعداد البحث'],
   'ראיונות ותמלול':['Interviews and transcripts','المقابلات والتفريغ'],
   'שלב 1 · ראיונות ותמלול':['Stage 1 · Interviews and transcripts','المرحلة 1 · المقابلات والتفريغ'],
@@ -236,8 +237,11 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
   const selectedLine = current()?.segments.findIndex(segment => segment.id === route.segmentId) ?? -1;
   let page = selectedLine < 0 ? 0 : Math.floor(selectedLine / interviewPageSize);
   const renderPanel = () => {
-    root.innerHTML = data.interview ? interviewEditor(data,draft,page,onlyReview)
-      : importing ? interviewImportForm() : interviewInventory(data.interviews);
+    const pending = data.setupReviewPending || !!QualitativeSetup.pendingReview(paper,qualitativeDrafts.get(paper.id)?.draft);
+    const notice = pending ? '<p class="qualitative-notice" data-interview-setup-review>' +
+      interviewText('הגדרת המחקר השתנתה. בדקו את ההשפעה על הניתוח ואשרו את ההגדרה מחדש. התמלילים נשמרים.') + '</p>' : '';
+    root.innerHTML = notice + (data.interview ? interviewEditor(pending ? {...data,setupApproved:false} : data,draft,page,onlyReview)
+      : importing ? interviewImportForm() : interviewInventory(data.interviews));
   };
   renderPanel();
   if (selectedLine >= 0) {
