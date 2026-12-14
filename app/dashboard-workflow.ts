@@ -17,9 +17,9 @@ const novemberPaperCard = paperCard;
       '<div class="row">',
       '<div class="paper-move-controls"><button draggable="true" class="paper-drag-handle" data-paper-handle="' +
         p.id +
-        '" aria-label="גרירת ' +
-        esc(p.code) +
-        (' לשינוי עדיפות">' + uiText('⠿ גרירה') + '</button>') +
+        '" aria-label="' +
+        esc(uiFormat('גרירת {code} לשינוי עדיפות', { code: String(p.code ?? '') })) +
+        ('">' + uiText('⠿ גרירה') + '</button>') +
         action('→', "movePaper('" + p.id + "',-1)") +
         action('←', "movePaper('" + p.id + "',1)") +
         '</div><div class="row">',
@@ -111,7 +111,7 @@ function reminderItems() {
   for (const a of S.activity.filter((a) => importantActivity(a)).slice(0, 6))
     items.push({
       key: a.id,
-      title: a.message,
+      title: activityDisplayMessage(a),
       detail: date(a.date) + ' · ' + pname(a.paperId),
       kind: a.paperId ? 'paper' : 'activity',
       id: a.paperId,
@@ -121,8 +121,8 @@ function reminderItems() {
     : [
         {
           key: 'empty',
-          title: 'אין כרגע משימות דחופות או מועדים קרובים',
-          detail: 'אפשר לפתוח מאמר ולהגדיר את הצעד הבא.',
+          title: uiText('אין כרגע משימות דחופות או מועדים קרובים'),
+          detail: uiText('אפשר לפתוח מאמר ולהגדיר את הצעד הבא.'),
           kind: 'none',
         },
       ];

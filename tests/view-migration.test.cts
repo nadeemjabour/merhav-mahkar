@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 
-function workspace(original = false, language?: 'en' | 'ar') {
+function workspace(original = false, language?: 'he' | 'en' | 'ar') {
   const render = require('../app/render-workspace.cjs');
   let html;
   if (original) {
@@ -57,6 +57,8 @@ function workspace(original = false, language?: 'en' | 'ar') {
     setInterval() {},
     clearInterval() {},
     Intl,
+    AbortSignal,
+    Blob,
     URL,
     FormData,
     fetch() {
@@ -260,5 +262,133 @@ test('setup and interview review agree in Node and the classic viewer', () => {
       ),
     );
     assert.deepEqual(state, before);
+  }
+});
+
+test('server failures, recovery and a retry use the active language without changing the response', async () => {
+  const app = path.resolve(__dirname, '../app');
+  const files = [
+    ...fs.readdirSync(app).filter((name: string) => name.endsWith('.cts') && !name.startsWith('test')),
+    '../worker.mts', '../api/workspace.mts', '../server/supabase-bucket.mts',
+  ];
+  const labels = new Set<string>();
+  for (const file of files) {
+    const source: string = fs.readFileSync(path.join(app, file), 'utf8');
+    for (const match of source.matchAll(/\b(?:Error|fail)\(\s*'([^'\n]*[א-ת][^'\n]*)'\s*[,)]/g))
+      labels.add(match[1].trim());
+  }
+  assert.ok(labels.size > 100);
+  for (const language of ['he', 'en', 'ar'] as const) {
+    const read = workspace(false, language);
+    read(fs.readFileSync(require.resolve('../app/analysis-workbench.js'), 'utf8'));
+    const translated: string[] = read(JSON.stringify([...labels]) + '.map(workspaceError)');
+    for (const [index, label] of [...labels].entries()) {
+      if (label.includes('הטיוטה') && label.includes('בחלון אחר')) {
+        assert.doesNotMatch(translated[index], /נשמרה|draft was saved|حُفظت المسودة/i);
+        assert.notEqual(translated[index], label);
+      } else if (language === 'he') assert.equal(translated[index], label);
+      if (language !== 'he') assert.doesNotMatch(translated[index], /[א-ת]/);
+    }
+    read(`
+      const failed = Object.freeze({error: 'גיבוי לא תקין'});
+      fetch = async () => ({ok:false,json:async () => failed});
+    `);
+    const expected = { he: 'גיבוי לא תקין', en: 'Invalid backup.', ar: 'النسخة الاحتياطية غير صالحة.' };
+    assert.equal(await read("api('/api/restore',{}).catch(e=>e.message)"), expected[language]);
+    assert.equal(read('failed.error'), 'גיבוי לא תקין');
+    for (const [failure, label] of [
+      ["throw Object.assign(Error(),{name:'TimeoutError'})", 'הבקשה התעכבה. נסו שוב.'],
+      ["throw TypeError('offline')", 'לא ניתן להתחבר לשרת. בדקו את החיבור ונסו שוב.'],
+      ["return {ok:true,json:async()=>{throw SyntaxError()}}", 'התקבלה תשובה לא תקינה מהשרת. נסו שוב.'],
+    ]) {
+      read('fetch=async()=>{' + failure + '}');
+      assert.equal(await read("queuedMutation('/api/draft',{}).catch(e=>e.message)"), read('uiText(' + JSON.stringify(label) + ')'));
+    }
+    read("fetch=async()=>({ok:true,json:async()=>({title:'ממוצע'})})");
+    assert.equal(await read("queuedMutation('/api/draft',{}).then(record=>record.title)"), 'ממוצע');
+  }
+});
+
+test('generated text preserves filenames, manual activity, CSV line numbers and study wording', () => {
+  const name = 'מחקר $& {name} <A> اختبار.docx';
+  for (const language of ['he', 'en', 'ar'] as const) {
+    const read = workspace(false, language);
+    read(`
+      const originalName = ${JSON.stringify(name)};
+      S.files.push({name:originalName, paperId:'p1', generated:true, format:'docx'});
+      const event = {paperId:'p1',message:'יוצא ונשמר קובץ docx: '+originalName};
+      const study = {question:'Q? מחקר',variables:originalName,dataDescription:'Test',approach:'mixed',mixedGoal:'explain'};
+    `);
+    const uploaded = read("uiFormat('מעלה {index} מתוך {total} — {name}',{index:2,total:5,name:originalName})");
+    assert.ok(uploaded.endsWith(name));
+    assert.match(uploaded, /2.*5/);
+    assert.ok(read('activityDisplayMessage(event)').endsWith(name));
+    assert.equal(read('activityDisplayMessage({...event,manual:true})'), read('event.message'));
+    assert.equal(read("activityDisplayMessage({...event,paperId:'p2'})"), read('event.message'));
+    assert.equal(read('workspaceError(originalName)'), name);
+    const why = read('ResearchPlanner.recommend(study,uiText)[0].why');
+    assert.ok(why.includes(name));
+    assert.equal(read('study.variables'), name);
+    assert.throws(() => read("parseResearchCsv('x,y\\n1,2\\n2,3,4')"), /3/);
+    if (language === 'he') continue;
+    assert.notEqual(read('activityDisplayMessage(event)'), read('event.message'));
+    assert.doesNotMatch(why.replace(name, ''), /[א-ת]/);
+    assert.doesNotMatch(read('statisticsMethodGuideHtml()').replace(/<[^>]+>/g, ''), /[א-ת]/);
+    const prose = read(`statisticsDraftParagraph({method:'pearson',question:'Test?',xName:originalName,yName:'Y',
+      stats:{p:0.1,r:0.2,n:9}})`);
+    assert.ok(prose.includes(name));
+    assert.doesNotMatch(prose.replace(name, ''), /[א-ת]/);
+  }
+});
+
+test('print and HTML follow the export choice, keep edited text and align variance with its header', async () => {
+  const workbench = fs.readFileSync(require.resolve('../app/analysis-workbench.js'), 'utf8');
+  for (const [language, target, heading, missing] of [
+    ['en', 'ar', 'تقرير تحليل البيانات', 'عدد الإجابات الصالحة لا يقل عن 2'],
+    ['ar', 'he', 'דוח ניתוח נתונים', 'לפחות 2 תשובות תקפות'],
+    ['he', 'en', 'Data analysis report', 'At least 2 valid responses'],
+  ] as const) {
+    const read = workspace(false, language);
+    read(workbench);
+    read(`
+      let selectReport, printed, savedBlob, afterPrint;
+      const control = {value:'${target}',addEventListener(_,handler){selectReport=handler}};
+      document.querySelector = selector => selector === '[data-analysis-report-language]' ? control : null;
+      document.body = {append(node){printed=node}};
+      document.createElement = () => ({click(){},remove(){this.removed=true}});
+      window.addEventListener = (type,handler) => {if(type==='afterprint') afterPrint=handler};
+      window.removeEventListener = () => {};
+      window.print = () => {};
+      window.URL = {createObjectURL(b){savedBlob=b;return 'blob:test'}};
+      renderDataAnalysisSurface = () => {};
+      view = 'statistics';
+      hostedStatisticsView.render();
+      selectReport();
+      const score = {name:'<b> A & B',valid:3,missing:0,mean:3,median:2,sd:2.65,variance:7,min:1,max:6,range:5,
+        items:['q1'],reverse:[],rule:'mean',missingRule:'לפחות 2 תשובות תקפות',scores:[1,2,6]};
+      Object.assign(analysisWorkbench,{paperId:'p1',name:'Original.csv',headers:['q1'],rows:[['1'],['2'],['6']],
+        mapping:[{name:'q1',scale:'interval'}],results:[score,score],paragraphs:{'0':'ממוצע & نص <draft>'}});
+      analysisPrintConsolidation();
+    `);
+    const direction = target === 'en' ? 'ltr' : 'rtl';
+    assert.equal(read('printed.lang'), target);
+    assert.equal(read('printed.dir'), direction);
+    assert.ok(read('printed.innerHTML').includes(read("MerhavUI.t('ריכוז נתונים',control.value)")));
+    assert.equal(read('printed.innerHTML.match(/<th>/g).length'), 16);
+    read('afterPrint()');
+    assert.equal(read('printed.removed'), true);
+    read('analysisDownloadReport()');
+    const html: string = await read('savedBlob.text()');
+    assert.ok(html.includes('<html lang="' + target + '" dir="' + direction + '">'));
+    assert.ok(html.includes('<h1>' + heading + '</h1>'));
+    for (const value of ['ממוצע &amp; نص &lt;draft&gt;', '&lt;b&gt; A &amp; B', missing]) assert.ok(html.includes(value));
+    const rows = [...html.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(m=>m[1]);
+    assert.equal(rows.length, 6);
+    for (const row of rows) {
+      assert.equal(row.match(/<t[hd]>/g)?.length, 10);
+      if (row.includes('<td>')) assert.ok(row.includes('<td>2.65</td><td>7.00</td><td>2.00</td>'));
+    }
+    assert.equal(read('MerhavUI.language'), language);
+    assert.equal(read("analysisWorkbench.paragraphs['0']"), 'ממוצע & نص <draft>');
   }
 });

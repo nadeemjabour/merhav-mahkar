@@ -4,14 +4,11 @@ $('#restore').onchange = async (e) => {
   if (!confirm(uiText('גיבוי מלא מחליף את הרשומות; גיבוי מאמר ממוזג ושומר את יתר המאמרים. להמשיך בשחזור?')))
     return;
   try {
-    let response = await fetch('/api/restore', {
+    S = await workspaceRequest<WorkspaceState>('/api/restore', {
       method: 'POST',
       headers: { 'Content-Type': 'application/zip' },
       body: f,
-    });
-    let result = await response.json();
-    if (!response.ok) throw Error(result.error || 'השחזור נכשל');
-    S = result;
+    }, 'השחזור נכשל');
     render();
     toast(uiText('הגיבוי שוחזר עם הקבצים והקישורים'));
   } catch (e) {
@@ -29,7 +26,14 @@ function importLegacy() {
     if (!f) return;
     if (!confirm(uiText('לייבא ולעדכן את הרשומות מהאפליקציה הקודמת? רשומות חדשות וקבצים יישמרו.'))) return;
     try {
-      S = await api('/api/import-legacy', { backup: JSON.parse(await f.text()) });
+      const content = await f.text();
+      let backup: unknown;
+      try {
+        backup = JSON.parse(content);
+      } catch {
+        throw Error(uiText('קובץ הגיבוי אינו קובץ JSON תקין.'));
+      }
+      S = await api('/api/import-legacy', { backup });
       render();
       toast(uiText('הגיבוי הישן יובא ונשמר'));
     } catch (e) {

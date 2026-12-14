@@ -565,17 +565,24 @@ const baseEdit = edit;
   async function flush() {
     if (finished || submitting) return;
     let d = snapshot();
+    let savedInBrowser = false;
     try {
       try {
         localStorage.setItem('postdoc-draft:' + key, JSON.stringify(d));
+        savedInBrowser = true;
       } catch {}
       hint.textContent = uiText('שומר טיוטה…');
       let state = await queuedMutation('/api/draft', { draft: d });
       acceptSavedState(state);
       if (!submitting && !finished)
-        hint.textContent = 'הטיוטה נשמרה אוטומטית במחשב · ' + new Date().toLocaleTimeString(uiLocale());
+        hint.textContent = uiText('הטיוטה נשמרה אוטומטית') + ' · ' + new Date().toLocaleTimeString(uiLocale());
     } catch (e) {
-      hint.textContent = 'הטיוטה נשמרה בדפדפן; שמירה במחשב דורשת ניסיון חוזר: ' + (e as Error).message;
+      if (!submitting && !finished) {
+        const message = savedInBrowser
+          ? uiText('הטיוטה נשמרה בדפדפן. נסו לשמור שוב.')
+          : uiText('שמירת הטיוטה נכשלה. השאירו את החלון פתוח ונסו שוב.');
+        hint.textContent = message + ' ' + (e as Error).message;
+      }
     }
   }
   form.addEventListener('input', () => {
@@ -609,7 +616,7 @@ const baseEdit = edit;
         try {
           localStorage.removeItem('postdoc-draft:' + key);
         } catch {}
-      } else hint.textContent = uiText('השמירה לא הושלמה. הטיוטה נשמרה; אפשר לתקן ולנסות שוב.');
+      } else hint.textContent = uiText('השמירה לא הושלמה. השאירו את החלון פתוח, בדקו את הנתונים ונסו שוב.');
     } finally {
       submitting = false;
       if (button) {

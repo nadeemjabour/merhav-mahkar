@@ -57,7 +57,7 @@ activity = function () {
         return `<section class="calendar-day ${day === now ? 'today ' : ''}${calendarMode === 'day' ? 'single-day' : ''}">
         <button type="button" class="calendar-date" data-calendar-date="${day}" aria-label="${esc(text.add + ', ' + dayLabel)}"
           onclick="addCalendarActivity(this.dataset.calendarDate)">${esc(dayLabel)} ＋</button>
-        ${events.map(event => `<div class="calendar-event"><span dir="auto">${esc(event.message || '')}</span><small dir="auto">${esc(pname(event.paperId))}</small></div>`).join('')}
+        ${events.map(event => `<div class="calendar-event"><span dir="auto">${esc(activityDisplayMessage(event))}</span><small dir="auto">${esc(pname(event.paperId))}</small></div>`).join('')}
       </section>`;
     }).join('')}</div>
   </section>`;

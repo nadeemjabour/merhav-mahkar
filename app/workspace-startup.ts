@@ -69,6 +69,6 @@ load().then(() => {
   const route = applyWorkspaceDeepRoute();
   if (route === 'settings' || route === 'chat') return;
   const reminders = S.opportunities.filter(o => o.reminder && o.reminder <= today() && !['נסגר','נדחה'].includes(o.status!));
-  if (reminders.length) toast('תזכורות להזדמנויות: ' + reminders.map(o => o.title).join(', '));
+  if (reminders.length) toast(uiText('תזכורות להזדמנויות: ') + reminders.map(o => o.title).join(', '));
 });
 bindAuroraControls();

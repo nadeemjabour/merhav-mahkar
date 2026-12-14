@@ -605,13 +605,11 @@ function bindInstrumentMatcher() {
       uiText('הניתוח בודק את הטקסט מול רשומות השאלונים. קובץ הנתונים אינו נשלח.') +
       '</div>';
     try {
-      const response = await fetch('/api/instrument-match', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        }),
-        data: InstrumentMatchResponse = await response.json();
-      if (!response.ok) throw Error(data.error || 'ניתוח ההתאמה נכשל.');
+      const data = await workspaceRequest<InstrumentMatchResponse>('/api/instrument-match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }, 'ניתוח ההתאמה נכשל.');
       target.innerHTML = instrumentMatchResultsHtml(data);
     } catch (error) {
       target.innerHTML =

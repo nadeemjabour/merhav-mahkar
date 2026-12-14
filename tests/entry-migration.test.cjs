@@ -13,7 +13,8 @@ test('local renderer preserves M04 composition and includes the dashboard assets
     const app = path.dirname(file);
     const readAsset = (name) => fs.readFileSync(path.join(app, name), 'utf8');
     const scalableType = require('../app/scalable-type.cjs');
-    const dashboardAssets = [
+    const addedAssets = [
+        readAsset('workspace-messages.js') + '\n',
         '<style id="research-progress">\n' + scalableType(readAsset('research-progress.css')) + '\n</style>\n',
         readAsset('research-progress.js') + '\n',
         readAsset('research-progress-view.js') + '\n',
@@ -28,8 +29,8 @@ test('local renderer preserves M04 composition and includes the dashboard assets
         { writingDraftScope: '<unsafe>' },
     ]) {
         let actual = render(options);
-        for (const asset of dashboardAssets) {
-            assert.ok(actual.includes(asset), 'Dashboard asset is missing');
+        for (const asset of addedAssets) {
+            assert.ok(actual.includes(asset), 'Workspace asset is missing');
             actual = actual.replace(asset, '');
         }
         assert.ok(old.exports(options) === actual, 'Other rendered assets or desktop options changed');

@@ -35,3 +35,7 @@ Review `codex/m04-2-localization` against `main` at `7e62929`. The first deliver
 The candidate is local on `codex/m04-2-localization`. Final Windows CI, Office display review and owner acceptance are pending. The browser exercise uses synthetic data and covers representative workflow states. Finish checking uncommon server and recovery messages, dynamically composed strings and print and older HTML report paths before closing the milestone. Preserve historical free-text and researcher-authored material during that review.
 
 For comparison or code recovery, use a separate checkout of `7e62929`. These changes require no storage migration or replacement of research data. M05 remains a separately approved stage.
+
+## 14 December follow-up acceptance
+
+Start from `97d2a92`. Translate application-owned failure and recovery messages on display, including messages combined with filenames, counts and timestamps. Preserve original research, server responses, stored choices, existing numbers and edited report text. Test unsupported inputs and retries with synthetic data. Use the selected export language for printed consolidation and the existing HTML report. Check direction, numeric columns and mixed-script content independently of the interface language. Exercise the three languages in both themes on desktop and mobile and inspect rendered Word and Excel exports. Document the viewer used for display review and any outstanding checks before owner acceptance.

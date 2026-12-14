@@ -14,24 +14,24 @@ var ResearchPlanner = (() => {
     qual: 'https://www.thematicanalysis.net/understanding-ta/',
     mixed: 'https://obssr.od.nih.gov/research-resources/mixed-methods-research',
   };
-  function recommend(d: AnalysisDraft) {
+  function recommend(d: AnalysisDraft, text: (label: string) => string = label => label) {
     if (!d.question?.trim() || !d.variables?.trim() || !d.dataDescription?.trim())
       throw Error('יש לפרט שאלת מחקר, משתנים או נושאים ואת סוג הנתונים.');
     const out: AnalysisRecommendation[] = [],
       add = (method: string, why: string, conditions: string, alternatives: string, limits: string) =>
         out.push({
-          method,
-          why,
-          conditions,
-          alternatives,
-          limits,
+          method: text(method),
+          why: text(why),
+          conditions: text(conditions),
+          alternatives: text(alternatives),
+          limits: text(limits),
           source: sources[d.approach] || sources.quant,
         });
     if (d.approach === 'qual') {
       if (d.qualGoal === 'theory')
         add(
           'תאוריה מעוגנת בנתונים',
-          'המטרה היא פיתוח הסבר תהליכי מתוך ' + d.variables,
+          text('המטרה היא פיתוח הסבר תהליכי מתוך ') + d.variables,
           'איסוף וניתוח איטרטיביים, דגימה תאורטית ותיעוד מזכרים.',
           'ניתוח תמטי אם אין אפשרות לדגימה תאורטית.',
           'קידוד של ראיונות קיימים בלבד אינו מספיק כשלעצמו לטענה לפיתוח תאוריה מעוגנת.',
@@ -55,7 +55,7 @@ var ResearchPlanner = (() => {
       else
         add(
           'ניתוח תמטי רפלקסיבי',
-          'נבחר חיפוש דפוסי משמעות בחומר האיכותני סביב ' + d.variables,
+          text('נבחר חיפוש דפוסי משמעות בחומר האיכותני סביב ') + d.variables,
           'עמדה תאורטית ורפלקסיביות מפורשות, היכרות מעמיקה עם החומר ופיתוח תמות מעבר לרשימת נושאים.',
           'ניתוח מסגרת, נרטיבי או תוכן בהתאם לשאלה.',
           'אין להניח שהסכמה בין מקודדים היא תנאי מחייב לגישה רפלקסיבית. תמות הן פרשנות, לא שכיחות בלבד.',
@@ -68,7 +68,7 @@ var ResearchPlanner = (() => {
       };
       add(
         names[d.mixedGoal] || names.converge,
-        'השאלה דורשת שילוב בין ' + d.variables + ' לבין הסבר או חוויה.',
+        text('השאלה דורשת שילוב בין ') + d.variables + text(' לבין הסבר או חוויה.'),
         'להגדיר שתי שאלות משנה, סדר ועדיפות, דגימה לכל רכיב ונקודת שילוב באמצעות טבלה משותפת או הסבר משולב.',
         'מערך עוקב אחר או מחקר בשיטה אחת אם אינו נדרש שילוב.',
         'איסוף שני סוגי נתונים בלי אינטגרציה אינו מספיק למחקר משולב. לבחור שיטה לכל רכיב בנפרד.',
@@ -133,8 +133,8 @@ var ResearchPlanner = (() => {
               : ordinal
                 ? 'Friedman / מודל סדור חוזר'
                 : 'מודל ליניארי מעורב / מדידות חוזרות',
-            'נבחרה השוואה של ' +
-              (d.dependence === 'paired' ? 'שתי מדידות תלויות.' : 'מדידות חוזרות או אשכולות.'),
+            text('נבחרה השוואה של ') +
+              (d.dependence === 'paired' ? text('שתי מדידות תלויות.') : text('מדידות חוזרות או אשכולות.')),
             'לזהות מזהה משתתף או אשכול. ב־t מזווג בוחנים את התפלגות ההפרשים; במדידות חוזרות להתאים את מבנה המתאם.',
             'שיטות דרגה, מודלים מעורבים או שיטות חסינות בהתאם לסולם ולמערך.',
             'Wilcoxon אינו מבחן לממוצעים; Friedman מתאים למערך חסום שלם, לא לכל מבנה רב־רמתי.',
@@ -148,7 +148,7 @@ var ResearchPlanner = (() => {
               : ordinal
                 ? 'Kruskal–Wallis'
                 : 'ANOVA / Welch ANOVA',
-            'נבחרה השוואה בין ' + (d.groups === '2' ? 'שתי קבוצות עצמאיות.' : 'שלוש קבוצות עצמאיות או יותר.'),
+            text('נבחרה השוואה בין ') + (d.groups === '2' ? text('שתי קבוצות עצמאיות.') : text('שלוש קבוצות עצמאיות או יותר.')),
             'יחידות עצמאיות, סולם מתאים ובדיקת חריגים והתפלגויות; להגדיר תיקון להשוואות המשך כשנדרש.',
             'שיטות דרגה, מבחני תמורה או רגרסיה עם מסבירים.',
             'מבחני דרגה אינם בהכרח מבחני חציון; השוואה אינה מסיקה השפעה סיבתית.',
@@ -156,7 +156,7 @@ var ResearchPlanner = (() => {
       } else if (d.goal === 'association' && !dep)
         add(
           ordinal ? 'מתאם Spearman' : 'מתאם Pearson או Spearman',
-          'נבחרה בחינת קשר בין משתנים סביב ' + d.variables,
+          text('נבחרה בחינת קשר בין משתנים סביב ') + d.variables,
           'לבחון תרשים פיזור, ליניאריות ל־Pearson או מונוטוניות ל־Spearman, חריגים ואי־תלות.',
           'רגרסיה לבקרה על מסבירים או מודל חוזר לנתונים תלויים.',
           'מתאם אינו מוכיח סיבתיות; קשר לא ליניארי עשוי לא להתבטא במקדם יחיד.',
@@ -164,7 +164,7 @@ var ResearchPlanner = (() => {
       else
         add(
           dep ? 'מודל ליניארי מעורב / רב־רמתי' : ordinal ? 'רגרסיה סדורה' : 'רגרסיה ליניארית',
-          'נבחרה בחינת מסבירים או חיזוי של ' + d.outcome + ' עם ' + d.variables,
+          text('נבחרה בחינת מסבירים או חיזוי של ') + d.outcome + text(' עם ') + d.variables,
           'להגדיר מודל מראש, לבדוק שאריות, קידוד, רב־קולינאריות, תלות ונתונים חסרים; בחיזוי להפריד אימון והערכה.',
           'מודל חסין, לא ליניארי או סדור בהתאם לתוצאה.',
           'התאמה למדגם אינה ביצועי חיזוי חיצוניים; מערך תצפיתי אינו מוכיח סיבתיות.',
@@ -173,7 +173,7 @@ var ResearchPlanner = (() => {
     return out.map((x) => ({
       ...x,
       context: 'שאלה: ' + d.question + ' | נתונים: ' + d.dataDescription,
-      warning: 'הצעה לתכנון בלבד. ההנחות לא נבדקו בנתונים ולא בוצע ניתוח.',
+      warning: text('הצעה לתכנון בלבד. ההנחות לא נבדקו בנתונים ולא בוצע ניתוח.'),
     }));
   }
   const topics: [string, RegExp][] = [
@@ -374,7 +374,7 @@ function bindAnalysisWizard(form: PlanningForm, showRecommendations: () => void)
       analysisSuggestions = ResearchPlanner.recommend(analysisDraft);
       showRecommendations();
     } catch (error) {
-      toast((error as Error).message, true);
+      toast(workspaceError((error as Error).message), true);
     }
   };
 }
@@ -399,7 +399,7 @@ function analysisRecommendationMarkup() {
     '</h2><p dir="auto">' +
     esc(analysisDraft.question) +
     '</p>' +
-    analysisSuggestions
+    ResearchPlanner.recommend(analysisDraft, uiText)
       .map(
         (result, index) =>
           '<section class="panel"><h3>' +

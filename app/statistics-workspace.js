@@ -276,20 +276,20 @@ function parseResearchCsv(text) {
             cell += c;
     }
     if (quoted)
-        throw Error('הקובץ מכיל שדה טקסט שלא נסגר במירכאות.');
+        throw Error(uiText('הקובץ מכיל שדה טקסט שלא נסגר במירכאות.'));
     if (cell.length || row.length) {
         row.push(cell.replace(/\r$/, ''));
         if (row.some((x) => x.trim()))
             rows.push(row);
     }
     if (rows.length < 2)
-        throw Error('נדרשת שורת כותרת ולפחות שורת נתונים אחת.');
+        throw Error(uiText('נדרשת שורת כותרת ולפחות שורת נתונים אחת.'));
     const headers = rows.shift().map((h, i) => h.trim() || 'עמודה ' + (i + 1));
     if (new Set(headers).size !== headers.length)
-        throw Error('נמצאו שמות עמודות כפולים. שנו אותם לפני הטעינה.');
+        throw Error(uiText('נמצאו שמות עמודות כפולים. שנו אותם לפני הטעינה.'));
     const width = headers.length, normalized = rows.map((r, i) => {
         if (r.length > width && r.slice(width).some((x) => x.trim()))
-            throw Error('מספר הערכים בשורה ' + (i + 2) + ' גדול ממספר העמודות. בדקו את מפרידי ה־CSV.');
+            throw Error(uiFormat('מספר הערכים בשורה {row} גדול ממספר העמודות. בדקו את מפרידי ה־CSV.', { row: i + 2 }));
         return Array.from({ length: width }, (_, j) => r[j] ?? '');
     });
     const blanks = headers.map((_, j) => normalized.reduce((n, r) => n + (!r[j].trim() ? 1 : 0), 0));
@@ -360,7 +360,7 @@ function analyzeResearchRows(headers, rows) {
     };
 }
 function statNum(n) {
-    return Number(n).toLocaleString('he-IL', { maximumFractionDigits: 2 });
+    return Number(n).toLocaleString(uiLocale(), { maximumFractionDigits: 2 });
 }
 function statisticFrequencyHtml(c) {
     return c.frequencies
@@ -660,7 +660,7 @@ async function saveStatisticsAttachment() {
         statisticsDraft = createStatisticsDraft(paperId, approach, draft.planId, draft.planRevision);
     }
     renderBody();
-    toast('קובץ העזר נשמר במאמר ' + paper.title + '; לא בוצע בו ניתוח אוטומטי');
+    toast(uiFormat('קובץ העזר נשמר במאמר {title}. לא בוצע בו ניתוח אוטומטי.', { title: paper.title ?? '' }));
 }
 async function openSavedResearchData(fileId) {
     const entry = S.analyses.find((record) => record.type === 'statistics_dataset' && record.fileId === decodeURIComponent(fileId));
@@ -685,7 +685,7 @@ async function openSavedResearchData(fileId) {
             cache: 'no-store',
         });
         if (!response.ok)
-            throw Error('שרת הקבצים החזיר ' + response.status);
+            throw Error(uiFormat('שרת הקבצים החזיר {status}', { status: response.status }));
         const text = (await response.text()).replace(/^\uFEFF/, '');
         if (statisticsDraft !== draft || draft.savedFileId !== entry.fileId)
             return;
@@ -758,7 +758,7 @@ async function archiveStatisticsDataset(id, restore = false) {
             baseline: { ...d },
         }));
         renderBody();
-        toast(restore ? 'הקובץ הוחזר מהרשימה הארכיונית' : 'קובץ הנתונים הועבר לארכיון');
+        toast(uiText(restore ? 'הקובץ הוחזר מהרשימה הארכיונית' : 'קובץ הנתונים הועבר לארכיון'));
     }
     catch (e) {
         toast(e.message, true);
@@ -865,15 +865,15 @@ function statisticsMethodGuideHtml() {
             .map(([name, when, why, report, status]) => '<details class="statistics-method-card ' +
             (status === 'זמין' ? 'available' : 'planned') +
             '"><summary><b>' +
-            name +
+            esc(uiText(name)) +
             '</b><span>' +
-            status +
+            esc(uiText(status)) +
             ('</span></summary><div><b>' + uiText('מתי כדאי?') + '</b><p>') +
-            when +
+            esc(uiText(when)) +
             ('</p><b>' + uiText('איך לבחור ומה לדווח') + '</b><p>') +
-            why +
+            esc(uiText(why)) +
             '</p><p class="statistics-method-report">' +
-            report +
+            esc(uiText(report)) +
             '</p></div></details>')
             .join('') +
         ('</div><p class="statistics-method-note">' +

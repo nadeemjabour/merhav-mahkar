@@ -21,6 +21,7 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
     const featureScripts = [
         'research-progress.js',
         'workspace-core.js',
+        'workspace-messages.js',
         'materials-library.js',
         'workspace-views.js',
         'views/dashboard.js',

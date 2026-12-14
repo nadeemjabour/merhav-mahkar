@@ -92,6 +92,7 @@ const browser = [
     'research-chat-ui',
     'workspace-workflows',
     'workspace-core',
+    'workspace-messages',
     'workspace-views',
     'workspace-startup',
     'file-workflow',

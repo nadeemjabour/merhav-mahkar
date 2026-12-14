@@ -200,6 +200,13 @@ test('Word report language applies to content, date, styles and layout without t
         ]) {
             assert.ok(xml.includes(value), reportLanguage + ': ' + value);
         }
+        assert.match(xml, /<w:pgSz[^>]+w:orient="landscape"/);
+        if (reportLanguage !== 'en')
+            assert.match(xml, /<w:jc w:val="start"/);
+        if (reportLanguage === 'he') {
+            const mixedHeading = xml.match(/<w:r>(?:(?!<\/w:r>)[\s\S])*?مقياس · מדד · A<\/w:t><\/w:r>/)?.[0];
+            assert.match(mixedHeading || '', /w:cs="Arial"/);
+        }
         assert.ok(styles.includes('w:val="' + locale + '"'));
         assert.ok(xml.includes('w:val="' + locale + '"'));
         if (reportLanguage === 'en') {
@@ -333,6 +340,8 @@ test('Excel export localizes the worksheet and retains numeric values and measur
         const zip = await JSZip.loadAsync(await newestExport.arrayBuffer());
         const sheet = await zip.file('xl/worksheets/sheet1.xml').async('string');
         const book = await zip.file('xl/workbook.xml').async('string');
+        assert.ok(sheet.includes('<pageSetUpPr fitToPage="1"/>'));
+        assert.ok(sheet.includes('fitToWidth="1"'));
         assert.ok(sheet.includes('rightToLeft="' + direction + '"'));
         assert.ok(sheet.includes('>' + header + '</t>'));
         assert.ok(sheet.includes('>' + measureName + '</t>'));

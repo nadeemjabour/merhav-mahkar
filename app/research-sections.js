@@ -67,7 +67,7 @@ function filteredActivity(query = '') {
             (window.activityType && type !== window.activityType))
             return false;
         const study = activityStudy(item);
-        return !phrase || activitySearchText([item.message, activityStudyLabel(item, study), study?.code,
+        return !phrase || activitySearchText([item.message, activityDisplayMessage(item), activityStudyLabel(item, study), study?.code,
             uiText(activityCategories[type] || type)].join(' ')).includes(phrase);
     }).sort((a, b) => (activityDisplayDate(b)?.getTime() ?? -Infinity) -
         (activityDisplayDate(a)?.getTime() ?? -Infinity));
@@ -194,7 +194,7 @@ function renderActivityListItem(item, selected) {
       aria-controls="activity-detail" aria-current="${selected}">
       ${time ? `<time class="event-clock" datetime="${esc(item.date)}" dir="ltr">${esc(time)}</time>` :
         `<span class="event-clock" data-date-only>${esc(uiText('ללא שעה'))}</span>`}
-      <span class="event-copy"><b dir="auto">${esc(item.message || '')}</b>
+      <span class="event-copy"><b dir="auto">${esc(activityDisplayMessage(item))}</b>
         <span class="event-study" dir="auto">${esc(activityStudyLabel(item))}</span></span>
       <span class="read-action" aria-hidden="true"><span>${esc(uiText('פתיחה'))}</span><span>←</span></span>
     </button>
@@ -213,7 +213,7 @@ function renderActivityDetail(item, text) {
   </header>
   <div class="entry-main">
     <div class="entry-title"><p>${esc(text.detail)}</p>
-      <h3 id="entry-title" data-event-title aria-live="polite" tabindex="-1" dir="auto">${esc(item.message || '')}</h3></div>
+      <h3 id="entry-title" data-event-title aria-live="polite" tabindex="-1" dir="auto">${esc(activityDisplayMessage(item))}</h3></div>
     <div class="time-stage" aria-hidden="true">
       <div class="ellipse"></div><div class="ellipse second"></div>
       <div class="dial"><i class="hand"></i><i class="hand minute"></i></div>

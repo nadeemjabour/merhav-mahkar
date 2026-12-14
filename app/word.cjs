@@ -30,7 +30,7 @@ module.exports = async function word(p, chapters, language) {
     function para(text, heading) {
         return new Paragraph({
             ...(rtl ? { bidirectional: true } : {}),
-            alignment: rtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
+            alignment: rtl ? AlignmentType.START : AlignmentType.LEFT,
             heading,
             spacing: { line, after: 120 },
             children: runs(text),

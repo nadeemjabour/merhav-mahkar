@@ -12,7 +12,7 @@ const $ = ((s) => document.querySelector(s)), esc = (s) => String(s ?? '').repla
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-}).format(new Date()), date = (s) => s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : 'לא הוזן';
+}).format(new Date()), date = (s) => s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : uiText('לא הוזן');
 const statuses = [
     'רעיון',
     'תכנון',
@@ -38,24 +38,12 @@ const menus = {
     settings: '⚙  שמירה וגיבוי',
 };
 async function api(url, data) {
-    let r;
-    try {
-        r = await fetch(url, {
-            ...(data
-                ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
-                : {}),
-            signal: AbortSignal.timeout(30000),
-        });
-    }
-    catch (e) {
-        if (e.name === 'TimeoutError' || e.name === 'AbortError')
-            throw Error('הבקשה התעכבה. התוכן נשמר בטיוטה; אפשר לנסות שוב.');
-        throw e;
-    }
-    let b = await r.json();
-    if (!r.ok)
-        throw Error(b.error || 'השמירה נכשלה');
-    return b;
+    return workspaceRequest(url, {
+        ...(data
+            ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
+            : {}),
+        signal: AbortSignal.timeout(30000),
+    }, 'השמירה נכשלה');
 }
 let mutationQueue = Promise.resolve();
 function queuedMutation(url, data) {
@@ -89,15 +77,15 @@ async function load() {
 let saving = false;
 async function persist() {
     if (saving)
-        throw Error('שמירה קודמת עדיין מתבצעת');
+        throw Error(uiText('שמירה קודמת עדיין מתבצעת'));
     saving = true;
     try {
         S = await api('/api/state', { state: S, rev: S.rev });
-        $('#saved').textContent = 'נשמר במחשב · ' + new Date().toLocaleTimeString(uiLocale());
+        $('#saved').textContent = uiText('נשמר במחשב · ') + new Date().toLocaleTimeString(uiLocale());
         return true;
     }
     catch (e) {
-        toast(e.message + ' התוכן נשאר בחלון זה. ניתן לנסות שוב.', true);
+        toast(e.message + uiText(' התוכן נשאר בחלון זה. ניתן לנסות שוב.'), true);
         throw e;
     }
     finally {
@@ -372,7 +360,7 @@ function paperCard(p) {
 async function openAppWindow() {
     try {
         let result = await api('/api/open-window', {});
-        toast('האפליקציה נפתחה בחלון נפרד ב־' + result.browser);
+        toast(uiText('האפליקציה נפתחה בחלון נפרד ב־') + (window.MerhavUI?.language === 'he' ? '' : ' ') + result.browser);
     }
     catch (e) {
         toast(e.message, true);

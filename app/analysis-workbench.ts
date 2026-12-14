@@ -15,6 +15,15 @@
   function reportLanguage() {
     return chosenReportLanguage ?? window.MerhavUI?.language ?? 'he';
   }
+  function reportText(language: AnalysisReportLanguage) {
+    return (source: string) => window.MerhavUI?.t(source, language) ?? source;
+  }
+  function reportMissingRule(rule: string, language: AnalysisReportLanguage) {
+    const match = /^לפחות (\d+) תשובות תקפות$/.exec(rule);
+    if (match?.[1] === '1') return reportText(language)('לפחות תשובה תקפה אחת');
+    if (match) return uiFormat('לפחות {count} תשובות תקפות', { count: match[1] }, language);
+    return rule === 'תשובה לכל הפריטים' ? reportText(language)(rule) : rule;
+  }
   function reportLanguageControl() {
     const selected = reportLanguage();
     return `<label class="analysis-field">${uiText('שפת הייצוא')}
@@ -709,7 +718,7 @@
       <div class="statistics-studio-source-actions">${existingCsvPicker(files, savedAnalyses)}
         <button id="statistics-helper-button" type="button" onclick="openAnalysisWizard()">${uiText('פתיחת עוזר לבחירת שיטה')}</button>
       </div>
-      ${A.error ? `<p class="analysis-alert error" role="alert">${escA(A.error)}</p>` : ''}`;
+      ${A.error ? `<p class="analysis-alert error" role="alert">${escA(uiText(A.error))}</p>` : ''}`;
     return (
       statisticsStudioHero(controls) +
       preview +
@@ -1380,7 +1389,7 @@
       renderBody();
       if (saved) toast(uiText('המדדים חושבו ונשמרו'));
     } catch (e) {
-      toast((e as Error).message, true);
+      toast(workspaceError((e as Error).message), true);
     }
   };
   function articleContext() {
@@ -1408,6 +1417,7 @@
         .trim();
     return {
       paper,
+      fromPaperField: !chapter && !!paperFallback,
       chapter: chapter || (paperFallback ? { title: paperFallback[0] } : null),
       text: raw.slice(0, 520),
       chapters,
@@ -1466,12 +1476,17 @@
       };
     });
   }
-  function makeParagraph(r: MeasureResult, ctx: ReturnType<typeof articleContext>) {
-    const f = (x?: number | null) => (Number.isFinite(x) ? x!.toFixed(2) : 'לא חושב');
+  function makeParagraph(r: MeasureResult, ctx: ReturnType<typeof articleContext>, language = window.MerhavUI?.language ?? 'he') {
+    const text = reportText(language);
+    const chapterLabel = String(ctx.chapter?.title || 'תוכן המחקר');
+    const chapter = ctx.fromPaperField || !ctx.chapter?.title ? text(chapterLabel) : chapterLabel;
+    const closeQuote = language === 'ar' ? '»' : '”';
+    const rule = text(r.rule === 'sum' ? 'סכום' : 'ממוצע');
+    const f = (x?: number | null) => (Number.isFinite(x) ? x!.toFixed(2) : text('לא חושב'));
     const focus = ctx.text
-      ? `${uiText('בפרק „')}${ctx.chapter?.title || 'תוכן המחקר'}${uiText('” נכתב: „')}${ctx.text}”. `
-      : 'לא נמצא עדיין תוכן שמור בפרקי המחקר מעבר לפרטי הכותרת; לכן ההתאמה כאן מוגבלת לשם המחקר ולשם המדד. ';
-    return `${uiText('במחקר „')}${ctx.paper?.title || 'לא נבחר מחקר'}”, ${focus}${uiText('במדגם נכללו')} ${r.valid} ${uiText('ציונים תקפים במדד „')}${r.name}${uiText('” (ממוצע')} ${f(r.mean)}${uiText(', חציון')} ${f(r.median)}${uiText(', סטיית תקן מדגמית')} ${f(r.sd)}${uiText(', שונות מדגמית')} ${f(r.variance)}${uiText(', וטווח')} ${f(r.range)}${uiText('). המדד חושב כ')}${r.rule === 'sum' ? uiText('סכום') : uiText('ממוצע')} ${uiText('הפריטים')} ${r.items.join(', ')}${r.reverse.length ? `${uiText('; הפריטים ההפוכים קודדו כ־6 פחות הערך המקורי (')}${r.reverse.join(', ')})` : ''}${uiText(', עם כלל חסרים:')} ${r.missingRule}${uiText('. התוצאות מתארות את המדגם ואפשר לדון בהן בזיקה למוקד המאמר; הן אינן מוכיחות כשלעצמן קשר או השפעה סיבתית. יש לוודא שהפריטים אכן מודדים את המושג שנדון בפרק וששיטת הניתוח מתאימה לשאלת המחקר.')}`;
+      ? `${text('בפרק „')}${chapter}${text('” נכתב: „')}${ctx.text}${closeQuote}${/[.!?؟]$/.test(ctx.text) ? '' : '.'} `
+      : text('לא נמצא עדיין תוכן שמור בפרקי המחקר מעבר לפרטי הכותרת; לכן ההתאמה כאן מוגבלת לשם המחקר ולשם המדד. ');
+    return `${text('במחקר „')}${ctx.paper?.title || text('לא נבחר מחקר')}${closeQuote}${language === 'he' ? ',' : '.'} ${focus}${text('במדגם נכללו')} ${r.valid} ${text('ציונים תקפים במדד „')}${r.name}${text('” (ממוצע')} ${f(r.mean)}${text(', חציון')} ${f(r.median)}${text(', סטיית תקן מדגמית')} ${f(r.sd)}${text(', שונות מדגמית')} ${f(r.variance)}${text(', וטווח')} ${f(r.range)}${text('). המדד חושב כ')}${language === 'he' ? rule : ' ' + rule.toLowerCase()} ${text('הפריטים')} ${r.items.join(', ')}${r.reverse.length ? `${text('; הפריטים ההפוכים קודדו כ־6 פחות הערך המקורי (')}${r.reverse.join(', ')})` : ''}${text(', עם כלל חסרים:')} ${reportMissingRule(r.missingRule, language)}${text('. התוצאות מתארות את המדגם ואפשר לדון בהן בזיקה למוקד המאמר; הן אינן מוכיחות כשלעצמן קשר או השפעה סיבתית. יש לוודא שהפריטים אכן מודדים את המושג שנדון בפרק וששיטת הניתוח מתאימה לשאלת המחקר.')}`;
   }
   window.analysisSetResultView = (v) => {
     A.resultView = v;
@@ -1685,7 +1700,7 @@
       out?.correlation && !out.correlation.error
         ? `<section class="analysis-spss-output"><h4>Correlations · Spearman’s rho</h4><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr><th>${uiText('משתנה')}</th><th></th><th>${escA(out.correlation.xName)}</th><th>${escA(out.correlation.yName)}</th></tr></thead><tbody><tr><th rowspan="3">${escA(out.correlation.xName)}</th><td>Correlation Coefficient</td><td>1.000</td><td>${f(out.correlation.rho)}${out.correlation.p! < 0.01 ? ' **' : out.correlation.p! < 0.05 ? ' *' : ''}</td></tr><tr><td>Sig. (2-tailed)</td><td>—</td><td>${out.correlation.p! < 0.001 ? '< .001' : f(out.correlation.p)}</td></tr><tr><td>N</td><td>${out.correlation.n}</td><td>${out.correlation.n}</td></tr><tr><th rowspan="3">${escA(out.correlation.yName)}</th><td>Correlation Coefficient</td><td>${f(out.correlation.rho)}${out.correlation.p! < 0.01 ? ' **' : out.correlation.p! < 0.05 ? ' *' : ''}</td><td>1.000</td></tr><tr><td>Sig. (2-tailed)</td><td>${out.correlation.p! < 0.001 ? '< .001' : f(out.correlation.p)}</td><td>—</td></tr><tr><td>N</td><td>${out.correlation.n}</td><td>${out.correlation.n}</td></tr></tbody></table></div><p class="analysis-stop-note">${out.correlation.pMethod}${uiText('. * p &lt; .05; ** p &lt; .01. ה־p הוא קירוב אסימפטוטי, במיוחד כשיש קשרים בין דירוגים.')}</p></section>`
         : '';
-    return `<section class="analysis-spss-output analysis-spss-builder"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('פלט לבחירת החוקר')}</span><h4>${uiText('טבלאות בסגנון SPSS')}</h4></div></div><p class="analysis-help">${uiText('בחרו משתנים והפיקו פלט. החישוב משתמש רק בזוגות/תצפיות תקפים ואינו משנה את קובץ המקור. המדדים המחושבים מופיעים בראש הרשימות כ„מדד מחושב”.')}</p><div class="analysis-config-grid">${outputSelect('groupIndex', 'משתנה קבוצה', groups)}${outputSelect('groupValueIndex', 'משתנה לתיאור', numeric)}${outputSelect('correlationX', 'משתנה 1 למתאם', numeric)}${outputSelect('correlationY', 'משתנה 2 למתאם', numeric)}</div><button type="button" class="primary" onclick="analysisBuildSpssTables()">${uiText('הפק טבלאות פלט')}</button>${out?.error ? `<p class="analysis-alert error">${escA(out.error)}</p>` : ''}${out?.group?.error ? `<p class="analysis-alert error">${escA(out.group.error)}</p>` : ''}${out?.correlation?.error ? `<p class="analysis-alert error">${escA(out.correlation.error)}</p>` : ''}${table}${corr}</section>`;
+    return `<section class="analysis-spss-output analysis-spss-builder"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('פלט לבחירת החוקר')}</span><h4>${uiText('טבלאות בסגנון SPSS')}</h4></div></div><p class="analysis-help">${uiText('בחרו משתנים והפיקו פלט. החישוב משתמש רק בזוגות/תצפיות תקפים ואינו משנה את קובץ המקור. המדדים המחושבים מופיעים בראש הרשימות כ„מדד מחושב”.')}</p><div class="analysis-config-grid">${outputSelect('groupIndex', 'משתנה קבוצה', groups)}${outputSelect('groupValueIndex', 'משתנה לתיאור', numeric)}${outputSelect('correlationX', 'משתנה 1 למתאם', numeric)}${outputSelect('correlationY', 'משתנה 2 למתאם', numeric)}</div><button type="button" class="primary" onclick="analysisBuildSpssTables()">${uiText('הפק טבלאות פלט')}</button>${out?.error ? `<p class="analysis-alert error">${escA(uiText(out.error))}</p>` : ''}${out?.group?.error ? `<p class="analysis-alert error">${escA(uiText(out.group.error))}</p>` : ''}${out?.correlation?.error ? `<p class="analysis-alert error">${escA(uiText(out.correlation.error))}</p>` : ''}${table}${corr}</section>`;
   }
   function distributionDetails(values: (number | null)[], type: string) {
     const xs = values
@@ -1856,7 +1871,7 @@
           }
         });
         if (results.every((v) => v.error))
-          throw Error(results.map((v) => `${v.name}: ${v.error}`).join(' · '));
+          throw Error(results.map((v) => `${v.name}: ${uiText(v.error || '')}`).join(' · '));
         rememberInferentialResult({
           title: 'ANOVA חד־כיוונית',
           groupName: group.name,
@@ -2119,7 +2134,7 @@
   function renderReliabilityResults() {
     if (!A.reliabilityResults?.length) return '';
     const f = (x?: number | null) => (Number.isFinite(x) ? x!.toFixed(3) : '—');
-    return `<section class="analysis-inferential-history analysis-reliability-results"><h4>${uiText('תוצאות אלפא קרונבאך (')}${A.reliabilityResults.length} ${uiText('מדדים)')}</h4><p class="analysis-help">${uiText('החישוב מתבצע לכל מדד שהוגדר, על נבדקים עם תשובות מלאות לכל ההיגדים באותו מדד. פריטים הפוכים שסומנו בשלב הגדרת המדד עוברים היפוך 1–5 לפני החישוב.')}</p>${A.reliabilityResults.map((r, i) => `<article class="analysis-stat-card analysis-inferential-result"><h4>${i + 1}. ${escA(r.name)}</h4>${r.error ? `<p class="analysis-alert error">${escA(r.error)}</p>` : `<div class="analysis-stat-cards"><div class="analysis-stat-card stat-0"><span>${uiText('אלפא קרונבאך')}</span><b>${f(r.alpha)}</b></div><div class="analysis-stat-card stat-1"><span>${uiText('היגדים')}</span><b>${r.itemCount}</b></div><div class="analysis-stat-card stat-2"><span>${uiText('נבדקים עם תשובות מלאות')}</span><b>${r.validN}</b></div></div><p class="analysis-result-meta">${escA(uiText(r.interpretation!))}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr><th>${uiText('היגד')}</th><th>${uiText('מתאם פריט–סך מתוקן')}</th><th>${uiText('אלפא אם ההיגד הוסר')}</th><th>${uiText('שינוי באלפא')}</th><th>${uiText('בדיקה')}</th></tr></thead><tbody>${r.items!.map((x) => `<tr><td class="spss-name">${escA(x.name)}${x.reverse ? '<small> ' + uiText('· היפוך 1–5') + '</small>' : ''}</td><td>${f(x.correctedItemTotal)}</td><td>${f(x.alphaIfDeleted)}</td><td>${Number.isFinite(x.alphaChange) ? (x.alphaChange! > 0 ? '+' : '') + f(x.alphaChange) : '—'}</td><td>${x.review ? '<span class="analysis-chip id">' + uiText('כדאי לבדוק') + '</span>' : '—'}</td></tr>`).join('')}</tbody></table></div><p class="analysis-stop-note">${escA(r.note)}</p>`}</article>`).join('')}</section>`;
+    return `<section class="analysis-inferential-history analysis-reliability-results"><h4>${uiText('תוצאות אלפא קרונבאך (')}${A.reliabilityResults.length} ${uiText('מדדים)')}</h4><p class="analysis-help">${uiText('החישוב מתבצע לכל מדד שהוגדר, על נבדקים עם תשובות מלאות לכל ההיגדים באותו מדד. פריטים הפוכים שסומנו בשלב הגדרת המדד עוברים היפוך 1–5 לפני החישוב.')}</p>${A.reliabilityResults.map((r, i) => `<article class="analysis-stat-card analysis-inferential-result"><h4>${i + 1}. ${escA(r.name)}</h4>${r.error ? `<p class="analysis-alert error">${escA(uiText(r.error))}</p>` : `<div class="analysis-stat-cards"><div class="analysis-stat-card stat-0"><span>${uiText('אלפא קרונבאך')}</span><b>${f(r.alpha)}</b></div><div class="analysis-stat-card stat-1"><span>${uiText('היגדים')}</span><b>${r.itemCount}</b></div><div class="analysis-stat-card stat-2"><span>${uiText('נבדקים עם תשובות מלאות')}</span><b>${r.validN}</b></div></div><p class="analysis-result-meta">${escA(uiText(r.interpretation!))}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr><th>${uiText('היגד')}</th><th>${uiText('מתאם פריט–סך מתוקן')}</th><th>${uiText('אלפא אם ההיגד הוסר')}</th><th>${uiText('שינוי באלפא')}</th><th>${uiText('בדיקה')}</th></tr></thead><tbody>${r.items!.map((x) => `<tr><td class="spss-name">${escA(x.name)}${x.reverse ? '<small> ' + uiText('· היפוך 1–5') + '</small>' : ''}</td><td>${f(x.correctedItemTotal)}</td><td>${f(x.alphaIfDeleted)}</td><td>${Number.isFinite(x.alphaChange) ? (x.alphaChange! > 0 ? '+' : '') + f(x.alphaChange) : '—'}</td><td>${x.review ? '<span class="analysis-chip id">' + uiText('כדאי לבדוק') + '</span>' : '—'}</td></tr>`).join('')}</tbody></table></div><p class="analysis-stop-note">${escA(r.note)}</p>`}</article>`).join('')}</section>`;
   }
   function renderInferentialTools() {
     const c = A.inferentialConfig || { method: 'pearson', x: '', y: '' };
@@ -2148,7 +2163,7 @@
           outcomes = (r.outcomes || [])
             .map(
               (o) =>
-                `<section class="analysis-stat-card"><h5>${escA(o.name)}</h5>${o.error ? `<p class="analysis-alert error">${escA(o.error)}</p>` : `<div class="analysis-stat-cards">${(o.stats || []).map(([k, v], i) => `<div class="analysis-stat-card stat-${i % 6}"><span>${escA(uiText(k as string))}</span><b>${escA(v)}</b></div>`).join('')}</div>${o.groups ? `<div class="analysis-table-scroll"><table class="analysis-vars analysis-spss"><thead><tr><th>${uiText('קבוצה')}</th><th>N</th><th>${uiText('ממוצע')}</th><th>${uiText('סטיית תקן')}</th></tr></thead><tbody>${o.groups.map((g) => `<tr><td>${escA(g.name)}</td><td>${g.n}</td><td>${Number(g.mean).toFixed(2)}</td><td>${Number.isFinite(g.sd) ? g.sd!.toFixed(2) : '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}`}</section>`,
+                `<section class="analysis-stat-card"><h5>${escA(o.name)}</h5>${o.error ? `<p class="analysis-alert error">${escA(uiText(o.error))}</p>` : `<div class="analysis-stat-cards">${(o.stats || []).map(([k, v], i) => `<div class="analysis-stat-card stat-${i % 6}"><span>${escA(uiText(k as string))}</span><b>${escA(v)}</b></div>`).join('')}</div>${o.groups ? `<div class="analysis-table-scroll"><table class="analysis-vars analysis-spss"><thead><tr><th>${uiText('קבוצה')}</th><th>N</th><th>${uiText('ממוצע')}</th><th>${uiText('סטיית תקן')}</th></tr></thead><tbody>${o.groups.map((g) => `<tr><td>${escA(g.name)}</td><td>${g.n}</td><td>${Number(g.mean).toFixed(2)}</td><td>${Number.isFinite(g.sd) ? g.sd!.toFixed(2) : '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}`}</section>`,
             )
             .join(''),
           stats = !r.outcomes
@@ -2157,7 +2172,7 @@
         return `<article class="analysis-stat-card analysis-inferential-result"><h4>${index + 1}. ${escA(uiText(r.title || 'תוצאה'))}</h4>${vars ? `<p class="analysis-result-meta">${vars}</p>` : ''}${outcomes}${stats}<p class="analysis-stop-note">${escA(uiText(r.note || 'יש לבדוק התאמת סולם, תכנון מדגם והנחות לפני דיווח.'))}</p></article>`;
       })
       .join('');
-    return `<section class="analysis-spss-output"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('כלי ניתוח')}</span><h4>${uiText('מבחנים ומתאמים')}</h4></div></div><p class="analysis-help">${anova ? uiText('ב־ANOVA בוחרים משתנה קבוצה מקורי ושני משתני תוצאה סדריים או סקאלריים לפחות. כל משתנה תוצאה נבדק בנפרד; נדרשות לפחות שלוש קבוצות תקפות.') : uiText('בחרו סוג בדיקה ושני משתנים. המערכת תציג תוצאה והנחות מרכזיות; אין כאן ניתוח אוטומטי בלי בחירה.')}</p><div class="analysis-config-grid"><label class="analysis-field">${uiText('סוג הניתוח')}<select data-test-choice="method"><option value="paired_t" ${c.method === 'paired_t' ? 'selected' : ''}>${uiText('מבחן t מזווג')}</option><option value="anova" ${c.method === 'anova' ? 'selected' : ''}>${uiText('ANOVA חד־כיוונית')}</option><option value="pearson" ${c.method === 'pearson' ? 'selected' : ''}>Pearson</option><option value="spearman" ${c.method === 'spearman' ? 'selected' : ''}>Spearman</option><option value="chi_square" ${c.method === 'chi_square' ? 'selected' : ''}>${uiText('חי־בריבוע')}</option><option value="regression" ${c.method === 'regression' ? 'selected' : ''}>${uiText('רגרסיה לינארית')}</option><option value="r_coefficient" ${c.method === 'r_coefficient' ? 'selected' : ''}>${uiText('מקדם R ו־R²')}</option></select></label>${opt('x', anova ? 'משתנה קבוצה' : c.method === 'regression' ? 'משתנה מסביר X' : 'משתנה 1', anova ? groupChoices : choices)}${anova ? multi : opt('y', c.method === 'regression' ? 'משתנה מוסבר Y' : 'משתנה 2')}</div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisRunInferential()">${uiText('חשב והצג תוצאה')}</button><button type="button" class="primary" onclick="analysisRunCronbach()">${uiText('אלפא קרונבאך')}</button></div>${A.inferentialResult?.error ? `<p class="analysis-alert error">${escA(A.inferentialResult.error)}</p>` : ''}${resultMarkup ? `<div class="analysis-inferential-history"><h4>${uiText('תוצאות המבחנים שנשמרו (')}${visibleResults.length})</h4>${resultMarkup}</div>` : ''}${renderReliabilityResults()}<p class="analysis-stop-note">${uiText('כלי עזר מחקרי; יש לבדוק התאמת סולם, תכנון המדגם, הנחות וערכים צפויים לפני דיווח.')}</p></section>`;
+    return `<section class="analysis-spss-output"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('כלי ניתוח')}</span><h4>${uiText('מבחנים ומתאמים')}</h4></div></div><p class="analysis-help">${anova ? uiText('ב־ANOVA בוחרים משתנה קבוצה מקורי ושני משתני תוצאה סדריים או סקאלריים לפחות. כל משתנה תוצאה נבדק בנפרד; נדרשות לפחות שלוש קבוצות תקפות.') : uiText('בחרו סוג בדיקה ושני משתנים. המערכת תציג תוצאה והנחות מרכזיות; אין כאן ניתוח אוטומטי בלי בחירה.')}</p><div class="analysis-config-grid"><label class="analysis-field">${uiText('סוג הניתוח')}<select data-test-choice="method"><option value="paired_t" ${c.method === 'paired_t' ? 'selected' : ''}>${uiText('מבחן t מזווג')}</option><option value="anova" ${c.method === 'anova' ? 'selected' : ''}>${uiText('ANOVA חד־כיוונית')}</option><option value="pearson" ${c.method === 'pearson' ? 'selected' : ''}>Pearson</option><option value="spearman" ${c.method === 'spearman' ? 'selected' : ''}>Spearman</option><option value="chi_square" ${c.method === 'chi_square' ? 'selected' : ''}>${uiText('חי־בריבוע')}</option><option value="regression" ${c.method === 'regression' ? 'selected' : ''}>${uiText('רגרסיה לינארית')}</option><option value="r_coefficient" ${c.method === 'r_coefficient' ? 'selected' : ''}>${uiText('מקדם R ו־R²')}</option></select></label>${opt('x', anova ? 'משתנה קבוצה' : c.method === 'regression' ? 'משתנה מסביר X' : 'משתנה 1', anova ? groupChoices : choices)}${anova ? multi : opt('y', c.method === 'regression' ? 'משתנה מוסבר Y' : 'משתנה 2')}</div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisRunInferential()">${uiText('חשב והצג תוצאה')}</button><button type="button" class="primary" onclick="analysisRunCronbach()">${uiText('אלפא קרונבאך')}</button></div>${A.inferentialResult?.error ? `<p class="analysis-alert error">${escA(uiText(A.inferentialResult.error))}</p>` : ''}${resultMarkup ? `<div class="analysis-inferential-history"><h4>${uiText('תוצאות המבחנים שנשמרו (')}${visibleResults.length})</h4>${resultMarkup}</div>` : ''}${renderReliabilityResults()}<p class="analysis-stop-note">${uiText('כלי עזר מחקרי; יש לבדוק התאמת סולם, תכנון המדגם, הנחות וערכים צפויים לפני דיווח.')}</p></section>`;
   }
   window.analysisRunInferential = inferentialRun;
   function consolidatedData() {
@@ -2226,10 +2241,13 @@
     'טווח',
     'אלפא קרונבאך',
   ];
-  function renderDataConsolidation() {
+  function consolidationRows(text: (source: string) => string) {
     const data = consolidatedData(),
       fmt = (x?: number | null) => (Number.isFinite(x) ? x!.toFixed(2) : '—');
-    return `<section class="analysis-spss-output analysis-data-consolidation"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('ריכוז תוצאות')}</span><h3>${uiText('ריכוז נתונים')}</h3></div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisPrintConsolidation()">${uiText('הדפסה')}</button><button type="button" class="primary" onclick="analysisDownloadConsolidationExcel()">${uiText('⬇ הורדת קובץ Excel')}</button><button type="button" onclick="analysisToggleDataConsolidation()">${uiText('סגירה')}</button></div></div><p class="analysis-help">${uiText('הטבלה כוללת שורה לכל היגד בכל מדד, וגם שורת סיכום לכל מדד. נתוני האלפא מופיעים בשורת הסיכום אם חושבו. קובץ Excel שומר את הערכים המספריים ומשתמש בכיוון של שפת הייצוא.')}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr>${consolidationHeaders.map((x) => `<th>${uiText(x)}</th>`).join('')}</tr></thead><tbody>${data.map((x) => `<tr class="${x.type === 'סיכום המדד' ? 'analysis-spss-total' : ''}"><td>${escA(x.measure)}</td><td>${escA(uiText(x.type))}</td><td class="spss-name">${escA(x.name)}</td><td>${x.valid}</td><td>${x.missing}</td><td>${fmt(x.mean)}</td><td>${fmt(x.median)}</td><td>${fmt(x.q1)}</td><td>${fmt(x.q3)}</td><td>${fmt(x.mode)}</td><td>${fmt(x.sd)}</td><td>${fmt(x.variance)}</td><td>${fmt(x.min)}</td><td>${fmt(x.max)}</td><td>${fmt(x.range)}</td><td>${fmt(x.alpha)}</td></tr>`).join('')}</tbody></table></div></section>`;
+    return `<thead><tr>${consolidationHeaders.map((x) => `<th>${text(x)}</th>`).join('')}</tr></thead><tbody>${data.map((x) => `<tr class="${x.type === 'סיכום המדד' ? 'analysis-spss-total' : ''}"><td><bdi>${escA(x.measure)}</bdi></td><td>${escA(text(x.type))}</td><td class="spss-name"><bdi>${escA(x.name)}</bdi></td><td>${x.valid}</td><td>${x.missing}</td><td>${fmt(x.mean)}</td><td>${fmt(x.median)}</td><td>${fmt(x.q1)}</td><td>${fmt(x.q3)}</td><td>${fmt(x.mode)}</td><td>${fmt(x.sd)}</td><td>${fmt(x.variance)}</td><td>${fmt(x.min)}</td><td>${fmt(x.max)}</td><td>${fmt(x.range)}</td><td>${fmt(x.alpha)}</td></tr>`).join('')}</tbody>`;
+  }
+  function renderDataConsolidation() {
+    return `<section class="analysis-spss-output analysis-data-consolidation"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('ריכוז תוצאות')}</span><h3>${uiText('ריכוז נתונים')}</h3></div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisPrintConsolidation()">${uiText('הדפסה')}</button><button type="button" class="primary" onclick="analysisDownloadConsolidationExcel()">${uiText('⬇ הורדת קובץ Excel')}</button><button type="button" onclick="analysisToggleDataConsolidation()">${uiText('סגירה')}</button></div></div><p class="analysis-help">${uiText('הטבלה כוללת שורה לכל היגד בכל מדד, וגם שורת סיכום לכל מדד. נתוני האלפא מופיעים בשורת הסיכום אם חושבו. קובץ Excel שומר את הערכים המספריים ומשתמש בכיוון של שפת הייצוא.')}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table">${consolidationRows(uiText)}</table></div></section>`;
   }
   window.analysisToggleDataConsolidation = () => {
     A.showDataConsolidation = !A.showDataConsolidation;
@@ -2237,14 +2255,47 @@
   };
   window.analysisPrintConsolidation = () => {
     if (!A.results?.length) return toast(uiText('אין עדיין תוצאות להדפסה.'), true);
+    const language = reportLanguage();
+    const text = reportText(language);
+    // Print an isolated copy so the report language never changes the live editor.
+    const output = document.createElement('section');
+    output.id = 'analysis-print-copy';
+    output.lang = language;
+    output.dir = language === 'en' ? 'ltr' : 'rtl';
+    output.innerHTML = `<h1>${text('ריכוז נתונים')}</h1><table>${consolidationRows(text)}</table>`;
     const style = document.createElement('style');
-    style.dataset.analysisPrint = '1';
-    style.textContent =
-      '@page{size:landscape;margin:10mm}@media print{body *{visibility:hidden!important}.analysis-data-consolidation,.analysis-data-consolidation *{visibility:visible!important}.analysis-data-consolidation{display:block!important;position:absolute!important;inset:0!important;width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;border:0!important;box-shadow:none!important}.analysis-data-consolidation .analysis-table-scroll{overflow:visible!important;max-height:none!important}.analysis-data-consolidation button{display:none!important}.analysis-data-consolidation thead{display:table-header-group}.analysis-data-consolidation tr{break-inside:avoid}.analysis-data-consolidation table{font-size:9pt!important}}';
+    style.textContent = `
+      #analysis-print-copy { display:none }
+      @media print {
+        @page { size:landscape; margin:10mm }
+        html,body { display:block!important; overflow:visible!important; height:auto!important; margin:0!important; padding:0!important; background:white!important }
+        body > :not(#analysis-print-copy) { display:none!important }
+        #analysis-print-copy { display:block!important; color:#111; font:8pt/1.35 Arial,sans-serif }
+        #analysis-print-copy h1 { color:#111; font-size:15pt; margin:0 0 5mm }
+        #analysis-print-copy table { border-collapse:collapse; table-layout:auto; width:100%; font:inherit }
+        #analysis-print-copy thead { display:table-header-group }
+        #analysis-print-copy tr { break-inside:avoid }
+        #analysis-print-copy :is(th,td) { padding:1mm 0.65mm; white-space:normal; overflow-wrap:normal; color:#111; border:1px solid #777; text-align:center }
+        #analysis-print-copy :is(th,td):is(:first-child,:nth-child(3)) { width:11%; overflow-wrap:anywhere }
+        #analysis-print-copy td:nth-child(n+4) { overflow-wrap:anywhere }
+        #analysis-print-copy .analysis-spss-total { font-weight:bold }
+      }`;
     document.head.append(style);
-    window.addEventListener('afterprint', () => style.remove(), { once: true });
-    window.print();
-    setTimeout(() => style.remove(), 3000);
+    document.body.append(output);
+    const cleanup = () => {
+      window.removeEventListener('afterprint', cleanup);
+      clearTimeout(timer);
+      style.remove();
+      output.remove();
+    };
+    const timer = setTimeout(cleanup, 60000);
+    window.addEventListener('afterprint', cleanup, { once: true });
+    try {
+      window.print();
+    } catch (error) {
+      cleanup();
+      throw error;
+    }
   };
   function makeStoredZip(files: { name: string; body: string }[]) {
     const enc = new TextEncoder(),
@@ -2333,7 +2384,7 @@
     const data = consolidatedData();
     if (!data.length) return toast(uiText('אין עדיין תוצאות לריכוז.'), true);
     const language = reportLanguage(),
-      text = (source: string) => window.MerhavUI?.t(source, language) ?? source,
+      text = reportText(language),
       ctx = articleContext(),
       headers = consolidationHeaders.map(text),
       matrix = [
@@ -2377,7 +2428,7 @@
       sheetRows = matrix
         .map(
           (row, ri) =>
-            `<row r="${ri + 1}">${row
+            `<row r="${ri + 1}"${ri === 4 ? ' ht="44" customHeight="1"' : ''}>${row
               .map((value, ci) => {
                 if (value === undefined || value === null || value === '') return '';
                 const ref = col(ci) + (ri + 1),
@@ -2414,7 +2465,7 @@
       },
       {
         name: 'xl/worksheets/sheet1.xml',
-        body: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0" rightToLeft="${language === 'en' ? '0' : '1'}" showGridLines="1"><selection activeCell="A1" sqref="A1"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="3" width="48" customWidth="1"/><col min="4" max="16" width="16" customWidth="1"/></cols><sheetData>${sheetRows}</sheetData><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`,
+        body: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0" rightToLeft="${language === 'en' ? '0' : '1'}" showGridLines="1"><selection activeCell="A1" sqref="A1"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="32" customWidth="1"/><col min="4" max="16" width="13" customWidth="1"/></cols><sheetData>${sheetRows}</sheetData><mergeCells count="2"><mergeCell ref="A1:P1"/><mergeCell ref="B2:P2"/></mergeCells><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`,
       },
     ];
     const bytes = makeStoredZip(files),
@@ -2576,7 +2627,9 @@
   }
   window.analysisDownloadReport = () => {
     if (!A.results?.length) return toast(uiText('חשבו מדד אחד לפחות לפני הפקת דוח.'), true);
-    const esc = escA,
+    const language = reportLanguage(),
+      text = reportText(language),
+      esc = escA,
       f = (x?: number | null) => (Number.isFinite(x) ? x!.toFixed(2) : '—'),
       ctx = articleContext(),
       rows = A.results
@@ -2584,19 +2637,19 @@
           const items = itemDescriptives(r)
             .map(
               (x, j) =>
-                `<tr><td>${j + 1}</td><td>${esc(x.name)}</td><td>${x.n}</td><td>${x.missing}</td><td>${f(x.mean)}</td><td>${f(x.sd)}</td><td>${f(x.median)}</td><td>${f(x.min)}</td><td>${f(x.max)}</td></tr>`,
+                `<tr><td>${j + 1}</td><td>${esc(x.name)}</td><td>${x.n}</td><td>${x.missing}</td><td>${f(x.mean)}</td><td>${f(x.sd)}</td><td>${f(x.variance)}</td><td>${f(x.median)}</td><td>${f(x.min)}</td><td>${f(x.max)}</td></tr>`,
             )
             .join('');
-          return `<section><h2>${esc(r.name)}</h2><p><b>${uiText('ציונים תקפים:')}</b> ${r.valid} · <b>${uiText('חסרים:')}</b> ${r.missing} · <b>${uiText('ממוצע:')}</b> ${f(r.mean)} · <b>${uiText('חציון:')}</b> ${f(r.median)} · <b>${uiText('סטיית תקן:')}</b> ${f(r.sd)} · <b>${uiText('טווח:')}</b> ${f(r.range)}</p><p>${uiText('פריטים:')} ${r.items.map(esc).join(' · ')}${uiText('. כלל חישוב:')} ${r.rule === 'sum' ? uiText('סכום') : uiText('ממוצע')} ${uiText('הפריטים; טיפול בחסרים:')} ${esc(r.missingRule)}${r.reverse.length ? '; פריטים הפוכים: ' + r.reverse.map(esc).join(', ') : ''}.</p><table><thead><tr><th>#</th><th>${uiText('משתנה')}</th><th>${uiText('N תקף')}</th><th>${uiText('חסר')}</th><th>${uiText('ממוצע')}</th><th>${uiText('סטיית תקן')}</th><th>${uiText('שונות')}</th><th>${uiText('חציון')}</th><th>${uiText('מינימום')}</th><th>${uiText('מקסימום')}</th></tr></thead><tbody>${items}<tr class="total"><th>Σ</th><th>${uiText('סיכום המדד')}</th><td>${r.valid}</td><td>${r.missing}</td><td>${f(r.mean)}</td><td>${f(r.sd)}</td><td>${f(r.median)}</td><td>${f(r.min)}</td><td>${f(r.max)}</td></tr></tbody></table><h3>${uiText('טיוטה תיאורית למחקר')}</h3><p>${esc(A.paragraphs[String(i)] ?? makeParagraph(r, ctx))}</p></section>`;
+          return `<section><h2>${esc(r.name)}</h2><p><b>${text('ציונים תקפים:')}</b> ${r.valid} · <b>${text('חסרים:')}</b> ${r.missing} · <b>${text('ממוצע:')}</b> ${f(r.mean)} · <b>${text('חציון:')}</b> ${f(r.median)} · <b>${text('סטיית תקן:')}</b> ${f(r.sd)} · <b>${text('טווח:')}</b> ${f(r.range)}</p><p>${text('פריטים:')} ${r.items.map(esc).join(' · ')}${text('. כלל חישוב:')} ${r.rule === 'sum' ? text('סכום') : text('ממוצע')} ${text('הפריטים; טיפול בחסרים:')} ${esc(reportMissingRule(r.missingRule, language))}${r.reverse.length ? text('; פריטים הפוכים: ') + r.reverse.map(esc).join(', ') : ''}.</p><table><thead><tr><th>#</th><th>${text('משתנה')}</th><th>${text('N תקף')}</th><th>${text('חסר')}</th><th>${text('ממוצע')}</th><th>${text('סטיית תקן')}</th><th>${text('שונות')}</th><th>${text('חציון')}</th><th>${text('מינימום')}</th><th>${text('מקסימום')}</th></tr></thead><tbody>${items}<tr class="total"><th>Σ</th><th>${text('סיכום המדד')}</th><td>${r.valid}</td><td>${r.missing}</td><td>${f(r.mean)}</td><td>${f(r.sd)}</td><td>${f(r.variance)}</td><td>${f(r.median)}</td><td>${f(r.min)}</td><td>${f(r.max)}</td></tr></tbody></table><h3>${text('טיוטה תיאורית למחקר')}</h3><p dir="auto">${esc(A.paragraphs[String(i)] ?? makeParagraph(r, ctx, language))}</p></section>`;
         })
         .join('');
-    const title = ctx.paper?.title || 'מחקר ללא שיוך',
-      html = `<!doctype html><html lang="${document.documentElement.lang || 'he'}" dir="${document.documentElement.dir || 'rtl'}"><meta charset="utf-8"><title>${uiText('דוח ניתוח —')} ${esc(title)}</title><style>body{font:15px Arial,sans-serif;color:#2c384e;max-width:1100px;margin:32px auto;padding:0 24px;line-height:1.65}h1{color:#2d3a50;border-bottom:3px solid #687b9d;padding-bottom:12px}h2{color:#4d607e;margin-top:34px}table{border-collapse:collapse;width:100%;font-size:13px;margin:16px 0 26px}th,td{border:1px solid #c5d4e6;padding:7px;text-align:center}thead,.total{background:#eef3f9;font-weight:bold}.meta{color:#5f7393}.note{background:#fef5fa;border-right:4px solid #cf819a;padding:12px}@media print{body{margin:12mm auto}.break{break-before:page}}</style><body><h1>דוח ניתוח נתונים</h1><p><b>מחקר:</b> ${esc(title)}<br><b>${uiText('קובץ:')}</b> ${esc(A.name)} · ${A.rows.length} ${uiText('שורות ·')} ${A.headers.length} ${uiText('משתנים')}<br><b>${uiText('תאריך הפקה:')}</b> ${new Date().toLocaleDateString(document.documentElement.lang || 'he')}</p><p class="note">${uiText('הדוח מציג חישובים תיאוריים שנעשו לפי בחירות החוקר. יש לבדוק התאמת פריטים, קידוד והנחות לפני שילוב במאמר. תוצאות תיאוריות אינן מוכיחות סיבתיות.')}</p>${rows}</body></html>`;
+    const title = ctx.paper?.title || text('מחקר ללא שיוך'),
+      html = `<!doctype html><html lang="${language}" dir="${language === 'en' ? 'ltr' : 'rtl'}"><meta charset="utf-8"><title>${text('דוח ניתוח —')} ${esc(title)}</title><style>body{font:15px Arial,sans-serif;color:#2c384e;max-width:1100px;margin:32px auto;padding:0 24px;line-height:1.65}h1{color:#2d3a50;border-bottom:3px solid #687b9d;padding-bottom:12px}h2{color:#4d607e;margin-top:34px}table{border-collapse:collapse;width:100%;font-size:13px;margin:16px 0 26px}th,td{border:1px solid #c5d4e6;padding:7px;text-align:center}thead,.total{background:#eef3f9;font-weight:bold}.meta{color:#5f7393}.note{background:#fef5fa;border-inline-start:4px solid #cf819a;padding:12px}@media print{body{margin:12mm auto}.break{break-before:page}}</style><body><h1>${text('דוח ניתוח נתונים')}</h1><p><b>${text('מחקר:')}</b> ${esc(title)}<br><b>${text('קובץ:')}</b> ${esc(A.name)} · ${A.rows.length} ${text('שורות ·')} ${A.headers.length} ${text('משתנים')}<br><b>${text('תאריך הפקה:')}</b> ${new Date().toLocaleDateString(language)}</p><p class="note">${text('הדוח מציג חישובים תיאוריים שנעשו לפי בחירות החוקר. יש לבדוק התאמת פריטים, קידוד והנחות לפני שילוב במאמר. תוצאות תיאוריות אינן מוכיחות סיבתיות.')}</p>${rows}</body></html>`;
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' }),
       url = URL.createObjectURL(blob),
       a = document.createElement('a');
     a.href = url;
-    a.download = 'דוח_ניתוח_' + String(ctx.paper?.code || 'מחקר') + '.html';
+    a.download = text('דוח_ניתוח_') + String(ctx.paper?.code || text('מחקר')) + '.html';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 3000);
     scheduleAnalysisSave();
@@ -2700,7 +2753,7 @@
         body: JSON.stringify(payload),
       });
       const saved = await res.json();
-      if (!res.ok) throw Error(uiText(saved.error || 'הפקת הדוח נכשלה'));
+      if (!res.ok) throw Error(workspaceError(saved.error || 'הפקת הדוח נכשלה'));
       acceptSavedState(saved.state);
       const fileRes = await fetch('/api/file/' + encodeURIComponent(saved.file.id));
       if (!fileRes.ok) throw Error(uiText('הדוח נשמר, אך ההורדה נכשלה. פתחו אותו ב„קבצים וגרסאות”.'));
@@ -2850,7 +2903,7 @@
       toast(uiText('הניתוח השמור נמחק. קובץ ה־CSV עדיין זמין.'));
     } catch (e) {
       if (hadPendingEdits) scheduleAnalysisSave();
-      toast((e as Error).message, true);
+      toast(workspaceError((e as Error).message), true);
     } finally {
       A.restorePending = false;
       A.existingFilesOpen = false;

@@ -29,7 +29,7 @@ const $: WorkspaceSelector = ((s: string) => document.querySelector(s)) as Works
       day: '2-digit',
     }).format(new Date()),
   date = (s?: string) =>
-    s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : 'לא הוזן';
+    s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : uiText('לא הוזן');
 const statuses = [
     'רעיון',
     'תכנון',
@@ -70,22 +70,12 @@ function api(url: '/auth/logout', data: object): Promise<{redirect?:string}>;
 function api(url: '/api/open-window', data: object): Promise<{ browser: string }>;
 function api(url: string, data?: object): Promise<WorkspaceState>;
 async function api(url: string, data?: object): Promise<unknown> {
-  let r;
-  try {
-    r = await fetch(url, {
-      ...(data
-        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
-        : {}),
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch (e) {
-    if ((e as Error).name === 'TimeoutError' || (e as Error).name === 'AbortError')
-      throw Error('הבקשה התעכבה. התוכן נשמר בטיוטה; אפשר לנסות שוב.');
-    throw e;
-  }
-  let b = await r.json();
-  if (!r.ok) throw Error(b.error || 'השמירה נכשלה');
-  return b;
+  return workspaceRequest(url, {
+    ...(data
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
+      : {}),
+    signal: AbortSignal.timeout(30000),
+  }, 'השמירה נכשלה');
 }
 let mutationQueue: Promise<void | WorkspaceState> = Promise.resolve();
 function queuedMutation(url:"/api/qualitative-interviews",data:object):Promise<InterviewResult & {state:WorkspaceState}>;
@@ -119,14 +109,14 @@ async function load() {
 }
 let saving = false;
 async function persist() {
-  if (saving) throw Error('שמירה קודמת עדיין מתבצעת');
+  if (saving) throw Error(uiText('שמירה קודמת עדיין מתבצעת'));
   saving = true;
   try {
     S = await api('/api/state', { state: S, rev: S.rev });
-    $('#saved').textContent = 'נשמר במחשב · ' + new Date().toLocaleTimeString(uiLocale());
+    $('#saved').textContent = uiText('נשמר במחשב · ') + new Date().toLocaleTimeString(uiLocale());
     return true;
   } catch (e) {
-    toast((e as Error).message + ' התוכן נשאר בחלון זה. ניתן לנסות שוב.', true);
+    toast((e as Error).message + uiText(' התוכן נשאר בחלון זה. ניתן לנסות שוב.'), true);
     throw e;
   } finally {
     saving = false;
@@ -428,7 +418,7 @@ function paperCard(p: DashboardPaper) {
 async function openAppWindow() {
   try {
     let result = await api('/api/open-window', {});
-    toast('האפליקציה נפתחה בחלון נפרד ב־' + result.browser);
+    toast(uiText('האפליקציה נפתחה בחלון נפרד ב־') + (window.MerhavUI?.language === 'he' ? '' : ' ') + result.browser);
   } catch (e) {
     toast((e as Error).message, true);
   }
