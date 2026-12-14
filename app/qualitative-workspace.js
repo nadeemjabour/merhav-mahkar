@@ -24,6 +24,12 @@ Object.assign(window.MerhavMessages ||= {}, {
     'נימוק לבחירת השיטה, הגישה ועומק הפרשנות': ['Rationale for the method, approach and interpretive depth', 'مبررات اختيار الطريقة والنهج وعمق التفسير'],
     'שם או ראשי תיבות לאישור': ['Name or initials for approval', 'الاسم أو الأحرف الأولى للاعتماد'],
     'ללא חשבון מחובר. השם יישמר באישור כדיווח עצמי.': ['No signed-in account. The name will be recorded as self-reported on approval.', 'لا يوجد حساب متصل. سيُسجَّل الاسم عند الاعتماد على أنه مُدخل ذاتيًا.'],
+    'שיוך לניתוח': ['Analysis method', 'طريقة التحليل'],
+    'טרם נקבע מסלול ניתוח': ['Analysis track undecided', 'لم يُحدَّد مسار التحليل بعد'],
+    'בחרו שיטה בסעיף שיטת הניתוח': ['Choose a method under Analysis method', 'اختاروا طريقة في قسم طريقة التحليل'],
+    'ניתוח כמותי נפרד': ['Separate quantitative analysis', 'تحليل كمي منفصل'],
+    'לרכיב האיכותני בלבד': ['Qualitative component only', 'للمكوّن النوعي فقط'],
+    'לא תועד שיוך בגרסה זו': ['No link recorded in this version', 'لم يُسجَّل ارتباط في هذه النسخة'],
     'אושר על ידי': ['Approved by', 'اعتمدها'],
     'דיווח עצמי': ['Self-reported', 'إقرار ذاتي'],
     'החשבון שלי': ['My account', 'حسابي'],
@@ -239,7 +245,19 @@ function qualitativeSelect(area, name, label, value, labels, emptyLabel) {
     ${options.map(([key, name]) => `<option value="${key}" ${value === key ? 'selected' : ''}>${esc(uiText(name))}</option>`).join('')}
   </select></label>`;
 }
-function qualitativeItemCard(item, index, confirmed, locked) {
+function qualitativeLinkLabel(method, link) {
+    if (!link)
+        return uiText('לא תועד שיוך בגרסה זו');
+    if (link.track === 'undetermined')
+        return uiText('טרם נקבע מסלול ניתוח');
+    if (link.track === 'quantitative')
+        return uiText('ניתוח כמותי נפרד');
+    const key = QualitativeSetup.methods.find(name => name === link.method);
+    const label = key === 'other' && method.otherName?.trim() ? method.otherName
+        : key ? uiText(qualitativeLabels.method[key]) : uiText('בחרו שיטה בסעיף שיטת הניתוח');
+    return link.track === 'mixed' ? label + ' · ' + uiText('לרכיב האיכותני בלבד') + ' · ' + uiText('ניתוח כמותי נפרד') : label;
+}
+function qualitativeItemCard(item, index, confirmed, locked, linkLabel) {
     const text = (label) => esc(uiText(label));
     const qual = QualitativeSetup.hasQualitativeScope([item]);
     return `<fieldset class="qualitative-item" data-qual-item="${esc(item.id)}">
@@ -260,6 +278,7 @@ function qualitativeItemCard(item, index, confirmed, locked) {
         <p data-qual-insufficient class="qualitative-help" ${qual && item.scope === 'not-answerable' ? '' : 'hidden'}>${text('סעיף זה נשאר פתוח עד שיהיו מספיק ראיות.')}</p>
       </div>
     </div>
+    <p class="qualitative-link"><strong>${text('שיוך לניתוח')}</strong> · <bdi data-qual-link>${esc(linkLabel)}</bdi></p>
     <div class="qualitative-fields" data-qual-mixed ${item.classification === 'mixed' ? '' : 'hidden'}>
       ${qualitativeTextarea('item', 'qualitativeComponent', 'הרכיב האיכותני', item.qualitativeComponent)}
       <div>${qualitativeTextarea('item', 'quantitativeComponent', 'הרכיב הכמותי', item.quantitativeComponent)}
@@ -366,6 +385,8 @@ function qualitativeSetupContent(paper) {
     const methodReview = !previous && locked && !!saved && !!QualitativeSetup.methodIssue(saved);
     const review = evidenceReview || methodReview;
     const missing = qualitativeMissingContext(record);
+    const links = new Map((locked ? (previous || saved)?.analysisLinks || [] :
+        record.items.map(item => QualitativeSetup.analysisLink(item, record.method))).map(link => [link.itemId, link]));
     const revising = !locked && (saved?.status === 'approved' || histories.length > 0);
     const confirmations = (previous || saved)?.confirmedEvidence;
     const confirmed = locked ? new Set(Array.isArray(confirmations) ? confirmations : []) : entry?.confirmed;
@@ -409,7 +430,7 @@ function qualitativeSetupContent(paper) {
           <button type="button" data-qual-add="question">${text('הוספת שאלה')}</button>
           <button type="button" data-qual-add="objective">${text('הוספת מטרה')}</button>
         </div>`}</div>
-        <div class="qualitative-items">${record.items.map((item, index) => qualitativeItemCard(item, index, !!confirmed?.has(item.id) && (!locked || !!item.availableEvidence?.trim()), locked)).join('')}</div>
+        <div class="qualitative-items">${record.items.map((item, index) => qualitativeItemCard(item, index, !!confirmed?.has(item.id) && (!locked || !!item.availableEvidence?.trim()), locked, qualitativeLinkLabel(record.method, links.get(item.id)))).join('')}</div>
       </section>
       ${qualitativeMethodSection(record, locked)}
       ${locked ? '' : `<div class="qualitative-actions qualitative-footer">
@@ -478,6 +499,15 @@ function refreshQualitativeContext(form, draft) {
             list.textContent = missing;
     }
 }
+function refreshQualitativeLinks(form, draft) {
+    const items = new Map(draft.items.map(item => [item.id, item]));
+    for (const card of form.querySelectorAll('[data-qual-item]')) {
+        const item = items.get(card.dataset.qualItem);
+        if (item)
+            card.querySelector('[data-qual-link]').textContent =
+                qualitativeLinkLabel(draft.method, QualitativeSetup.analysisLink(item, draft.method));
+    }
+}
 function refreshQualitativeMethod(form, { method }) {
     const hint = form.querySelector('[data-qual-method-hint]');
     hint.textContent = qualitativeMethodHint(method.name);
@@ -523,6 +553,8 @@ function bindQualitativeWorkspace(root, paper) {
         const { draft, confirmed } = entry;
         if (qualArea !== 'item') {
             draft[qualArea][qualField] = event.target.value;
+            if (qualArea === 'method' && (qualField === 'name' || qualField === 'otherName'))
+                refreshQualitativeLinks(form, draft);
             if (qualArea === 'method' && ['name', 'approach', 'depth'].includes(qualField))
                 refreshQualitativeMethod(form, draft);
             if (qualArea === 'context' || qualField === 'name' || qualField === 'approach')
@@ -548,6 +580,7 @@ function bindQualitativeWorkspace(root, paper) {
                 !QualitativeSetup.hasQualitativeScope([item]) || item.scope !== 'not-answerable';
         }
         if (qualField === 'classification') {
+            refreshQualitativeLinks(form, draft);
             refreshQualitativeContext(form, draft);
             card.querySelector('[data-qual-mixed]').hidden = item.classification !== 'mixed';
             card.querySelector('[data-qual-scope]').hidden = !QualitativeSetup.hasQualitativeScope([item]);

@@ -89,6 +89,10 @@ function createDraft(paper:Study, saved?:SetupDraft):SetupDraft {
 
 const hasQualitativeScope = (items:SetupItem[]) => items.some(item => ['qualitative','mixed'].includes(item.classification));
 
+function analysisLink(item:SetupItem,method:SetupDraft['method']) {
+  return {itemId:item.id,track:item.classification,method:hasQualitativeScope([item]) ? method.name || null : null};
+}
+
 function claimsCoverage(item:SetupItem) {
   return hasQualitativeScope([item]) && ['complete','partial'].includes(item.scope);
 }
@@ -262,6 +266,7 @@ function save(state:SetupState, request:SetupSave, stamp:string, approvalAccount
       if (!validResearcherName(request.researcherName)) throw Error(validationMessages.researcherName);
       current.approvedBy = {source:'self',name:request.researcherName.trim()};
     }
+    current.analysisLinks = current.items.map(item=>analysisLink(item,current.method));
     current.approvedAt = stamp;
     current.confirmedEvidence = claims;
   }
@@ -285,4 +290,4 @@ function preserveOnStateSave(previous:Pick<SetupState,"papers">, next:Pick<Setup
 }
 
 export = {contextFields,classifications,scopes,methods,approaches,depths,validationMessages,sourceWording,sameSource,
-  newItem,syncSource,createDraft,hasQualitativeScope,claimsCoverage,needsEvidenceReview,contextGaps,methodIssue,approvalIssue,approvalError,validResearcherName,save,preserveOnStateSave};
+  newItem,syncSource,createDraft,hasQualitativeScope,analysisLink,claimsCoverage,needsEvidenceReview,contextGaps,methodIssue,approvalIssue,approvalError,validResearcherName,save,preserveOnStateSave};

@@ -638,3 +638,42 @@ test('Q0 renders separate guidance for all eight methods and keeps user text esc
     }
     assert.equal(all.size, 24);
 });
+test('Q0 approvals derive every item link from that version and reject a forged account', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const paper = { id: 'one', goal: 'Objective', questions: 'How?\nHow many?\nUnknown?' };
+    const state = { papers: [paper], activity: [] };
+    const draft = setup.createDraft(paper);
+    setSyntheticFramework(draft);
+    const tracks = ['qualitative', 'mixed', 'quantitative', 'undetermined'];
+    draft.items.forEach((item, i) => Object.assign(item, {
+        classification: tracks[i], scope: 'partial', rationale: 'Research design', requiredEvidence: 'Synthetic material',
+        availableEvidence: 'Synthetic notes', qualitativeComponent: 'Accounts', quantitativeComponent: 'Survey scores',
+    }));
+    const ids = draft.items.map(item => item.id);
+    const command = { paperId: paper.id, draft, expectedRevision: 0, approve: true, confirmedEvidence: ids.slice(0, 2),
+        approvedBy: { source: 'account', reference: 'a'.repeat(43) }, analysisLinks: [{ itemId: 'foreign' }] };
+    for (const name of ['', '   ', 'x'.repeat(81), 'a\u202eb']) {
+        assert.throws(() => setup.save(state, { ...command, researcherName: name }, 'now'), { message: setup.validationMessages.researcherName });
+    }
+    assert.equal(paper.qualitativeSetup, undefined);
+    assert.equal(state.activity.length, 0);
+    setup.save(state, { ...command, researcherName: '  أ · ח  ' }, 'now');
+    const current = paper.qualitativeSetup.current;
+    assert.deepEqual(current.approvedBy, { source: 'self', name: 'أ · ח' });
+    assert.deepEqual(current.analysisLinks, tracks.map((track, i) => ({
+        itemId: ids[i], track, method: i < 2 ? 'framework' : null,
+    })));
+    const copy = setup.createDraft(paper, current);
+    assert.equal(Object.hasOwn(copy, 'approvedBy'), false);
+    assert.equal(Object.hasOwn(copy, 'analysisLinks'), false);
+    for (const language of ['he', 'ar', 'en']) {
+        const read = workspace(false, language);
+        const older = read('qualitativeAttribution({status:"approved"})');
+        assert.ok(!older.includes('أ · ח'));
+        const actor = read('qualitativeAttribution({approvedBy:{source:"self",name:"<x>"}})');
+        assert.ok(actor.includes('&lt;x&gt;') && !actor.includes('<x>'));
+        const labels = current.analysisLinks.map(link => read('qualitativeLinkLabel(' + JSON.stringify(current.method) + ',' + JSON.stringify(link) + ')'));
+        assert.equal(new Set(labels).size, 4);
+        assert.ok(labels[1].includes(labels[0]) && labels[1].includes(labels[2]));
+    }
+});

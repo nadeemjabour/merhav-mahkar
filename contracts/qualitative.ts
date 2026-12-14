@@ -12,7 +12,9 @@ export interface SetupDraft {
   paperId?:string; source:Wording; context:Record<string,string>; items:SetupItem[]; method:SetupMethod;
 }
 export type SetupApprover = {source:'account';reference:string} | {source:'self';name:string};
+export interface AnalysisLink {itemId:string; track:string; method:string|null}
 export interface SetupVersion extends SetupDraft {
+  analysisLinks?:AnalysisLink[];
   approvedBy?:SetupApprover;
   confirmedEvidence?:string[];
   id:string; version:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;

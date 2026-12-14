@@ -226,6 +226,14 @@ html body main .qualitative-workspace .qualitative-confirm input {
   resize: vertical;
 }
 
+.qualitative-workspace .qualitative-link {
+  margin: .8rem 0 0;
+  border-block-start: 1px solid var(--analysis-line);
+  padding-block-start: .6rem;
+  color: var(--analysis-accent-ink);
+  overflow-wrap: anywhere;
+}
+
 .qualitative-workspace .qualitative-approver {
   flex: 1 1 18rem;
 }

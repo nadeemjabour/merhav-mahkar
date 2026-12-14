@@ -246,6 +246,7 @@ class Bucket {
         action: 'save-qualitative-setup',
         researcherName: 'Ignore this name for a verified account',
         approvedBy: { source: 'account', reference: 'b'.repeat(43) },
+        analysisLinks: [{ itemId: 'unrelated', track: 'quantitative', method: 'ignored' }],
         paperId: study.id,
         expectedRevision: revision,
         draft: value,
@@ -314,6 +315,10 @@ class Bucket {
     assert.equal(approved.status, 'approved');
     assert.deepEqual(approved.confirmedEvidence, ids);
     assert.deepEqual(approved.approvedBy, { source: 'account', reference: env.Q0_ACCOUNT_REF });
+    assert.deepEqual(approved.analysisLinks, [
+        { itemId: ids[0], track: 'qualitative', method: 'reflexive-thematic' },
+        { itemId: ids[1], track: 'mixed', method: 'reflexive-thematic' },
+    ]);
     assert.deepEqual(approved.method, draft.method);
     assert.equal(approved.context.openIssues, draft.context.openIssues);
     await rejectedSetup(setupAction(2, withMethod({ adaptation: '  ' }), true, ids));
