@@ -167,3 +167,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Added [per-item evidence confirmation](docs/Q0-REVIEW.md#local-results) to full and partial qualitative coverage, including the qualitative part of mixed questions. Incomplete drafts remain editable. The interface identifies the field to review in Hebrew, Arabic or English.
 - Preserved source wording, IDs and earlier approvals. The interview workspace flags unsupported approvals for review while retaining transcript access. The researcher remains responsible for evaluating the evidence.
 - Verified `d401906` locally on Linux with Node 24.22.3 and 22.17.0. Both passed all 163 tests. Twelve Chromium profiles passed. GitHub integration, Windows and Ubuntu CI, and deployment remain deferred.
+
+## 2026-12-14 — Q0 methodology and context
+
+- Added [guidance for all eight method choices](docs/Q0-METHODOLOGY.md) in Hebrew, Arabic and English. Researchers can explain why a listed approach or depth does not apply and describe how they will use their chosen method.
+- Show missing study context and the researcher's note about its implications. Keep drafts editable and earlier approvals intact. Identify setups requiring review before reporting readiness in the interview workspace.
+- Local revision `db6b1e2` passed 167 tests on each of Node 22.17.0 and 24.22.3 on Linux and 12 Chromium profiles using synthetic data. GitHub and the deployed application are unchanged.

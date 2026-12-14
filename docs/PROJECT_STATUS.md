@@ -1,4 +1,4 @@
-# Project status · Q0 evidence and M04.2 localization review
+# Project status · Q0 evidence and methodology review
 
 **14 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
@@ -18,7 +18,8 @@
 - The [M04.2 follow-up](milestones/M04.2/README.md#follow-up-results) at `b4fad32` on `codex/m04-2-localization-review` covers dynamic messages, recovery, guided analysis text, print, legacy HTML, DOCX and XLSX. The build, type checks, generated file comparison and 160 tests passed on Linux with Node 24.22.3 and 22.17.0. Chromium covered 168 screen checks, 24 downloads and six print previews using synthetic data.
 - Current limits include incomplete coverage of arbitrary third-party and historical strings, native Microsoft Office review, Windows and Ubuntu CI for this candidate, and the unresolved F06 hosted schema prerequisites. [Baseline risks](milestones/M04.1/README.md#evidence-for-this-inventory) remain applicable. No release, deployment or schema change was made.
 - The [first Q0 change](Q0-REVIEW.md#local-results) at `d401906` on `codex/m05-q0-evidence` builds on the local M04.2 branch at `f8b6267`. It requires an available evidence description and a fresh researcher confirmation for each full or partial qualitative claim. Previous versions remain intact. Both Linux runs passed 163 tests each and 12 synthetic Chromium profiles passed.
-- **Next** · Review the localization follow-up, Office samples and Q0 evidence behavior. GitHub integration and CI are deferred. Record M04.2 acceptance and decide the [method-specific requirements](Q0-REVIEW.md#next-q0-decision) before expanding Q0. No subsequent stage has been implemented in this change.
+- The [Q0 methodology change](Q0-METHODOLOGY.md) at `db6b1e2` on `codex/m05-q0-methodology` adds guidance for eight method options, separate explanations for choices that do not apply, and context gap review. All 167 tests passed on each Linux Node version. All 12 local Chromium profiles passed. Earlier versions and transcript access are preserved.
+- **Next** · Review M04.2 and the two Q0 changes together, including older approvals, and decide the [remaining Q0 work](Q0-METHODOLOGY.md#remaining-review) before Q1. GitHub integration, remote checks and deployment remain deferred.
 
 ## Historical delivery records
 

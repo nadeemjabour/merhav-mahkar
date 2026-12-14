@@ -12,3 +12,48 @@
 6. Exercise all method options and contrasting examples, older approvals, backup and restore, and Hebrew, Arabic and English in both themes and directions at desktop and narrow widths. Run the regression suite in isolation.
 
 Q1–Q5, approval actor identity, external AI processing, production data, integration and deployment remain outside this change.
+
+## Researcher workflow
+
+Choose a method in the existing research setup screen. Give the reason for the method, approach and interpretation, then describe how it will be used. The prompts ask about planned work. They never report that a research procedure took place.
+
+| Choice | Guidance |
+| --- | --- |
+| Reflexive thematic analysis | Describe the researcher's perspective and the development of patterns of meaning. |
+| Codebook thematic analysis | Define codes and explain how boundaries and revisions will be recorded. |
+| Framework analysis | Compare cases in a matrix while retaining the context of each case. |
+| Qualitative content analysis | Identify the unit of analysis and criteria for including or excluding material. |
+| Grounded theory | Explain how comparisons and analytic memos will inform concepts. |
+| Narrative analysis | Preserve sequence, turning points and the narrator's voice. |
+| Phenomenological analysis | Distinguish accounts of lived experience from the researcher's interpretation. |
+| Other | Name the method and connect its steps to the source material and interpretation. |
+
+The researcher may select an inductive, deductive or hybrid approach and a semantic, latent or combined depth. Each list also allows a separate explanation of why the options do not apply. The system never requires inter-rater agreement, saturation or a universal coding hierarchy.
+
+The context review lists gaps even after a note is added. The note records the researcher's assessment. It does not prove that a gap has been resolved or provide consent to use an interview. Interview permissions and the separate consent requirement remain in force.
+
+## Compatibility and recovery
+
+The [shared validator](../app/qualitative-setup.cts) checks decisions before approval in the browser, local service and Worker. The [editor](../app/qualitative-workspace.ts) presents localized guidance and opens the context panel on a missing explanation. The [interview workspace](../app/qualitative-interviews.cts) checks current method and evidence readiness without rewriting older approvals or restricting transcript access.
+
+The [method contract](../contracts/qualitative.ts) accepts optional `otherName`, `approachReason` and `depthReason` text and the `not-applicable` choice. Drafts keep alternative explanations while the researcher is editing. Approval retains only the explanations for active choices. The previous version remains unchanged. There is no database migration. The earlier client cannot interpret the new choice reliably. For recovery, retain a full backup and compare with `d5d8dfa` in a separate checkout. Avoid editing new records with the earlier client.
+
+## Verification
+
+14 December 2026 · Local revision `db6b1e2` on `codex/m05-q0-methodology` follows the previous local checkpoint `d5d8dfa`. GitHub main was checked at `97d2a92`. All exercises used synthetic records in isolation.
+
+| Environment | Result |
+| --- | --- |
+| Linux, Node 24.22.3 | `npm run compile`, `npm run build`, `npm run typecheck` and `npm run verify` passed. The suite ran 167 tests with no failures or skips. |
+| Fresh Linux checkout, Node 22.17.0 | Used `core.autocrlf=true` with 401 CRLF files, offline `npm ci`, `npm run typecheck`, `node scripts/compile.cjs` and `npm run verify`. All 167 tests passed with no skips and a clean checkout. |
+| Local Chromium and in-memory Worker | Used `node scripts/preview-m04.cjs --port=0` with Playwright. All 12 combinations of Hebrew and Arabic RTL, English LTR, light and dark, 1280 and 390 px passed. |
+
+Each browser profile exercised the eight method prompts, an incomplete custom method draft, reload, an explained narrative exception, a switch to framework analysis and recovery of the earlier approval. Tests checked keyboard focus, field messages, language switching, context navigation, the distinction between a gap note and complete context, approval readiness, immutable history and horizontal overflow.
+
+The [shared and browser tests](../tests/view-migration.test.cts) cover all choices, independently explained exceptions, invalid fields, contextual gaps, legacy readiness, history and escaping. [Local HTTP tests](../app/test.cts) cover blocked writes, exact multilingual text and backup, restore and restart. [Worker tests](../test-cloud.cts) cover rejected approvals and retention of the previous approval.
+
+## Remaining review
+
+M04.2 and Q0 await owner review. Native Windows, GitHub CI on Windows and Ubuntu, and native Microsoft Office review are pending. No GitHub upload, deployment or use of real research data took place.
+
+Review the coverage and method decisions together against the approved prompt. The system checks that the researcher provided information. It cannot establish that the selected methodology is appropriate or that the evidence merits the conclusion. The [baseline audit](milestones/M01/QUALITATIVE_GAPS.md) also identifies approval provenance, per-item traceability and revalidation across later stages as open work. Before Q1, agree on the remaining Q0 decisions and the scope of the interview and transcript review.

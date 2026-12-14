@@ -19,7 +19,7 @@ The researcher owns methodological and interpretive decisions. AI suggestions re
 | Q4 | **Theme development and refinement**. Themes or method-equivalent findings express analytic meaning; examine extracts and full dataset, contradictions, minority cases and rival interpretations. | Theme IDs, organizing concepts, boundaries, justified subthemes, categories/codes, original evidence, represented participants, relevance, alternatives and limitations. Coherence/distinctiveness/evidence review, thematic map, revision history, researcher approval. No automatic saturation claims. | Not established |
 | Q5 | **Interpretation, research alignment and report generation**. Supported answers and partial/insufficient evidence; objectives assessment within qualitative scope; verified literature; conclusions/recommendations; rigor/ethics; report. | Questions reproduced exactly; findings separated from interpretation and AI proposals; verified sources distinguished from suggestions; evidence audit and all required report sections. Confidential and anonymized outputs; approval/provisional states visible. | Existing general Word/statistical exports do not prove a qualitative Q5 report |
 
-The [local Q0 review](Q0-REVIEW.md#local-results) records evidence and coverage checks beyond the main baseline. Method selection and the remaining stages are still open.
+Local Q0 work beyond the main baseline covers [evidence and coverage](Q0-REVIEW.md#local-results) and [method selection and gaps](Q0-METHODOLOGY.md). The researcher determines scientific fit and the implications of missing information. See the [remaining review](Q0-METHODOLOGY.md#remaining-review) before moving on to Q1.
 
 ## Methodological safeguards
 

@@ -66,6 +66,6 @@ Regression cases cover [browser validation and language](../tests/browser-compat
 
 Compare this change with `f8b6267` in a separate checkout. Keep the M04.2 review branch intact. Before future integration, rerun the checks on the proposed GitHub revision and verify preservation using a synthetic backup. A code rollback can return to the earlier branch. Its older approval rules lack the evidence checks, so avoid approving research with that version. Retain newer backups and version history.
 
-## Next Q0 decision
+## Q0 method review
 
-Review which approach, depth and adaptation choices apply to each method and which study context gaps affect interpretation. Permit a justified explanation when a choice does not apply. Test at least two contrasting methods, an incomplete draft, a missing justification, a valid adaptation and an edited approval that keeps its predecessor. Q1–Q5 remain separate.
+The [second local change](Q0-METHODOLOGY.md) addresses approach, depth, adaptation and context gaps. Q1–Q5 remain separate.
