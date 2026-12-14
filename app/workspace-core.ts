@@ -59,6 +59,7 @@ const menus: Record<string, string> = {
   activity: '◷  יומן פעילות',
   settings: '⚙  שמירה וגיבוי',
 };
+function api(url: `/api/qualitative-coding?${string}`):Promise<import('../contracts/qualitative-coding.js').CodingResult>;
 function api(url: `/api/qualitative-interviews?${string}`):Promise<InterviewResult>;
 function api(url: '/api/chat' | `/api/chat?paperId=${string}`, data?: object): Promise<ChatConversation>;
 function api(url: '/api/session', data: object): Promise<{ state: WorkspaceState; outputs: WorkspaceFile[] }>;
@@ -78,6 +79,8 @@ async function api(url: string, data?: object): Promise<unknown> {
   }, 'השמירה נכשלה');
 }
 let mutationQueue: Promise<void | WorkspaceState> = Promise.resolve();
+function queuedMutation(url:'/api/qualitative-coding',data:import('../contracts/qualitative-coding.js').CodingSave):
+  Promise<import('../contracts/qualitative-coding.js').CodingResult & {state:WorkspaceState}>;
 function queuedMutation(url:"/api/qualitative-interviews",data:object):Promise<InterviewResult & {state:WorkspaceState}>;
 function queuedMutation(url:'/api/upload', data:object):Promise<WorkspaceState | AttachmentReply>;
 function queuedMutation(url:string,data:object):Promise<WorkspaceState>;

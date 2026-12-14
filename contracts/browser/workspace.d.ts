@@ -57,7 +57,7 @@ interface ResearchRecognition {
   abort():void;
 }
 interface InterviewRoute {interviewId?:string; versionId?:string; segmentId?:string}
-interface NavigationOptions {statisticsPlanId?:string; interviews?:InterviewRoute | null}
+interface NavigationOptions {coding?:boolean; statisticsPlanId?:string; interviews?:InterviewRoute | null}
 interface HostedStatistics {
  selectStage(target:string):void;
  studyId():string;

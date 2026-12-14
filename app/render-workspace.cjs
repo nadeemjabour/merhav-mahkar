@@ -53,6 +53,7 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         'data-analysis.js',
         'qualitative-workspace.js',
         'qualitative-interviews.js',
+        'qualitative-coding.js',
     ].map(read);
     const qualitativeSetup = 'const QualitativeSetup = (() => {\n' +
         'const module = {exports:{}};\n' +
@@ -114,6 +115,7 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         'data-analysis.css',
         'qualitative-workspace.css',
         'qualitative-interviews.css',
+        'qualitative-coding.css',
         'spectral-sidebar.css',
         'research-voice-sculpture.css',
     ].map((name) => {

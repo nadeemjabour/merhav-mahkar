@@ -183,3 +183,41 @@ test('Q2 backup validation rechecks evidence and rejects tampering while generic
     assert.throws(()=>coding.validateBackup(broken),{message:coding.errors.backup});
   }
 });
+
+test('Q2 keeps segment coverage distinct for two interviews with the same participant and wording',()=>{
+  const {state,read,submit,decision,draft,intake,approval}=fixture();
+  const newId=crypto.randomUUID();
+  interviews.save(state,{...intake,interviewId:newId},'second import');
+  const tr=interviews.read(state,{paperId,interviewId:newId}).interview!.selected;
+  const segments=approval.segments.map((s,i)=>({...s,id:tr.segments[i].id}));
+  interviews.save(state,{...approval,interviewId:newId,segments},'second approval');
+  const second={interviewId:newId,versionId:tr.id};
+  assert.equal(read().active?.sources.length,2);
+  assert.throws(()=>coding.save(state,submit,'incomplete inventory'),{status:409});
+  draft.sources.push(second);
+  assert.throws(()=>coding.save(state,submit,'incomplete coverage'),{message:coding.errors.coverage});
+  draft.assignments.push({...draft.assignments[0],...second,id:crypto.randomUUID(),segmentId:segments[1].id});
+  draft.skipped.push({...draft.skipped[0],...second,segmentId:segments[2].id});
+  coding.save(state,submit,'complete');
+  coding.save(state,decision(),'approved');
+  assert.equal(read().readyForCategories,true);
+  coding.validateBackup(state);
+});
+
+test('Q2 preserves an earlier setup and prevents decisions after a new Q0 version even for matching text',()=>{
+  const {state,read,submit,decision,setupInput,design,approval}=fixture();
+  coding.save(state,submit,'frozen');
+  const review=decision();
+  const old=structuredClone(read().selected!);
+  const changed=structuredClone(design);
+  changed.method.adaptation='Reconsider the study context';
+  setup.save(state,{...setupInput,expectedRevision:1,draft:changed,reviewedVersionId:old.setupVersionId},'new setup');
+  assert.equal(read().pendingInterviews,1);
+  assert.equal(read().stale,true);
+  assert.throws(()=>coding.save(state,review,'old decision'),{status:409});
+  interviews.save(state,{...approval,setupVersionId:read().active!.setupVersionId,expectedRevision:2},'confirmed again');
+  assert.throws(()=>coding.save(state,review,'moved decision'),{status:409});
+  assert.equal(read().scope!.setupVersionId,old.setupVersionId);
+  assert.deepEqual(read().selected,old);
+  coding.validateBackup(state);
+});

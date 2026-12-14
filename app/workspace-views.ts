@@ -658,11 +658,12 @@ const originalGo = go;
 (go as typeof go) = function (
   nextView: string,
   studyId = '',
-  { statisticsPlanId = '', interviews = null }: NavigationOptions = {},
+  { statisticsPlanId = '', interviews = null, coding = false }: NavigationOptions = {},
 ) {
   const previousView = view;
-  if (previousView==='qualitative' && document.querySelector('[data-qual-interviews] [data-interview-unsaved]') &&
-    !confirm(uiText('לצאת בלי לשמור את השינויים בתמליל?'))) {
+  const unsavedCoding = previousView==='qualitative' && document.querySelector('[data-coding-unsaved]');
+  if (previousView==='qualitative' && (unsavedCoding || document.querySelector('[data-qual-interviews] [data-interview-unsaved]')) &&
+    !confirm(uiText(unsavedCoding?'לצאת בלי לשמור את השינויים בקידוד?':'לצאת בלי לשמור את השינויים בתמליל?'))) {
     const study = document.querySelector<HTMLSelectElement>('[data-qual-study]');
     if (study) study.value = qualitativeStudyId;
     return;
@@ -681,6 +682,7 @@ const originalGo = go;
   if (nextView === 'qualitative') {
     setQualitativeStudy(studyId);
     qualitativeInterviewRoute = interviews;
+    qualitativeCodingOpen = coding;
   }
   const result = originalGo(nextView);
   if (!inLibrary && nextView !== 'chat') {

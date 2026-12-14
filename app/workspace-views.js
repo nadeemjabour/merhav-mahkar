@@ -629,10 +629,11 @@ const workspaceRouteHashes = {
     activity: '#activity',
 };
 const originalGo = go;
-go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = null } = {}) {
+go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = null, coding = false } = {}) {
     const previousView = view;
-    if (previousView === 'qualitative' && document.querySelector('[data-qual-interviews] [data-interview-unsaved]') &&
-        !confirm(uiText('לצאת בלי לשמור את השינויים בתמליל?'))) {
+    const unsavedCoding = previousView === 'qualitative' && document.querySelector('[data-coding-unsaved]');
+    if (previousView === 'qualitative' && (unsavedCoding || document.querySelector('[data-qual-interviews] [data-interview-unsaved]')) &&
+        !confirm(uiText(unsavedCoding ? 'לצאת בלי לשמור את השינויים בקידוד?' : 'לצאת בלי לשמור את השינויים בתמליל?'))) {
         const study = document.querySelector('[data-qual-study]');
         if (study)
             study.value = qualitativeStudyId;
@@ -654,6 +655,7 @@ go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = nul
     if (nextView === 'qualitative') {
         setQualitativeStudy(studyId);
         qualitativeInterviewRoute = interviews;
+        qualitativeCodingOpen = coding;
     }
     const result = originalGo(nextView);
     if (!inLibrary && nextView !== 'chat') {

@@ -214,6 +214,7 @@ const qualitativeMethodGuides = {
 for (const [label, en, ar] of Object.values(qualitativeMethodGuides))
     window.MerhavMessages[label] = [en, ar];
 menus.qualitative = '◇  ניתוח איכותני';
+let qualitativeCodingOpen = false;
 let qualitativeStudyId = '';
 let qualitativeSaving = false;
 const qualitativeDrafts = new Map();
@@ -225,6 +226,8 @@ function setQualitativeStudy(id) {
 }
 function qualitativeHash() {
     const base = '#analyses/qualitative' + (qualitativeStudyId ? '/' + encodeURIComponent(qualitativeStudyId) : '');
+    if (qualitativeCodingOpen && qualitativeStudyId)
+        return base + '/coding';
     if (!qualitativeInterviewRoute || !qualitativeStudyId)
         return base;
     const { interviewId, versionId, segmentId } = qualitativeInterviewRoute;
@@ -363,7 +366,7 @@ function qualitativeMethodSection(draft, locked) {
 function qualitativeAccount() {
     return document.querySelector('[data-q0-account]')?.dataset.q0Account || '';
 }
-function qualitativeAttribution(version, name = '') {
+function qualitativeAttribution(version, name = '', credit = 'אושר על ידי') {
     const t = (key) => esc(uiText(key));
     const account = qualitativeAccount();
     const actor = version?.approvedBy;
@@ -375,7 +378,7 @@ function qualitativeAttribution(version, name = '') {
   </label>`;
     if (version && !actor)
         return `<span data-qual-actor>${t('זהות המאשר לא תועדה בגרסה זו.')}</span>`;
-    const prefix = version ? t('אושר על ידי') + ' ' : '';
+    const prefix = version ? t(credit) + ' ' : '';
     if (actor?.source === 'self')
         return `<span data-qual-actor>${prefix}<bdi>${esc(actor.name)}</bdi> · ${t('דיווח עצמי')}</span>`;
     const ref = actor?.reference || account;
@@ -484,34 +487,39 @@ function renderQualitativeWorkspace() {
     setQualitativeStudy(qualitativeStudyId);
     const paper = S.papers.find(paper => paper.id === qualitativeStudyId);
     const interviews = !!qualitativeInterviewRoute;
+    const coding = qualitativeCodingOpen;
     $('#body').innerHTML = `<section class="spectral-analysis qualitative-workspace" aria-labelledby="qualitative-title">
     <header class="spectral-header"><div class="spectral-title"><h2 id="qualitative-title">${text('נתונים וניתוח')}</h2></div>
       ${dataAnalysisTrackControls('qualitative')}
     </header>
     <div class="qualitative-heading">
       <nav class="analysis-track-switch" aria-label="${text('שלבי ניתוח איכותני')}">
-        <button type="button" data-qual-section="setup" aria-pressed="${!interviews}">${text('הגדרת המחקר')}</button>
+        <button type="button" data-qual-section="setup" aria-pressed="${!interviews && !coding}">${text('הגדרת המחקר')}</button>
         <button type="button" data-qual-section="interviews" aria-pressed="${interviews}" ${paper ? '' : 'disabled'}>${text('ראיונות ותמלול')}</button>
+        <button type="button" data-qual-section="coding" aria-pressed="${coding}" ${paper ? '' : 'disabled'}>${text('קידוד איכותני')}</button>
       </nav>
       ${paper ? `<label>${text('מחקר משויך')}<select data-qual-study>
         ${S.papers.map(item => `<option value="${esc(item.id)}" ${item === paper ? 'selected' : ''}>${esc(item.title)}</option>`).join('')}
       </select></label>` : ''}</div>
-    <h3 class="qualitative-stage-title">${text(interviews ? 'שלב 1 · ראיונות ותמלול' : 'שלב 0 · הגדרת המחקר')}</h3>
-    ${paper ? (interviews ? '<div data-qual-interviews aria-busy="true"></div>' : qualitativeSetupContent(paper))
+    <h3 class="qualitative-stage-title">${text(coding ? 'שלב 2 · קידוד איכותני' : interviews ? 'שלב 1 · ראיונות ותמלול' : 'שלב 0 · הגדרת המחקר')}</h3>
+    ${paper ? (coding ? '<div data-qual-coding aria-busy="true"></div>' : interviews ? '<div data-qual-interviews aria-busy="true"></div>' : qualitativeSetupContent(paper))
         : empty('בחרו מחקר כדי להגדיר ניתוח איכותני.')}
   </section>`;
     if (!paper)
         return;
     const root = $('#body').querySelector('.qualitative-workspace');
-    root.querySelector('[data-qual-study]').addEventListener('change', event => go('qualitative', event.target.value, { interviews: interviews ? {} : null }));
+    root.querySelector('[data-qual-study]').addEventListener('change', event => go('qualitative', event.target.value, { coding, interviews: interviews ? {} : null }));
     for (const button of root.querySelectorAll('[data-qual-section]')) {
         button.addEventListener('click', () => {
             const nextInterviews = button.dataset.qualSection === 'interviews';
-            if (nextInterviews !== interviews)
-                go('qualitative', paper.id, { interviews: nextInterviews ? {} : null });
+            const nextCoding = button.dataset.qualSection === 'coding';
+            if (nextInterviews !== interviews || nextCoding !== coding)
+                go('qualitative', paper.id, { coding: nextCoding, interviews: nextInterviews ? {} : null });
         });
     }
-    if (interviews)
+    if (coding)
+        mountQualitativeCoding(root.querySelector('[data-qual-coding]'), paper);
+    else if (interviews)
         mountQualitativeInterviews(root.querySelector('[data-qual-interviews]'), paper, qualitativeInterviewRoute);
     else
         bindQualitativeWorkspace(root, paper);
