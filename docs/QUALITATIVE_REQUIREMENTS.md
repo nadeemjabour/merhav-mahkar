@@ -23,6 +23,8 @@ Local Q0 work beyond the main baseline covers [evidence and coverage](Q0-REVIEW.
 
 The [local Q1 work](Q1-INTERVIEWS.md) adds device-only playback for manual transcription, permission and source details, speaker roles, optional timestamps, dialect and language notes, translations, correction review and a full-interview summary and memo. Readiness is tied to the current Q0 and Q1 approvals. No automatic transcription, coding or interpretation takes place.
 
+The [local Q2 implementation](Q2-CODING.md) supports researcher-led coding on approved participant text. An exact range, code definition, context, rationale, scope and decision can be traced through their saved version. Coverage counts each participant segment once, with reasons for uncoded segments. Approval applies to the submitted set. Changed dependencies and pending interviews prevent readiness for Q3. Local implementation and software tests do not establish research findings or approval of a study.
+
 ## Methodological safeguards
 
 Do not enforce one coding hierarchy on every method. Adapt stages 2–4 to reflexive thematic, codebook, framework, content, grounded, narrative, phenomenological or other justified methods. Do not require inter-rater reliability for reflexive thematic analysis or invent it. Do not claim a methodology, triangulation, participant validation or saturation was performed without evidence.

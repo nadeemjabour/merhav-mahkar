@@ -18,7 +18,8 @@ Historical preliminary inventory from M00. The subsequently authorized [M01 feat
 | Backup/recovery/archive | backup-center, paper-backup, Worker restore described in architecture | Present; no production backup/restore performed |
 | Qualitative Q0 setup | `qualitative-setup.cjs`, `qualitative-workspace.js` | Partial approved scope: classification, scope/method validation, revisions and approval source present |
 | Qualitative Q1 interviews | `qualitative-interviews.cjs/js` | Partial: TXT/pasted transcripts, consent assertion, segments, revisions, approvals; not proof of automatic audio transcription |
-| Qualitative Q2–Q4 | Prompt 3.1 | Required completion scope; dedicated integrated implementations not established in inspected main |
+| Qualitative Q2 | Prompt 3.1 | The inspected main predates the [local coding register and evidence review](Q2-CODING.md) |
+| Qualitative Q3–Q4 | Prompt 3.1 | Grouping and theme development remain planned |
 | Qualitative Q5 | Prompt 3.1 versus existing general exports | Required completion scope; general Word export is not evidence of full qualitative reporting |
 | Quantitative analysis | analysis-workbench, statistics-engine and guided/statistics workspace modules | Present; retain calculations and inspect methods against independent references in M06 |
 | Reports/exports | word, analysis-report, chapter-exports and architecture | Present; verify export fidelity and source/result linkage |
