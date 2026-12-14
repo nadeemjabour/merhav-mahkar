@@ -144,3 +144,11 @@ Confirmations apply to one approval and are recorded by item ID on that version.
 Continue the [method review](Q0-METHODOLOGY.md) on the evidence branch's verified result. Keep a single set of rules for the browser, local service and Worker. For qualitative or mixed items, record why the method fits, how it will be used and the researcher's choices of approach and depth. Allow a separately explained exception to either choice. Present guidance for each method without choosing an approach, assigning codes or claiming a procedure took place.
 
 Show gaps that may affect interpretation. Accept missing context with a description of its implications in the existing open issues field. This does not grant consent or permission to use material. Preserve older approvals and indicate when a fresh review is needed. Keep incomplete drafts editable and quantitative-only and unresolved-only setups independent of qualitative method requirements. Keep GitHub integration and deployment deferred.
+
+## ADR-028
+
+**14 December 2026 · Researcher decisions and affected work in Q0**
+
+Build on the [method review](Q0-METHODOLOGY.md) and implement the [three Q0 review tasks](Q0-APPROVAL.md) locally. Use a workspace-specific reference derived from the authenticated account on the server. Where there is no account, ask the researcher to enter a name or initials for the approval and identify it as self-reported. Never infer a person's identity from a device or assign a new identity to an old record.
+
+Bind the chosen method to every applicable question and objective in the approved version. Keep quantitative work separate and unresolved items open. Compare changes with the most recent approval in the same study. Require explicit review of the impact before reapproval and keep the prior record. Preserve transcripts. Later coding, categories, themes and conclusions can require review, but their workflows have yet to be implemented. Do not report that review or analysis was performed automatically.

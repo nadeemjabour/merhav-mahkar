@@ -29,10 +29,10 @@ function deleteTask(
   return state;
 }
 
-export = function workspaceAction(s: ActionState, b: WorkspaceOperation) {
+export = function workspaceAction(s: ActionState, b: WorkspaceOperation, approvalAccount?: string) {
   if (b.action === 'delete-task') return deleteTask(s, b);
   if (b.action === 'save-qualitative-setup') {
-    require('./qualitative-setup.cjs').save(s, b, new Date().toISOString());
+    require('./qualitative-setup.cjs').save(s, b, new Date().toISOString(), approvalAccount);
     return s;
   }
   const stamp = new Date().toISOString();

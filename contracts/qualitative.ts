@@ -11,7 +11,9 @@ export interface SetupMethod {
 export interface SetupDraft {
   paperId?:string; source:Wording; context:Record<string,string>; items:SetupItem[]; method:SetupMethod;
 }
+export type SetupApprover = {source:'account';reference:string} | {source:'self';name:string};
 export interface SetupVersion extends SetupDraft {
+  approvedBy?:SetupApprover;
   confirmedEvidence?:string[];
   id:string; version:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;
 }
@@ -24,7 +26,10 @@ export interface SetupState {
   papers:Study[];
   activity:{id:string;date:string;type:string;paperId:string;message:string}[];
 }
-export interface SetupSave {paperId:string;expectedRevision:number;draft:SetupDraft;approve:boolean;confirmedEvidence?:string[]}
+export interface SetupSave {
+  paperId:string; expectedRevision:number; draft:SetupDraft; approve:boolean;
+  confirmedEvidence?:string[]; researcherName?:string;
+}
 export interface Segment {id:string; text:string; review:boolean}
 export interface Transcript {
   id:string; number:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;

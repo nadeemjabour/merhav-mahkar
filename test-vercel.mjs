@@ -84,6 +84,8 @@ test('authorized users receive the runtime; migration endpoints stay closed', as
             default: {
                 fetch: async (_r, bindings) => {
                     assert.ok(bindings.BUCKET);
+                    assert.equal(bindings.Q0_ACCOUNT_REF, createHash('sha256')
+                        .update(JSON.stringify(['q0-approval', 'workspace-test', 'owner'])).digest('base64url'));
                     return Response.json({ ok: true });
                 },
             },
@@ -322,6 +324,12 @@ test('local authorization reuses membership checks without loading hosted data',
     const response = await handle(req('/', { headers: { cookie: 'rw-access=valid' } }));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true, storage: 'Supabase', private: true });
+    const write = await handle(req('/api/workspace', { method: 'POST', headers: {
+            cookie: 'rw-access=valid', 'x-q0-account-ref': 'spoofed', origin: 'https://workspace.example'
+        } }));
+    assert.equal(write.status, 200);
+    assert.equal(write.headers.get('X-Q0-Account-Ref'), createHash('sha256')
+        .update(JSON.stringify(['q0-approval', 'workspace-test', 'owner'])).digest('base64url'));
 });
 test('a local connection resolves the single workspace belonging to the verified user', async () => {
     let discovery = false;

@@ -242,7 +242,7 @@ export default {
                 return json(await save(env, b.state, etag, s));
             }
             if (post && route === '/api/workspace') {
-                require('./workspace-actions.cjs')(s, (await request.json()));
+                require('./workspace-actions.cjs')(s, (await request.json()), env.Q0_ACCOUNT_REF);
                 return json(await save(env, s, etag));
             }
             if (route === '/api/state' && !post)

@@ -429,7 +429,7 @@ test('Q0 binds repeated wording and IDs to a study and preserves the previous ap
             rationale: 'Context', availableEvidence: '  Synthetic observation  ',
         });
     setSyntheticFramework(draft);
-    const command = { paperId: paper.id, expectedRevision: 0, draft, approve: true, confirmedEvidence: ids };
+    const command = { paperId: paper.id, expectedRevision: 0, draft, approve: true, confirmedEvidence: ids, researcherName: 'AA' };
     const reject = (request, message) => {
         const before = structuredClone(state);
         assert.throws(() => setup.save(state, request, 'later'), { message });
@@ -468,7 +468,7 @@ test('Q0 readiness excludes insufficient and unconfirmed legacy records without 
     Object.assign(draft.method, { name: 'content', justification: 'Compare categories', approach: 'inductive',
         depth: 'semantic', adaptation: 'Use complete responses as units of analysis' });
     draft.context.openIssues = 'Pilot only. No inference about other research sites.';
-    const command = { paperId: paper.id, expectedRevision: 0, draft, approve: true };
+    const command = { paperId: paper.id, expectedRevision: 0, draft, approve: true, researcherName: 'AA' };
     setup.save(state, command, 'first');
     const ready = () => interviews.read(state, { paperId: paper.id }).setupApproved;
     assert.equal(ready(), false);
@@ -581,7 +581,7 @@ test('Q0 incomplete method drafts round-trip and method reviews preserve prior a
     setup.save(state, command, 'draft');
     const opened = setup.createDraft(paper, paper.qualitativeSetup.current);
     assert.deepEqual(opened.method, draft.method);
-    const submit = { ...command, draft: opened, expectedRevision: 1, approve: true, confirmedEvidence: [item.id] };
+    const submit = { ...command, draft: opened, expectedRevision: 1, approve: true, confirmedEvidence: [item.id], researcherName: 'AA' };
     const before = structuredClone(state);
     assert.throws(() => setup.save(state, submit, 'invalid'), { message: setup.validationMessages.depthReason });
     for (const invalid of [{ otherName: 45 }, { approachReason: null }, { depthReason: 'x'.repeat(20001) }]) {

@@ -343,6 +343,7 @@ const server = http.createServer(async (req, res) => {
             return json(res, 200, { redirect: '/auth/login' });
         }
         let writingDraftScope = '';
+        let approvalAccount;
         if (u.pathname.startsWith('/auth/') || authenticationConfigured) {
             const origin = 'http://' + req.headers.host;
             const request = new Request(new URL(req.url, origin), {
@@ -355,8 +356,9 @@ const server = http.createServer(async (req, res) => {
             const response = await (await authHandler)(request);
             const cookieHeaders = response.headers.getSetCookie();
             writingDraftScope = response.headers.get('X-Writing-Draft-Scope') || '';
+            approvalAccount = response.headers.get('X-Q0-Account-Ref') ?? undefined;
             for (const [name, value] of response.headers)
-                if (!['set-cookie', 'content-type', 'x-writing-draft-scope'].includes(name))
+                if (!['set-cookie', 'content-type', 'x-writing-draft-scope', 'x-q0-account-ref'].includes(name))
                     res.setHeader(name, value);
             if (cookieHeaders.length)
                 res.setHeader('Set-Cookie', cookieHeaders);
@@ -380,6 +382,7 @@ const server = http.createServer(async (req, res) => {
             return res.end(renderWorkspace({
                 legacyInterface,
                 writingDraftScope,
+                approvalAccount,
                 localChatSpeech: process.platform === 'win32',
             }));
         }
@@ -478,7 +481,7 @@ const server = http.createServer(async (req, res) => {
         }
         if (req.method === 'POST' && u.pathname === '/api/workspace') {
             let b = await body(req), s = read();
-            require('./workspace-actions.cjs')(s, b);
+            require('./workspace-actions.cjs')(s, b, approvalAccount);
             return json(res, 200, save(s, s.rev));
         }
         if (req.method === 'POST' && u.pathname === '/api/draft') {

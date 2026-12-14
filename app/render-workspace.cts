@@ -7,6 +7,7 @@ const read = (name: string) => fs.readFileSync(path.join(__dirname, name), 'utf8
 export = function renderWorkspace({
   legacyInterface = false,
   writingDraftScope = '',
+  approvalAccount = '',
   localChatSpeech = false,
 } = {}) {
   const template = read('index.html');
@@ -140,6 +141,7 @@ export = function renderWorkspace({
       '<body>',
       '<body' +
         (legacyInterface ? ' data-legacy-interface' : '') +
+        (/^[\w-]{43}$/.test(approvalAccount) ? ' data-q0-account="' + approvalAccount + '"' : '') +
         (localChatSpeech ? ' data-local-chat-speech' : '') +
         (/^[\w-]+$/.test(writingDraftScope) ? ' data-writing-draft-scope="' + writingDraftScope + '"' : '') +
         '>',

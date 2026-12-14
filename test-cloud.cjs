@@ -40,7 +40,7 @@ class Bucket {
     }
 }
 (async () => {
-    const worker = (await import('data:text/javascript;base64,' + fs.readFileSync('dist/server/index.js').toString('base64'))).default, env = { BUCKET: new Bucket() };
+    const worker = (await import('data:text/javascript;base64,' + fs.readFileSync('dist/server/index.js').toString('base64'))).default, env = { BUCKET: new Bucket(), Q0_ACCOUNT_REF: 'a'.repeat(43) };
     const request = async (path, b) => {
         let r = await worker.fetch(new Request('https://example.test' + path, b === undefined
             ? {}
@@ -244,6 +244,8 @@ class Bucket {
     const setupAction = (revision, value, approve = false, confirmedEvidence = []) => ({
         confirmedEvidence,
         action: 'save-qualitative-setup',
+        researcherName: 'Ignore this name for a verified account',
+        approvedBy: { source: 'account', reference: 'b'.repeat(43) },
         paperId: study.id,
         expectedRevision: revision,
         draft: value,
@@ -311,6 +313,7 @@ class Bucket {
     const approved = (await readSetup()).current;
     assert.equal(approved.status, 'approved');
     assert.deepEqual(approved.confirmedEvidence, ids);
+    assert.deepEqual(approved.approvedBy, { source: 'account', reference: env.Q0_ACCOUNT_REF });
     assert.deepEqual(approved.method, draft.method);
     assert.equal(approved.context.openIssues, draft.context.openIssues);
     await rejectedSetup(setupAction(2, withMethod({ adaptation: '  ' }), true, ids));

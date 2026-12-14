@@ -138,7 +138,7 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
     assert.deepEqual(afterErrors.papers[0].qualitativeSetup,stored);
     assert.equal(afterErrors.papers[1].qualitativeSetup,undefined);
     question.availableEvidence = '  Synthetic observation 1  ';
-    const confirmed = {...approval,confirmedEvidence:[question.id]};
+    const confirmed = {...approval,confirmedEvidence:[question.id],researcherName:'  باحث · א  '};
     const incomplete = await api('/api/workspace',confirmed,false);
     assert.equal(incomplete.error,setup.validationMessages.approach);
     Object.assign(draft.method,{
@@ -151,11 +151,14 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
     assert.equal(noContext.error,setup.validationMessages.openIssues);
     assert.deepEqual((await api('/api/state')).papers[0].qualitativeSetup,stored);
     draft.context.openIssues = 'Synthetic trial only. No conclusions about other settings.';
+    const anonymous = await api('/api/workspace',{...confirmed,researcherName:' ',approvedBy:{source:'account',reference:'fake'}},false);
+    assert.equal(anonymous.error,setup.validationMessages.researcherName);
     s = await api('/api/workspace',confirmed);
     const approvedSetup = s.papers[0].qualitativeSetup;
     assert.equal(approvedSetup.current.status,'approved');
     assert.deepEqual(approvedSetup.current.items,[question]);
     assert.deepEqual(approvedSetup.current.method,draft.method);
+    assert.deepEqual(approvedSetup.current.approvedBy,{source:'self',name:'باحث · א'});
     assert.equal(approvedSetup.current.context.openIssues,draft.context.openIssues);
     assert.deepEqual(approvedSetup.current.confirmedEvidence,[question.id]);
     let conflict = await api('/api/state', { state: s, rev: s.rev - 1 }, false);

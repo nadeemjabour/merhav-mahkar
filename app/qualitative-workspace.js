@@ -22,6 +22,13 @@ Object.assign(window.MerhavMessages ||= {}, {
     'מסגרת תאורטית או מושגית': ['Theoretical or conceptual framework', 'الإطار النظري أو المفاهيمي'],
     'יש הערה על המידע החסר בסעיף הקשר המחקר.': ['There is a note about the gaps in Research context.', 'توجد ملاحظة بشأن المعلومات الناقصة في قسم سياق البحث.'],
     'נימוק לבחירת השיטה, הגישה ועומק הפרשנות': ['Rationale for the method, approach and interpretive depth', 'مبررات اختيار الطريقة والنهج وعمق التفسير'],
+    'שם או ראשי תיבות לאישור': ['Name or initials for approval', 'الاسم أو الأحرف الأولى للاعتماد'],
+    'ללא חשבון מחובר. השם יישמר באישור כדיווח עצמי.': ['No signed-in account. The name will be recorded as self-reported on approval.', 'لا يوجد حساب متصل. سيُسجَّل الاسم عند الاعتماد على أنه مُدخل ذاتيًا.'],
+    'אושר על ידי': ['Approved by', 'اعتمدها'],
+    'דיווח עצמי': ['Self-reported', 'إقرار ذاتي'],
+    'החשבון שלי': ['My account', 'حسابي'],
+    'חשבון במרחב המחקר': ['Workspace account', 'حساب في مساحة البحث'],
+    'זהות המאשר לא תועדה בגרסה זו.': ['The approver was not recorded for this version.', 'لم تُسجّل هوية من اعتمد هذه النسخة.'],
     'פרטי הקשר חסרים': ['Missing study context', 'معلومات ناقصة عن سياق البحث'],
     'השלימו את הפרטים או תארו את השפעת החוסר על הפרשנות.': ['Fill in the details or describe how the gaps affect interpretation.', 'أكملوا التفاصيل أو صفوا أثر المعلومات الناقصة في التفسير.'],
     'בדיקת הקשר המחקר': ['Review study context', 'مراجعة سياق البحث'],
@@ -142,6 +149,7 @@ Object.assign(window.MerhavMessages ||= {}, {
         [messages.preserveWording]: ['Keep the original wording of the research questions and objectives.', 'حافظوا على النص الأصلي لأسئلة البحث وأهدافه.'],
         [messages.studyNotFound]: ['Study not found.', 'لم يُعثر على البحث.'],
         [messages.staleRevision]: ['Qualitative setup changed in another window. Open the latest version.', 'تغيّر إعداد البحث النوعي في نافذة أخرى. افتحوا النسخة الأحدث.'],
+        [messages.researcherName]: ['Enter your name or initials for this approval, up to 80 characters.', 'أدخلوا الاسم أو الأحرف الأولى لهذا الاعتماد، حتى 80 حرفًا.'],
         [messages.invalidDecision]: ['The save decision is invalid.', 'قرار الحفظ غير صالح.'],
     });
 }
@@ -323,6 +331,27 @@ function qualitativeMethodSection(draft, locked) {
     </div>
   </section>`;
 }
+function qualitativeAccount() {
+    return document.querySelector('[data-q0-account]')?.dataset.q0Account || '';
+}
+function qualitativeAttribution(version, name = '') {
+    const t = (key) => esc(uiText(key));
+    const account = qualitativeAccount();
+    const actor = version?.approvedBy;
+    if (!version && !account)
+        return `<label class="qualitative-approver">
+    <span>${t('שם או ראשי תיבות לאישור')}</span>
+    <input type="text" dir="auto" maxlength="80" autocomplete="off" data-qual-area="approval" data-qual-field="researcherName" value="${esc(name)}">
+    <span class="qualitative-help">${t('ללא חשבון מחובר. השם יישמר באישור כדיווח עצמי.')}</span>
+  </label>`;
+    if (version && !actor)
+        return `<span data-qual-actor>${t('זהות המאשר לא תועדה בגרסה זו.')}</span>`;
+    const prefix = version ? t('אושר על ידי') + ' ' : '';
+    if (actor?.source === 'self')
+        return `<span data-qual-actor>${prefix}<bdi>${esc(actor.name)}</bdi> · ${t('דיווח עצמי')}</span>`;
+    const ref = actor?.reference || account;
+    return `<span data-qual-actor>${prefix}${t(ref === account ? 'החשבון שלי' : 'חשבון במרחב המחקר')} · <bdi dir="ltr">${esc(ref.slice(0, 12))}</bdi></span>`;
+}
 function qualitativeSetupContent(paper) {
     const text = (label) => esc(uiText(label));
     const setup = paper.qualitativeSetup;
@@ -345,6 +374,7 @@ function qualitativeSetupContent(paper) {
     return `<div class="qualitative-summary">
     <div><strong class="qualitative-status">${text(status)}</strong> <bdi>${version}</bdi>
       ${locked && record.approvedAt ? `<time datetime="${esc(record.approvedAt)}">${esc(date(record.approvedAt))}</time>` : ''}</div>
+    ${locked ? qualitativeAttribution(previous || saved) : ''}
     ${histories.length ? `<label>${text('גרסת הגדרה')} <select data-qual-version><option value="">${text('גרסה נוכחית')}</option>
       ${[...histories].reverse().map(item => `<option value="${esc(item.id)}" ${previous?.id === item.id ? 'selected' : ''}>
         ${item.version} · ${esc(date(item.approvedAt))}</option>`).join('')}</select></label>` : ''}
@@ -383,6 +413,7 @@ function qualitativeSetupContent(paper) {
       </section>
       ${qualitativeMethodSection(record, locked)}
       ${locked ? '' : `<div class="qualitative-actions qualitative-footer">
+        ${qualitativeAttribution(undefined, entry?.researcherName)}
         <p id="qualitative-feedback" data-qual-feedback role="alert" hidden></p>
         <button type="submit" value="draft" ${stale ? 'disabled' : ''}>${text('שמירת טיוטה')}</button>
         <button type="submit" class="primary" value="approve" ${stale ? 'disabled' : ''}>${text('אישור סיווג, היקף ושיטה')}</button>
@@ -484,7 +515,12 @@ function bindQualitativeWorkspace(root, paper) {
         if (!qualArea || !qualField || event.target.disabled)
             return;
         clearQualitativeFeedback(form);
-        const { draft, confirmed } = editQualitativeDraft(paper);
+        const entry = editQualitativeDraft(paper);
+        if (qualArea === 'approval') {
+            entry.researcherName = event.target.value;
+            return;
+        }
+        const { draft, confirmed } = entry;
         if (qualArea !== 'item') {
             draft[qualArea][qualField] = event.target.value;
             if (qualArea === 'method' && ['name', 'approach', 'depth'].includes(qualField))
@@ -562,7 +598,11 @@ async function saveQualitativeWorkspace(form, paper, approve) {
     const feedback = form.querySelector('[data-qual-feedback]');
     clearQualitativeFeedback(form);
     const confirmedEvidence = approve ? [...entry.confirmed] : [];
-    const issue = approve && QualitativeSetup.approvalIssue(entry.draft, confirmedEvidence);
+    const researcherName = approve && !qualitativeAccount() ? entry.researcherName || '' : undefined;
+    let issue = approve && QualitativeSetup.approvalIssue(entry.draft, confirmedEvidence);
+    if (!issue && researcherName !== undefined && !QualitativeSetup.validResearcherName(researcherName)) {
+        issue = { field: 'researcherName', message: QualitativeSetup.validationMessages.researcherName };
+    }
     if (issue) {
         feedback.textContent = uiText(issue.message);
         feedback.hidden = false;
@@ -588,7 +628,7 @@ async function saveQualitativeWorkspace(form, paper, approve) {
     let saved = false;
     try {
         const state = await queuedMutation('/api/workspace', {
-            action: 'save-qualitative-setup', paperId: paper.id, expectedRevision: entry.revision, draft: entry.draft, approve, confirmedEvidence
+            action: 'save-qualitative-setup', paperId: paper.id, expectedRevision: entry.revision, draft: entry.draft, approve, confirmedEvidence, researcherName
         });
         acceptSavedState(state);
         qualitativeDrafts.delete(paper.id);

@@ -33,6 +33,7 @@ const validationMessages = {
   preserveWording: 'יש לשמור על נוסח השאלות והמטרות של המחקר.',
   studyNotFound: 'המחקר לא נמצא.',
   staleRevision: 'ההגדרה האיכותנית עודכנה בחלון אחר. פתחו את הגרסה העדכנית.',
+  researcherName: 'הזינו שם או ראשי תיבות לאישור זה, עד 80 תווים.',
   invalidDecision: 'החלטת השמירה אינה תקינה.',
 } as const;
 
@@ -219,7 +220,13 @@ function checkItemIds(state:SetupState, paper:Study, items:SetupItem[]) {
   }
 }
 
-function save(state:SetupState, {paperId, expectedRevision, draft, approve, confirmedEvidence = []}:SetupSave, stamp:string) {
+function validResearcherName(value:unknown):value is string {
+  return typeof value==='string' && value.length<=80 && !!value.trim() &&
+    !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value);
+}
+
+function save(state:SetupState, request:SetupSave, stamp:string, approvalAccount?:string) {
+  const {paperId,expectedRevision,draft,approve,confirmedEvidence=[]} = request;
   const paper = state.papers.find(item=>item.id===paperId);
   if (!paper) throw Error(validationMessages.studyNotFound);
   const setup = paper.qualitativeSetup;
@@ -248,6 +255,13 @@ function save(state:SetupState, {paperId, expectedRevision, draft, approve, conf
     if (current.method.name!=='other') delete current.method.otherName;
     if (current.method.approach!=='not-applicable') delete current.method.approachReason;
     if (current.method.depth!=='not-applicable') delete current.method.depthReason;
+    if (approvalAccount!==undefined) {
+      if (!/^[\w-]{43}$/.test(approvalAccount)) throw Error(validationMessages.invalidDecision);
+      current.approvedBy = {source:'account',reference:approvalAccount};
+    } else {
+      if (!validResearcherName(request.researcherName)) throw Error(validationMessages.researcherName);
+      current.approvedBy = {source:'self',name:request.researcherName.trim()};
+    }
     current.approvedAt = stamp;
     current.confirmedEvidence = claims;
   }
@@ -271,4 +285,4 @@ function preserveOnStateSave(previous:Pick<SetupState,"papers">, next:Pick<Setup
 }
 
 export = {contextFields,classifications,scopes,methods,approaches,depths,validationMessages,sourceWording,sameSource,
-  newItem,syncSource,createDraft,hasQualitativeScope,claimsCoverage,needsEvidenceReview,contextGaps,methodIssue,approvalIssue,approvalError,save,preserveOnStateSave};
+  newItem,syncSource,createDraft,hasQualitativeScope,claimsCoverage,needsEvidenceReview,contextGaps,methodIssue,approvalIssue,approvalError,validResearcherName,save,preserveOnStateSave};

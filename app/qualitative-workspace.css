@@ -138,7 +138,7 @@ html body main .spectral-analysis .analysis-track-switch button[aria-pressed="tr
   font-weight: 600;
 }
 
-html body main .qualitative-workspace :is(textarea, select) {
+html body main .qualitative-workspace :is(textarea, select, .qualitative-approver input) {
   box-sizing: border-box;
   inline-size: 100%;
   max-inline-size: 100%;
@@ -224,6 +224,15 @@ html body main .qualitative-workspace .qualitative-confirm input {
 
 .qualitative-workspace textarea {
   resize: vertical;
+}
+
+.qualitative-workspace .qualitative-approver {
+  flex: 1 1 18rem;
+}
+
+.qualitative-workspace [data-qual-actor] {
+  overflow-wrap: anywhere;
+  color: var(--analysis-accent-ink);
 }
 
 .qualitative-workspace .qualitative-footer {

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const scalableType = require('./scalable-type.cjs');
 const read = (name) => fs.readFileSync(path.join(__dirname, name), 'utf8');
-module.exports = function renderWorkspace({ legacyInterface = false, writingDraftScope = '', localChatSpeech = false, } = {}) {
+module.exports = function renderWorkspace({ legacyInterface = false, writingDraftScope = '', approvalAccount = '', localChatSpeech = false, } = {}) {
     const template = read('index.html');
     const baseStyleMarker = '/* workspace-base */';
     const runtimeMarker = '/* workspace-runtime */';
@@ -125,6 +125,7 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
     return html
         .replace('<body>', '<body' +
         (legacyInterface ? ' data-legacy-interface' : '') +
+        (/^[\w-]{43}$/.test(approvalAccount) ? ' data-q0-account="' + approvalAccount + '"' : '') +
         (localChatSpeech ? ' data-local-chat-speech' : '') +
         (/^[\w-]+$/.test(writingDraftScope) ? ' data-writing-draft-scope="' + writingDraftScope + '"' : '') +
         '>')

@@ -23,6 +23,7 @@ interface BucketObject {
   arrayBuffer(): Promise<ArrayBuffer>;
 }
 interface Environment {
+  Q0_ACCOUNT_REF?: string;
   MCP_OWNER_EMAIL?: string;
   OPENAI_API_KEY?: string;
   INITIAL_WORKSPACE_STATE?: WorkspaceStateSnapshot;
@@ -320,7 +321,7 @@ export default {
         return json(await save(env, b.state, etag, s));
       }
       if (post && route === '/api/workspace') {
-        require('./workspace-actions.cjs')(s, (await request.json()) as Record<string, unknown>);
+        require('./workspace-actions.cjs')(s, (await request.json()) as Record<string, unknown>, env.Q0_ACCOUNT_REF);
         return json(await save(env, s, etag));
       }
       if (route === '/api/state' && !post) return json({ ...s, storage: 'אחסון מקוון פרטי' });
