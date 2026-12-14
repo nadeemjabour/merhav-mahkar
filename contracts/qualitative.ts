@@ -37,7 +37,12 @@ export interface SetupSave {
   paperId:string; expectedRevision:number; draft:SetupDraft; approve:boolean;
   confirmedEvidence?:string[]; researcherName?:string; reviewedVersionId?:string;
 }
-export interface Segment {id:string; text:string; review:boolean}
+export interface Segment {
+  id:string; text:string; review:boolean;
+  speaker?:'participant'|'interviewer'|'other'|'unknown'|'';
+  speakerCode?:string; timestamp?:string; language?:string;
+  translation?:string; translationLanguage?:string; reviewNote?:string;
+}
 export interface Transcript {
   id:string; number:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;
   segments:Segment[]; memo:string;

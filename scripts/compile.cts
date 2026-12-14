@@ -41,6 +41,7 @@ const modules = [
   'research-chat-language',
   'research-chat',
   'qualitative-setup',
+  'transcript-review',
   'qualitative-interviews',
   'statistics-engine',
   'analysis-report-copy',

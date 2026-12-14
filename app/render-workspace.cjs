@@ -58,8 +58,13 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         'const module = {exports:{}};\n' +
         read('qualitative-setup.cjs') +
         '\nreturn module.exports;\n})();';
+    const transcriptReview = 'const TranscriptReview = (() => {\n' +
+        'const module = {exports:{}};\n' +
+        read('transcript-review.cjs') +
+        '\nreturn module.exports;\n})();';
     const runtime = [
         qualitativeSetup,
+        transcriptReview,
         ...featureScripts,
         statisticsEngine,
         ...[

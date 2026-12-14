@@ -1,6 +1,7 @@
 // Generated from app/qualitative-interviews.cts by npm run compile.
 "use strict";
 const QualitativeSetup = require('./qualitative-setup.cjs');
+const TranscriptReview = require('./transcript-review.cjs');
 const maxTranscriptLength = 160000;
 const maxSegments = 2000;
 const uuidPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -26,17 +27,10 @@ function text(value, limit, error, allowEmpty = false) {
 }
 function sourceLines(value) {
     const transcript = text(value, maxTranscriptLength, 'הזינו תמליל תקין עד 160,000 תווים.');
-    const lines = transcript.split(/\r\n|\r|\n/).filter(line => line.trim());
+    const lines = TranscriptReview.lines(transcript);
     if (lines.length > maxSegments)
         throw Error('התמליל כולל יותר מ־2,000 קטעים. חלקו את הקובץ לפני העלאה.');
     return lines;
-}
-function timeInSeconds(value) {
-    if (typeof value !== 'string' || !/^\d{2,3}:[0-5]\d:[0-5]\d$/.test(value)) {
-        throw Error('הזינו זמן בתבנית שעות, דקות ושניות (00:00:00).');
-    }
-    const [hours, minutes, seconds] = value.split(':').map(Number);
-    return hours * 3600 + minutes * 60 + seconds;
 }
 function sourceDetails(source) {
     if (source === undefined)
@@ -52,7 +46,10 @@ function sourceDetails(source) {
     if (source.kind === 'recording') {
         result.recordingCode = text(source.recordingCode, 64, 'הזינו קוד הקלטה ללא שם מזהה.').trim();
         if (source.duration !== undefined && source.duration !== '') {
-            if (!timeInSeconds(source.duration))
+            const seconds = TranscriptReview.seconds(source.duration);
+            if (!Number.isFinite(seconds))
+                throw Error(TranscriptReview.invalidTime);
+            if (!seconds)
                 throw Error('משך ההקלטה חייב להיות גדול מאפס.');
             result.duration = source.duration;
         }
@@ -122,7 +119,7 @@ function importTranscript(state, input, stamp) {
     }
     const segments = lines.map(line => ({
         id: crypto.randomUUID(), text: line,
-        review: /\[(?:inaudible|uncertain|לא ברור|غير واضح)\]/iu.test(line)
+        review: TranscriptReview.uncertain(line)
     }));
     interviews.push({
         id: input.interviewId, paperId: input.paperId, participantCode, language, date,
@@ -131,6 +128,23 @@ function importTranscript(state, input, stamp) {
         history: []
     });
     return true;
+}
+function segmentMetadata(item, previous) {
+    const metadata = {};
+    const speaker = Object.hasOwn(item, 'speaker') ? item.speaker : previous?.speaker;
+    if (speaker !== undefined && speaker !== '') {
+        if (!TranscriptReview.speakers.includes(speaker))
+            throw Error('תפקיד הדובר אינו תקין.');
+        metadata.speaker = speaker;
+    }
+    // A legacy client may omit fields it cannot display. Explicit empty fields clear an annotation.
+    for (const key of Object.keys(TranscriptReview.limits)) {
+        const value = Object.hasOwn(item, key) ? item[key] : previous?.[key];
+        if (value !== undefined && value !== '') {
+            metadata[key] = text(value, TranscriptReview.limits[key], 'פרטי הקטע אינם תקינים.', true);
+        }
+    }
+    return metadata;
 }
 function transcriptSegments(segments, previous) {
     if (!Array.isArray(segments) || segments.length !== previous.length)
@@ -143,7 +157,7 @@ function transcriptSegments(segments, previous) {
         length += value.length;
         if (length > maxTranscriptLength)
             throw Error('הזינו תמליל תקין עד 160,000 תווים.');
-        return { id: segment.id, text: value, review: segment.review };
+        return { id: segment.id, text: value, review: segment.review, ...segmentMetadata(segment, previous[index]) };
     });
 }
 function saveVersion(state, input, stamp) {
@@ -158,8 +172,9 @@ function saveVersion(state, input, stamp) {
     const previous = interview.current;
     const segments = transcriptSegments(input.segments, previous.segments);
     const memo = text(input.memo, 20000, 'מזכר הריאיון ארוך מדי.', true);
-    if (input.approve && segments.some(segment => segment.review))
-        throw Error('סיימו לבדוק את הקטעים המסומנים לפני האישור.');
+    const issue = TranscriptReview.firstIssue(segments, sourceLines(interview.sourceText), interview.source?.duration, input.approve);
+    if (issue)
+        throw Error(issue.message);
     const newVersion = previous.status === 'approved';
     if (newVersion)
         interview.history.push(previous);
@@ -213,7 +228,21 @@ function validateBackup(state) {
             ![interview.current, ...interview.history].every(validVersion))
             return true;
         try {
-            sourceDetails(interview.source);
+            const source = sourceDetails(interview.source);
+            const originals = sourceLines(interview.sourceText);
+            const segments = interview.current.segments;
+            if (segments.length !== originals.length || new Set(segments.map(s => s.id)).size !== segments.length)
+                return true;
+            const versions = [interview.current, ...interview.history];
+            if (new Set(versions.map(v => v.id)).size !== versions.length)
+                return true;
+            for (const version of versions) {
+                if (version.segments.some((s, i) => s.id !== segments[i]?.id))
+                    return true;
+                const checked = transcriptSegments(version.segments, version.segments);
+                if (TranscriptReview.firstIssue(checked, originals, source.duration, false))
+                    return true;
+            }
         }
         catch {
             return true;

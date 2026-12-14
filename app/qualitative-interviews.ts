@@ -1,6 +1,28 @@
 let qualitativeInterviewRoute:InterviewRoute | null = null;
 
 Object.assign(window.MerhavMessages ||= {}, {
+  "משתתף":["Participant","مشارك"],
+  "מראיין":["Interviewer","مُحاوِر"],
+  "דובר אחר":["Other speaker","متحدث آخر"],
+  "דובר לא ידוע":["Unknown speaker","متحدث غير معروف"],
+  "תפקיד הדובר":["Speaker role","دور المتحدث"],
+  "בחרו דובר":["Choose speaker","اختاروا المتحدث"],
+  "קוד דובר":["Speaker code","رمز المتحدث"],
+  "זמן התחלה, אם ידוע":["Start time, if known","وقت البدء إن كان معروفًا"],
+  "שפה, ניב או מעבר בין שפות":["Language, dialect or language switch","اللغة أو اللهجة أو التبديل بين اللغات"],
+  "תרגום נפרד":["Separate translation","ترجمة منفصلة"],
+  "שפת התרגום":["Translation language","لغة الترجمة"],
+  "הערת בדיקה או הסבר לתיקון":["Review note or correction reason","ملاحظة المراجعة أو سبب التصحيح"],
+  "הקטע המקורי":["Original segment","المقطع الأصلي"],
+  "פרטי דובר, שפה ותרגום":["Speaker details, language and translation","تفاصيل المتحدث واللغة والترجمة"],
+  "בדקו את סדר הזמנים ואת משך ההקלטה.":["Check the order of timestamps and the recording duration.","تحققوا من تسلسل التوقيتات ومدة التسجيل."],
+  "סך התרגומים או הערות הבדיקה חורג מ־160,000 תווים.":["Translations or review notes exceed 160,000 characters in total.","يتجاوز مجموع الترجمات أو ملاحظات المراجعة 160,000 حرف."],
+  "בחרו מי דיבר בקטע. אפשר לציין שהדובר אינו ידוע.":["Select a speaker role. You can choose unknown.","حددوا دور المتحدث. يمكنكم اختيار متحدث غير معروف."],
+  "יש לציין גם את התרגום וגם את שפת התרגום.":["Enter both the translation and its language.","أدخلوا الترجمة ولغتها معًا."],
+  "תעדו את התיקון או את מה שנשאר לא ברור בקטע.":["Document the correction or what remains unclear in the segment.","وثّقوا التصحيح أو ما بقي غير واضح في المقطع."],
+  "תפקיד הדובר אינו תקין.":["Invalid speaker role.","دور المتحدث غير صالح."],
+  "פרטי הקטע אינם תקינים.":["Invalid segment details.","تفاصيل المقطع غير صالحة."],
+  "ציינו דובר בכל קטע. הוסיפו זמנים רק אם הם ידועים. תעדו תיקונים וקטעים לא ברורים בלי לנחש את הנוסח.":["Choose a speaker for each segment. Enter only known times. Document corrections and unclear passages without guessing.","حددوا المتحدث لكل مقطع وأدخلوا الأوقات المعروفة فقط. وثّقوا التصحيحات والمقاطع غير الواضحة دون تخمين."],
   "מקור הריאיון":["Interview source","مصدر المقابلة"],
   "טקסט שהוזן":["Entered text","نص مُدخل"],
   "הקלטה מקומית":["Local recording","تسجيل محلي"],
@@ -210,7 +232,41 @@ function interviewInventory(interviews: InterviewSummary[]) {
     '</section>';
 }
 
-function interviewSegment(interview: InterviewSummary, version: Transcript, segment: InterviewSegment, number: number, editing: boolean) {
+const interviewSpeakers = {participant:'משתתף',interviewer:'מראיין',other:'דובר אחר',unknown:'דובר לא ידוע'};
+type SegmentAnnotation = keyof typeof TranscriptReview.limits;
+
+function segmentAnnotations(item:InterviewSegment, original:string, editing:boolean) {
+  const t = interviewText;
+  const labels = {speakerCode:'קוד דובר',timestamp:'זמן התחלה, אם ידוע',language:'שפה, ניב או מעבר בין שפות',
+    translation:'תרגום נפרד',translationLanguage:'שפת התרגום',reviewNote:'הערת בדיקה או הסבר לתיקון'};
+  const field = (key:SegmentAnnotation, multiline=false)=>{
+    const value = esc(item[key] || '');
+    if (!editing) return value ? '<div><strong>'+t(labels[key])+'</strong><p class="interview-copy" dir="auto">'+value+'</p></div>' : '';
+    const attr = 'data-annotation="'+key+'" maxlength="'+TranscriptReview.limits[key]+'"';
+    const direction = key==='timestamp' ? 'dir="ltr" placeholder="00:00:00"' : 'dir="auto"';
+    return '<label>'+t(labels[key])+(multiline
+      ? '<textarea rows="2" '+attr+' '+direction+'>\n'+value+'</textarea>'
+      : '<input type="text" '+attr+' '+direction+' value="'+value+'">')+'</label>';
+  };
+  const speaker = item.speaker ? t(interviewSpeakers[item.speaker]) : '';
+  const speakerField = editing ? '<label>'+t('תפקיד הדובר')+'<select data-annotation="speaker">' +
+    '<option value="">'+t('בחרו דובר')+'</option>' + TranscriptReview.speakers.map(role=>
+      '<option value="'+role+'" '+(role===item.speaker?'selected':'')+'>'+t(interviewSpeakers[role])+'</option>').join('')+
+    '</select></label>' : speaker ? '<strong>'+speaker+'</strong>' : '';
+  const details = field('speakerCode')+field('language')+field('translationLanguage')+field('translation',true);
+  const note = TranscriptReview.needsNote(item,original) || item.reviewNote;
+  const originalCopy = '<details class="interview-original" '+(original===item.text?'hidden':'')+'><summary>'+t('הקטע המקורי')+
+    '</summary><p class="interview-copy" dir="auto">'+esc(original)+'</p></details>';
+  if (!editing) return '<div class="interview-annotations"><div class="qualitative-fields">'+speakerField+field('timestamp')+
+    details+'</div>'+originalCopy+field('reviewNote')+'</div>';
+  return '<div class="interview-annotations"><div class="qualitative-fields">'+speakerField+field('timestamp')+'</div>'+
+    originalCopy+'<div data-review-note '+(note?'':'hidden')+'>'+field('reviewNote',true)+'</div>' +
+    '<details class="interview-languages"><summary>'+t('פרטי דובר, שפה ותרגום')+
+    (item.translationLanguage ? ' · <bdi>'+esc(item.translationLanguage)+'</bdi>' : '')+'</summary>' +
+    '<div class="qualitative-fields">'+details+'</div></details></div>';
+}
+
+function interviewSegment(interview: InterviewSummary, version: Transcript, segment: InterviewSegment, number: number, editing: boolean, original:string) {
   const t = interviewText;
   const label = t('קטע') + ' <bdi>' + number + '</bdi>';
   return '<li class="interview-segment" tabindex="-1" data-transcript-line="' + esc(segment.id) + '">' +
@@ -226,13 +282,14 @@ function interviewSegment(interview: InterviewSummary, version: Transcript, segm
       ? '<div class="interview-line-editor"><textarea dir="auto" rows="3" aria-label="' + t('קטע') + ' ' + number + '" ' +
         'maxlength="' + transcriptTextLimit + '" data-segment-text>\n' + esc(segment.text) + '</textarea></div>'
       : '<p class="interview-copy" dir="auto">' + esc(segment.text) + '</p>') +
-    '</li>';
+    segmentAnnotations(segment,original,editing) + '</li>';
 }
 
 function interviewEditor(data: InterviewResult, draft: TranscriptDraft | null, index: number, onlyReview: boolean) {
   const t = interviewText;
   const interview = data.interview!;
   const selected = interview.selected;
+  const originals = TranscriptReview.lines(interview.sourceText);
   const current = selected.id === interview.current.id;
   const editing = !!draft;
   const items = (draft || selected).segments.map((segment, i) => ({segment, number:i + 1}));
@@ -269,9 +326,10 @@ function interviewEditor(data: InterviewResult, draft: TranscriptDraft | null, i
     '<section aria-label="' + t('קטעי תמליל') + '">' +
       '<div class="qualitative-section-header"><h3>' + t('קטעי תמליל') + '</h3>' +
         '<button type="button" data-interview-filter aria-pressed="' + onlyReview + '">' + t('קטעים לבדיקה') + '</button></div>' +
+      (editing ? '<p class="qualitative-help">'+t('ציינו דובר בכל קטע. הוסיפו זמנים רק אם הם ידועים. תעדו תיקונים וקטעים לא ברורים בלי לנחש את הנוסח.')+'</p>' : '') +
       (visible.length ? '<ol class="interview-segments">' +
         visible.slice(page * interviewPageSize, (page + 1) * interviewPageSize)
-          .map(({segment,number}) => interviewSegment(interview,selected,segment,number,editing)).join('') + '</ol>'
+          .map(({segment,number}) => interviewSegment(interview,selected,segment,number,editing,originals[number-1])).join('') + '</ol>'
         : '<p class="qualitative-help" role="status">' + t('אין קטעים מסומנים לבדיקה.') + '</p>') +
       (total > 1 ? '<div class="interview-pagination">' +
         '<button type="button" data-interview-page="' + (page - 1) + '" ' + (page === 0 ? 'disabled' : '') + '>' +
@@ -326,6 +384,7 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
   let busy = false;
   let onlyReview = false;
   let draft:TranscriptDraft | null = null;
+  let originals = TranscriptReview.lines(data.interview?.sourceText || '');
   const current = () => data.interview?.selected;
   const editable = () => current()?.id === data.interview?.current.id && current()?.status === 'draft';
   const startDraft = () => {
@@ -409,11 +468,22 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
       draft.memo = (event.target as HTMLInputElement).value;
       return;
     }
-    const id = (event.target as Element).closest<HTMLElement>('[data-transcript-line]')?.dataset.transcriptLine;
-    if (!id) return;
-    const segment = draft.segments.find(item=>item.id===id)!;
-    if ((event.target as Element).matches('[data-segment-review]')) segment.review = (event.target as HTMLInputElement).checked;
-    else if ((event.target as Element).matches('[data-segment-text]')) segment.text = (event.target as HTMLInputElement).value;
+    const input = event.target as HTMLInputElement;
+    const line = input.closest<HTMLElement>('[data-transcript-line]');
+    if (!line) return;
+    const index = draft.segments.findIndex(item=>item.id===line.dataset.transcriptLine);
+    const segment = draft.segments[index];
+    if (input.matches('[data-segment-review]')) segment.review = input.checked;
+    else if (input.matches('[data-segment-text]')) {
+      segment.text = input.value;
+      const original = originals[index];
+      line.querySelector<HTMLElement>('.interview-original')!.hidden = original===segment.text;
+      line.querySelector<HTMLElement>('[data-review-note]')!.hidden = !segment.reviewNote && !TranscriptReview.needsNote(segment,original);
+    } else if (input.dataset.annotation==='speaker') {
+      segment.speaker = input.value as InterviewSegment['speaker'];
+    } else if (input.dataset.annotation && Object.hasOwn(TranscriptReview.limits,input.dataset.annotation)) {
+      segment[input.dataset.annotation as SegmentAnnotation] = input.value;
+    }
   });
 
   root.addEventListener('submit',async event=>{
@@ -424,10 +494,34 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
     const feedback = form.querySelector<HTMLElement>('[data-interview-feedback]');
     if (!fields || !feedback) return;
     const values = new FormData(form);
-    busy = fields.disabled = true;
     feedback.hidden = true;
     const isImport = form.hasAttribute('data-interview-import');
     const approve = (event.submitter as HTMLButtonElement | null)?.value === 'approve';
+    if (!isImport && draft) {
+      const problem = TranscriptReview.firstIssue(draft.segments,originals,data.interview?.source?.duration,approve);
+      if (problem) {
+        onlyReview = false;
+        page = Math.floor(problem.index / interviewPageSize);
+        renderPanel();
+        const line = panel.querySelectorAll<HTMLElement>('[data-transcript-line]')[problem.index % interviewPageSize];
+        const selector = problem.field==='text' ? '[data-segment-text]' :
+          problem.field==='review' ? '[data-segment-review]' : '[data-annotation="'+problem.field+'"]';
+        const input = line.querySelector<HTMLElement>(selector)!;
+        const details = input.closest('details');
+        if (details) details.open = true;
+        const alert = document.createElement('p');
+        alert.className = 'qualitative-notice';
+        alert.setAttribute('role','alert');
+        alert.id = 'interview-segment-error';
+        alert.textContent = uiText(problem.message);
+        line.prepend(alert);
+        input.setAttribute('aria-describedby',alert.id);
+        input.setAttribute('aria-invalid','true');
+        input.focus();
+        return;
+      }
+    }
+    busy = fields.disabled = true;
     try {
       const input = isImport
         ? {action:'import',interviewId:requestId,participantCode:values.get('participantCode'),
@@ -443,6 +537,7 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
       toast(uiText(isImport ? 'התמליל נשמר במחקר.' : approve ? 'התמליל אושר.' : 'טיוטת התמליל נשמרה.'));
       if (!root.isConnected) return;
       data = result;
+      originals = TranscriptReview.lines(data.interview!.sourceText);
       importing = false;
       onlyReview = false;
       draft = null;

@@ -398,8 +398,11 @@ class Bucket {
     };
     await expectInterviewError(confirmation, 400);
     await expectInterviewError({ ...confirmation, paperId: 'paper1' }, 400);
+    confirmation.segments[0] = { ...confirmation.segments[0], speaker: 'interviewer', timestamp: '00:00:00' };
     confirmation.segments[1] = {
         ...confirmation.segments[1],
+        speaker: 'participant', language: 'עברית / العربية', reviewNote: 'Checked synthetic correction',
+        translation: 'Then I returned.', translationLanguage: 'English',
         text: 'משתתפת: ואז חזרתי. ثم عدت.',
         review: false,
     };
@@ -408,6 +411,11 @@ class Bucket {
     assert.equal(transcript.interview.selected.id, firstVersionId);
     assert.equal(transcript.setupApproved, false);
     const approvedSegments = transcript.interview.selected.segments;
+    assert.equal(approvedSegments[1].translation, 'Then I returned.');
+    assert.equal(approvedSegments[0].timestamp, '00:00:00');
+    assert.equal(approvedSegments[1].timestamp, undefined);
+    assert.equal(transcript.interview.sourceText, intake.sourceText);
+    assert.doesNotMatch(JSON.stringify(await readInterviews(study.id)), /Then I returned|synthetic correction/);
     const setupReadyDraft = setupModel.createDraft(updatedStudy, storedSetup.current);
     Object.assign(setupReadyDraft.items[1], {
         classification: 'qualitative',

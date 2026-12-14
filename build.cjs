@@ -18,6 +18,7 @@ out +=
 for (const name of [
     'file-versions',
     'qualitative-setup',
+    'transcript-review',
     'qualitative-interviews',
     'research-links',
     'conversation-storage',

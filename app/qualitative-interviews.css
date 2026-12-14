@@ -179,3 +179,43 @@ html body main .qualitative-workspace .interview-import input:not([type="checkbo
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+.qualitative-workspace .interview-annotations,
+.qualitative-workspace .interview-languages[open] .qualitative-fields {
+  display: grid;
+  gap: .75rem;
+  margin-block-start: .65rem;
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace .interview-languages[open] .qualitative-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.qualitative-workspace .interview-annotations summary {
+  cursor: pointer;
+  color: var(--analysis-accent-ink);
+  font-weight: 600;
+}
+
+.qualitative-workspace .interview-annotations label {
+  font-size: .9rem;
+}
+
+html body main .qualitative-workspace .interview-annotations input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: .5rem .65rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .5rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-field);
+  font: inherit;
+  font-weight: 400;
+}
+
+.qualitative-workspace .interview-segment [aria-invalid="true"] {
+  outline: 2px solid var(--analysis-outline);
+  outline-offset: 2px;
+}

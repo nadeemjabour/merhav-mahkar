@@ -73,4 +73,5 @@ type InterviewSummary = import('../qualitative.js').InterviewSummary;
 type Transcript = import('../qualitative.js').Transcript;
 type TranscriptDraft = Pick<Transcript,'memo' | 'segments'>;
 type InterviewSegment = import('../qualitative.js').Segment;
+declare const TranscriptReview:typeof import('../../app/transcript-review.cjs');
 declare const QualitativeSetup:typeof import('../../app/qualitative-setup.cjs');
