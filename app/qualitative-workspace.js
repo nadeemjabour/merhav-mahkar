@@ -58,6 +58,14 @@ Object.assign(window.MerhavMessages ||= {}, {
     'נימוק הסיווג': ['Classification rationale', 'مبررات التصنيف'],
     'ראיות נדרשות': ['Required evidence', 'الأدلة المطلوبة'],
     'ראיות זמינות': ['Available evidence', 'الأدلة المتاحة'],
+    'תארו כאן חומר שכבר נאסף. חומר מתוכנן שייך לשדה ״ראיות נדרשות״.': ['Describe material already collected here. Put planned material under “Required evidence”.', 'صفوا هنا المواد التي جُمعت بالفعل. أدرجوا المواد المخطط لجمعها ضمن «الأدلة المطلوبة».'],
+    'אני מאשר/ת שהראיות שתיארתי זמינות כעת למענה האיכותני.': ['I confirm that the evidence I described is available now for the qualitative analysis.', 'أؤكد أن الأدلة التي وصفتها متاحة الآن للتحليل النوعي.'],
+    'זמינות הראיות אושרה בגרסה זו.': ['Evidence availability was confirmed in this version.', 'تأكّد توفّر الأدلة في هذه النسخة.'],
+    'זמינות הראיות לא אושרה בגרסה זו.': ['Evidence availability was unconfirmed in this version.', 'لم يُؤكَّد توفّر الأدلة في هذه النسخة.'],
+    'סעיף זה נשאר פתוח עד שיהיו מספיק ראיות.': ['This item stays open until there is enough evidence.', 'يبقى هذا البند مفتوحًا إلى أن تتوفر أدلة كافية.'],
+    'הרכיב הכמותי נשאר לבחינה נפרדת במסלול הכמותי.': ['The quantitative component still needs separate review in the quantitative track.', 'يبقى المكوّن الكمي بحاجة إلى مراجعة مستقلة في المسار الكمي.'],
+    'פתחו גרסה חדשה כדי לבדוק את הראיות ולאשר את היקף המענה. הגרסה הקודמת תישמר.': ['Start a new version to review the evidence and confirm coverage. The previous version will be kept.', 'افتحوا نسخة جديدة لمراجعة الأدلة واعتماد نطاق الإجابة. ستُحفظ النسخة السابقة.'],
+    'בדקו מחדש את הראיות לפני אישור גרסה זו. האישור הקודם נשמר.': ['Review the evidence again before approving this version. The previous approval is preserved.', 'راجعوا الأدلة مجددًا قبل اعتماد هذه النسخة. يبقى الاعتماد السابق محفوظًا.'],
     'היקף מענה איכותני': ['Qualitative coverage', 'نطاق الإجابة النوعية'],
     'הרכיב האיכותני': ['Qualitative component', 'المكوّن النوعي'],
     'הרכיב הכמותי': ['Quantitative component', 'المكوّن الكمي'],
@@ -103,6 +111,9 @@ Object.assign(window.MerhavMessages ||= {}, {
         [messages.wordingAndRationale]: ['Enter the wording and rationale for each question and objective.', 'أكملوا النص ومبررات التصنيف لكل سؤال وهدف.'],
         [messages.requiredEvidence]: ['Describe the evidence each classified item requires.', 'صفوا الأدلة المطلوبة لكل بند مصنّف.'],
         [messages.evidenceScope]: ['Assess the evidence coverage for every qualitative item.', 'قيّموا نطاق الأدلة لكل بند نوعي.'],
+        [messages.availableEvidence]: ['Describe the evidence already available or choose “Insufficient evidence”.', 'صفوا الأدلة المتاحة الآن أو اختاروا «أدلة غير كافية».'],
+        [messages.confirmEvidence]: ['Confirm that the evidence is available now. If collection is only planned, save a draft or choose “Insufficient evidence”.', 'أكّدوا توفّر الأدلة الآن. إذا كان جمعها ما زال قيد التخطيط، فاحفظوا مسودة أو اختاروا «أدلة غير كافية».'],
+        [messages.wrongStudy]: ['This draft does not belong to this study. Reopen the research setup.', 'هذه المسودة غير مرتبطة بهذه الدراسة. أعيدوا فتح إعداد البحث.'],
         [messages.mixedComponents]: ['Describe both components of every mixed-methods item.', 'بيّنوا المكوّنين النوعي والكمي لكل بند مختلط.'],
         [messages.methodRationale]: ['Choose a qualitative method and explain the choice.', 'اختاروا طريقة تحليل نوعية وعلّلوا الاختيار.'],
         [messages.invalidField]: ['A qualitative setup field is invalid.', 'أحد حقول إعداد البحث النوعي غير صالح.'],
@@ -158,11 +169,11 @@ function qualitativeSelect(area, name, label, value, labels, emptyLabel) {
     ${options.map(([key, name]) => `<option value="${key}" ${value === key ? 'selected' : ''}>${esc(uiText(name))}</option>`).join('')}
   </select></label>`;
 }
-function qualitativeItemCard(item) {
+function qualitativeItemCard(item, index, confirmed, locked) {
     const text = (label) => esc(uiText(label));
     const qual = QualitativeSetup.hasQualitativeScope([item]);
     return `<fieldset class="qualitative-item" data-qual-item="${esc(item.id)}">
-    <legend>${text(item.kind === 'objective' ? 'מטרת מחקר' : 'שאלת מחקר')}</legend>
+    <legend>${text(item.kind === 'objective' ? 'מטרת מחקר' : 'שאלת מחקר')} <bdi>${index + 1}</bdi></legend>
     ${item.origin === 'project'
         ? `<div class="qualitative-original"><span>${text('נוסח מקורי')}</span><p dir="auto">${esc(item.original)}</p></div>`
         : qualitativeTextarea('item', 'original', 'נוסח מקורי', item.original)}
@@ -171,13 +182,26 @@ function qualitativeItemCard(item) {
       <div data-qual-scope ${qual ? '' : 'hidden'}>
         ${qualitativeSelect('item', 'scope', 'היקף מענה איכותני', item.scope, qualitativeLabels.scope)}
       </div>
-      ${qualitativeTextarea('item', 'rationale', 'נימוק הסיווג', item.rationale)}
+      <div class="qualitative-rationale">${qualitativeTextarea('item', 'rationale', 'נימוק הסיווג', item.rationale)}</div>
       ${qualitativeTextarea('item', 'requiredEvidence', 'ראיות נדרשות', item.requiredEvidence)}
-      ${qualitativeTextarea('item', 'availableEvidence', 'ראיות זמינות', item.availableEvidence)}
+      <div class="qualitative-evidence">
+        ${qualitativeTextarea('item', 'availableEvidence', 'ראיות זמינות', item.availableEvidence)}
+        ${locked ? '' : `<p class="qualitative-help">${text('תארו כאן חומר שכבר נאסף. חומר מתוכנן שייך לשדה ״ראיות נדרשות״.')}</p>`}
+        <p data-qual-insufficient class="qualitative-help" ${qual && item.scope === 'not-answerable' ? '' : 'hidden'}>${text('סעיף זה נשאר פתוח עד שיהיו מספיק ראיות.')}</p>
+      </div>
     </div>
     <div class="qualitative-fields" data-qual-mixed ${item.classification === 'mixed' ? '' : 'hidden'}>
       ${qualitativeTextarea('item', 'qualitativeComponent', 'הרכיב האיכותני', item.qualitativeComponent)}
-      ${qualitativeTextarea('item', 'quantitativeComponent', 'הרכיב הכמותי', item.quantitativeComponent)}
+      <div>${qualitativeTextarea('item', 'quantitativeComponent', 'הרכיב הכמותי', item.quantitativeComponent)}
+        <p class="qualitative-help">${text('הרכיב הכמותי נשאר לבחינה נפרדת במסלול הכמותי.')}</p>
+      </div>
+    </div>
+    <div data-qual-claim ${QualitativeSetup.claimsCoverage(item) ? '' : 'hidden'}>
+      ${locked ? `<p class="qualitative-help">${text(confirmed ? 'זמינות הראיות אושרה בגרסה זו.' : 'זמינות הראיות לא אושרה בגרסה זו.')}</p>`
+        : `<label class="qualitative-confirm">
+          <input type="checkbox" data-qual-area="item" data-qual-field="confirmEvidence" ${confirmed ? 'checked' : ''}>
+          <span>${text('אני מאשר/ת שהראיות שתיארתי זמינות כעת למענה האיכותני.')}</span>
+        </label>`}
     </div>
     <p class="qualitative-help" data-qual-quantitative ${item.classification === 'quantitative' ? '' : 'hidden'}>${text('מתאים לבחינה במסלול הכמותי.')}</p>
     ${item.origin === 'manual' ? `<button type="button" data-qual-remove>${text('הסרת סעיף מהטיוטה')}</button>` : ''}
@@ -192,8 +216,12 @@ function qualitativeSetupContent(paper) {
     const record = previous || entry?.draft || saved || editQualitativeDraft(paper).draft;
     const locked = !!previous || (saved?.status === 'approved' && !entry);
     const stale = !previous && !QualitativeSetup.sameSource(record.source, QualitativeSetup.sourceWording(paper));
-    const status = stale ? 'טעון אישור מחדש' : locked ? 'גרסה מאושרת' : 'טיוטת הגדרה';
     const histories = setup?.history || [];
+    const review = !previous && locked && !!saved && QualitativeSetup.needsEvidenceReview(saved);
+    const revising = !locked && (saved?.status === 'approved' || histories.length > 0);
+    const confirmations = (previous || saved)?.confirmedEvidence;
+    const confirmed = locked ? new Set(Array.isArray(confirmations) ? confirmations : []) : entry?.confirmed;
+    const status = stale || review ? 'טעון אישור מחדש' : locked ? 'גרסה מאושרת' : 'טיוטת הגדרה';
     const version = previous?.version || ((saved?.version || 1) + Number(!!entry && saved?.status === 'approved'));
     return `<div class="qualitative-summary">
     <div><strong class="qualitative-status">${text(status)}</strong> <bdi>${version}</bdi>
@@ -205,6 +233,9 @@ function qualitativeSetupContent(paper) {
   </div>
   ${stale ? `<p class="qualitative-notice">${text('שאלות המחקר או המטרות השתנו. עדכנו את הנוסחים לפני שמירה או אישור.')}`
         + (!locked ? ` <button type="button" data-qual-sync>${text('עדכון נוסחים מהמחקר')}</button>` : '') + '</p>' : ''}
+  ${!stale && (review || revising) ? `<p class="qualitative-notice" data-qual-review>${text(review
+        ? 'פתחו גרסה חדשה כדי לבדוק את הראיות ולאשר את היקף המענה. הגרסה הקודמת תישמר.'
+        : 'בדקו מחדש את הראיות לפני אישור גרסה זו. האישור הקודם נשמר.')}</p>` : ''}
   <form class="qualitative-form" data-qual-form>
     <fieldset class="qualitative-form-fields" ${locked || qualitativeSaving ? 'disabled' : ''}>
       <details class="qualitative-section" data-qual-context>
@@ -221,7 +252,7 @@ function qualitativeSetupContent(paper) {
           <button type="button" data-qual-add="question">${text('הוספת שאלה')}</button>
           <button type="button" data-qual-add="objective">${text('הוספת מטרה')}</button>
         </div>`}</div>
-        <div class="qualitative-items">${record.items.map(qualitativeItemCard).join('')}</div>
+        <div class="qualitative-items">${record.items.map((item, index) => qualitativeItemCard(item, index, !!confirmed?.has(item.id) && (!locked || !!item.availableEvidence?.trim()), locked)).join('')}</div>
       </section>
       <section class="qualitative-section" aria-labelledby="qualitative-method-heading">
         <h3 id="qualitative-method-heading">${text('בחירת שיטת ניתוח')}</h3>
@@ -234,7 +265,7 @@ function qualitativeSetupContent(paper) {
         </div>
       </section>
       ${locked ? '' : `<div class="qualitative-actions qualitative-footer">
-        <p data-qual-feedback role="alert" hidden></p>
+        <p id="qualitative-feedback" data-qual-feedback role="alert" hidden></p>
         <button type="submit" value="draft" ${stale ? 'disabled' : ''}>${text('שמירת טיוטה')}</button>
         <button type="submit" class="primary" value="approve" ${stale ? 'disabled' : ''}>${text('אישור סיווג, היקף ושיטה')}</button>
       </div>`}
@@ -281,7 +312,7 @@ function renderQualitativeWorkspace() {
 function editQualitativeDraft(paper) {
     if (!qualitativeDrafts.has(paper.id)) {
         const setup = paper.qualitativeSetup;
-        qualitativeDrafts.set(paper.id, { revision: setup?.revision ?? 0, draft: QualitativeSetup.createDraft(paper, setup?.current) });
+        qualitativeDrafts.set(paper.id, { confirmed: new Set(), revision: setup?.revision ?? 0, draft: QualitativeSetup.createDraft(paper, setup?.current) });
     }
     return qualitativeDrafts.get(paper.id);
 }
@@ -299,6 +330,7 @@ function bindQualitativeWorkspace(root, paper) {
     root.querySelector('[data-qual-sync]')?.addEventListener('click', () => {
         const entry = editQualitativeDraft(paper);
         entry.draft = QualitativeSetup.syncSource(entry.draft, paper);
+        entry.confirmed.clear();
         renderBody();
     });
     const form = root.querySelector('[data-qual-form]');
@@ -306,14 +338,30 @@ function bindQualitativeWorkspace(root, paper) {
         const { qualArea, qualField } = event.target.dataset;
         if (!qualArea || !qualField || event.target.disabled)
             return;
-        const { draft } = editQualitativeDraft(paper);
+        clearQualitativeFeedback(form);
+        const { draft, confirmed } = editQualitativeDraft(paper);
         if (qualArea !== 'item') {
             draft[qualArea][qualField] = event.target.value;
             return;
         }
         const card = event.target.closest('[data-qual-item]');
         const item = draft.items.find(item => item.id === card.dataset.qualItem);
+        const checkbox = card.querySelector('[data-qual-field="confirmEvidence"]');
+        if (qualField === 'confirmEvidence') {
+            if (checkbox.checked)
+                confirmed.add(item.id);
+            else
+                confirmed.delete(item.id);
+            return;
+        }
         item[qualField] = event.target.value;
+        confirmed.delete(item.id);
+        checkbox.checked = false;
+        if (qualField === 'classification' || qualField === 'scope') {
+            card.querySelector('[data-qual-claim]').hidden = !QualitativeSetup.claimsCoverage(item);
+            card.querySelector('[data-qual-insufficient]').hidden =
+                !QualitativeSetup.hasQualitativeScope([item]) || item.scope !== 'not-answerable';
+        }
         if (qualField === 'classification') {
             card.querySelector('[data-qual-mixed]').hidden = item.classification !== 'mixed';
             card.querySelector('[data-qual-scope]').hidden = !QualitativeSetup.hasQualitativeScope([item]);
@@ -324,7 +372,7 @@ function bindQualitativeWorkspace(root, paper) {
         const button = event.target.closest('[data-qual-add], [data-qual-remove]');
         if (!button || button.disabled)
             return;
-        const { draft } = editQualitativeDraft(paper);
+        const { draft, confirmed } = editQualitativeDraft(paper);
         if (button.hasAttribute('data-qual-add')) {
             const item = QualitativeSetup.newItem(button.dataset.qualAdd);
             draft.items.push(item);
@@ -333,6 +381,8 @@ function bindQualitativeWorkspace(root, paper) {
         }
         else {
             const id = button.closest('[data-qual-item]').dataset.qualItem;
+            if (id)
+                confirmed.delete(id);
             draft.items = draft.items.filter(item => item.id !== id);
             renderBody();
             $('#body').querySelector('[data-qual-add]')?.focus();
@@ -345,24 +395,48 @@ function bindQualitativeWorkspace(root, paper) {
         saveQualitativeWorkspace(form, paper, event.submitter?.value === 'approve');
     });
 }
+function clearQualitativeFeedback(form) {
+    const feedback = form.querySelector('[data-qual-feedback]');
+    if (feedback.hidden)
+        return;
+    feedback.hidden = true;
+    form.querySelector('[data-qual-inline-error]')?.remove();
+    const field = form.querySelector('[aria-describedby="qualitative-feedback"]');
+    field?.removeAttribute('aria-invalid');
+    field?.removeAttribute('aria-describedby');
+}
 async function saveQualitativeWorkspace(form, paper, approve) {
     if (qualitativeSaving)
         return;
     const entry = editQualitativeDraft(paper);
     const feedback = form.querySelector('[data-qual-feedback]');
-    const validation = approve && QualitativeSetup.approvalError(entry.draft);
-    if (validation) {
-        feedback.textContent = uiText(validation);
+    clearQualitativeFeedback(form);
+    const confirmedEvidence = approve ? [...entry.confirmed] : [];
+    const issue = approve && QualitativeSetup.approvalIssue(entry.draft, confirmedEvidence);
+    if (issue) {
+        feedback.textContent = uiText(issue.message);
         feedback.hidden = false;
+        const container = issue.itemId ? form.querySelector(`[data-qual-item="${CSS.escape(issue.itemId)}"]`) : form;
+        const field = container?.querySelector(issue.field === 'add' ? '[data-qual-add]' : `[data-qual-field="${issue.field}"]`);
+        if (field) {
+            field.setAttribute('aria-invalid', 'true');
+            field.setAttribute('aria-describedby', 'qualitative-feedback');
+            const hint = document.createElement('span');
+            hint.setAttribute('data-qual-inline-error', '');
+            hint.setAttribute('aria-hidden', 'true');
+            hint.textContent = feedback.textContent;
+            field.closest('label')?.append(hint);
+            field.focus();
+            field.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
         return;
     }
-    feedback.hidden = true;
     const fields = form.querySelector('.qualitative-form-fields');
     qualitativeSaving = fields.disabled = true;
     let saved = false;
     try {
         const state = await queuedMutation('/api/workspace', {
-            action: 'save-qualitative-setup', paperId: paper.id, expectedRevision: entry.revision, draft: entry.draft, approve
+            action: 'save-qualitative-setup', paperId: paper.id, expectedRevision: entry.revision, draft: entry.draft, approve, confirmedEvidence
         });
         acceptSavedState(state);
         qualitativeDrafts.delete(paper.id);

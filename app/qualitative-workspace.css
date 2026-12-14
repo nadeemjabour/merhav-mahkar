@@ -152,6 +152,38 @@ html body main .qualitative-workspace :is(textarea, select) {
   font-weight: 400;
 }
 
+.qualitative-workspace .qualitative-rationale {
+  grid-column: 1 / -1;
+}
+
+.qualitative-workspace .qualitative-evidence {
+  min-inline-size: 0;
+}
+
+.qualitative-workspace .qualitative-confirm {
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: start;
+  gap: .6rem;
+  padding: .7rem;
+  margin-block-start: .55rem;
+  border-radius: .55rem;
+  background: var(--analysis-active);
+  cursor: pointer;
+}
+
+html body main .qualitative-workspace .qualitative-confirm input {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin: .15em 0 0;
+  accent-color: var(--analysis-purple);
+}
+
+.qualitative-workspace [data-qual-inline-error] {
+  grid-column: 1 / -1;
+  color: var(--analysis-accent-ink);
+  font-weight: 600;
+}
+
 .qualitative-workspace textarea {
   resize: vertical;
 }

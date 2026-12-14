@@ -374,3 +374,111 @@ test('print and HTML follow the export choice, keep edited text and align varian
         assert.equal(read("analysisWorkbench.paragraphs['0']"), 'ממוצע & نص <draft>');
     }
 });
+test('Q0 coverage requires each qualitative description and a fresh researcher confirmation in both loaders', () => {
+    const setupModules = [
+        require('../app/qualitative-setup.cjs'), workspace()('QualitativeSetup'),
+    ];
+    for (const setup of setupModules) {
+        const draft = setup.createDraft({ id: 'study', goal: 'هدف', questions: 'שאלה\nQuestion\nOther\nUnknown' });
+        const [first, mixed, insufficient, quantitative, unresolved] = draft.items;
+        for (const item of draft.items)
+            Object.assign(item, {
+                classification: 'qualitative', scope: 'complete', requiredEvidence: 'Interview', rationale: 'Context',
+            });
+        Object.assign(mixed, { classification: 'mixed', scope: 'partial', qualitativeComponent: 'Experience', quantitativeComponent: 'Change in score' });
+        insufficient.scope = 'not-answerable';
+        quantitative.classification = 'quantitative';
+        unresolved.classification = 'undetermined';
+        Object.assign(draft.method, { name: 'framework', justification: 'Compare cases' });
+        const confirmations = [first.id, mixed.id];
+        first.availableEvidence = ' \n ';
+        assert.equal(setup.approvalIssue(draft, confirmations)?.itemId, first.id);
+        assert.equal(setup.approvalError(draft, confirmations), setup.validationMessages.availableEvidence);
+        first.availableEvidence = 'Synthetic field note';
+        assert.equal(setup.approvalIssue(draft, confirmations)?.itemId, mixed.id);
+        mixed.availableEvidence = 'Synthetic interview';
+        assert.equal(setup.approvalError(draft, [first.id]), setup.validationMessages.confirmEvidence);
+        assert.equal(setup.approvalError(draft, confirmations), '');
+        assert.equal(setup.claimsCoverage(insufficient), false);
+        assert.equal(setup.claimsCoverage(quantitative), false);
+        assert.equal(setup.claimsCoverage(unresolved), false);
+        mixed.qualitativeComponent = ' ';
+        assert.equal(setup.approvalIssue(draft, confirmations)?.field, 'qualitativeComponent');
+        mixed.qualitativeComponent = 'Experience';
+        mixed.quantitativeComponent = '';
+        assert.equal(setup.approvalIssue(draft, confirmations)?.field, 'quantitativeComponent');
+    }
+});
+test('Q0 binds repeated wording and IDs to a study and preserves the previous approval on rejected saves', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const paper = { id: 'one', questions: '  שאלה  \n  שאלה  ' };
+    const other = { ...paper, id: 'two' };
+    const state = { papers: [paper, other], activity: [] };
+    const draft = setup.createDraft(paper);
+    const ids = draft.items.map(item => item.id);
+    for (const item of draft.items)
+        Object.assign(item, {
+            classification: 'qualitative', scope: 'partial', requiredEvidence: 'Observations',
+            rationale: 'Context', availableEvidence: '  Synthetic observation  ',
+        });
+    Object.assign(draft.method, { name: 'framework', justification: 'Compare cases' });
+    const command = { paperId: paper.id, expectedRevision: 0, draft, approve: true, confirmedEvidence: ids };
+    const reject = (request, message) => {
+        const before = structuredClone(state);
+        assert.throws(() => setup.save(state, request, 'later'), { message });
+        assert.deepEqual(state, before);
+    };
+    reject({ ...command, paperId: other.id }, setup.validationMessages.wrongStudy);
+    reject({ ...command, confirmedEvidence: [...ids, ids[0]] }, setup.validationMessages.invalidDecision);
+    reject({ ...command, confirmedEvidence: ids.join(',') }, setup.validationMessages.invalidDecision);
+    setup.save(state, command, 'first');
+    const approved = structuredClone(paper.qualitativeSetup.current);
+    reject({ ...command, paperId: other.id, draft: { ...draft, paperId: other.id } }, setup.validationMessages.wrongStudy);
+    const replacement = structuredClone(draft);
+    replacement.items[0].id = 'replacement';
+    reject({ ...command, expectedRevision: 1, draft: replacement, approve: false }, setup.validationMessages.invalidItem);
+    reject(command, setup.validationMessages.staleRevision);
+    const revised = setup.createDraft(paper, approved);
+    assert.equal(Object.hasOwn(revised, 'confirmedEvidence'), false);
+    revised.items[0].availableEvidence = 'Revised notes';
+    const update = { ...command, draft: revised, expectedRevision: 1 };
+    reject({ ...update, confirmedEvidence: [] }, setup.validationMessages.confirmEvidence);
+    reject({ ...update, draft: { ...revised, items: [...revised.items].reverse() } }, setup.validationMessages.invalidItem);
+    setup.save(state, { ...update, approve: false }, 'second');
+    assert.deepEqual(paper.qualitativeSetup.history, [approved]);
+    assert.equal(paper.qualitativeSetup.current.confirmedEvidence, undefined);
+    assert.equal(paper.qualitativeSetup.current.items[0].availableEvidence, 'Revised notes');
+    assert.equal(state.activity.length, 1);
+});
+test('Q0 readiness excludes insufficient and unconfirmed legacy records without modifying interview access', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const interviews = require('../app/qualitative-interviews.cjs');
+    const paper = { id: 'study', questions: 'What changed?' };
+    const state = { papers: [paper], activity: [] };
+    const draft = setup.createDraft(paper);
+    const item = draft.items[0];
+    Object.assign(item, { classification: 'qualitative', scope: 'not-answerable', requiredEvidence: 'Notes', rationale: 'Context' });
+    Object.assign(draft.method, { name: 'content', justification: 'Compare categories' });
+    const command = { paperId: paper.id, expectedRevision: 0, draft, approve: true };
+    setup.save(state, command, 'first');
+    const ready = () => interviews.read(state, { paperId: paper.id }).setupApproved;
+    assert.equal(ready(), false);
+    Object.assign(item, { scope: 'complete', availableEvidence: 'Synthetic observation' });
+    setup.save(state, { ...command, expectedRevision: 1, confirmedEvidence: [item.id] }, 'second');
+    assert.equal(ready(), true);
+    paper.questions = 'A different question';
+    assert.equal(ready(), false);
+    paper.questions = item.original;
+    const legacy = paper.qualitativeSetup.current;
+    delete legacy.confirmedEvidence;
+    delete legacy.paperId;
+    const before = structuredClone(state);
+    assert.equal(ready(), false);
+    const copy = setup.createDraft(paper, legacy);
+    assert.equal(copy.paperId, paper.id);
+    assert.deepEqual(copy.items, legacy.items);
+    assert.deepEqual(state, before);
+    setup.save(state, { ...command, draft: copy, expectedRevision: 2, confirmedEvidence: [item.id] }, 'third');
+    assert.equal(ready(), true);
+    assert.deepEqual(paper.qualitativeSetup.history.at(-1), before.papers[0].qualitativeSetup.current);
+});

@@ -13,6 +13,9 @@ const validationMessages = {
   wordingAndRationale: 'השלימו נוסח ונימוק סיווג לכל שאלה ומטרה.',
   requiredEvidence: 'תארו אילו ראיות נדרשות לכל שאלה או מטרה שסווגה.',
   evidenceScope: 'העריכו את היקף הראיות לכל שאלה או מטרה איכותנית.',
+  availableEvidence: 'תארו אילו ראיות כבר זמינות או בחרו באפשרות ״אין ראיות מספיקות״.',
+  confirmEvidence: 'אשרו שהראיות כבר זמינות. אם האיסוף עדיין בתכנון, שמרו טיוטה או בחרו באפשרות ״אין ראיות מספיקות״.',
+  wrongStudy: 'הטיוטה אינה משויכת למחקר הזה. פתחו את הגדרת המחקר מחדש.',
   mixedComponents: 'פרטו את הרכיב האיכותני ואת הרכיב הכמותי בכל סעיף משולב.',
   methodRationale: 'בחרו שיטת ניתוח איכותנית ונמקו את הבחירה.',
   invalidField: 'השדה האיכותני אינו תקין.',
@@ -45,18 +48,31 @@ function newItem(kind:string, original = '', origin = 'manual') {
     requiredEvidence:'', availableEvidence:'', scope:'unassessed', qualitativeComponent:'', quantitativeComponent:''};
 }
 
+// Consume matches in order so identical lines keep their separate IDs.
+function sourceMatcher(items:SetupItem[]) {
+  const remaining = items.filter(item => item.origin === 'project');
+  return (kind:string, original:string) => {
+    const index = remaining.findIndex(item => item.kind === kind && item.original === original);
+    return index < 0 ? undefined : remaining.splice(index,1)[0];
+  };
+}
+
 function syncSource(draft:Omit<SetupDraft,"source">, paper:Study):SetupDraft {
+  if (draft.paperId !== undefined && draft.paperId !== paper.id) throw Error(validationMessages.wrongStudy);
   const source = sourceWording(paper);
-  const existing = draft.items.filter(item => item.origin === 'project');
-  const imported = sourceItems(source).map(({kind, original}) => {
-    const index = existing.findIndex(item => item.kind === kind && item.original === original);
-    return index < 0 ? newItem(kind,original,'project') : existing.splice(index,1)[0];
-  });
-  return {...draft,source,items:[...imported,...draft.items.filter(item=>item.origin==='manual')]};
+  const match = sourceMatcher(draft.items);
+  const imported = sourceItems(source).map(({kind, original}) =>
+    match(kind,original) ?? newItem(kind,original,'project'));
+  return {...draft,paperId:paper.id,source,items:[...imported,...draft.items.filter(item=>item.origin==='manual')]};
 }
 
 function createDraft(paper:Study, saved?:SetupDraft):SetupDraft {
-  if (saved) return {...saved,context:{...saved.context},method:{...saved.method},items:saved.items.map(item=>({...item}))};
+  if (saved) {
+    if (saved.paperId !== undefined && saved.paperId !== paper.id) throw Error(validationMessages.wrongStudy);
+    // Version metadata and researcher confirmations belong to the original approval.
+    return {paperId:paper.id,source:{...saved.source},context:{...saved.context},
+      method:{...saved.method},items:saved.items.map(item=>({...item}))};
+  }
   const context = Object.fromEntries(contextFields.map(field => [field,'']));
   if (typeof paper.method==='string') context.design = paper.method;
   if (typeof paper.language==='string') context.reportLanguage = paper.language;
@@ -65,20 +81,44 @@ function createDraft(paper:Study, saved?:SetupDraft):SetupDraft {
 
 const hasQualitativeScope = (items:SetupItem[]) => items.some(item => ['qualitative','mixed'].includes(item.classification));
 
-function approvalError(draft:SetupDraft) {
-  if (!draft.items.length) return validationMessages.addItem;
+function claimsCoverage(item:SetupItem) {
+  return hasQualitativeScope([item]) && ['complete','partial'].includes(item.scope);
+}
+
+function needsEvidenceReview(version:SetupVersion) {
+  const confirmed = new Set(Array.isArray(version.confirmedEvidence) ? version.confirmedEvidence : []);
+  return version.items.some(item => claimsCoverage(item) && (!item.availableEvidence?.trim() || !confirmed.has(item.id)));
+}
+
+type ApprovalIssue = {message:(typeof validationMessages)[keyof typeof validationMessages]; field:string; itemId?:string};
+
+function approvalIssue(draft:SetupDraft, confirmedEvidence:readonly string[] = []):ApprovalIssue | undefined {
+  if (!draft.items.length) return {message:validationMessages.addItem,field:'add'};
+  const confirmed = new Set(confirmedEvidence);
   for (const item of draft.items) {
-    if (!item.original.trim() || !item.rationale.trim()) return validationMessages.wordingAndRationale;
-    if (item.classification !== 'undetermined' && !item.requiredEvidence.trim()) return validationMessages.requiredEvidence;
-    if (['qualitative','mixed'].includes(item.classification) && item.scope === 'unassessed') return validationMessages.evidenceScope;
+    const issue = (message:ApprovalIssue['message'], field:keyof SetupItem|'confirmEvidence') =>
+      ({message,field,itemId:item.id});
+    if (!item.original.trim()) return issue(validationMessages.wordingAndRationale,'original');
+    if (!item.rationale.trim()) return issue(validationMessages.wordingAndRationale,'rationale');
+    if (item.classification !== 'undetermined' && !item.requiredEvidence.trim()) {
+      return issue(validationMessages.requiredEvidence,'requiredEvidence');
+    }
+    if (hasQualitativeScope([item]) && item.scope === 'unassessed') return issue(validationMessages.evidenceScope,'scope');
     if (item.classification === 'mixed' && (!item.qualitativeComponent.trim() || !item.quantitativeComponent.trim())) {
-      return validationMessages.mixedComponents;
+      return issue(validationMessages.mixedComponents,item.qualitativeComponent.trim()?'quantitativeComponent':'qualitativeComponent');
+    }
+    if (claimsCoverage(item)) {
+      if (!item.availableEvidence.trim()) return issue(validationMessages.availableEvidence,'availableEvidence');
+      if (!confirmed.has(item.id)) return issue(validationMessages.confirmEvidence,'confirmEvidence');
     }
   }
   if (hasQualitativeScope(draft.items) && (!draft.method.name || !draft.method.justification.trim())) {
-    return validationMessages.methodRationale;
+    return {message:validationMessages.methodRationale,field:draft.method.name?'justification':'name'};
   }
-  return '';
+}
+
+function approvalError(draft:SetupDraft, confirmedEvidence:readonly string[] = []) {
+  return approvalIssue(draft,confirmedEvidence)?.message || '';
 }
 
 function text(value:unknown) {
@@ -91,8 +131,10 @@ function choice(value:string, options:string[]) {
   return value;
 }
 
-function normalizeDraft(draft:SetupDraft, source:Wording):SetupDraft {
+function normalizeDraft(draft:SetupDraft, paper:Study):SetupDraft {
+  const source = sourceWording(paper);
   if (!draft || !Array.isArray(draft.items) || !draft.context || !draft.method) throw Error(validationMessages.invalidDraft);
+  if (draft.paperId !== paper.id) throw Error(validationMessages.wrongStudy);
   if (!sameSource(draft.source,source)) throw Error(validationMessages.staleWording);
   const seen = new Set<string>();
   const items = draft.items.map(item => {
@@ -110,7 +152,7 @@ function normalizeDraft(draft:SetupDraft, source:Wording):SetupDraft {
   const imported = items.filter(item=>item.origin==='project').map(({kind,original})=>({kind,original}));
   if (JSON.stringify(imported) !== JSON.stringify(sourceItems(source))) throw Error(validationMessages.preserveWording);
   return {
-    source,items,
+    paperId:paper.id,source,items,
     context:Object.fromEntries(contextFields.map(field=>[field,text(draft.context[field])])),
     method:{
       name:choice(draft.method.name,['',...methods]), approach:choice(draft.method.approach,['',...approaches]),
@@ -119,17 +161,42 @@ function normalizeDraft(draft:SetupDraft, source:Wording):SetupDraft {
   };
 }
 
-function save(state:SetupState, {paperId, expectedRevision, draft, approve}:SetupSave, stamp:string) {
+function checkItemIds(state:SetupState, paper:Study, items:SetupItem[]) {
+  const previous = paper.qualitativeSetup?.current.items || [];
+  const match = sourceMatcher(previous);
+  const existing = new Map(previous.map(item=>[item.id,item]));
+  const added = new Set<string>();
+  for (const item of items) {
+    const old = existing.get(item.id);
+    if (old && (old.origin!==item.origin || old.kind!==item.kind)) throw Error(validationMessages.invalidItem);
+    if (item.origin==='project' && match(item.kind,item.original)?.id !== old?.id) throw Error(validationMessages.invalidItem);
+    if (!old) added.add(item.id);
+  }
+  if (!added.size) return;
+  for (const other of state.papers) {
+    const setup = other.qualitativeSetup;
+    if (!setup || other.id===paper.id) continue;
+    if ([setup.current,...setup.history].some(record=>record.items.some(item=>added.has(item.id)))) {
+      throw Error(validationMessages.wrongStudy);
+    }
+  }
+}
+
+function save(state:SetupState, {paperId, expectedRevision, draft, approve, confirmedEvidence = []}:SetupSave, stamp:string) {
   const paper = state.papers.find(item=>item.id===paperId);
   if (!paper) throw Error(validationMessages.studyNotFound);
   const setup = paper.qualitativeSetup;
   const revision = setup?.revision ?? 0;
   if (expectedRevision !== revision) throw Error(validationMessages.staleRevision);
   if (typeof approve !== 'boolean') throw Error(validationMessages.invalidDecision);
-  const normalized = normalizeDraft(draft,sourceWording(paper));
+  const normalized = normalizeDraft(draft,paper);
+  checkItemIds(state,paper,normalized.items);
+  const claims = normalized.items.filter(claimsCoverage).map(item=>item.id);
   if (approve) {
-    const error = approvalError(normalized);
+    if (!Array.isArray(confirmedEvidence)) throw Error(validationMessages.invalidDecision);
+    const error = approvalError(normalized,confirmedEvidence);
     if (error) throw Error(error);
+    if (claims.length !== confirmedEvidence.length) throw Error(validationMessages.invalidDecision);
   }
   const previous = setup?.current;
   const opensVersion = previous?.status === 'approved';
@@ -139,7 +206,10 @@ function save(state:SetupState, {paperId, expectedRevision, draft, approve}:Setu
     version:(previous?.version || 1) + Number(opensVersion),
     status:approve ? 'approved' : 'draft', updatedAt:stamp
   };
-  if (approve) current.approvedAt = stamp;
+  if (approve) {
+    current.approvedAt = stamp;
+    current.confirmedEvidence = claims;
+  }
   const history = setup?.history || [];
   paper.qualitativeSetup = {revision:revision+1,current,history:opensVersion ? [...history,previous] : history};
   if (approve) {
@@ -160,4 +230,4 @@ function preserveOnStateSave(previous:Pick<SetupState,"papers">, next:Pick<Setup
 }
 
 export = {contextFields,classifications,scopes,methods,approaches,depths,validationMessages,sourceWording,sameSource,
-  newItem,syncSource,createDraft,hasQualitativeScope,approvalError,save,preserveOnStateSave};
+  newItem,syncSource,createDraft,hasQualitativeScope,claimsCoverage,needsEvidenceReview,approvalIssue,approvalError,save,preserveOnStateSave};

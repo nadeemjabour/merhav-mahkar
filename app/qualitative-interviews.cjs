@@ -15,7 +15,7 @@ function setupApproved(paper) {
     const setup = paper.qualitativeSetup?.current;
     return setup?.status === 'approved' &&
         QualitativeSetup.sameSource(setup.source, QualitativeSetup.sourceWording(paper)) &&
-        setup.items.some(item => QualitativeSetup.hasQualitativeScope([item]) && ['complete', 'partial'].includes(item.scope)) &&
+        setup.items.some(QualitativeSetup.claimsCoverage) && !QualitativeSetup.needsEvidenceReview(setup) &&
         !!setup.method.name;
 }
 function text(value, limit, error, allowEmpty = false) {

@@ -1,6 +1,6 @@
-# Q0 review and proposed first implementation
+# Q0 review and first local implementation
 
-14 December 2026 · Proposal pending M04.2 acceptance and separate owner authorization. This review used the existing [setup logic](../app/qualitative-setup.cts) at `97d2a92` and the [Prompt 3.1 requirements](QUALITATIVE_REQUIREMENTS.md). The localization work leaves that logic unchanged.
+14 December 2026 · The owner requested continued local work before GitHub integration. M04.2 acceptance remains open. This review used the existing [setup logic](../app/qualitative-setup.cts) at `97d2a92` and the [Prompt 3.1 requirements](QUALITATIVE_REQUIREMENTS.md). The localization work leaves that logic unchanged.
 
 ## What the existing workflow does
 
@@ -17,7 +17,7 @@ I exercised `createDraft` and `save` with a synthetic study, one objective and o
 | A named qualitative method with a justification and available evidence, but no approach, depth or adaptation decision | Accepted. |
 | Undetermined classification with an explanation | Accepted. This remains a legitimate unresolved state. |
 
-## Proposed first change
+## Scope of the first local change
 
 Limit the first Q0 change to the distinction between planned evidence and supported coverage. A researcher must be able to plan before collecting material. Keep incomplete drafts editable. Show the item, missing information and next action in the selected interface language.
 
@@ -26,7 +26,7 @@ Limit the first Q0 change to the distinction between planned evidence and suppor
 3. Keep quantitative components explicitly separate. A qualitative approval must never mark them answered.
 4. Retain prior approvals and revision checks. When wording or evidence changes, flag affected work for revalidation without overwriting a previously approved record.
 
-## Acceptance checks for this proposal
+## Acceptance checks
 
 - Save an incomplete draft, reopen it and confirm the source wording and IDs are unchanged. Reject an unsupported coverage approval in both browser and server paths without writing partial changes.
 - Accept a supported qualitative scope. Keep an insufficient-evidence item visible and excluded from answered items. Preserve both components of a mixed item and show the unresolved quantitative part.

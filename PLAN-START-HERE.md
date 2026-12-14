@@ -12,6 +12,6 @@
 | M04 | [Existing research management, verification and sample project](docs/M04-RESEARCH-MANAGEMENT.md) |
 | M04.1 | **Merged and verified** · [Wave 9 verification](docs/milestones/M04.1/WAVE-9.md) · [Conversion register](docs/milestones/M04.1/conversion.csv) · [System map and TypeScript conversion plan](docs/milestones/M04.1/README.md) · [Files](docs/milestones/M04.1/files.csv) · [Dependencies](docs/milestones/M04.1/dependencies.csv) |
 | M04.2 | **Local review** · [Implementation and verification](docs/milestones/M04.2/README.md#follow-up-results) · [Three-language interface and export acceptance](docs/MASTER_PLAN.md#m042-acceptance-before-q0-expansion) |
-| M05–M08 | [Q0 proposal pending approval](docs/Q0-REVIEW.md) · [Qualitative research, quantitative validation, AI and security review, production readiness](docs/MASTER_PLAN.md#4-canonical-milestone-sequence) |
+| M05–M08 | [Q0 evidence and coverage · local review](docs/Q0-REVIEW.md) · [Qualitative research, quantitative validation, AI and security review, production readiness](docs/MASTER_PLAN.md#4-canonical-milestone-sequence) |
 
 The [status record](docs/PROJECT_STATUS.md) tracks remaining verification. The [pinned source inventory](docs/MAIN_TREE.md) records the baseline used for the audit.

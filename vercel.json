@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/m05-q0-evidence": false,
       "codex/m04-2-localization-review": false,
       "codex/sidebar-layout-stability": false,
       "codex/workspace-startup-performance": false,

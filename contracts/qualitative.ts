@@ -6,9 +6,10 @@ export interface SetupItem {
 }
 export interface SetupMethod {name:string; approach:string; depth:string; justification:string; adaptation:string}
 export interface SetupDraft {
-  source:Wording; context:Record<string,string>; items:SetupItem[]; method:SetupMethod;
+  paperId?:string; source:Wording; context:Record<string,string>; items:SetupItem[]; method:SetupMethod;
 }
 export interface SetupVersion extends SetupDraft {
+  confirmedEvidence?:string[];
   id:string; version:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;
 }
 export interface SetupHistory {revision:number; current:SetupVersion; history:SetupVersion[]}
@@ -20,7 +21,7 @@ export interface SetupState {
   papers:Study[];
   activity:{id:string;date:string;type:string;paperId:string;message:string}[];
 }
-export interface SetupSave {paperId:string;expectedRevision:number;draft:SetupDraft;approve:boolean}
+export interface SetupSave {paperId:string;expectedRevision:number;draft:SetupDraft;approve:boolean;confirmedEvidence?:string[]}
 export interface Segment {id:string; text:string; review:boolean}
 export interface Transcript {
   id:string; number:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;

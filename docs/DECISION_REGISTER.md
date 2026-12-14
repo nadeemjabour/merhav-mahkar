@@ -128,3 +128,11 @@ Keep local SQLite, HTTP, desktop window and speech behavior separate from the ho
 **12 December 2026 · Verification tools and dormant scripts**
 
 Keep every test and runtime path, including tests added during the migration. Preserve the M04 test runner and original test sources outside discovery. Use the pre-Wave 9 snapshot for additions after M04. Verify the test manifest and assertions before and after conversion. Keep the compiled compiler checked in for bootstrapping from a clean clone. Inspect historical import and QA utilities without launching them. Keep dormant browser scripts isolated from the active page and preserve their existing declaration order. No retirement, new feature or change to data locations is part of this work.
+
+## ADR-026
+
+**14 December 2026 · Evidence for qualitative coverage**
+
+For the [first local Q0 change](Q0-REVIEW.md), require the researcher to describe and explicitly confirm available material for each full or partial qualitative claim. A study may still have incomplete drafts, insufficient evidence, quantitative work and unresolved questions. Keep the researcher's text verbatim. Do not infer availability from keywords, language, transcript counts or the presence of files.
+
+Confirmations apply to one approval and are recorded by item ID on that version. An edit requires fresh confirmation. Keep earlier versions readable and intact. Flag unsupported current approvals for review before treating the setup as ready in the interview workspace. Retain access to existing interviews. Bind draft saves to their study, source wording and revision. Use the same rules in the browser, local service and Worker. No database migration or publication is part of this change.

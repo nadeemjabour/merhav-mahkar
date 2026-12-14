@@ -241,7 +241,8 @@ class Bucket {
     };
     await request('/api/save-record', { kind: 'papers', data: study });
     const draft = setupModel.createDraft(study);
-    const setupAction = (revision, value, approve = false) => ({
+    const setupAction = (revision, value, approve = false, confirmedEvidence = []) => ({
+        confirmedEvidence,
         action: 'save-qualitative-setup',
         paperId: study.id,
         expectedRevision: revision,
@@ -286,9 +287,22 @@ class Bucket {
         justification: 'Identify shared and divergent accounts',
         adaptation: 'Review the patterns against the transcripts',
     };
-    await request('/api/workspace', setupAction(1, draft, true));
+    const planned = await readSetup();
+    const ids = draft.items.map(item => item.id);
+    await rejectedSetup(setupAction(1, draft, true));
+    await rejectedSetup(setupAction(1, draft, true, [ids[0]]));
+    mixed.availableEvidence = '  ';
+    await rejectedSetup(setupAction(1, draft, true, ids));
+    assert.deepEqual(await readSetup(), planned);
+    draft.items[0].availableEvidence = '  Synthetic observation A  ';
+    mixed.availableEvidence = 'Synthetic interview excerpt B';
+    await request('/api/workspace', setupAction(1, draft, true, ids));
     const approved = (await readSetup()).current;
     assert.equal(approved.status, 'approved');
+    assert.deepEqual(approved.confirmedEvidence, ids);
+    assert.equal(approved.items[0].availableEvidence, '  Synthetic observation A  ');
+    await rejectedSetup(setupAction(2, { ...approved, confirmedEvidence: ids }, true));
+    assert.deepEqual((await readSetup()).current, approved);
     assert.equal(approved.items[1].quantitativeComponent, 'Survey scores');
     await rejectedSetup(setupAction(1, draft));
     const updatedStudy = { ...study, questions: 'How do learners describe support?' };
@@ -379,7 +393,11 @@ class Bucket {
         requiredEvidence: 'Approved transcripts',
         scope: 'partial',
     });
-    await request('/api/workspace', setupAction(3, setupReadyDraft, true));
+    const readyIds = setupReadyDraft.items.map(item => item.id);
+    await rejectedSetup(setupAction(3, setupReadyDraft, true, readyIds));
+    assert.equal((await readInterviews(study.id)).setupApproved, false);
+    setupReadyDraft.items[1].availableEvidence = 'Approved synthetic transcript';
+    await request('/api/workspace', setupAction(3, setupReadyDraft, true, readyIds));
     assert.equal((await readInterviews(study.id)).setupApproved, true);
     const revised = {
         ...confirmation,
