@@ -16,6 +16,7 @@ The owner approved the plan and requested implementation in stages. These decisi
 | M05 · Q1 | 14 December 2026 · Proceed locally from the Q0 checkpoint with [interviews, transcripts and familiarization](docs/Q1-INTERVIEWS.md). Keep the work separate from publication, hosted processing, Q2 coding and approval of any actual study. |
 | M05 · Q2 | 14 December 2026 · Proceed locally with [systematic qualitative coding](docs/Q2-CODING.md) following Q1. This authorizes software work only. Study decisions remain with the researcher. GitHub integration and deployment remain deferred. |
 | M05 · Q3 | 14 December 2026 · Proceed locally with [categorization and the participant matrix](docs/Q3-CATEGORIES.md) from the Q2 checkpoint. Study decisions, Q4 and publication remain separate. |
+| M05 · Q4 | 14 December 2026 · Continue locally on [theme development and refinement](docs/Q4-THEMES.md) after Q3. Research judgments belong to the researcher. Q5 and GitHub integration remain separate decisions. |
 | Remaining M05 and M06–M08 | Planned. Each stage requires its own scope and approval. |
 
 See the [milestone index](PLAN-START-HERE.md) for the implementation records and the [project status](docs/PROJECT_STATUS.md) for outstanding checks.

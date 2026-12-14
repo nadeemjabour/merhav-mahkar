@@ -23,6 +23,8 @@ for (const name of [
     'qualitative-coding',
     'category-matrix',
     'qualitative-categories',
+    'theme-evidence',
+    'qualitative-themes',
     'research-links',
     'conversation-storage',
     'workspace-actions',

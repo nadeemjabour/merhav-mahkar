@@ -42,6 +42,7 @@ export interface RuntimeState {
   rev: number;
   qualitativeInterviews?: Interview[];
   qualitativeCategories?: import('./qualitative-categories.js').CategoryRegister[];
+  qualitativeThemes?: import('./qualitative-themes.js').ThemeRegister[];
   qualitativeCoding?: import('./qualitative-coding.js').CodingRegister[];
   conversations?: ConversationRecord[];
   conversationObjectKeys?: Record<string, string>;

@@ -421,6 +421,7 @@ test('reference validation rejects new orphan study links and broken parent remo
     'qualitativeInterviews',
     'qualitativeCoding',
     'qualitativeCategories',
+    'qualitativeThemes',
   ]) {
     for (const link of [{ paperId: 'missing' }, { paperIds: ['p1', 'missing'] }, { paperIds: 'missing' }]) {
       const s = state();

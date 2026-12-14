@@ -302,7 +302,7 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                 .update(JSON.stringify(['q0-approval', workspace, identity.data.id])).digest('base64url');
             if (path === '/api/health' || authorizeOnly) {
                 const response = json({ ok: true, storage: 'Supabase', private: true });
-                if (authorizeOnly && (path === '/' || path === '/api/workspace' || path === '/api/qualitative-interviews' || path === '/api/qualitative-coding' || path === '/api/qualitative-categories'))
+                if (authorizeOnly && (path === '/' || path === '/api/workspace' || path === '/api/qualitative-interviews' || path === '/api/qualitative-coding' || path === '/api/qualitative-categories' || path === '/api/qualitative-themes'))
                     response.headers.set('X-Q0-Account-Ref', approvalAccount);
                 if (authorizeOnly && path === '/')
                     response.headers.set('X-Writing-Draft-Scope', createHash('sha256')

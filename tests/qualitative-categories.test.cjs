@@ -8,45 +8,10 @@ const Matrix = require("../app/category-matrix.cjs");
 const Coding = require("../app/qualitative-coding.cjs");
 const Setup = require("../app/qualitative-setup.cjs");
 const Interviews = require("../app/qualitative-interviews.cjs");
+const categories_cjs_1 = require("./helpers/categories.cjs");
 const qualitative_cjs_1 = require("./helpers/qualitative.cjs");
-function scenario(method = 'framework', others = []) {
-    const base = (0, qualitative_cjs_1.fixture)(method);
-    const state = base.state;
-    const term = { ...base.draft.codes[0], id: crypto.randomUUID(), name: 'Repeated' };
-    base.draft.codes.push(term, { ...term, id: crypto.randomUUID(), name: 'Questionable' });
-    const repeat = { ...base.row, id: crypto.randomUUID(), codeId: term.id, rationale: 'Another perspective' };
-    base.draft.assignments.push(repeat);
-    const evidence = [{ assignmentId: base.row.id, role: 'support' }, { assignmentId: repeat.id, role: 'support' }];
-    for (const participantCode of others) {
-        const interviewId = crypto.randomUUID();
-        Interviews.save(state, { ...base.intake, interviewId, participantCode }, 'import');
-        const tr = Interviews.read(state, { ...qualitative_cjs_1.query, interviewId }).interview.selected;
-        const segments = base.segments.map((s, i) => ({ ...s, id: tr.segments[i].id }));
-        Interviews.save(state, { ...base.approval, interviewId, segments }, 'reviewed');
-        const ref = { interviewId, versionId: tr.id };
-        base.draft.sources.push(ref);
-        const id = crypto.randomUUID();
-        base.draft.assignments.push({ ...base.row, ...ref, participantCode, segmentId: segments[1].id, id, observation: 'contradiction' });
-        base.draft.skipped.push({ ...base.draft.skipped[0], ...ref, segmentId: segments[2].id });
-        if (participantCode !== 'P03')
-            evidence.push({ assignmentId: id, role: 'contradiction' });
-    }
-    Coding.save(state, base.submit, 'submit');
-    Coding.save(state, base.decision(), 'approved');
-    const codingVersionId = base.read().selected.id;
-    const category = { id: crypto.randomUUID(), name: 'חזרה · عودة', definition: 'Coming back', rationale: 'Contrasting accounts',
-        inclusion: 'Explicit return', exclusion: 'Departure', codeIds: [base.row.codeId, term.id], itemIds: [...base.row.itemIds],
-        emergent: false, evidence, gaps: [] };
-    const draft = { codingVersionId, adaptation: 'Compare across cases while keeping each context',
-        categories: [category], unplaced: [{ codeId: base.draft.codes[2].id, status: 'ambiguous', reason: 'Needs context' }] };
-    const submit = { ...qualitative_cjs_1.query, action: 'submit', expectedRevision: 0, draft };
-    const read = () => Categories.read(state, qualitative_cjs_1.query);
-    const decision = () => ({ ...qualitative_cjs_1.query, action: 'approve', expectedRevision: read().revision, versionId: read().selected.id,
-        reviewedByHuman: true, note: 'Checked cases', researcherName: 'Reviewer' });
-    return { base, state, read, category, submit, decision, draft };
-}
 (0, node_test_1.test)('Q3 counts exact passages once per category and preserves contradictory evidence across interviews', () => {
-    const { state, read, category, submit } = scenario('content', ['P01', 'P02', 'P03']);
+    const { state, read, category, submit } = (0, categories_cjs_1.scenario)('content', ['P01', 'P02', 'P03']);
     const scope = read().source;
     assert.deepEqual(scope.participants, ['P01', 'P02', 'P03']);
     assert.equal(scope.interviews.filter(s => s.participantCode === 'P01').length, 2);
@@ -72,7 +37,7 @@ function scenario(method = 'framework', others = []) {
     assert.equal(read().readyForThemes, false);
 });
 (0, node_test_1.test)('Q3 rejects invented quotations, counts, unsupported links and gaps for participants with evidence', () => {
-    const { state, category, submit, base } = scenario();
+    const { state, category, submit, base } = (0, categories_cjs_1.scenario)();
     const before = structuredClone(state);
     const first = category.evidence[0];
     for (const patch of [{ id: 'bad' }, { codeIds: [crypto.randomUUID()] }, { codeIds: [base.row.codeId] },
@@ -92,7 +57,7 @@ function scenario(method = 'framework', others = []) {
     assert.equal(Categories.read(state, { paperId: 'p2' }).source, undefined);
 });
 (0, node_test_1.test)('Q3 enforces complete reasoning, code coverage and relevance on submission, allowing unfinished drafts', () => {
-    const { state, read, submit, category, draft } = scenario();
+    const { state, read, submit, category, draft } = (0, categories_cjs_1.scenario)();
     for (const patch of [{ name: '' }, { definition: ' ' }, { inclusion: '' }, { exclusion: '' }, { rationale: '' }, { itemIds: [] },
         { evidence: category.evidence.map(e => ({ ...e, role: 'contradiction' })) }, { evidence: category.evidence.slice(1) }]) {
         const invalid = structuredClone(submit);
@@ -119,7 +84,7 @@ function scenario(method = 'framework', others = []) {
 });
 (0, node_test_1.test)('Q3 preserves Q0 method context across all supported approaches without imposing a hierarchy', () => {
     for (const method of Setup.methods) {
-        const { state, read, submit } = scenario(method);
+        const { state, read, submit } = (0, categories_cjs_1.scenario)(method);
         Categories.save(state, submit, 'submitted');
         assert.equal(read().source.method.name, method);
         assert.equal(read().source.items.length, 2);
@@ -127,7 +92,7 @@ function scenario(method = 'framework', others = []) {
     }
 });
 (0, node_test_1.test)('Q3 freezes review, rejects unconfirmed and forged decisions and archives the returned version', () => {
-    const { state, read, submit, decision } = scenario();
+    const { state, read, submit, decision } = (0, categories_cjs_1.scenario)();
     Categories.save(state, submit, 'review');
     const frozen = structuredClone(state);
     for (const patch of [{ note: '', action: 'reject' }, { reviewedByHuman: false }, { ai: true }, { actor: 'someone' },
@@ -149,7 +114,7 @@ function scenario(method = 'framework', others = []) {
     Categories.validateBackup(state);
 });
 (0, node_test_1.test)('Q3 stops on changed setup, pending transcripts, new coding and stale approvals without silently retargeting', () => {
-    const { state, read, submit, decision, base } = scenario();
+    const { state, read, submit, decision, base } = (0, categories_cjs_1.scenario)();
     Categories.save(state, submit, 'review');
     const frozen = structuredClone(read().selected);
     const previous = decision();
@@ -175,7 +140,7 @@ function scenario(method = 'framework', others = []) {
     Categories.validateBackup(state);
 });
 (0, node_test_1.test)('Q3 backup checks historical references, attribution, category IDs and private state filtering', () => {
-    const { state, submit, decision } = scenario();
+    const { state, submit, decision } = (0, categories_cjs_1.scenario)();
     Categories.save(state, submit, 'review');
     Categories.save(state, decision(), 'approved');
     Categories.validateBackup(state);

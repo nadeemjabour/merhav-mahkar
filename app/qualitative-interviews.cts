@@ -205,13 +205,13 @@ function save(state:InterviewState, input:ImportRequest | VersionRequest, stamp:
   throw Error('פעולת תמלול אינה נתמכת.');
 }
 
-function publicState<T extends object>(value:T & {qualitativeInterviews?:unknown;qualitativeCoding?:unknown;qualitativeCategories?:unknown}) {
-  if (!value || typeof value !== 'object' || (!Object.hasOwn(value, 'qualitativeInterviews') && !Object.hasOwn(value,'qualitativeCoding') && !Object.hasOwn(value,'qualitativeCategories'))) return value;
-  const {qualitativeInterviews, qualitativeCoding, qualitativeCategories, ...publicValue} = value;
+function publicState<T extends object>(value:T & {qualitativeInterviews?:unknown;qualitativeCoding?:unknown;qualitativeCategories?:unknown;qualitativeThemes?:unknown}) {
+  if (!value || typeof value !== 'object' || (!Object.hasOwn(value, 'qualitativeInterviews') && !Object.hasOwn(value,'qualitativeCoding') && !Object.hasOwn(value,'qualitativeCategories') && !Object.hasOwn(value,'qualitativeThemes'))) return value;
+  const {qualitativeInterviews, qualitativeCoding, qualitativeCategories, qualitativeThemes, ...publicValue} = value;
   return publicValue;
 }
 
-function publicResponse<T extends object>(value:T & {state?:object; qualitativeInterviews?:unknown; qualitativeCoding?:unknown;qualitativeCategories?:unknown}) {
+function publicResponse<T extends object>(value:T & {state?:object; qualitativeInterviews?:unknown; qualitativeCoding?:unknown;qualitativeCategories?:unknown;qualitativeThemes?:unknown}) {
   return value?.state ? {...publicState(value), state:publicState(value.state)} : publicState(value);
 }
 

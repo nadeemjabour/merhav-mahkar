@@ -178,3 +178,13 @@ Use a private, versioned study register tied to a single approved Q2 version. A 
 Derive participant rows from the approved interviews by participant code. Derive distinct occurrences by source version, segment and exact quotation offsets. Multiple codes on the same passage count once within that category. A row with contradictory evidence still has evidence. A row without links stays unreviewed until explicitly classified and explained. Do not infer disagreement, importance or causation.
 
 Keep the Q2 history as the evidence source for prior versions. Start a separate blank draft on changed coding. Never transfer old evidence decisions to new assignments automatically. Require explicit human review of the frozen register before it can be marked ready for the next stage.
+
+## ADR-032
+
+**14 December 2026 · Researcher-led Q4 themes and alternative findings**
+
+Use a private, versioned register tied to the exact approved Q3 version. Retain the Q3 category and Q2 assignment as a pair so that the same passage can serve different analytic roles in different categories. Resolve quotations and participant identities from approved evidence. Allow themes or method-equivalent findings and optional, justified parent links without cycles.
+
+Record the researcher's interpretation and boundaries, coherence, distinctiveness, alternative readings, minority and contradictory cases, limitations and review of every interview. Require reasons for setting evidence aside or changing its role. Require an explicit decision on salient counterexamples in linked categories. Keep the original evidence and its earlier role visible. Never infer agreement, causality or saturation.
+
+Freeze a submitted version for human review. Reopen decisions as new versions. Changed category versions begin with a blank draft. Older versions retain their evidence and lose readiness for downstream use. Keep private data out of generic reads and preserve it on generic saves. No automated decisions or Q5 reporting in this change.

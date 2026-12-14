@@ -211,7 +211,25 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
     assert.equal(approvedCategories.state.qualitativeCategories,undefined);
     assert.equal((await api(q3Read)).readyForThemes,true);
     assert.equal((await api(q3+'?paperId=p2')).selected,undefined);
-    s=approvedCategories.state;
+    const q4='/api/qualitative-themes';
+    const q4Read=q4+'?paperId='+'p1';
+    const group=approvedCategories.selected.categories[0];
+    const q4Submission={paperId:'p1',action:'submit',expectedRevision:0,draft:{
+      categoryVersionId:approvedCategories.selected.id,corpusReview:'Confidential dataset review',refinement:'Kept the central idea',
+      reviewedInterviewIds:approvedCategories.source.interviews.map((s:{interviewId:string})=>s.interviewId),
+      themes:[{id:crypto.randomUUID(),kind:'theme',title:'Returning',parentId:'',parentReason:'',concept:'Continuity',
+        meaning:'Returning matters',inclusion:'Explicit return',exclusion:'Departure',categoryIds:[group.id],
+        itemIds:group.itemIds,emergent:group.emergent,relevance:'Reported experience',coherence:'Shared account',
+        distinction:'Separate from departure',countercases:'Considered exceptions',alternatives:'Nostalgia',limitations:'Small sample',
+        evidence:[{categoryId:group.id,assignmentId:group.evidence[0].assignmentId,role:'support',reason:''}]}]}};
+    const themeReview=await api(q4,q4Submission);
+    const approvedThemes=await api(q4,{action:'approve',paperId:'p1',expectedRevision:1,versionId:themeReview.selected.id,
+      researcherName:'Local',reviewedByHuman:true,note:'Checked dataset'});
+    assert.deepEqual(approvedThemes.selected.decision.actor,{source:'self',name:'Local'});
+    assert.equal(approvedThemes.state.qualitativeThemes,undefined);
+    assert.equal((await api(q4Read)).readyForInterpretation,true);
+    assert.equal((await api(q4+'?paperId=p2')).selected,undefined);
+    s=approvedThemes.state;
     let conflict = await api('/api/state', { state: s, rev: s.rev - 1 }, false);
     assert.match(conflict.error, /השתנו/);
     for (let i = 1; i <= 2; i++)
@@ -362,6 +380,7 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
     assert.deepEqual(scopedState.qualitativeInterviews[0].current,eligible.interview.selected);
     assert.deepEqual(scopedState.qualitativeInterviews[0].history[0],confirmedInterview.interview.selected);
     assert.deepEqual(scopedState.qualitativeCoding[0].current,approvedCoding.selected);
+    assert.deepEqual(scopedState.qualitativeThemes[0].current,approvedThemes.selected);
     assert.deepEqual(scopedState.qualitativeCategories[0].current,approvedCategories.selected);
     assert.equal(scopedState.papers[0].id, 'p1');
     assert.ok(
@@ -415,6 +434,9 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
     assert.deepEqual(restoredInterview,eligible.interview);
     assert.deepEqual((await api(q2Read)).selected,approvedCoding.selected);
     assert.equal(fresh.qualitativeCoding,undefined);
+    assert.equal(fresh.qualitativeThemes,undefined);
+    assert.deepEqual((await api(q4Read)).selected,approvedThemes.selected);
+    assert.equal((await fetch(base+q4Read)).status,403);
     assert.equal(fresh.qualitativeCategories,undefined);
     assert.deepEqual((await api(q3Read)).selected,approvedCategories.selected);
     assert.equal((await fetch(base+q3Read)).status,403);

@@ -6,7 +6,7 @@ export interface StudyReference {
   chapterId?: string;
 }
 export type StudyCollection = 'chapters' | 'tasks' | 'notes' | 'files' | 'deletedFiles' | 'tools'
-  | 'sources' | 'opportunities' | 'submissions' | 'requirements' | 'analyses' | 'qualitativeInterviews' | 'qualitativeCoding' | 'qualitativeCategories';
+  | 'sources' | 'opportunities' | 'submissions' | 'requirements' | 'analyses' | 'qualitativeInterviews' | 'qualitativeCoding' | 'qualitativeCategories' | 'qualitativeThemes';
 export type StudyLinks = {papers: {id:string}[]} & Partial<Record<StudyCollection,StudyReference[]>>;
 export interface Attachment extends StudyReference {
   deletedAt?:string; format?:string;
@@ -85,7 +85,7 @@ export interface StorageEvent {
   id:string; date:string; message:string; paperId?:string;
   createdAt?:string; important?:boolean; manual?:boolean; type?:string;
 }
-export type RecordKind = 'papers' | Exclude<StudyCollection,'files'|'deletedFiles'|'qualitativeInterviews'|'qualitativeCoding'|'qualitativeCategories'>;
+export type RecordKind = 'papers' | Exclude<StudyCollection,'files'|'deletedFiles'|'qualitativeInterviews'|'qualitativeCoding'|'qualitativeCategories'|'qualitativeThemes'>;
 export type RecordState = Record<RecordKind, StoredRecord[]> & {
   papers:StoredPaper[];
   chapters:OutlineChapter[];

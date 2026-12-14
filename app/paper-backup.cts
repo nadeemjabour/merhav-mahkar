@@ -33,6 +33,7 @@ function selectPaperBackup(state: PaperArchive, paperId: string) {
   ] as const)
     result[key] = clone((state[key] || []).filter((r) => r.paperId === paperId));
   if (state.qualitativeCategories) result.qualitativeCategories=clone(state.qualitativeCategories.filter(r=>r.paperId===paperId));
+  if (state.qualitativeThemes) result.qualitativeThemes=clone(state.qualitativeThemes.filter(r=>r.paperId===paperId));
   if (state.qualitativeCoding) result.qualitativeCoding=clone(state.qualitativeCoding.filter(r=>r.paperId===paperId));
   for (let key of ['tools', 'sources', 'opportunities'] as const)
     result[key] = (state[key] || [])

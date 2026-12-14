@@ -10,6 +10,7 @@ import type {
 } from '../contracts/runtime.js';
 import type { CodingSave } from '../contracts/qualitative-coding.js';
 import type { CategorySave } from '../contracts/qualitative-categories.js';
+import type { ThemeSave } from '../contracts/qualitative-themes.js';
 import type { InterviewQuery, ImportRequest, VersionRequest } from '../contracts/qualitative.js';
 import type { DocumentLanguage } from '../contracts/documents.js';
 const http: typeof import('node:http') = require('node:http'),
@@ -26,6 +27,7 @@ const renderWorkspace: (options: {
 }) => string = require('./render-workspace.cjs');
 const coding:typeof import('./qualitative-coding.cjs') = require('./qualitative-coding.cjs');
 const categorization:typeof import('./qualitative-categories.cjs') = require('./qualitative-categories.cjs');
+const thematic:typeof import('./qualitative-themes.cjs') = require('./qualitative-themes.cjs');
 const qualitativeInterviews: typeof import('./qualitative-interviews.cjs') = require('./qualitative-interviews.cjs');
 const { validateStudyLinks }: typeof import('./research-links.cjs') = require('./research-links.cjs');
 const validateConversations: typeof import('./conversation-storage.cjs').validateConversations =
@@ -541,6 +543,19 @@ const server = http.createServer(async (req, res) => {
         return json(res,(error as RequestError).status || 400,{error:(error as RequestError).message});
       }
     }
+    if (u.pathname === '/api/qualitative-themes') {
+      try {
+        if (req.method==='GET') return json(res,200,thematic.read(read(),{paperId:u.searchParams.get('paperId') || '',versionId:u.searchParams.get('versionId') || ''}));
+        if (req.method!=='POST') return json(res,405,{error:'פעולה לא נתמכת'});
+        const input=await body<ThemeSave>(req);
+        const state=read();
+        thematic.save(state,input,new Date().toISOString(),approvalAccount);
+        const saved=save(state,state.rev);
+        return json(res,200,{state:saved,...thematic.read(saved,{paperId:input.paperId})});
+      } catch (error) {
+        return json(res,(error as RequestError).status || 400,{error:(error as RequestError).message});
+      }
+    }
     if (u.pathname === '/api/qualitative-interviews') {
       if (req.method === 'GET')
         return json(
@@ -605,6 +620,7 @@ const server = http.createServer(async (req, res) => {
       qualitativeInterviews.preserveOnStateSave(old, s);
       coding.preserveOnStateSave(old,s);
       categorization.preserveOnStateSave(old,s);
+      thematic.preserveOnStateSave(old,s);
       log(s, 'נשמר עדכון');
       return json(res, 200, save(s, b.rev));
     }
@@ -803,6 +819,7 @@ const server = http.createServer(async (req, res) => {
       qualitativeInterviews.validateBackup(s);
       coding.validateBackup(s);
       categorization.validateBackup(s);
+      thematic.validateBackup(s);
       for (const k of Object.keys(blank())) if (!Array.isArray(s[k])) throw Error('גיבוי לא תקין');
       const old = read(),
         manifest = zip.file('backup.json')
@@ -821,6 +838,7 @@ const server = http.createServer(async (req, res) => {
         s = require('./paper-backup.cjs').mergePaperBackup(old, s, manifest.paperId);
         coding.validateBackup(s);
         categorization.validateBackup(s);
+        thematic.validateBackup(s);
       }
       validateStudyLinks(s, old);
       const staged: [string, Buffer][] = [];

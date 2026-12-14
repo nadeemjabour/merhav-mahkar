@@ -22,6 +22,7 @@ const safe = (s) => String(s || 'ללא שם')
 const categories = ['טיוטות ופרקים', 'מקורות', 'כלי מחקר', 'נתונים וניתוח', 'הגשות'];
 const coding = require('./qualitative-coding.cjs');
 const categorization = require('./qualitative-categories.cjs');
+const thematic = require('./qualitative-themes.cjs');
 const qualitativeInterviews = require('./qualitative-interviews.cjs');
 const conversations = require('./conversation-storage.cjs');
 const { validateStudyLinks } = require('./research-links.cjs');
@@ -203,6 +204,16 @@ export default {
                 const saved = await save(env, s, etag);
                 return json({ state: saved, ...categorization.read(saved, { paperId: input.paperId }) });
             }
+            if (route === '/api/qualitative-themes') {
+                if (request.method === 'GET')
+                    return json(thematic.read(s, { paperId: u.searchParams.get('paperId') || '', versionId: u.searchParams.get('versionId') || '' }));
+                if (!post)
+                    return json({ error: 'פעולה לא נתמכת' }, 405);
+                const input = (await request.json());
+                thematic.save(s, input, new Date().toISOString(), env.Q0_ACCOUNT_REF);
+                const saved = await save(env, s, etag);
+                return json({ state: saved, ...thematic.read(saved, { paperId: input.paperId }) });
+            }
             if (route === '/api/qualitative-interviews') {
                 if (request.method === 'GET')
                     return json(qualitativeInterviews.read(s, Object.fromEntries(u.searchParams)));
@@ -256,6 +267,7 @@ export default {
                 validate(b.state);
                 coding.validateBackup(b.state);
                 categorization.validateBackup(b.state);
+                thematic.validateBackup(b.state);
                 validateStudyLinks(b.state, s);
                 for (const f of b.state.files) {
                     const obj = await env.BUCKET.head(fileKey(f));
@@ -390,6 +402,7 @@ export default {
                 qualitativeInterviews.preserveOnStateSave(s, next);
                 coding.preserveOnStateSave(s, next);
                 categorization.preserveOnStateSave(s, next);
+                thematic.preserveOnStateSave(s, next);
                 conversations.preservePointers(s, next);
                 next.rev = s.rev;
                 log(next, 'נשמר עדכון');
@@ -564,6 +577,7 @@ export default {
                 qualitativeInterviews.validateBackup(incoming);
                 coding.validateBackup(incoming);
                 categorization.validateBackup(incoming);
+                thematic.validateBackup(incoming);
                 for (const f of [...incoming.files, ...(incoming.deletedFiles || [])]) {
                     const staged = restored.get(f.id);
                     if (!staged || staged.size !== f.size)
@@ -581,6 +595,7 @@ export default {
                 if (scope) {
                     coding.validateBackup(next);
                     categorization.validateBackup(next);
+                    thematic.validateBackup(next);
                 }
                 validateStudyLinks(next, s);
                 conversations.validateConversations(chats, next, scope ? pid : undefined);
