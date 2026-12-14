@@ -1,6 +1,6 @@
 # Decision register — v1.1
 
-M00–M04 integrated in `9bdcc8a`. M04.1 started with the system map and now proceeds one module at a time. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
+M00–M04 integrated in `9bdcc8a`. M04.1 was integrated through PRs #28 and #29. The [M04.2 follow-up](milestones/M04.2/README.md#follow-up-results) awaits review. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
 Sources: E00 current request; E01 conversation; E02 recovered governance; E03 original Prompt 3.1. See [evidence](EVIDENCE_REGISTER.md).
 
 The following table preserves the original fifteen decisions. ADR-016 records the subsequent change to delivery order.

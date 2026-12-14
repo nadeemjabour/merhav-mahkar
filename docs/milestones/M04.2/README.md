@@ -26,16 +26,39 @@ This work uses the existing locale catalogs, generated JavaScript entry points a
 - The literal scan found catalog entries for all 918 distinct Hebrew strings passed directly to `uiText`. The automated regression check exercises active script output and marked accessibility labels against the actual Arabic and English lookup. The static scan also found 175 calls with computed arguments. That count is an inventory of call sites and does not establish whether every possible runtime value is translated.
 - Node and bundled Worker tests inspect DOCX and XLSX XML for translated labels, direction and preserved numeric values. The original Hebrew statistical fixture retains identical document XML. The Worker tests verify original CSV bytes, source and output associations, and the study's saved language. An unsupported statistical report language returns an error before writing a file.
 
-## GitHub review
+## First delivery on main
 
-Review `codex/m04-2-localization` against `main` at `7e62929`. The first delivery and updated master plan belong in the same pull request. Verify both GitHub Actions jobs for the proposed revision before merging. Vercel Git deployment is disabled for both the review branch and `main`. The full localization acceptance review continues after this delivery.
-
-## Remaining review and recovery
-
-The candidate is local on `codex/m04-2-localization`. Final Windows CI, Office display review and owner acceptance are pending. The browser exercise uses synthetic data and covers representative workflow states. Finish checking uncommon server and recovery messages, dynamically composed strings and print and older HTML report paths before closing the milestone. Preserve historical free-text and researcher-authored material during that review.
-
-For comparison or code recovery, use a separate checkout of `7e62929`. These changes require no storage migration or replacement of research data. M05 remains a separately approved stage.
+[PR #30](https://github.com/nadeemjabour/merhav-mahkar/pull/30) merged the first delivery at `46d03f3`. [GitHub Actions](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/49026427905) completed on Windows and Ubuntu for that delivery. The follow-up starts after the dashboard, startup and sidebar integrations.
 
 ## 14 December follow-up acceptance
 
 Start from `97d2a92`. Translate application-owned failure and recovery messages on display, including messages combined with filenames, counts and timestamps. Preserve original research, server responses, stored choices, existing numbers and edited report text. Test unsupported inputs and retries with synthetic data. Use the selected export language for printed consolidation and the existing HTML report. Check direction, numeric columns and mixed-script content independently of the interface language. Exercise the three languages in both themes on desktop and mobile and inspect rendered Word and Excel exports. Document the viewer used for display review and any outstanding checks before owner acceptance.
+
+## Follow-up results
+
+The local changes on `codex/m04-2-localization-review` at `b4fad32` use the same studies, file references, server payloads and stored choice values as `97d2a92`. No database changes or new dependencies are required.
+
+- [Workspace messages](../../../app/workspace-messages.ts) handles known server responses, dynamic text and retry feedback. Typed substitutions keep filenames, literal dollar signs and braces intact. Conflict responses can arrive before a draft is saved. The editor reports browser recovery only after the write succeeds. If both writes fail, it keeps the editor open and tells the researcher to retry.
+- The dashboard, timeline and calendar translate recognized file activity only when the study and filename still match. Manual activity, unrecognized historical messages, names, source text and quotations stay in their original language. Unknown third-party messages may remain in their source language.
+- The [planner](../../../app/research-planner.ts) and guided statistics screens translate generated method guidance, mapping controls, validation and draft prose. Existing decisions and scientific calculations are unchanged.
+- The [workbench](../../../app/analysis-workbench.ts) uses the output language for HTML, print and Excel independently of the active interface. The existing HTML template was missing a variance cell in the item and summary rows. The cells now display the already calculated values between standard deviation and median. Print creates a temporary output table and removes it after printing. The workbook uses the selected direction and prints one page wide.
+- [Statistical Word](../../../app/analysis-report.cts) reports with a chosen language use a landscape layout for wide tables. [Chapters](../../../app/word.cts) and reports use logical start alignment for RTL. An Arabic word appeared as dots in a Hebrew heading in the test viewer. A font fallback for Arabic in Hebrew reports restored the visible text. The legacy fixture without an explicit report language retains its original document XML.
+
+### Verification on 14 December 2026
+
+| Environment | Reproduction and result |
+| --- | --- |
+| Linux, Node 24.22.3 | Installed locked dependencies with scripts disabled. Ran `npm run compile`, `npm run typecheck`, `node scripts/compile.cjs`, `npm run build` and `npm run verify`. 160 passed, zero failures or skips. |
+| Fresh Linux checkout, Node 22.17.0 | Fetched public main, verified and imported the Git bundle with `core.autocrlf=true`. Git applied CRLF to 399 files and retained LF where specified. Ran an offline locked install, type checks, emitted-file comparison and verification. 160 passed, zero failures or skips. |
+| Automated regression coverage | [View tests](../../../tests/view-migration.test.cts) exercised 963 distinct literal interface and marked labels, 137 literal server errors, timeout, malformed response, failed and retried saves, filenames and manual notes. [Statistical tests](../../../tests/statistical-migration.test.cts) checked Word XML, worksheet direction, numeric cells, page setup and preservation of calculations. These counts describe the exercised labels, not all possible inputs. |
+| Chromium on Linux | A separate Playwright exercise used `node scripts/preview-m04.cjs --port=0` with isolated sample data. All 12 combinations of HE, AR and EN, light and dark, and 1280 px and 390 px passed. Each covered 14 views, giving 168 screen checks. Checked keyboard entry, direction, the draft during language changes, reload persistence, restore rejection, simulated save conflicts and blocked browser storage. |
+| Output sample | Six light-mode profiles used a different export language from the UI. Each checked a statistical DOCX, chapter DOCX, XLSX, HTML and print preview. Checked all 10 HTML columns and all 16 print columns, item and summary variance, reverse scoring, escaped markup, edited text, source language and print cleanup. Chapter export cancellation left the file count unchanged. |
+| Visual review | Rendered the three desktop print samples with Chromium and nine desktop DOCX/XLSX files via LibreOfficeDev 26.8 on Linux. Inspected the resulting pages and repeated the mixed-script heading case. Each short workbook sample now fits all 16 columns on one page. Long datasets may span multiple pages vertically. |
+
+### Owner review and recovery
+
+1. Open a draft PR against `main`. Check Windows and Ubuntu on the proposed revision. A Linux checkout with CRLF does not establish a Windows CI result.
+2. Inspect representative Hebrew, Arabic and English samples in Microsoft Word and Excel, including the mixed-script heading, direction and column widths. Microsoft Office was unavailable here. Visual checks used LibreOffice. Browser tests used synthetic records and sampled states.
+3. Record the owner's localization acceptance. The [Q0 proposal](../../Q0-REVIEW.md) is for a separate decision. No M05 changes are included.
+
+For recovery, close the draft PR before merge or revert the reviewed change if merged. Compare to `97d2a92` in a separate checkout and rerun verification. The review branch and `main` disable automatic Vercel deployment. No production data or deployment was involved.

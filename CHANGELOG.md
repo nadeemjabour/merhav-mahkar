@@ -154,3 +154,10 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Keep the research area in place while pointer hover or keyboard focus expands the [sidebar](app/spectral-sidebar.css). The sidebar's controls keep their positions while the rail reveals them. Explicit pinning reserves extra space on wide screens.
 - At a 1112 px viewport, the Hebrew light dashboard previously changed width by 152 px during a hover. Chromium recorded zero hover-related layout shifts after the fix across 14 desktop profiles with synthetic data. The checks covered Hebrew, Arabic and English, light and dark, reduced motion, enlarged type, pinning and keyboard navigation. Six 390 px profiles matched the existing mobile drawer behavior.
 - The build, type checks and verification suite passed locally on Linux with Node 24.
+
+## 2026-12-14 — M04.2 localization review
+
+- Localized the editor's recovery and save feedback, upload progress, selected file activity and statistical guidance. The form distinguishes a confirmed browser draft from a failed save. Stored content, permissions and research calculations are unchanged.
+- Applied the chosen output language to printed consolidation and legacy HTML. Filled the missing variance cells, corrected right-to-left alignment in Word and fitted the Excel summary to one printed page across.
+- Verified the [follow-up](docs/milestones/M04.2/README.md#follow-up-results) at `b4fad32` with 160 passing tests in each of two Linux environments and 168 synthetic browser screen checks. Native Office, new GitHub CI and owner review remain open.
+- Updated the [master plan](docs/MASTER_PLAN.md) and documented a [Q0 proposal](docs/Q0-REVIEW.md) using in-memory examples. No change to qualitative approval logic, storage schema or production.
