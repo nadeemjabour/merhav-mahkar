@@ -41,6 +41,6 @@ Each browser profile exercised method selection, draft reload, required fields, 
 
 The owner can review the three changes together with the [evidence](Q0-REVIEW.md) and [methodology](Q0-METHODOLOGY.md) work. Review the self-reported path, older approvals, the meaning of a mixed question and changes to an approved study. Scientific adequacy remains the researcher's decision.
 
-The Q0 warning mentions possible effects on codes, categories, themes and conclusions. Those later workflows still need their own version links and revalidation when implemented. Define the scope of Q1 for authorized interview material, transcript versions, corrections and familiarization before starting it.
+The Q0 warning mentions possible effects on codes, categories, themes and conclusions. Those later workflows still need their own version links and revalidation when implemented. The [subsequent Q1 work](Q1-INTERVIEWS.md) covers authorized interview material, transcript versions, corrections and familiarization.
 
 Native Windows, GitHub CI on Windows and Ubuntu, and the separate M04.2 Microsoft Office review remain pending. No GitHub upload, deployment or real research data access took place.

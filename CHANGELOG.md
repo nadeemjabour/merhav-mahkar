@@ -179,3 +179,10 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Recorded a workspace account reference or explicitly self-reported name on each new approval at `4dfd35d`. Added versioned analysis links for questions and objectives at `9c500c2`.
 - Added a review of changes against the last approval at `0585945`. The interview workspace warns about pending changes while preserving access to existing transcripts.
 - Updated the [master plan](docs/MASTER_PLAN.md) and [verification and recovery record](docs/Q0-APPROVAL.md). All 170 tests passed on each of Node 22.17.0 and 24.22.3 on Linux. All 12 Chromium profiles passed with synthetic records. Owner review, Windows and remote checks remain pending. No GitHub upload or deployment.
+
+## 2026-12-14 — Q1 interviews and familiarization
+
+- Added an authorized source inventory and browser-only audio playback for manual transcription at `cf7f671`. Recording files stay on the device.
+- Preserved original text and stable segment IDs alongside speaker roles, optional known times, language notes, separate translations and reviewed corrections at `9bdf403`.
+- Added a whole-interview summary, memo and attributed approval tied to coding readiness at `cfaf9b2`. Prior approvals remain readable after a revision. See the [Q1 record](docs/Q1-INTERVIEWS.md) and [master plan](docs/MASTER_PLAN.md).
+- All 177 tests passed on each of Node 22.17.0 and 24.22.3 on Linux. All 12 local Chromium profiles passed. Native Windows and remote checks remain pending. No deployment, GitHub upload or change to real research records.
