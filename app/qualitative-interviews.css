@@ -152,3 +152,30 @@ html body main .qualitative-workspace .interview-import input:not([type="checkbo
   margin: 0;
   color: var(--analysis-outline);
 }
+
+.qualitative-workspace [data-recording-fields][hidden] {
+  display: none;
+}
+
+.qualitative-workspace .interview-playback {
+  margin-block: .6rem 1rem;
+}
+
+.qualitative-workspace .interview-playback[open] > :not(summary) {
+  margin-block-start: .8rem;
+}
+
+.qualitative-workspace .interview-playback :is(input[type="file"], audio) {
+  display: block;
+  max-inline-size: 100%;
+  margin-block-start: .4rem;
+}
+
+.qualitative-workspace .interview-playback audio[hidden] {
+  display: none;
+}
+
+.qualitative-workspace .interview-source {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,6 +1,28 @@
 let qualitativeInterviewRoute:InterviewRoute | null = null;
 
 Object.assign(window.MerhavMessages ||= {}, {
+  "מקור הריאיון":["Interview source","مصدر المقابلة"],
+  "טקסט שהוזן":["Entered text","نص مُدخل"],
+  "הקלטה מקומית":["Local recording","تسجيل محلي"],
+  "קוד הקלטה":["Recording code","رمز التسجيل"],
+  "משך ההקלטה, אם ידוע":["Duration, if known","مدة التسجيل إن كانت معروفة"],
+  "תנאי שימוש והגבלות":["Permissions and restrictions","شروط الاستخدام والقيود"],
+  "תיעוד בלבד. הזינו קודים במקום שמות.":["For reference only. Use codes instead of names.","للتوثيق فقط. استخدموا الرموز بدل الأسماء."],
+  "המקור לא תועד":["Source not recorded","المصدر غير موثّق"],
+  "ההרשאה אושרה בתאריך":["Permission confirmed on","تاريخ تأكيد الإذن"],
+  "לא תועד אישור שימוש":["Permission not recorded","لم يوثَّق الإذن"],
+  "הזינו זמן בתבנית שעות, דקות ושניות (00:00:00).":["Enter hours, minutes and seconds (00:00:00).","أدخلوا الساعات والدقائق والثواني (00:00:00)."],
+  "סוג המקור אינו תקין.":["Invalid source type.","نوع المصدر غير صالح."],
+  "תנאי השימוש מוגבלים ל־1,000 תווים.":["Use up to 1,000 characters for restrictions.","الحد الأقصى للقيود 1,000 حرف."],
+  "הזינו קוד הקלטה ללא שם מזהה.":["Enter a recording code without a personal name.","أدخلوا رمز التسجيل من دون اسم شخصي."],
+  "משך ההקלטה חייב להיות גדול מאפס.":["The recording duration must be greater than zero.","يجب أن تكون مدة التسجيل أكبر من صفر."],
+  "האזנה ותמלול ידני":["Listen and transcribe manually","استماع وتفريغ يدوي"],
+  "בחרו הקלטה מהמכשיר והקלידו את התמליל. ההקלטה נשארת במכשיר, ללא תמלול אוטומטי.":["Select a recording from your device and type the transcript. Audio stays on your device. Transcription is manual.","اختاروا تسجيلًا من الجهاز واكتبوا التفريغ يدويًا. يبقى التسجيل على الجهاز دون تفريغ آلي."],
+  "יש לי הרשאה להאזין להקלטה לצורך המחקר.":["I have permission to play this recording for the study.","لدي إذن بالاستماع إلى التسجيل لأغراض الدراسة."],
+  "בחירת קובץ שמע מהמכשיר":["Choose audio from this device","اختيار ملف صوتي من الجهاز"],
+  "לא ניתן לנגן את ההקלטה בדפדפן הזה. אפשר להמשיך בהזנת טקסט.":["This browser cannot play the recording. You can still enter text.","يتعذّر تشغيل التسجيل في هذا المتصفح. يمكنكم متابعة إدخال النص."],
+  "כל שורה שאינה ריקה נשמרת כקטע. השאירו את הנוסח המקורי, כולל מעבר בין שפות.":["Each non-empty line becomes a segment. Keep the original wording, including language switches.","يُحفظ كل سطر غير فارغ كمقطع. حافظوا على النص الأصلي بما فيه الانتقال بين اللغات."],
+  "המקור וההרשאה":["Source and permission","المصدر والإذن"],
   'שלבי ניתוח איכותני':['Qualitative analysis stages','مراحل التحليل النوعي'],
   'הגדרת המחקר השתנתה. בדקו את ההשפעה על הניתוח ואשרו את ההגדרה מחדש. התמלילים נשמרים.':['The study setup changed. Review its impact on the analysis and approve the setup again. Transcripts are preserved.','تغيّر إعداد البحث. راجعوا أثره في التحليل واعتمدوا الإعداد مجددًا. تبقى التفريغات محفوظة.'],
   'הגדרת המחקר':['Research setup','إعداد البحث'],
@@ -75,6 +97,75 @@ function interviewHash(interview: InterviewSummary, version: Transcript, segment
     '/interviews/' + interview.id + '/' + version.id + '/' + segment.id;
 }
 
+function interviewSourceLabel(kind:InterviewSummary['sourceKind']) {
+  const labels = {recording:'הקלטה מקומית',text:'טקסט שהוזן',txt:'קובץ תמליל (TXT)'};
+  return interviewText(kind ? labels[kind] : 'המקור לא תועד');
+}
+
+function interviewSourceDetails(interview:NonNullable<InterviewResult['interview']>) {
+  const t = interviewText;
+  const source = interview.source;
+  return '<details class="interview-source"><summary>'+t('המקור וההרשאה')+' · '+interviewSourceLabel(source?.kind)+'</summary>' +
+    '<p>'+(interview.consentConfirmedAt ? t('ההרשאה אושרה בתאריך')+' <bdi>'+esc(date(interview.consentConfirmedAt))+'</bdi>' : t('לא תועד אישור שימוש'))+'</p>' +
+    (source?.recordingCode ? '<p>'+t('קוד הקלטה')+' <bdi>'+esc(source.recordingCode)+'</bdi>' +
+      (source.duration ? ' · <bdi dir="ltr">'+esc(source.duration)+'</bdi>' : '')+'</p>' : '') +
+    (source?.restrictions ? '<strong>'+t('תנאי שימוש והגבלות')+'</strong><p class="interview-copy" dir="auto">'+esc(source.restrictions)+'</p>' : '') +
+    '</details>';
+}
+
+// The unnamed file control lives outside the form. No recording or filename enters a request.
+function interviewPlayback(root:HTMLElement) {
+  const t = interviewText;
+  const box = document.createElement('details');
+  box.className = 'interview-source interview-playback';
+  box.innerHTML = '<summary>'+t('האזנה ותמלול ידני')+'</summary>' +
+    '<p class="qualitative-help">'+t('בחרו הקלטה מהמכשיר והקלידו את התמליל. ההקלטה נשארת במכשיר, ללא תמלול אוטומטי.')+'</p>' +
+    '<label class="interview-checkbox"><input type="checkbox" data-playback-permission><span>'+t('יש לי הרשאה להאזין להקלטה לצורך המחקר.')+'</span></label>' +
+    '<label>'+t('בחירת קובץ שמע מהמכשיר')+'<input data-local-recording type="file" accept="audio/*" disabled></label>' +
+    '<audio controls hidden preload="metadata"></audio><p role="alert" hidden></p>';
+  root.prepend(box);
+  const permission = box.querySelector<HTMLInputElement>('[data-playback-permission]')!;
+  const input = box.querySelector<HTMLInputElement>('[data-local-recording]')!;
+  const audio = box.querySelector('audio')!;
+  const message = box.querySelector<HTMLElement>('[role="alert"]')!;
+  let url = '';
+  function release() {
+    if (url) {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      URL.revokeObjectURL(url);
+      url = '';
+    }
+    audio.hidden = message.hidden = true;
+  }
+  const observer = new MutationObserver(()=>{
+    if (!box.isConnected) {
+      observer.disconnect();
+      release();
+    }
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+  permission.onchange = ()=>{
+    input.disabled = !permission.checked;
+    if (input.disabled) { input.value=''; release(); }
+  };
+  function unavailable() {
+    message.textContent = interviewText('לא ניתן לנגן את ההקלטה בדפדפן הזה. אפשר להמשיך בהזנת טקסט.');
+    message.hidden = false;
+  }
+  audio.onerror = ()=>{ if (url) unavailable(); };
+  input.onchange = ()=>{
+    release();
+    const file = input.files?.[0];
+    if (!permission.checked || !file) return;
+    if (!/\.(mp3|wav|m4a|ogg|opus|webm|flac|aac)$/i.test(file.name)) return unavailable();
+    url = URL.createObjectURL(file);
+    audio.src = url;
+    audio.hidden = false;
+  };
+}
+
 function interviewImportForm() {
   const t = interviewText;
   return '<form class="qualitative-section interview-import" data-interview-import>' +
@@ -83,9 +174,16 @@ function interviewImportForm() {
     '<label>' + t('קוד משתתף') + '<input name="participantCode" required maxlength="32" dir="auto" placeholder="P01"></label>' +
     '<label>' + t('שפת הריאיון') + '<input name="language" required maxlength="80" dir="auto"></label>' +
     '<label>' + t('תאריך הריאיון') + '<input name="date" type="date"></label>' +
-    '<label>' + t('קובץ תמליל (TXT)') + '<input name="file" type="file" accept=".txt,text/plain"></label>' +
+    '<label>'+t('מקור הריאיון')+'<select name="sourceKind"><option value="text">'+t('נוסח המקור')+'</option>' +
+      '<option value="recording">'+t('הקלטה מקומית')+'</option></select></label></div>' +
+    '<div class="qualitative-fields" data-recording-fields hidden>' +
+      '<label>'+t('קוד הקלטה')+'<input type="text" maxlength="64" name="recordingCode" placeholder="R01" dir="auto"></label>' +
+      '<label>'+t('משך ההקלטה, אם ידוע')+'<input type="text" name="duration" placeholder="00:00:00" dir="ltr" maxlength="9"></label></div>' +
+    '<label>'+t('תנאי שימוש והגבלות')+'<textarea name="restrictions" rows="2" dir="auto" maxlength="1000" placeholder="'+t('תיעוד בלבד. הזינו קודים במקום שמות.')+'"></textarea></label>' +
+    '<div class="qualitative-fields"><label>' + t('קובץ תמליל (TXT)') + '<input name="file" type="file" accept=".txt,text/plain"></label>' +
     '</div><label>' + t('או הדבקת תמליל') +
     '<textarea name="sourceText" dir="auto" rows="7" maxlength="' + transcriptTextLimit + '"></textarea></label>' +
+    '<span class="qualitative-help">'+t('כל שורה שאינה ריקה נשמרת כקטע. השאירו את הנוסח המקורי, כולל מעבר בין שפות.')+'</span>' +
     '<label class="interview-checkbox"><input name="consent" type="checkbox" required>' +
     '<span>' + t('יש לי הרשאה לשמור את התמליל ולעבוד איתו במחקר.') + '</span></label>' +
     '<div class="qualitative-actions qualitative-footer">' +
@@ -105,7 +203,8 @@ function interviewInventory(interviews: InterviewSummary[]) {
         '<strong><bdi>' + esc(interview.participantCode) + '</bdi></strong>' +
         '<span><bdi>' + esc(interview.language) + '</bdi>' +
           (interview.date ? ' · <time datetime="' + esc(interview.date) + '">' + esc(date(interview.date)) + '</time>' : '') +
-        '</span><span class="interview-badge" data-approved="' + (interview.current.status === 'approved') + '">' +
+        '</span><span>'+interviewSourceLabel(interview.sourceKind)+'</span>' +
+        '<span class="interview-badge" data-approved="' + (interview.current.status === 'approved') + '">' +
         t(interview.current.status === 'approved' ? 'התמליל המאושר' : 'תמליל לבדיקה') +
         ' <bdi>· ' + interview.current.number + '</bdi></span></button>').join('') + '</div>') +
     '</section>';
@@ -165,7 +264,7 @@ function interviewEditor(data: InterviewResult, draft: TranscriptDraft | null, i
             '<option value="' + esc(version.id) + '" ' + (version.id === selected.id ? 'selected' : '') + '>' +
             version.number + ' · ' + t(version.status === 'approved' ? 'גרסה מאושרת' : 'טיוטה') + '</option>').join('') +
           '</select></label>' : '') +
-    '</div><details class="interview-source"><summary>' + t('נוסח המקור') + '</summary>' +
+    '</div>'+interviewSourceDetails(interview)+'<details class="interview-source"><summary>' + t('נוסח המקור') + '</summary>' +
       '<div class="interview-copy" dir="auto">' + esc(interview.sourceText) + '</div></details>' +
     '<section aria-label="' + t('קטעי תמליל') + '">' +
       '<div class="qualitative-section-header"><h3>' + t('קטעי תמליל') + '</h3>' +
@@ -236,12 +335,22 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
   if (editable()) startDraft();
   const selectedLine = current()?.segments.findIndex(segment => segment.id === route.segmentId) ?? -1;
   let page = selectedLine < 0 ? 0 : Math.floor(selectedLine / interviewPageSize);
+  const panel = document.createElement('div');
+  root.replaceChildren(panel);
+  const refreshPlayback = ()=>{
+    const show = !!root.querySelector('[name="sourceKind"] option[value="recording"]:checked') ||
+      data.interview?.sourceKind==='recording';
+    const player = root.querySelector('.interview-playback');
+    if (show && !player) interviewPlayback(root);
+    if (!show) player?.remove();
+  };
   const renderPanel = () => {
     const pending = data.setupReviewPending || !!QualitativeSetup.pendingReview(paper,qualitativeDrafts.get(paper.id)?.draft);
     const notice = pending ? '<p class="qualitative-notice" data-interview-setup-review>' +
       interviewText('הגדרת המחקר השתנתה. בדקו את ההשפעה על הניתוח ואשרו את ההגדרה מחדש. התמלילים נשמרים.') + '</p>' : '';
-    root.innerHTML = notice + (data.interview ? interviewEditor(pending ? {...data,setupApproved:false} : data,draft,page,onlyReview)
+    panel.innerHTML = notice + (data.interview ? interviewEditor(pending ? {...data,setupApproved:false} : data,draft,page,onlyReview)
       : importing ? interviewImportForm() : interviewInventory(data.interviews));
+    refreshPlayback();
   };
   renderPanel();
   if (selectedLine >= 0) {
@@ -282,6 +391,13 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
   });
 
   root.addEventListener('change',event=>{
+    if ((event.target as Element).matches('[name="sourceKind"]')) {
+      const recording = (event.target as HTMLSelectElement).value==='recording';
+      root.querySelector<HTMLElement>('[data-recording-fields]')!.hidden = !recording;
+      root.querySelector<HTMLInputElement>('[name="recordingCode"]')!.required = recording;
+      refreshPlayback();
+      if (recording) root.querySelector<HTMLDetailsElement>('.interview-playback')!.open = true;
+    }
     if ((event.target as Element).matches('[data-transcript-version]') && !busy) {
       showInterviews(paper.id,{interviewId:data.interview!.id,versionId:(event.target as HTMLInputElement).value});
     }
@@ -316,6 +432,9 @@ async function mountQualitativeInterviews(root: HTMLElement, paper: DashboardPap
       const input = isImport
         ? {action:'import',interviewId:requestId,participantCode:values.get('participantCode'),
           language:values.get('language'),date:values.get('date'),consent:values.has('consent'),
+          source:{restrictions:values.get('restrictions'),...(values.get('sourceKind')==='recording'
+            ? {kind:'recording',recordingCode:values.get('recordingCode'),duration:values.get('duration')}
+            : {kind:(values.get('file') as File)?.name?'txt':'text'})},
           sourceText:await importedTranscript(values)}
         : {action:'save-version',interviewId:data.interview!.id,expectedRevision:data.interview!.revision,
           segments:draft!.segments,memo:draft!.memo,approve};

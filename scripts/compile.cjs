@@ -126,6 +126,7 @@ const platform = [
     'tests/storage-migration.test.cts',
     'tests/statistical-migration.test.cts',
     'tests/view-migration.test.cts',
+    'tests/qualitative-interviews.test.cts',
     'tests/research-progress.test.cts',
     'tests/local-preservation.test.cts',
     'tests/adapter-migration.test.cts',

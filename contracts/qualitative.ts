@@ -42,13 +42,19 @@ export interface Transcript {
   id:string; number:number; status:'approved'|'draft'; updatedAt:string; approvedAt?:string;
   segments:Segment[]; memo:string;
 }
+export interface InterviewSource {
+  kind:'text'|'txt'|'recording';
+  recordingCode?:string; duration?:string; restrictions?:string;
+}
 export interface Interview {
+  source?:InterviewSource;
   id:string; paperId:string; participantCode:string; language:string; date:string;
   revision:number; sourceText:string; consentConfirmedAt:string; current:Transcript; history:Transcript[];
 }
 export interface InterviewState {papers:Study[];qualitativeInterviews?:Interview[]}
 export type InterviewQuery = {paperId:string; interviewId?:string; versionId?:string};
 export interface ImportRequest {
+  source?:InterviewSource;
   action:'import'; paperId:string; interviewId:string; participantCode:string; consent:boolean;
   language:string; date:string; sourceText:string;
 }
@@ -57,8 +63,11 @@ export interface VersionRequest {
   segments:Segment[]; memo:string; approve:boolean;
 }
 export type VersionSummary = Omit<Transcript,'segments'|'memo'> & {segmentCount:number; reviewCount:number};
-export type InterviewSummary = Omit<Interview,'history'|'current'|'sourceText'|'consentConfirmedAt'> & {current:VersionSummary};
+export type InterviewSummary = Omit<Interview,'history'|'current'|'sourceText'|'consentConfirmedAt'|'source'> & {
+  current:VersionSummary; sourceKind?:InterviewSource['kind']; consentRecorded:boolean;
+};
 export type InterviewDetail = InterviewSummary & {
+  source?:InterviewSource;
   sourceText:string; consentConfirmedAt:string; versions:VersionSummary[]; selected:Transcript;
 };
 export interface InterviewResult {

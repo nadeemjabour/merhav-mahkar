@@ -152,3 +152,11 @@ Show gaps that may affect interpretation. Accept missing context with a descript
 Build on the [method review](Q0-METHODOLOGY.md) and implement the [three Q0 review tasks](Q0-APPROVAL.md) locally. Use a workspace-specific reference derived from the authenticated account on the server. Where there is no account, ask the researcher to enter a name or initials for the approval and identify it as self-reported. Never infer a person's identity from a device or assign a new identity to an old record.
 
 Bind the chosen method to every applicable question and objective in the approved version. Keep quantitative work separate and unresolved items open. Compare changes with the most recent approval in the same study. Require explicit review of the impact before reapproval and keep the prior record. Preserve transcripts. Later coding, categories, themes and conclusions can require review, but their workflows have yet to be implemented. Do not report that review or analysis was performed automatically.
+
+## ADR-029
+
+**14 December 2026 · Q1 source fidelity and researcher review**
+
+Continue in the existing private interview workflow on top of `6119fc0`. Accept authorized transcripts and support manual transcription with local playback. Only store the submitted text, consent and source metadata. Keep recordings on the researcher's device. Never infer speakers, timestamps, translations or findings.
+
+Keep the original text, segment IDs and previous approvals intact. Store speaker roles, language notes, time references, corrections and optional translations alongside their segments. Require review of uncertainty and corrections, a whole-interview summary and memo, and explicit researcher confirmation for new approvals. Tie readiness for coding to the current approved setup and approved transcript version. Preserve access to earlier transcripts even when review is pending. See [Q1 verification criteria](Q1-INTERVIEWS.md).

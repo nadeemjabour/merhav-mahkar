@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/m05-q1-interviews": false,
       "codex/m05-q0-review": false,
       "codex/m05-q0-methodology": false,
       "codex/m05-q0-evidence": false,

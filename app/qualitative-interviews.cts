@@ -1,5 +1,5 @@
 /// <reference lib="es2023.array" />
-import type {Study,InterviewState,Interview,Transcript,Segment,InterviewQuery,InterviewResult,ImportRequest,VersionRequest} from '../contracts/qualitative.js';
+import type {Study,InterviewState,Interview,InterviewSource,Transcript,Segment,InterviewQuery,InterviewResult,ImportRequest,VersionRequest} from '../contracts/qualitative.js';
 const QualitativeSetup:typeof import('./qualitative-setup.cjs') = require('./qualitative-setup.cjs');
 
 const maxTranscriptLength = 160000;
@@ -35,6 +35,34 @@ function sourceLines(value:unknown) {
   return lines;
 }
 
+function timeInSeconds(value:unknown) {
+  if (typeof value!=='string' || !/^\d{2,3}:[0-5]\d:[0-5]\d$/.test(value)) {
+    throw Error('הזינו זמן בתבנית שעות, דקות ושניות (00:00:00).');
+  }
+  const [hours,minutes,seconds] = value.split(':').map(Number);
+  return hours*3600+minutes*60+seconds;
+}
+
+function sourceDetails(source:InterviewSource|undefined):InterviewSource {
+  if (source===undefined) return {kind:'text'};
+  if (!source || !['text','txt','recording'].includes(source.kind)) throw Error('סוג המקור אינו תקין.');
+  const result:InterviewSource = {kind:source.kind};
+  if (source.restrictions!==undefined) {
+    const restrictions = text(source.restrictions,1000,'תנאי השימוש מוגבלים ל־1,000 תווים.',true);
+    if (restrictions.trim()) result.restrictions = restrictions;
+  }
+  if (source.kind==='recording') {
+    result.recordingCode = text(source.recordingCode,64,'הזינו קוד הקלטה ללא שם מזהה.').trim();
+    if (source.duration!==undefined && source.duration!=='') {
+      if (!timeInSeconds(source.duration)) throw Error('משך ההקלטה חייב להיות גדול מאפס.');
+      result.duration = source.duration;
+    }
+  } else if (source.recordingCode!==undefined || source.duration!==undefined) {
+    throw Error('סוג המקור אינו תקין.');
+  }
+  return result;
+}
+
 function interviewDate(value:unknown) {
   if (value === '') return '';
   const formatted = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -53,7 +81,8 @@ function versionSummary(version:Transcript) {
 
 function interviewSummary(interview:Interview) {
   const {id, paperId, participantCode, language, date, revision} = interview;
-  return {id, paperId, participantCode, language, date, revision, current:versionSummary(interview.current)};
+  return {id, paperId, participantCode, language, date, revision, current:versionSummary(interview.current),
+    consentRecorded:!!interview.consentConfirmedAt,sourceKind:interview.source?.kind};
 }
 
 function read(state:InterviewState, {paperId, interviewId = '', versionId = ''}:InterviewQuery) {
@@ -67,7 +96,7 @@ function read(state:InterviewState, {paperId, interviewId = '', versionId = ''}:
   const versions = [interview.current, ...interview.history.toReversed()];
   const selected = versionId ? versions.find(version => version.id === versionId) : interview.current;
   if (!selected) throw Error('גרסת התמליל לא נמצאה.');
-  result.interview = {...interviewSummary(interview), sourceText:interview.sourceText,
+  result.interview = {...interviewSummary(interview), sourceText:interview.sourceText, source:interview.source,
     consentConfirmedAt:interview.consentConfirmedAt, versions:versions.map(versionSummary), selected};
   return result;
 }
@@ -79,11 +108,13 @@ function importTranscript(state:InterviewState, input:ImportRequest, stamp:strin
   const language = text(input.language, 80, 'הזינו את שפת הריאיון.').trim();
   const date = interviewDate(input.date);
   const lines = sourceLines(input.sourceText);
+  const source = sourceDetails(input.source);
   const interviews = state.qualitativeInterviews ??= [];
   const existing = interviews.find(interview => interview.id === input.interviewId);
   if (existing) {
     if (existing.paperId === input.paperId && existing.sourceText === input.sourceText &&
-      existing.participantCode === participantCode && existing.language === language && existing.date === date) return false;
+      existing.participantCode === participantCode && existing.language === language && existing.date === date &&
+      JSON.stringify(sourceDetails(existing.source))===JSON.stringify(source)) return false;
     throw Error('כבר קיים ריאיון עם המזהה הזה.');
   }
   const segments = lines.map(line => ({
@@ -92,7 +123,7 @@ function importTranscript(state:InterviewState, input:ImportRequest, stamp:strin
   }));
   interviews.push({
     id:input.interviewId, paperId:input.paperId, participantCode, language, date,
-    revision:1, sourceText:input.sourceText, consentConfirmedAt:stamp,
+    revision:1, source, sourceText:input.sourceText, consentConfirmedAt:stamp,
     current:{id:crypto.randomUUID(), number:1, status:'draft', segments, memo:'', updatedAt:stamp},
     history:[]
   });
@@ -173,6 +204,7 @@ function validateBackup(state:InterviewState) {
         typeof interview.language !== 'string' || typeof interview.participantCode !== 'string' ||
         !Array.isArray(interview.history) || typeof interview.sourceText !== 'string' ||
         ![interview.current, ...interview.history].every(validVersion)) return true;
+    try { sourceDetails(interview.source); } catch { return true; }
     ids.add(interview.id);
     return false;
   })) throw Error('נתוני התמלילים בגיבוי אינם תקינים.');
