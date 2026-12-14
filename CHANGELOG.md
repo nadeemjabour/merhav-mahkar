@@ -198,3 +198,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Added a private, versioned category register and participant evidence checks at `345afa2`. The register resolves approved Q2 assignments and preserves historical decisions after source changes.
 - Connected the category map, code search, participant matrix, interview links and researcher review in Hebrew, Arabic and English at `a562572`. Linked evidence, reviewed absence, topics never elicited and pending review have distinct states.
 - Updated the [master plan](docs/MASTER_PLAN.md) and [Q3 verification record](docs/Q3-CATEGORIES.md#verification). All 192 tests passed on each Linux Node version and 12 Chromium profiles passed. Native Windows, remote checks and owner review remain pending. No GitHub upload, deployment or use of real research data.
+
+## 2026-12-14 — Q4 theme development and refinement
+
+- Added a private versioned register for themes, method-equivalent findings, justified subthemes and decisions at `ba40ee6`. Evidence resolves to approved categories, codes and original interview passages.
+- Connected the multilingual thematic map, direct navigation to pending evidence, full dataset review and human approval at `f5e1aac`. Changed inputs suspend readiness and preserve access to earlier versions.
+- Updated the [master plan](docs/MASTER_PLAN.md) and [Q4 verification record](docs/Q4-THEMES.md#verification). All 202 tests passed on each Linux Node version and all 12 synthetic Chromium profiles passed. Native Windows, remote checks and owner review remain pending. GitHub integration, deployment and Q5 remain separate.

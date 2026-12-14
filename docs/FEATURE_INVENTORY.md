@@ -20,7 +20,7 @@ Historical preliminary inventory from M00. The subsequently authorized [M01 feat
 | Qualitative Q1 interviews | `qualitative-interviews.cjs/js` | Partial: TXT/pasted transcripts, consent assertion, segments, revisions, approvals; not proof of automatic audio transcription |
 | Qualitative Q2 | Prompt 3.1 | The inspected main predates the [local coding register and evidence review](Q2-CODING.md) |
 | Qualitative Q3 | Prompt 3.1 | [Local category register, code map and participant matrix](Q3-CATEGORIES.md) with review of evidence |
-| Qualitative Q4 | Prompt 3.1 | Theme development remains planned |
+| Qualitative Q4 | Prompt 3.1 | [Local thematic map and findings](Q4-THEMES.md) with source links, review of contrary evidence, full interview review and versioned decisions |
 | Qualitative Q5 | Prompt 3.1 versus existing general exports | Required completion scope; general Word export is not evidence of full qualitative reporting |
 | Quantitative analysis | analysis-workbench, statistics-engine and guided/statistics workspace modules | Present; retain calculations and inspect methods against independent references in M06 |
 | Reports/exports | word, analysis-report, chapter-exports and architecture | Present; verify export fidelity and source/result linkage |
