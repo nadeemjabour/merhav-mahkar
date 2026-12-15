@@ -225,8 +225,9 @@ function uploadFolder(selectedPaper = paperId) {
         queue = all.filter(file => !(file.webkitRelativePath || file.name).split('/').some(part => part.startsWith('.') || part.startsWith('~')));
         submit.disabled = !queue.length;
         submit.textContent = uiText('העלאת התיקייה ושמירה');
-        progress.textContent = queue.length + ' קבצים להעלאה' +
-            (all.length !== queue.length ? ' · ' + (all.length - queue.length) + ' קבצים מוסתרים או זמניים דולגו' : '');
+        progress.textContent = uiText('קבצים להעלאה') + ' · ' + queue.length.toLocaleString(uiLocale()) +
+            (all.length !== queue.length ? ' · ' + uiText('קבצים מוסתרים או זמניים דולגו') + ' · ' +
+                (all.length - queue.length).toLocaleString(uiLocale()) : '');
     };
     cancel.onclick = () => {
         if (running) {
@@ -254,7 +255,9 @@ function uploadFolder(selectedPaper = paperId) {
                 remaining.push(...queue.slice(index));
                 break;
             }
-            progress.textContent = `מעלה ${index + 1} מתוך ${queue.length} — ${file.name}`;
+            progress.textContent = uiFormat('מעלה {index} מתוך {total} — {name}', {
+                index: (index + 1).toLocaleString(uiLocale()), total: queue.length.toLocaleString(uiLocale()), name: file.name,
+            });
             try {
                 await saveAttachment(file, { ...fields, relativePath: file.webkitRelativePath });
                 saved++;
@@ -270,11 +273,13 @@ function uploadFolder(selectedPaper = paperId) {
         cancel.textContent = uiText('סגירה');
         submit.textContent = uiText(queue.length ? 'ניסיון חוזר לקבצים שנותרו' : 'ההעלאה הושלמה');
         submit.disabled = !queue.length;
-        progress.textContent = `נשמרו ${saved} קבצים בהצלחה.` +
-            (queue.length ? ` ${queue.length} קבצים לא הושלמו. אפשר לנסות שוב.` : ' מבנה התיקייה נשמר.') +
+        const summary = uiFormat('נשמרו {count} קבצים בהצלחה.', { count: saved.toLocaleString(uiLocale()) }) + ' ' +
+            (queue.length ? uiFormat('נותרו {count} קבצים. אפשר לנסות שוב.', { count: queue.length.toLocaleString(uiLocale()) })
+                : uiText('מבנה התיקייה נשמר.'));
+        progress.textContent = summary +
             (errors.length ? ' ' + errors.slice(0, 5).join(' | ') : '');
         renderBody();
-        toast(`נשמרו ${saved} קבצים מהתיקייה` + (queue.length ? ` · נותרו ${queue.length} קבצים` : ''), !!queue.length);
+        toast(summary, !!queue.length);
     };
     dialog.showModal();
 }

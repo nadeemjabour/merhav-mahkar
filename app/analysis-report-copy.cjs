@@ -37,6 +37,7 @@ const copy = {
     'סכום הפריטים': ['Sum of items', 'مجموع درجات البنود'],
     'ממוצע הפריטים': ['Mean of items', 'متوسط درجات البنود'],
     'תשובה לכל הפריטים': ['Responses to all items', 'إجابات عن جميع البنود'],
+    'לפחות תשובה תקפה אחת': ['At least one valid response', 'إجابة صالحة واحدة على الأقل'],
     'לפחות {count} תשובות תקפות': ['At least {count} valid responses', 'إجابات صالحة لا تقل عن {count}'],
     'משתנה': ['Variable', 'المتغير'],
     'שונות': ['Variance', 'التباين'],
@@ -232,6 +233,8 @@ module.exports = function analysisReportCopy(language = 'he') {
     }
     function missingRule(value) {
         const minimum = /^לפחות (\d+) תשובות תקפות$/.exec(value);
+        if (minimum?.[1] === '1')
+            return text('לפחות תשובה תקפה אחת');
         return minimum ? format('לפחות {count} תשובות תקפות', { count: minimum[1] }) : known(value);
     }
     function reliabilityInterpretation(value) {

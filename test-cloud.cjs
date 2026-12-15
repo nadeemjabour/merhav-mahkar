@@ -40,7 +40,7 @@ class Bucket {
     }
 }
 (async () => {
-    const worker = (await import('data:text/javascript;base64,' + fs.readFileSync('dist/server/index.js').toString('base64'))).default, env = { BUCKET: new Bucket() };
+    const worker = (await import('data:text/javascript;base64,' + fs.readFileSync('dist/server/index.js').toString('base64'))).default, env = { BUCKET: new Bucket(), Q0_ACCOUNT_REF: 'a'.repeat(43) };
     const request = async (path, b) => {
         let r = await worker.fetch(new Request('https://example.test' + path, b === undefined
             ? {}
@@ -241,8 +241,12 @@ class Bucket {
     };
     await request('/api/save-record', { kind: 'papers', data: study });
     const draft = setupModel.createDraft(study);
-    const setupAction = (revision, value, approve = false) => ({
+    const setupAction = (revision, value, approve = false, confirmedEvidence = []) => ({
+        confirmedEvidence,
         action: 'save-qualitative-setup',
+        researcherName: 'Ignore this name for a verified account',
+        approvedBy: { source: 'account', reference: 'b'.repeat(43) },
+        analysisLinks: [{ itemId: 'unrelated', track: 'quantitative', method: 'ignored' }],
         paperId: study.id,
         expectedRevision: revision,
         draft: value,
@@ -286,9 +290,41 @@ class Bucket {
         justification: 'Identify shared and divergent accounts',
         adaptation: 'Review the patterns against the transcripts',
     };
-    await request('/api/workspace', setupAction(1, draft, true));
+    const planned = await readSetup();
+    const ids = draft.items.map(item => item.id);
+    await rejectedSetup(setupAction(1, draft, true));
+    await rejectedSetup(setupAction(1, draft, true, [ids[0]]));
+    mixed.availableEvidence = '  ';
+    await rejectedSetup(setupAction(1, draft, true, ids));
+    assert.deepEqual(await readSetup(), planned);
+    draft.items[0].availableEvidence = '  Synthetic observation A  ';
+    mixed.availableEvidence = 'Synthetic interview excerpt B';
+    await rejectedSetup(setupAction(1, draft, true, ids));
+    draft.context.openIssues = 'Synthetic context only. Restrict interpretation to the sample.';
+    const withMethod = (changes) => ({
+        ...draft, method: { ...draft.method, ...changes },
+    });
+    for (const changes of [
+        { approach: '' }, { depth: 'not-applicable', depthReason: '  ' }, { adaptation: '   ' },
+        { name: 'other' }, { approach: 'invalid' }, { depth: 'invalid' },
+    ])
+        await rejectedSetup(setupAction(1, withMethod(changes), true, ids));
+    assert.deepEqual(await readSetup(), planned);
+    await request('/api/workspace', setupAction(1, draft, true, ids));
     const approved = (await readSetup()).current;
     assert.equal(approved.status, 'approved');
+    assert.deepEqual(approved.confirmedEvidence, ids);
+    assert.deepEqual(approved.approvedBy, { source: 'account', reference: env.Q0_ACCOUNT_REF });
+    assert.deepEqual(approved.analysisLinks, [
+        { itemId: ids[0], track: 'qualitative', method: 'reflexive-thematic' },
+        { itemId: ids[1], track: 'mixed', method: 'reflexive-thematic' },
+    ]);
+    assert.deepEqual(approved.method, draft.method);
+    assert.equal(approved.context.openIssues, draft.context.openIssues);
+    await rejectedSetup(setupAction(2, withMethod({ adaptation: '  ' }), true, ids));
+    assert.equal(approved.items[0].availableEvidence, '  Synthetic observation A  ');
+    await rejectedSetup(setupAction(2, { ...approved, confirmedEvidence: ids }, true));
+    assert.deepEqual((await readSetup()).current, approved);
     assert.equal(approved.items[1].quantitativeComponent, 'Survey scores');
     await rejectedSetup(setupAction(1, draft));
     const updatedStudy = { ...study, questions: 'How do learners describe support?' };
@@ -358,12 +394,17 @@ class Bucket {
         expectedRevision: 1,
         segments: transcript.interview.selected.segments,
         memo: 'סקירת הריאיון',
+        summary: 'Private synthetic interview summary', reviewedAll: true, researcherName: 'Ignored',
+        approvedBy: { source: 'account', reference: 'fake' },
         approve: true,
     };
     await expectInterviewError(confirmation, 400);
     await expectInterviewError({ ...confirmation, paperId: 'paper1' }, 400);
+    confirmation.segments[0] = { ...confirmation.segments[0], speaker: 'interviewer', timestamp: '00:00:00' };
     confirmation.segments[1] = {
         ...confirmation.segments[1],
+        speaker: 'participant', language: 'עברית / العربية', reviewNote: 'Checked synthetic correction',
+        translation: 'Then I returned.', translationLanguage: 'English',
         text: 'משתתפת: ואז חזרתי. ثم عدت.',
         review: false,
     };
@@ -371,7 +412,15 @@ class Bucket {
     assert.equal(transcript.interview.selected.status, 'approved');
     assert.equal(transcript.interview.selected.id, firstVersionId);
     assert.equal(transcript.setupApproved, false);
+    assert.deepEqual(transcript.interview.selected.approvedBy, { source: 'account', reference: env.Q0_ACCOUNT_REF });
+    assert.equal(transcript.interview.readyForCoding, false);
+    assert.doesNotMatch(JSON.stringify(transcript.interviews), /Private synthetic|סקירת הריאיון|approvedBy/);
     const approvedSegments = transcript.interview.selected.segments;
+    assert.equal(approvedSegments[1].translation, 'Then I returned.');
+    assert.equal(approvedSegments[0].timestamp, '00:00:00');
+    assert.equal(approvedSegments[1].timestamp, undefined);
+    assert.equal(transcript.interview.sourceText, intake.sourceText);
+    assert.doesNotMatch(JSON.stringify(await readInterviews(study.id)), /Then I returned|synthetic correction/);
     const setupReadyDraft = setupModel.createDraft(updatedStudy, storedSetup.current);
     Object.assign(setupReadyDraft.items[1], {
         classification: 'qualitative',
@@ -379,7 +428,19 @@ class Bucket {
         requiredEvidence: 'Approved transcripts',
         scope: 'partial',
     });
-    await request('/api/workspace', setupAction(3, setupReadyDraft, true));
+    const readyIds = setupReadyDraft.items.map(item => item.id);
+    await rejectedSetup(setupAction(3, setupReadyDraft, true, readyIds));
+    assert.equal((await readInterviews(study.id)).setupApproved, false);
+    setupReadyDraft.items[1].availableEvidence = 'Approved synthetic transcript';
+    await rejectedSetup(setupAction(3, setupReadyDraft, true, readyIds));
+    assert.equal((await readInterviews(study.id)).setupReviewPending, true);
+    await request('/api/workspace', { ...setupAction(3, setupReadyDraft, true, readyIds), reviewedVersionId: approved.id });
+    const reviewed = await readSetup();
+    assert.equal(reviewed.current.review.previousId, approved.id);
+    assert.deepEqual(reviewed.current.review.removedIds, [ids[1]]);
+    assert.deepEqual(reviewed.current.review.affectedIds, [setupReadyDraft.items[1].id]);
+    assert.deepEqual(reviewed.history, [approved]);
+    assert.equal((await readInterviews(study.id)).setupReviewPending, undefined);
     assert.equal((await readInterviews(study.id)).setupApproved, true);
     const revised = {
         ...confirmation,
@@ -399,25 +460,110 @@ class Bucket {
     assert.deepEqual(archived.interview.selected.segments, approvedSegments);
     assert.equal(archived.interview.selected.status, 'approved');
     assert.equal(archived.interview.sourceText, intake.sourceText);
+    const currentTranscript = await writeInterview({ ...revised, approve: true, expectedRevision: 3, setupVersionId: reviewed.current.id });
+    const q2 = '/api/qualitative-coding';
+    const q2Read = q2 + '?paperId=' + study.id;
+    const sourceRef = { interviewId: intake.interviewId, versionId: currentTranscript.interview.selected.id };
+    const passage = currentTranscript.interview.selected.segments[1];
+    const term = { id: crypto.randomUUID(), name: 'Return', definition: 'Synthetic example', inclusion: 'Return', exclusion: 'Leave' };
+    const evidence = { ...sourceRef, id: crypto.randomUUID(), segmentId: passage.id, codeId: term.id, participantCode: 'P01',
+        start: 0, end: passage.text.length, quote: passage.text, itemIds: [], emergent: true, observation: 'minority',
+        context: 'After a prompt', rationale: 'Stated experience', alternatives: '', notes: '' };
+    const payload = { paperId: study.id, action: 'submit', expectedRevision: 0, draft: { setupVersionId: reviewed.current.id,
+            codes: [term], assignments: [evidence], skipped: [], sources: [sourceRef], memo: 'Private coding memo' } };
+    const sent = await (await request(q2, payload)).json();
+    const decision = { paperId: study.id, action: 'approve', expectedRevision: 1, versionId: sent.selected.id,
+        reviewedByHuman: true, note: 'Test review', researcherName: 'Ignored' };
+    const q2Approved = await (await request(q2, decision)).json();
+    assert.deepEqual(q2Approved.selected.decision.actor, { source: 'account', reference: env.Q0_ACCOUNT_REF });
+    assert.equal(q2Approved.readyForCategories, true);
+    const replay = await worker.fetch(new Request('https://example.test' + q2, { method: 'POST', body: JSON.stringify(decision) }), env);
+    assert.equal(replay.status, 409);
+    assert.equal((await (await request(q2 + '?paperId=paper1')).json()).selected, undefined);
+    const q3 = '/api/qualitative-categories';
+    const q3Read = q3 + '?paperId=' + study.id;
+    const grouping = { paperId: study.id, action: 'submit', expectedRevision: 0, draft: { codingVersionId: q2Approved.selected.id,
+            adaptation: 'Confidential grouping memo', unplaced: [], categories: [{ id: crypto.randomUUID(), name: 'Coming back',
+                    definition: 'Return', inclusion: 'Present', exclusion: 'Departure', rationale: 'Case review', itemIds: [], emergent: true,
+                    codeIds: [term.id], evidence: [{ assignmentId: evidence.id, role: 'support' }], gaps: [] }] } };
+    const submittedCategories = await (await request(q3, grouping)).json();
+    const q3Decision = { ...decision, versionId: submittedCategories.selected.id };
+    const q3Approved = await (await request(q3, q3Decision)).json();
+    assert.deepEqual(q3Approved.selected.decision.actor, { source: 'account', reference: env.Q0_ACCOUNT_REF });
+    assert.equal(q3Approved.readyForThemes, true);
+    assert.equal((await worker.fetch(new Request('https://example.test' + q3, { method: 'POST', body: JSON.stringify(q3Decision) }), env)).status, 409);
+    assert.equal((await (await request(q3 + '?paperId=paper1')).json()).selected, undefined);
+    const q4 = '/api/qualitative-themes';
+    const q4Read = q4 + '?paperId=' + study.id;
+    const group = q3Approved.selected.categories[0];
+    const q4Submission = { paperId: study.id, action: 'submit', expectedRevision: 0, draft: {
+            categoryVersionId: q3Approved.selected.id, corpusReview: 'Confidential dataset review', refinement: 'Kept the central idea',
+            reviewedInterviewIds: q3Approved.source.interviews.map((s) => s.interviewId),
+            themes: [{ id: crypto.randomUUID(), kind: 'theme', title: 'Returning', parentId: '', parentReason: '', concept: 'Continuity',
+                    meaning: 'Returning matters', inclusion: 'Explicit return', exclusion: 'Departure', categoryIds: [group.id],
+                    itemIds: group.itemIds, emergent: group.emergent, relevance: 'Reported experience', coherence: 'Shared account',
+                    distinction: 'Separate from departure', countercases: 'Considered exceptions', alternatives: 'Nostalgia', limitations: 'Small sample',
+                    evidence: [{ categoryId: group.id, assignmentId: group.evidence[0].assignmentId, role: 'support', reason: '' }] }]
+        } };
+    const themeReview = await (await request(q4, q4Submission)).json();
+    const q4Decision = { ...decision, versionId: themeReview.selected.id };
+    const q4Approved = await (await request(q4, q4Decision)).json();
+    assert.deepEqual(q4Approved.selected.decision.actor, { source: 'account', reference: env.Q0_ACCOUNT_REF });
+    assert.equal(q4Approved.readyForInterpretation, true);
+    assert.equal((await worker.fetch(new Request('https://example.test' + q4, { method: 'POST', body: JSON.stringify(q4Decision) }), env)).status, 409);
+    assert.equal((await (await request(q4 + '?paperId=paper1')).json()).selected, undefined);
+    const q5 = '/api/qualitative-reports';
+    const q5Read = q5 + '?paperId=' + study.id;
+    const reportDraft = require('./tests/helpers/reports.cjs').example((await (await request(q5Read)).json()).source);
+    const submittedReport = await (await request(q5, { action: 'submit', draft: reportDraft, paperId: study.id, expectedRevision: 0 })).json();
+    const q5Decision = { ...decision, publicationReviewed: true, versionId: submittedReport.selected.id };
+    const q5Approved = await (await request(q5, q5Decision)).json();
+    assert.deepEqual(q5Approved.selected.decision.actor, { source: 'account', reference: env.Q0_ACCOUNT_REF });
+    assert.equal(q5Approved.approved, true);
+    assert.equal((await worker.fetch(new Request('https://example.test' + q5, { method: 'POST', body: JSON.stringify(q5Decision) }), env)).status, 409);
+    assert.equal((await (await request(q5 + '?paperId=paper1')).json()).selected, undefined);
+    const reportDownload = await request(q5, { action: 'export', paperId: study.id, expectedRevision: 2, versionId: q5Approved.selected.id,
+        confirmed: true, language: 'he', audience: 'confidential' });
+    assert.match(reportDownload.headers.get('Cache-Control') || '', /no-store/);
+    assert.match(reportDownload.headers.get('Content-Type') || '', /wordprocessingml/);
+    const reportFiles = await JSZip.loadAsync(await reportDownload.arrayBuffer());
+    assert.match(await reportFiles.file('word/document.xml').async('string'), /Private sample/);
     const stateAfterInterviews = await (await request('/api/state')).json();
+    assert.equal(stateAfterInterviews.qualitativeCoding, undefined);
+    assert.equal(stateAfterInterviews.qualitativeReports, undefined);
+    assert.doesNotMatch(JSON.stringify(stateAfterInterviews), /Private sample/);
+    assert.equal(stateAfterInterviews.qualitativeThemes, undefined);
+    assert.doesNotMatch(JSON.stringify(stateAfterInterviews), /Confidential dataset review/);
+    assert.equal(stateAfterInterviews.qualitativeCategories, undefined);
+    assert.doesNotMatch(JSON.stringify(stateAfterInterviews), /Confidential grouping memo/);
+    assert.doesNotMatch(JSON.stringify(stateAfterInterviews), /Private coding memo/);
     assert.equal(stateAfterInterviews.qualitativeInterviews, undefined);
     assert.ok(!JSON.stringify(stateAfterInterviews).includes(intake.sourceText));
     await request('/api/state', {
         rev: stateAfterInterviews.rev,
-        state: { ...stateAfterInterviews, qualitativeInterviews: [] },
+        state: { ...stateAfterInterviews, qualitativeInterviews: [], qualitativeCoding: [], qualitativeCategories: [], qualitativeThemes: [], qualitativeReports: [] },
     });
     assert.equal((await readInterviews(study.id)).interviews.length, 1);
+    assert.deepEqual((await (await request(q2Read)).json()).selected, q2Approved.selected);
     const transcriptBackupBytes = await (await request('/api/backup?paperId=' + study.id)).arrayBuffer();
     const transcriptBackup = await JSZip.loadAsync(transcriptBackupBytes);
     const transcriptSnapshot = JSON.parse(await transcriptBackup.file('state.json').async('string'));
     assert.deepEqual(transcriptSnapshot.qualitativeInterviews.map((row) => row.id), [intake.interviewId]);
     assert.equal(transcriptSnapshot.qualitativeInterviews[0].sourceText, intake.sourceText);
+    assert.deepEqual(transcriptSnapshot.qualitativeCoding[0].current, q2Approved.selected);
+    assert.deepEqual(transcriptSnapshot.qualitativeReports[0].current, q5Approved.selected);
+    assert.deepEqual(transcriptSnapshot.qualitativeThemes[0].current, q4Approved.selected);
+    assert.deepEqual(transcriptSnapshot.qualitativeCategories[0].current, q3Approved.selected);
     const restoredTranscript = await worker.fetch(new Request('https://example.test/api/restore', {
         method: 'POST',
         headers: { 'Content-Type': 'application/zip' },
         body: transcriptBackupBytes,
     }), env);
     assert.equal(restoredTranscript.status, 200, await restoredTranscript.text());
+    assert.deepEqual((await (await request(q5Read)).json()).selected, q5Approved.selected);
+    assert.deepEqual((await (await request(q4Read)).json()).selected, q4Approved.selected);
+    assert.deepEqual((await (await request(q3Read)).json()).selected, q3Approved.selected);
+    assert.deepEqual((await (await request(q2Read)).json()).selected, q2Approved.selected);
     assert.equal((await readInterviews(study.id, { interviewId: intake.interviewId })).interview.selected.number, 2);
     assert.deepEqual((await readInterviews('paper1')).interviews.map((row) => row.id), [otherIntake.interviewId]);
     console.log('PASS qualitative transcripts: consent, source preservation, study scope, readiness, versioning, conflicted saves, private reads and scoped backup');

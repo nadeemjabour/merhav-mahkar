@@ -12,6 +12,8 @@ Claude uses `https://merhav-mahkar-wine.vercel.app/mcp`. Each researcher signs i
 
 Claude can be configured independently of ChatGPT. If both are enabled, use separate client IDs. Both use the same research tools and role checks.
 
+See the [multi-user checks and hosted acceptance steps](MCP-USER-CHECKS.md) before enabling access for other researchers.
+
 ## Verify in Claude
 
 - As an approved editor, ask Claude to create one clearly labeled test research project and two tasks with due dates. Read them in a new conversation and verify the same project and tasks in the live workspace.

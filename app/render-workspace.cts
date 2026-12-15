@@ -7,6 +7,7 @@ const read = (name: string) => fs.readFileSync(path.join(__dirname, name), 'utf8
 export = function renderWorkspace({
   legacyInterface = false,
   writingDraftScope = '',
+  approvalAccount = '',
   localChatSpeech = false,
 } = {}) {
   const template = read('index.html');
@@ -27,6 +28,7 @@ export = function renderWorkspace({
   const featureScripts = [
     'research-progress.js',
     'workspace-core.js',
+    'workspace-messages.js',
     'materials-library.js',
     'workspace-views.js',
     'views/dashboard.js',
@@ -58,14 +60,30 @@ export = function renderWorkspace({
     'data-analysis.js',
     'qualitative-workspace.js',
     'qualitative-interviews.js',
+    'qualitative-coding.js',
+    'qualitative-categories.js',
+    'qualitative-themes.js',
+    'qualitative-reports.js',
   ].map(read);
   const qualitativeSetup =
     'const QualitativeSetup = (() => {\n' +
     'const module = {exports:{}};\n' +
     read('qualitative-setup.cjs') +
     '\nreturn module.exports;\n})();';
+  const transcriptReview =
+    'const TranscriptReview = (() => {\n' +
+    'const module = {exports:{}};\n' +
+    read('transcript-review.cjs') +
+    '\nreturn module.exports;\n})();';
   const runtime = [
     qualitativeSetup,
+    transcriptReview,
+    'const CategoryMatrix = (() => {\nconst module = {exports:{}};\n'+
+      read('category-matrix.cjs')+'\nreturn module.exports;\n})();',
+    'const ThemeReview = (() => {\nconst module = {exports:{}};\n'+
+      read('theme-evidence.cjs')+'\nreturn module.exports;\n})();',
+    'const ReportModel = (() => {\nconst module = {exports:{}};\n'+
+      read('report-model.cjs')+'\nreturn module.exports;\n})();',
     ...featureScripts,
     statisticsEngine,
     ...[
@@ -116,6 +134,10 @@ export = function renderWorkspace({
     'data-analysis.css',
     'qualitative-workspace.css',
     'qualitative-interviews.css',
+    'qualitative-coding.css',
+    'qualitative-categories.css',
+    'qualitative-themes.css',
+    'qualitative-reports.css',
     'spectral-sidebar.css',
     'research-voice-sculpture.css',
   ].map((name) => {
@@ -139,6 +161,7 @@ export = function renderWorkspace({
       '<body>',
       '<body' +
         (legacyInterface ? ' data-legacy-interface' : '') +
+        (/^[\w-]{43}$/.test(approvalAccount) ? ' data-q0-account="' + approvalAccount + '"' : '') +
         (localChatSpeech ? ' data-local-chat-speech' : '') +
         (/^[\w-]+$/.test(writingDraftScope) ? ' data-writing-draft-scope="' + writingDraftScope + '"' : '') +
         '>',

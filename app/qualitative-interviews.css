@@ -152,3 +152,95 @@ html body main .qualitative-workspace .interview-import input:not([type="checkbo
   margin: 0;
   color: var(--analysis-outline);
 }
+
+.qualitative-workspace [data-recording-fields][hidden] {
+  display: none;
+}
+
+.qualitative-workspace .interview-playback {
+  margin-block: .6rem 1rem;
+}
+
+.qualitative-workspace .interview-playback[open] > :not(summary) {
+  margin-block-start: .8rem;
+}
+
+.qualitative-workspace .interview-playback :is(input[type="file"], audio) {
+  display: block;
+  max-inline-size: 100%;
+  margin-block-start: .4rem;
+}
+
+.qualitative-workspace .interview-playback audio[hidden] {
+  display: none;
+}
+
+.qualitative-workspace .interview-source {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace .interview-annotations,
+.qualitative-workspace .interview-languages[open] .qualitative-fields {
+  display: grid;
+  gap: .75rem;
+  margin-block-start: .65rem;
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace .interview-languages[open] .qualitative-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.qualitative-workspace .interview-annotations summary {
+  cursor: pointer;
+  color: var(--analysis-accent-ink);
+  font-weight: 600;
+}
+
+.qualitative-workspace .interview-annotations label {
+  font-size: .9rem;
+}
+
+html body main .qualitative-workspace .interview-annotations input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: .5rem .65rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .5rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-field);
+  font: inherit;
+  font-weight: 400;
+}
+
+.qualitative-workspace .interview-segment [aria-invalid="true"] {
+  outline: 2px solid var(--analysis-outline);
+  outline-offset: 2px;
+}
+
+.qualitative-workspace .interview-review {
+  display: grid;
+  gap: .85rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--analysis-line);
+  min-inline-size: 0;
+}
+
+.qualitative-workspace .interview-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.4rem;
+  padding: .65rem .85rem;
+  margin-block-start: .9rem;
+  border-radius: .6rem;
+  background: var(--analysis-active);
+  color: var(--analysis-accent-ink);
+}
+
+.qualitative-workspace .interview-progress bdi {
+  font-weight: 750;
+  margin-inline-start: .4rem;
+  font-variant-numeric: tabular-nums;
+}

@@ -6,6 +6,11 @@ const { DatabaseSync } = require('node:sqlite');
 if (fs.existsSync('.env.local'))
     process.loadEnvFile('.env.local');
 const renderWorkspace = require('./render-workspace.cjs');
+const coding = require('./qualitative-coding.cjs');
+const categorization = require('./qualitative-categories.cjs');
+const thematic = require('./qualitative-themes.cjs');
+const reporting = require('./qualitative-reports.cjs');
+const qualitativeWord = require('./qualitative-word.cjs');
 const qualitativeInterviews = require('./qualitative-interviews.cjs');
 const { validateStudyLinks } = require('./research-links.cjs');
 const validateConversations = require('./conversation-storage.cjs').validateConversations;
@@ -343,6 +348,7 @@ const server = http.createServer(async (req, res) => {
             return json(res, 200, { redirect: '/auth/login' });
         }
         let writingDraftScope = '';
+        let approvalAccount;
         if (u.pathname.startsWith('/auth/') || authenticationConfigured) {
             const origin = 'http://' + req.headers.host;
             const request = new Request(new URL(req.url, origin), {
@@ -355,8 +361,9 @@ const server = http.createServer(async (req, res) => {
             const response = await (await authHandler)(request);
             const cookieHeaders = response.headers.getSetCookie();
             writingDraftScope = response.headers.get('X-Writing-Draft-Scope') || '';
+            approvalAccount = response.headers.get('X-Q0-Account-Ref') ?? undefined;
             for (const [name, value] of response.headers)
-                if (!['set-cookie', 'content-type', 'x-writing-draft-scope'].includes(name))
+                if (!['set-cookie', 'content-type', 'x-writing-draft-scope', 'x-q0-account-ref'].includes(name))
                     res.setHeader(name, value);
             if (cookieHeaders.length)
                 res.setHeader('Set-Cookie', cookieHeaders);
@@ -380,6 +387,7 @@ const server = http.createServer(async (req, res) => {
             return res.end(renderWorkspace({
                 legacyInterface,
                 writingDraftScope,
+                approvalAccount,
                 localChatSpeech: process.platform === 'win32',
             }));
         }
@@ -450,13 +458,82 @@ const server = http.createServer(async (req, res) => {
         }
         if (req.method === 'GET' && u.pathname === '/api/state')
             return json(res, 200, { ...read(), storage: folder });
+        if (u.pathname === '/api/qualitative-coding') {
+            try {
+                if (req.method === 'GET')
+                    return json(res, 200, coding.read(read(), { paperId: u.searchParams.get('paperId') || '', versionId: u.searchParams.get('versionId') || '' }));
+                if (req.method !== 'POST')
+                    return json(res, 405, { error: 'פעולה לא נתמכת' });
+                const input = await body(req);
+                const state = read();
+                coding.save(state, input, new Date().toISOString(), approvalAccount);
+                const saved = save(state, state.rev);
+                return json(res, 200, { state: saved, ...coding.read(saved, { paperId: input.paperId }) });
+            }
+            catch (error) {
+                return json(res, error.status || 400, { error: error.message });
+            }
+        }
+        if (u.pathname === '/api/qualitative-categories') {
+            try {
+                if (req.method === 'GET')
+                    return json(res, 200, categorization.read(read(), { paperId: u.searchParams.get('paperId') || '', versionId: u.searchParams.get('versionId') || '' }));
+                if (req.method !== 'POST')
+                    return json(res, 405, { error: 'פעולה לא נתמכת' });
+                const input = await body(req);
+                const state = read();
+                categorization.save(state, input, new Date().toISOString(), approvalAccount);
+                const saved = save(state, state.rev);
+                return json(res, 200, { state: saved, ...categorization.read(saved, { paperId: input.paperId }) });
+            }
+            catch (error) {
+                return json(res, error.status || 400, { error: error.message });
+            }
+        }
+        if (u.pathname === '/api/qualitative-themes') {
+            try {
+                if (req.method === 'GET')
+                    return json(res, 200, thematic.read(read(), { paperId: u.searchParams.get('paperId') || '', versionId: u.searchParams.get('versionId') || '' }));
+                if (req.method !== 'POST')
+                    return json(res, 405, { error: 'פעולה לא נתמכת' });
+                const input = await body(req);
+                const state = read();
+                thematic.save(state, input, new Date().toISOString(), approvalAccount);
+                const saved = save(state, state.rev);
+                return json(res, 200, { state: saved, ...thematic.read(saved, { paperId: input.paperId }) });
+            }
+            catch (error) {
+                return json(res, error.status || 400, { error: error.message });
+            }
+        }
+        if (u.pathname === '/api/qualitative-reports') {
+            try {
+                if (req.method === 'GET')
+                    return json(res, 200, reporting.read(read(), { paperId: u.searchParams.get('paperId') || '', versionId: u.searchParams.get('versionId') || '' }));
+                if (req.method !== 'POST')
+                    return json(res, 405, { error: 'פעולה לא נתמכת' });
+                const input = await body(req);
+                const state = read();
+                if (input.action === 'export') {
+                    const bytes = await qualitativeWord.generate(state, input);
+                    res.writeHead(200, qualitativeWord.headers(input));
+                    return res.end(bytes);
+                }
+                reporting.save(state, input, new Date().toISOString(), approvalAccount);
+                const saved = save(state, state.rev);
+                return json(res, 200, { state: saved, ...reporting.read(saved, { paperId: input.paperId }) });
+            }
+            catch (error) {
+                return json(res, error.status || 400, { error: error.message });
+            }
+        }
         if (u.pathname === '/api/qualitative-interviews') {
             if (req.method === 'GET')
                 return json(res, 200, qualitativeInterviews.read(read(), Object.fromEntries(u.searchParams)));
             if (req.method === 'POST') {
                 const input = await body(req), state = read();
                 try {
-                    const changed = qualitativeInterviews.save(state, input, new Date().toISOString());
+                    const changed = qualitativeInterviews.save(state, input, new Date().toISOString(), approvalAccount);
                     const saved = changed ? save(state, state.rev) : state;
                     return json(res, 200, {
                         state: saved,
@@ -478,7 +555,7 @@ const server = http.createServer(async (req, res) => {
         }
         if (req.method === 'POST' && u.pathname === '/api/workspace') {
             let b = await body(req), s = read();
-            require('./workspace-actions.cjs')(s, b);
+            require('./workspace-actions.cjs')(s, b, approvalAccount);
             return json(res, 200, save(s, s.rev));
         }
         if (req.method === 'POST' && u.pathname === '/api/draft') {
@@ -509,6 +586,10 @@ const server = http.createServer(async (req, res) => {
             }
             require('./qualitative-setup.cjs').preserveOnStateSave(old, s);
             qualitativeInterviews.preserveOnStateSave(old, s);
+            coding.preserveOnStateSave(old, s);
+            categorization.preserveOnStateSave(old, s);
+            thematic.preserveOnStateSave(old, s);
+            reporting.preserveOnStateSave(old, s);
             log(s, 'נשמר עדכון');
             return json(res, 200, save(s, b.rev));
         }
@@ -686,6 +767,10 @@ const server = http.createServer(async (req, res) => {
             const zip = await JSZip.loadAsync(payload);
             let s = JSON.parse(await zip.file('state.json').async('string'));
             qualitativeInterviews.validateBackup(s);
+            coding.validateBackup(s);
+            categorization.validateBackup(s);
+            thematic.validateBackup(s);
+            reporting.validateBackup(s);
             for (const k of Object.keys(blank()))
                 if (!Array.isArray(s[k]))
                     throw Error('גיבוי לא תקין');
@@ -698,8 +783,13 @@ const server = http.createServer(async (req, res) => {
                 ...(s.deletedFiles || []).filter((file) => manifest.includesRecycledFileBytes || zip.file('files/' + file.id)),
             ];
             validateConversations(restoredChats, s, scope ? manifest.paperId : undefined);
-            if (scope)
+            if (scope) {
                 s = require('./paper-backup.cjs').mergePaperBackup(old, s, manifest.paperId);
+                coding.validateBackup(s);
+                categorization.validateBackup(s);
+                thematic.validateBackup(s);
+                reporting.validateBackup(s);
+            }
             validateStudyLinks(s, old);
             const staged = [];
             for (const f of incomingFiles) {

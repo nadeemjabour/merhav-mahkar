@@ -62,6 +62,8 @@ function workspace(original = false, language) {
         setInterval() { },
         clearInterval() { },
         Intl,
+        AbortSignal,
+        Blob,
         URL,
         FormData,
         fetch() {
@@ -240,4 +242,523 @@ test('setup and interview review agree in Node and the classic viewer', () => {
         }, 'next'));
         assert.deepEqual(state, before);
     }
+});
+test('server failures, recovery and a retry use the active language without changing the response', async () => {
+    const app = path.resolve(__dirname, '../app');
+    const files = [
+        ...fs.readdirSync(app).filter((name) => name.endsWith('.cts') && !name.startsWith('test')),
+        '../worker.mts', '../api/workspace.mts', '../server/supabase-bucket.mts',
+    ];
+    const labels = new Set();
+    for (const file of files) {
+        const source = fs.readFileSync(path.join(app, file), 'utf8');
+        for (const match of source.matchAll(/\b(?:Error|fail)\(\s*'([^'\n]*[א-ת][^'\n]*)'\s*[,)]/g))
+            labels.add(match[1].trim());
+    }
+    assert.ok(labels.size > 100);
+    for (const language of ['he', 'en', 'ar']) {
+        const read = workspace(false, language);
+        read(fs.readFileSync(require.resolve('../app/analysis-workbench.js'), 'utf8'));
+        const translated = read(JSON.stringify([...labels]) + '.map(workspaceError)');
+        for (const [index, label] of [...labels].entries()) {
+            if (label.includes('הטיוטה') && label.includes('בחלון אחר')) {
+                assert.doesNotMatch(translated[index], /נשמרה|draft was saved|حُفظت المسودة/i);
+                assert.notEqual(translated[index], label);
+            }
+            else if (language === 'he')
+                assert.equal(translated[index], label);
+            if (language !== 'he')
+                assert.doesNotMatch(translated[index], /[א-ת]/);
+        }
+        read(`
+      const failed = Object.freeze({error: 'גיבוי לא תקין'});
+      fetch = async () => ({ok:false,json:async () => failed});
+    `);
+        const expected = { he: 'גיבוי לא תקין', en: 'Invalid backup.', ar: 'النسخة الاحتياطية غير صالحة.' };
+        assert.equal(await read("api('/api/restore',{}).catch(e=>e.message)"), expected[language]);
+        assert.equal(read('failed.error'), 'גיבוי לא תקין');
+        for (const [failure, label] of [
+            ["throw Object.assign(Error(),{name:'TimeoutError'})", 'הבקשה התעכבה. נסו שוב.'],
+            ["throw TypeError('offline')", 'לא ניתן להתחבר לשרת. בדקו את החיבור ונסו שוב.'],
+            ["return {ok:true,json:async()=>{throw SyntaxError()}}", 'התקבלה תשובה לא תקינה מהשרת. נסו שוב.'],
+        ]) {
+            read('fetch=async()=>{' + failure + '}');
+            assert.equal(await read("queuedMutation('/api/draft',{}).catch(e=>e.message)"), read('uiText(' + JSON.stringify(label) + ')'));
+        }
+        read("fetch=async()=>({ok:true,json:async()=>({title:'ממוצע'})})");
+        assert.equal(await read("queuedMutation('/api/draft',{}).then(record=>record.title)"), 'ממוצע');
+    }
+});
+test('generated text preserves filenames, manual activity, CSV line numbers and study wording', () => {
+    const name = 'מחקר $& {name} <A> اختبار.docx';
+    for (const language of ['he', 'en', 'ar']) {
+        const read = workspace(false, language);
+        read(`
+      const originalName = ${JSON.stringify(name)};
+      S.files.push({name:originalName, paperId:'p1', generated:true, format:'docx'});
+      const event = {paperId:'p1',message:'יוצא ונשמר קובץ docx: '+originalName};
+      const study = {question:'Q? מחקר',variables:originalName,dataDescription:'Test',approach:'mixed',mixedGoal:'explain'};
+    `);
+        const uploaded = read("uiFormat('מעלה {index} מתוך {total} — {name}',{index:2,total:5,name:originalName})");
+        assert.ok(uploaded.endsWith(name));
+        assert.match(uploaded, /2.*5/);
+        assert.ok(read('activityDisplayMessage(event)').endsWith(name));
+        assert.equal(read('activityDisplayMessage({...event,manual:true})'), read('event.message'));
+        assert.equal(read("activityDisplayMessage({...event,paperId:'p2'})"), read('event.message'));
+        assert.equal(read('workspaceError(originalName)'), name);
+        const why = read('ResearchPlanner.recommend(study,uiText)[0].why');
+        assert.ok(why.includes(name));
+        assert.equal(read('study.variables'), name);
+        assert.throws(() => read("parseResearchCsv('x,y\\n1,2\\n2,3,4')"), /3/);
+        if (language === 'he')
+            continue;
+        assert.notEqual(read('activityDisplayMessage(event)'), read('event.message'));
+        assert.doesNotMatch(why.replace(name, ''), /[א-ת]/);
+        assert.doesNotMatch(read('statisticsMethodGuideHtml()').replace(/<[^>]+>/g, ''), /[א-ת]/);
+        const prose = read(`statisticsDraftParagraph({method:'pearson',question:'Test?',xName:originalName,yName:'Y',
+      stats:{p:0.1,r:0.2,n:9}})`);
+        assert.ok(prose.includes(name));
+        assert.doesNotMatch(prose.replace(name, ''), /[א-ת]/);
+    }
+});
+test('print and HTML follow the export choice, keep edited text and align variance with its header', async () => {
+    const workbench = fs.readFileSync(require.resolve('../app/analysis-workbench.js'), 'utf8');
+    for (const [language, target, heading, missing] of [
+        ['en', 'ar', 'تقرير تحليل البيانات', 'عدد الإجابات الصالحة لا يقل عن 2'],
+        ['ar', 'he', 'דוח ניתוח נתונים', 'לפחות 2 תשובות תקפות'],
+        ['he', 'en', 'Data analysis report', 'At least 2 valid responses'],
+    ]) {
+        const read = workspace(false, language);
+        read(workbench);
+        read(`
+      let selectReport, printed, savedBlob, afterPrint;
+      const control = {value:'${target}',addEventListener(_,handler){selectReport=handler}};
+      document.querySelector = selector => selector === '[data-analysis-report-language]' ? control : null;
+      document.body = {append(node){printed=node}};
+      document.createElement = () => ({click(){},remove(){this.removed=true}});
+      window.addEventListener = (type,handler) => {if(type==='afterprint') afterPrint=handler};
+      window.removeEventListener = () => {};
+      window.print = () => {};
+      window.URL = {createObjectURL(b){savedBlob=b;return 'blob:test'}};
+      renderDataAnalysisSurface = () => {};
+      view = 'statistics';
+      hostedStatisticsView.render();
+      selectReport();
+      const score = {name:'<b> A & B',valid:3,missing:0,mean:3,median:2,sd:2.65,variance:7,min:1,max:6,range:5,
+        items:['q1'],reverse:[],rule:'mean',missingRule:'לפחות 2 תשובות תקפות',scores:[1,2,6]};
+      Object.assign(analysisWorkbench,{paperId:'p1',name:'Original.csv',headers:['q1'],rows:[['1'],['2'],['6']],
+        mapping:[{name:'q1',scale:'interval'}],results:[score,score],paragraphs:{'0':'ממוצע & نص <draft>'}});
+      analysisPrintConsolidation();
+    `);
+        const direction = target === 'en' ? 'ltr' : 'rtl';
+        assert.equal(read('printed.lang'), target);
+        assert.equal(read('printed.dir'), direction);
+        assert.ok(read('printed.innerHTML').includes(read("MerhavUI.t('ריכוז נתונים',control.value)")));
+        assert.equal(read('printed.innerHTML.match(/<th>/g).length'), 16);
+        read('afterPrint()');
+        assert.equal(read('printed.removed'), true);
+        read('analysisDownloadReport()');
+        const html = await read('savedBlob.text()');
+        assert.ok(html.includes('<html lang="' + target + '" dir="' + direction + '">'));
+        assert.ok(html.includes('<h1>' + heading + '</h1>'));
+        for (const value of ['ממוצע &amp; نص &lt;draft&gt;', '&lt;b&gt; A &amp; B', missing])
+            assert.ok(html.includes(value));
+        const rows = [...html.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(m => m[1]);
+        assert.equal(rows.length, 6);
+        for (const row of rows) {
+            assert.equal(row.match(/<t[hd]>/g)?.length, 10);
+            if (row.includes('<td>'))
+                assert.ok(row.includes('<td>2.65</td><td>7.00</td><td>2.00</td>'));
+        }
+        assert.equal(read('MerhavUI.language'), language);
+        assert.equal(read("analysisWorkbench.paragraphs['0']"), 'ממוצע & نص <draft>');
+    }
+});
+function setSyntheticFramework(draft) {
+    Object.assign(draft.method, {
+        name: 'framework', justification: 'Compare cases', approach: 'hybrid', depth: 'semantic',
+        adaptation: 'Map accounts in a case-by-topic matrix with source references',
+    });
+    draft.context.openIssues = 'Pilot data only. Limit interpretation to these cases.';
+}
+test('Q0 coverage requires each qualitative description and a fresh researcher confirmation in both loaders', () => {
+    const setupModules = [
+        require('../app/qualitative-setup.cjs'), workspace()('QualitativeSetup'),
+    ];
+    for (const setup of setupModules) {
+        const draft = setup.createDraft({ id: 'study', goal: 'هدف', questions: 'שאלה\nQuestion\nOther\nUnknown' });
+        const [first, mixed, insufficient, quantitative, unresolved] = draft.items;
+        for (const item of draft.items)
+            Object.assign(item, {
+                classification: 'qualitative', scope: 'complete', requiredEvidence: 'Interview', rationale: 'Context',
+            });
+        Object.assign(mixed, { classification: 'mixed', scope: 'partial', qualitativeComponent: 'Experience', quantitativeComponent: 'Change in score' });
+        insufficient.scope = 'not-answerable';
+        quantitative.classification = 'quantitative';
+        unresolved.classification = 'undetermined';
+        setSyntheticFramework(draft);
+        const confirmations = [first.id, mixed.id];
+        first.availableEvidence = ' \n ';
+        assert.equal(setup.approvalIssue(draft, confirmations)?.itemId, first.id);
+        assert.equal(setup.approvalError(draft, confirmations), setup.validationMessages.availableEvidence);
+        first.availableEvidence = 'Synthetic field note';
+        assert.equal(setup.approvalIssue(draft, confirmations)?.itemId, mixed.id);
+        mixed.availableEvidence = 'Synthetic interview';
+        assert.equal(setup.approvalError(draft, [first.id]), setup.validationMessages.confirmEvidence);
+        assert.equal(setup.approvalError(draft, confirmations), '');
+        assert.equal(setup.claimsCoverage(insufficient), false);
+        assert.equal(setup.claimsCoverage(quantitative), false);
+        assert.equal(setup.claimsCoverage(unresolved), false);
+        mixed.qualitativeComponent = ' ';
+        assert.equal(setup.approvalIssue(draft, confirmations)?.field, 'qualitativeComponent');
+        mixed.qualitativeComponent = 'Experience';
+        mixed.quantitativeComponent = '';
+        assert.equal(setup.approvalIssue(draft, confirmations)?.field, 'quantitativeComponent');
+    }
+});
+test('Q0 binds repeated wording and IDs to a study and preserves the previous approval on rejected saves', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const paper = { id: 'one', questions: '  שאלה  \n  שאלה  ' };
+    const other = { ...paper, id: 'two' };
+    const state = { papers: [paper, other], activity: [] };
+    const draft = setup.createDraft(paper);
+    const ids = draft.items.map(item => item.id);
+    for (const item of draft.items)
+        Object.assign(item, {
+            classification: 'qualitative', scope: 'partial', requiredEvidence: 'Observations',
+            rationale: 'Context', availableEvidence: '  Synthetic observation  ',
+        });
+    setSyntheticFramework(draft);
+    const command = { paperId: paper.id, expectedRevision: 0, draft, approve: true, confirmedEvidence: ids, researcherName: 'AA' };
+    const reject = (request, message) => {
+        const before = structuredClone(state);
+        assert.throws(() => setup.save(state, request, 'later'), { message });
+        assert.deepEqual(state, before);
+    };
+    reject({ ...command, paperId: other.id }, setup.validationMessages.wrongStudy);
+    reject({ ...command, confirmedEvidence: [...ids, ids[0]] }, setup.validationMessages.invalidDecision);
+    reject({ ...command, confirmedEvidence: ids.join(',') }, setup.validationMessages.invalidDecision);
+    setup.save(state, command, 'first');
+    const approved = structuredClone(paper.qualitativeSetup.current);
+    reject({ ...command, paperId: other.id, draft: { ...draft, paperId: other.id } }, setup.validationMessages.wrongStudy);
+    const replacement = structuredClone(draft);
+    replacement.items[0].id = 'replacement';
+    reject({ ...command, expectedRevision: 1, draft: replacement, approve: false }, setup.validationMessages.invalidItem);
+    reject(command, setup.validationMessages.staleRevision);
+    const revised = setup.createDraft(paper, approved);
+    assert.equal(Object.hasOwn(revised, 'confirmedEvidence'), false);
+    revised.items[0].availableEvidence = 'Revised notes';
+    const update = { ...command, draft: revised, expectedRevision: 1 };
+    reject({ ...update, confirmedEvidence: [] }, setup.validationMessages.confirmEvidence);
+    reject({ ...update, draft: { ...revised, items: [...revised.items].reverse() } }, setup.validationMessages.invalidItem);
+    setup.save(state, { ...update, approve: false }, 'second');
+    assert.deepEqual(paper.qualitativeSetup.history, [approved]);
+    assert.equal(paper.qualitativeSetup.current.confirmedEvidence, undefined);
+    assert.equal(paper.qualitativeSetup.current.items[0].availableEvidence, 'Revised notes');
+    assert.equal(state.activity.length, 1);
+});
+test('Q0 readiness excludes insufficient and unconfirmed legacy records without modifying interview access', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const interviews = require('../app/qualitative-interviews.cjs');
+    const paper = { id: 'study', questions: 'What changed?' };
+    const state = { papers: [paper], activity: [] };
+    const draft = setup.createDraft(paper);
+    const item = draft.items[0];
+    Object.assign(item, { classification: 'qualitative', scope: 'not-answerable', requiredEvidence: 'Notes', rationale: 'Context' });
+    Object.assign(draft.method, { name: 'content', justification: 'Compare categories', approach: 'inductive',
+        depth: 'semantic', adaptation: 'Use complete responses as units of analysis' });
+    draft.context.openIssues = 'Pilot only. No inference about other research sites.';
+    const command = { paperId: paper.id, expectedRevision: 0, draft, approve: true, researcherName: 'AA' };
+    setup.save(state, command, 'first');
+    const ready = () => interviews.read(state, { paperId: paper.id }).setupApproved;
+    assert.equal(ready(), false);
+    Object.assign(item, { scope: 'complete', availableEvidence: 'Synthetic observation' });
+    setup.save(state, { ...command, expectedRevision: 1, confirmedEvidence: [item.id], reviewedVersionId: paper.qualitativeSetup.current.id }, 'second');
+    assert.equal(ready(), true);
+    paper.questions = 'A different question';
+    assert.equal(ready(), false);
+    paper.questions = item.original;
+    const legacy = paper.qualitativeSetup.current;
+    delete legacy.confirmedEvidence;
+    delete legacy.paperId;
+    const before = structuredClone(state);
+    assert.equal(ready(), false);
+    const copy = setup.createDraft(paper, legacy);
+    assert.equal(copy.paperId, paper.id);
+    assert.deepEqual(copy.items, legacy.items);
+    assert.deepEqual(state, before);
+    setup.save(state, { ...command, draft: copy, expectedRevision: 2, confirmedEvidence: [item.id] }, 'third');
+    assert.equal(ready(), true);
+    assert.deepEqual(paper.qualitativeSetup.history.at(-1), before.papers[0].qualitativeSetup.current);
+});
+test('Q0 method review distinguishes omitted decisions from explained exceptions in both loaders', () => {
+    const modules = [
+        require('../app/qualitative-setup.cjs'), workspace()('QualitativeSetup'),
+    ];
+    for (const setup of modules) {
+        const draft = setup.createDraft({ id: 'study', questions: 'How?' });
+        const item = draft.items[0];
+        const issue = () => setup.methodIssue(draft)?.field;
+        for (const classification of ['quantitative', 'undetermined']) {
+            item.classification = classification;
+            assert.equal(issue(), undefined);
+        }
+        item.classification = 'mixed';
+        assert.equal(issue(), 'name');
+        const method = draft.method;
+        method.name = 'other';
+        assert.equal(issue(), 'otherName');
+        method.otherName = '  Synthetic case study  ';
+        assert.equal(issue(), 'approach');
+        method.approach = 'not-applicable';
+        method.approachReason = '   ';
+        assert.equal(issue(), 'approachReason');
+        method.approachReason = 'Trace events chronologically';
+        assert.equal(issue(), 'depth');
+        method.depth = 'not-applicable';
+        assert.equal(issue(), 'depthReason');
+        method.depthReason = 'Keep each account in sequence';
+        assert.equal(issue(), 'justification');
+        method.justification = 'Compare cases';
+        method.adaptation = '  ';
+        assert.equal(issue(), 'adaptation');
+        method.adaptation = 'Preserve turning points and changes in perspective';
+        assert.equal(issue(), 'openIssues');
+        draft.context.openIssues = '   ';
+        assert.equal(issue(), 'openIssues');
+        draft.context.openIssues = '  Synthetic cases only. Other settings are outside the scope.  ';
+        assert.equal(issue(), undefined);
+        for (const name of setup.methods) {
+            method.name = name;
+            assert.equal(issue(), undefined);
+        }
+    }
+});
+test('Q0 identifies context gaps by method and approach without requiring irrelevant material', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const draft = setup.createDraft({ id: 'study', questions: 'How?', language: 'ar' });
+    draft.items[0].classification = 'qualitative';
+    Object.assign(draft.method, { name: 'narrative', justification: 'Sequence matters', approach: 'inductive',
+        depth: 'semantic', adaptation: 'Retain full accounts' });
+    Object.assign(draft.context, { problem: 'Problem', rationale: 'Why', design: 'Design', sampling: 'Sampling',
+        interviewProtocol: 'Protocol', analysisLanguage: 'he', ethics: 'Synthetic only' });
+    assert.deepEqual(setup.contextGaps(draft), []);
+    assert.equal(setup.methodIssue(draft), undefined);
+    draft.context.interviewProtocol = ' ';
+    assert.deepEqual(setup.contextGaps(draft), ['collection']);
+    draft.context.instruments = 'Observation guide';
+    draft.method.name = 'framework';
+    assert.deepEqual(setup.contextGaps(draft), ['basis']);
+    draft.context.concepts = 'Emerging framework';
+    assert.deepEqual(setup.contextGaps(draft), []);
+    draft.method.name = 'content';
+    draft.context.concepts = '';
+    for (const approach of ['hybrid', 'deductive']) {
+        draft.method.approach = approach;
+        assert.deepEqual(setup.contextGaps(draft), ['basis']);
+    }
+    draft.context.theory = 'Conceptual model';
+    assert.equal(setup.methodIssue(draft), undefined);
+    draft.context.ethics = ' ';
+    assert.deepEqual(setup.contextGaps(draft), ['ethics']);
+    assert.equal(setup.methodIssue(draft)?.field, 'openIssues');
+    draft.context.openIssues = 'No use of participant material until permissions are verified.';
+    assert.equal(setup.methodIssue(draft), undefined);
+    assert.deepEqual(setup.contextGaps(draft), ['ethics']);
+});
+test('Q0 incomplete method drafts round-trip and method reviews preserve prior approvals and readiness', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const interviews = require('../app/qualitative-interviews.cjs');
+    const paper = { id: 'study', questions: '  How?  ' };
+    const state = { papers: [paper], activity: [] };
+    const draft = setup.createDraft(paper);
+    const item = draft.items[0];
+    Object.assign(item, { classification: 'qualitative', scope: 'partial', rationale: 'Practice',
+        requiredEvidence: 'Notes', availableEvidence: 'Synthetic observation' });
+    setSyntheticFramework(draft);
+    Object.assign(draft.method, { name: 'other', otherName: '  שיטה · طريقة  ', depth: 'not-applicable', depthReason: ' ' });
+    const command = { paperId: paper.id, draft, expectedRevision: 0, approve: false };
+    setup.save(state, command, 'draft');
+    const opened = setup.createDraft(paper, paper.qualitativeSetup.current);
+    assert.deepEqual(opened.method, draft.method);
+    const submit = { ...command, draft: opened, expectedRevision: 1, approve: true, confirmedEvidence: [item.id], researcherName: 'AA' };
+    const before = structuredClone(state);
+    assert.throws(() => setup.save(state, submit, 'invalid'), { message: setup.validationMessages.depthReason });
+    for (const invalid of [{ otherName: 45 }, { approachReason: null }, { depthReason: 'x'.repeat(20001) }]) {
+        const malformed = { ...opened, method: { ...opened.method, ...invalid } };
+        assert.throws(() => setup.save(state, { ...submit, draft: malformed }, 'invalid'), { message: setup.validationMessages.invalidField });
+    }
+    assert.deepEqual(state, before);
+    opened.method.depthReason = '  Preserve case-level chronological order  ';
+    setup.save(state, submit, 'approved');
+    const ready = () => interviews.read(state, { paperId: paper.id }).setupApproved;
+    assert.equal(ready(), true);
+    const current = paper.qualitativeSetup.current;
+    assert.deepEqual(current.method, opened.method);
+    current.method.adaptation = '';
+    const legacy = structuredClone(current);
+    assert.equal(ready(), false);
+    const replacement = setup.createDraft(paper, current);
+    replacement.method.name = 'narrative';
+    replacement.method.depth = 'semantic';
+    const revise = { ...submit, draft: replacement, expectedRevision: 2 };
+    assert.throws(() => setup.save(state, revise, 'invalid'), { message: setup.validationMessages.adaptation });
+    assert.deepEqual(paper.qualitativeSetup.current, legacy);
+    assert.equal(state.activity.length, 1);
+    replacement.method.adaptation = 'Describe the sequence of each narrative';
+    setup.save(state, { ...revise, reviewedVersionId: legacy.id }, 'reapproved');
+    assert.equal(ready(), true);
+    assert.deepEqual(paper.qualitativeSetup.history, [legacy]);
+    assert.equal(paper.qualitativeSetup.current.method.otherName, undefined);
+    assert.equal(paper.qualitativeSetup.current.method.depthReason, undefined);
+    assert.equal(paper.qualitativeSetup.current.items[0].id, item.id);
+    assert.equal(state.activity.length, 2);
+});
+test('Q0 renders separate guidance for all eight methods and keeps user text escaped in three languages', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const all = new Set();
+    for (const lang of ['he', 'ar', 'en']) {
+        const read = workspace(false, lang);
+        for (const name of setup.methods) {
+            const hint = read('qualitativeMethodHint(' + JSON.stringify(name) + ')');
+            assert.ok(hint.length > 30);
+            assert.match(hint, lang === 'he' ? /[א-ת]/ : lang === 'ar' ? /[ء-ي]/ : /^[A-Z]/);
+            all.add(hint);
+        }
+        const html = read(`(()=>{
+      const draft=QualitativeSetup.createDraft({id:'q',questions:'How?'});
+      draft.items[0].classification='qualitative';
+      Object.assign(draft.method,{name:'other',otherName:'</textarea><script>bad</script>',
+        depth:'not-applicable',depthReason:'  טקסט مهم  '});
+      return qualitativeMethodSection(draft,false);
+    })()`);
+        assert.ok(html.includes('  טקסט مهم  '));
+        assert.ok(!html.includes('<script>'));
+        assert.ok(html.includes('data-qual-gap-list'));
+    }
+    assert.equal(all.size, 24);
+});
+test('Q0 approvals derive every item link from that version and reject a forged account', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const paper = { id: 'one', goal: 'Objective', questions: 'How?\nHow many?\nUnknown?' };
+    const state = { papers: [paper], activity: [] };
+    const draft = setup.createDraft(paper);
+    setSyntheticFramework(draft);
+    const tracks = ['qualitative', 'mixed', 'quantitative', 'undetermined'];
+    draft.items.forEach((item, i) => Object.assign(item, {
+        classification: tracks[i], scope: 'partial', rationale: 'Research design', requiredEvidence: 'Synthetic material',
+        availableEvidence: 'Synthetic notes', qualitativeComponent: 'Accounts', quantitativeComponent: 'Survey scores',
+    }));
+    const ids = draft.items.map(item => item.id);
+    const command = { paperId: paper.id, draft, expectedRevision: 0, approve: true, confirmedEvidence: ids.slice(0, 2),
+        approvedBy: { source: 'account', reference: 'a'.repeat(43) }, analysisLinks: [{ itemId: 'foreign' }] };
+    for (const name of ['', '   ', 'x'.repeat(81), 'a\u202eb']) {
+        assert.throws(() => setup.save(state, { ...command, researcherName: name }, 'now'), { message: setup.validationMessages.researcherName });
+    }
+    assert.equal(paper.qualitativeSetup, undefined);
+    assert.equal(state.activity.length, 0);
+    setup.save(state, { ...command, researcherName: '  أ · ח  ' }, 'now');
+    const current = paper.qualitativeSetup.current;
+    assert.deepEqual(current.approvedBy, { source: 'self', name: 'أ · ח' });
+    assert.deepEqual(current.analysisLinks, tracks.map((track, i) => ({
+        itemId: ids[i], track, method: i < 2 ? 'framework' : null,
+    })));
+    const copy = setup.createDraft(paper, current);
+    assert.equal(Object.hasOwn(copy, 'approvedBy'), false);
+    assert.equal(Object.hasOwn(copy, 'analysisLinks'), false);
+    for (const language of ['he', 'ar', 'en']) {
+        const read = workspace(false, language);
+        const older = read('qualitativeAttribution({status:"approved"})');
+        assert.ok(!older.includes('أ · ח'));
+        const actor = read('qualitativeAttribution({approvedBy:{source:"self",name:"<x>"}})');
+        assert.ok(actor.includes('&lt;x&gt;') && !actor.includes('<x>'));
+        const labels = current.analysisLinks.map(link => read('qualitativeLinkLabel(' + JSON.stringify(current.method) + ',' + JSON.stringify(link) + ')'));
+        assert.equal(new Set(labels).size, 4);
+        assert.ok(labels[1].includes(labels[0]) && labels[1].includes(labels[2]));
+    }
+});
+test('Q0 compares specific items against the last approval across draft saves and rejects stale review receipts', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const paper = { id: 'study', questions: 'One\nTwo\nThree' };
+    const state = { papers: [paper], activity: [] };
+    const draft = setup.createDraft(paper);
+    setSyntheticFramework(draft);
+    draft.items.forEach((item, i) => Object.assign(item, { classification: i === 2 ? 'quantitative' : 'qualitative',
+        rationale: 'Context', requiredEvidence: 'Observations', availableEvidence: 'Synthetic notes', scope: 'partial' }));
+    const [first, second, third] = draft.items.map(item => item.id);
+    const initial = { paperId: paper.id, expectedRevision: 0, draft, approve: true, confirmedEvidence: [first, second], researcherName: 'A' };
+    setup.save(state, initial, 'first');
+    const original = structuredClone(paper.qualitativeSetup.current);
+    const next = setup.createDraft(paper, original);
+    assert.equal(setup.pendingReview(paper, next), undefined);
+    next.method.name = 'content';
+    assert.deepEqual(setup.pendingReview(paper, next)?.affectedIds, [first, second]);
+    next.method.name = original.method.name;
+    next.context.sampling = 'Revised sample';
+    assert.deepEqual(setup.pendingReview(paper, next)?.affectedIds, [first, second, third]);
+    next.context.sampling = original.context.sampling;
+    next.items[1].rationale = 'Revised classification rationale';
+    assert.deepEqual(setup.pendingReview(paper, next)?.changes, ['classification']);
+    next.items[1].rationale = original.items[1].rationale;
+    next.items[1].availableEvidence = 'Additional synthetic note';
+    const impact = { previousId: original.id, previousVersion: 1, changes: ['evidence'], affectedIds: [second], removedIds: [] };
+    assert.deepEqual(setup.pendingReview(paper, next), impact);
+    setup.save(state, { ...initial, draft: next, approve: false, expectedRevision: 1 }, 'draft');
+    assert.deepEqual(setup.pendingReview(paper), impact);
+    assert.equal(paper.qualitativeSetup.current.approvedBy, undefined);
+    assert.equal(paper.qualitativeSetup.current.review, undefined);
+    const saved = structuredClone(state);
+    const approve = { ...initial, expectedRevision: 2, draft: next, researcherName: 'B' };
+    for (const reviewedVersionId of [undefined, 'other-study', paper.qualitativeSetup.current.id]) {
+        assert.throws(() => setup.save(state, { ...approve, reviewedVersionId }, 'bad'), { message: setup.validationMessages.review });
+        assert.deepEqual(state, saved);
+    }
+    setup.save(state, { ...approve, reviewedVersionId: original.id }, 'second');
+    assert.deepEqual(paper.qualitativeSetup.history, [original]);
+    assert.deepEqual(paper.qualitativeSetup.current.review, impact);
+    assert.deepEqual(paper.qualitativeSetup.current.approvedBy, { source: 'self', name: 'B' });
+    assert.equal(setup.pendingReview(paper), undefined);
+    assert.equal(state.activity.length, 2);
+});
+test('Q0 detects source and design changes while retaining researcher overrides and original transcripts', () => {
+    const setup = require('../app/qualitative-setup.cjs');
+    const interviews = require('../app/qualitative-interviews.cjs');
+    const paper = { id: 'q', goal: 'Goal', questions: 'One\nTwo', method: 'Cases', language: 'en' };
+    const state = { papers: [paper], activity: [] };
+    const draft = setup.createDraft(paper);
+    assert.equal(draft.items.length, 3);
+    setSyntheticFramework(draft);
+    draft.context.reportLanguage = 'ar';
+    for (const item of draft.items)
+        Object.assign(item, { classification: 'qualitative', rationale: 'Cases',
+            requiredEvidence: 'Observations', availableEvidence: 'Synthetic notes', scope: 'partial' });
+    const ids = draft.items.map(item => item.id);
+    const save = { paperId: 'q', draft, expectedRevision: 0, approve: true, confirmedEvidence: ids, researcherName: 'AA' };
+    setup.save(state, save, 'first');
+    const original = structuredClone(paper.qualitativeSetup.current);
+    const query = { paperId: paper.id, interviewId: '12345678-1234-4123-9234-123456789abc' };
+    interviews.save(state, { ...query, action: 'import', language: 'en', date: '', participantCode: 'T01',
+        sourceText: 'Synthetic transcript', consent: true }, 'imported');
+    const before = structuredClone(state.qualitativeInterviews);
+    assert.equal(interviews.read(state, query).setupApproved, true);
+    paper.questions = 'Changed\nTwo';
+    assert.deepEqual(setup.pendingReview(paper)?.affectedIds, [ids[1]]);
+    assert.equal(interviews.read(state, query).setupApproved, false);
+    assert.equal(interviews.read(state, query).setupReviewPending, true);
+    assert.equal(interviews.read(state, query).interview.sourceText, 'Synthetic transcript');
+    const synced = setup.syncSource(setup.createDraft(paper, original), paper);
+    assert.deepEqual(setup.pendingReview(paper, synced)?.removedIds, [ids[1]]);
+    assert.deepEqual(setup.pendingReview(paper, synced)?.affectedIds, [synced.items[1].id]);
+    paper.questions = 'One\nTwo';
+    assert.equal(setup.pendingReview(paper), undefined);
+    paper.method = 'New design';
+    paper.language = 'he';
+    assert.deepEqual(setup.pendingReview(paper)?.changes, ['context']);
+    assert.throws(() => setup.save(state, { ...save, expectedRevision: 1 }, 'stale'), { message: setup.validationMessages.staleWording });
+    const updated = setup.syncSource(setup.createDraft(paper, original), paper);
+    assert.equal(updated.context.design, 'New design');
+    assert.equal(updated.context.reportLanguage, 'ar');
+    assert.deepEqual(updated.items.map(item => item.id), ids);
+    assert.deepEqual(state.qualitativeInterviews, before);
+    assert.deepEqual(paper.qualitativeSetup.current, original);
 });

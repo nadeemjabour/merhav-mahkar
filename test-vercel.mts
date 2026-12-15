@@ -90,6 +90,8 @@ test('authorized users receive the runtime; migration endpoints stay closed', as
       default: {
         fetch: async (_r, bindings) => {
           assert.ok(bindings.BUCKET);
+          assert.equal(bindings.Q0_ACCOUNT_REF,createHash('sha256')
+            .update(JSON.stringify(['q0-approval','workspace-test','owner'])).digest('base64url'));
           return Response.json({ ok: true });
         },
       },
@@ -349,6 +351,37 @@ test('local authorization reuses membership checks without loading hosted data',
   const response = await handle(req('/', { headers: { cookie: 'rw-access=valid' } }));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, storage: 'Supabase', private: true });
+  const write = await handle(req('/api/workspace',{method:'POST',headers:{
+    cookie:'rw-access=valid','x-q0-account-ref':'spoofed',origin:'https://workspace.example'
+  }}));
+  assert.equal(write.status,200);
+  const interview = await handle(req('/api/qualitative-interviews',{method:'POST',headers:{
+    cookie:'rw-access=valid','x-q0-account-ref':'wrong',origin:'https://workspace.example'
+  }}));
+  const coding=await handle(req('/api/qualitative-coding',{method:'POST',headers:{
+    cookie:'rw-access=valid','x-q0-account-ref':'wrong',origin:'https://workspace.example'
+  }}));
+  const categories=await handle(req('/api/qualitative-categories',{method:'POST',headers:{
+    cookie:'rw-access=valid','x-q0-account-ref':'wrong',origin:'https://workspace.example'
+  }}));
+  assert.equal(categories.status,200);
+  assert.equal(categories.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
+  const themes=await handle(req('/api/qualitative-themes',{method:'POST',headers:{
+    cookie:'rw-access=valid','x-q0-account-ref':'wrong',origin:'https://workspace.example'
+  }}));
+  assert.equal(themes.status,200);
+  assert.equal(themes.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
+  const reports=await handle(req('/api/qualitative-reports',{method:'POST',headers:{
+    cookie:'rw-access=valid','x-q0-account-ref':'wrong',origin:'https://workspace.example'
+  }}));
+  assert.equal(reports.status,200);
+  assert.equal(reports.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
+  assert.equal(coding.status,200);
+  assert.equal(coding.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
+  assert.equal(interview.status,200);
+  assert.equal(interview.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
+  assert.equal(write.headers.get('X-Q0-Account-Ref'),createHash('sha256')
+    .update(JSON.stringify(['q0-approval','workspace-test','owner'])).digest('base64url'));
 });
 test('a local connection resolves the single workspace belonging to the verified user', async () => {
   let discovery = false;

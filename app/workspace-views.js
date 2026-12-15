@@ -535,19 +535,26 @@ edit = function (kind, id, initial = {}, fields) {
         if (finished || submitting)
             return;
         let d = snapshot();
+        let savedInBrowser = false;
         try {
             try {
                 localStorage.setItem('postdoc-draft:' + key, JSON.stringify(d));
+                savedInBrowser = true;
             }
             catch { }
             hint.textContent = uiText('שומר טיוטה…');
             let state = await queuedMutation('/api/draft', { draft: d });
             acceptSavedState(state);
             if (!submitting && !finished)
-                hint.textContent = 'הטיוטה נשמרה אוטומטית במחשב · ' + new Date().toLocaleTimeString(uiLocale());
+                hint.textContent = uiText('הטיוטה נשמרה אוטומטית') + ' · ' + new Date().toLocaleTimeString(uiLocale());
         }
         catch (e) {
-            hint.textContent = 'הטיוטה נשמרה בדפדפן; שמירה במחשב דורשת ניסיון חוזר: ' + e.message;
+            if (!submitting && !finished) {
+                const message = savedInBrowser
+                    ? uiText('הטיוטה נשמרה בדפדפן. נסו לשמור שוב.')
+                    : uiText('שמירת הטיוטה נכשלה. השאירו את החלון פתוח ונסו שוב.');
+                hint.textContent = message + ' ' + e.message;
+            }
         }
     }
     form.addEventListener('input', () => {
@@ -586,7 +593,7 @@ edit = function (kind, id, initial = {}, fields) {
                 catch { }
             }
             else
-                hint.textContent = uiText('השמירה לא הושלמה. הטיוטה נשמרה; אפשר לתקן ולנסות שוב.');
+                hint.textContent = uiText('השמירה לא הושלמה. השאירו את החלון פתוח, בדקו את הנתונים ונסו שוב.');
         }
         finally {
             submitting = false;
@@ -622,8 +629,22 @@ const workspaceRouteHashes = {
     activity: '#activity',
 };
 const originalGo = go;
-go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = null } = {}) {
+go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = null, coding = false, categories = false, themes = false, reports = false } = {}) {
     const previousView = view;
+    const unsavedCoding = previousView === 'qualitative' && document.querySelector('[data-coding-unsaved], [data-categories-unsaved], [data-themes-unsaved], [data-reports-unsaved]');
+    const leaveAnalysis = unsavedCoding && unsavedCoding.hasAttribute('data-reports-unsaved')
+        ? 'לצאת בלי לשמור את השינויים בדוח?' : unsavedCoding && unsavedCoding.hasAttribute('data-themes-unsaved')
+        ? 'לצאת בלי לשמור את השינויים במפת התמות?' : unsavedCoding && unsavedCoding.hasAttribute('data-categories-unsaved')
+        ? 'לצאת בלי לשמור את השינויים בקטגוריות?' : 'לצאת בלי לשמור את השינויים בקידוד?';
+    if (previousView === 'qualitative' && (unsavedCoding || document.querySelector('[data-qual-interviews] [data-interview-unsaved]')) &&
+        !confirm(uiText(unsavedCoding ? leaveAnalysis : 'לצאת בלי לשמור את השינויים בתמליל?'))) {
+        const study = document.querySelector('[data-qual-study]');
+        if (study)
+            study.value = qualitativeStudyId;
+        return;
+    }
+    if (unsavedCoding)
+        window.removeEventListener('beforeunload', guardUnsavedCoding);
     const previousScope = libraryStudyId;
     if (nextView === 'library')
         nextView = 'sources';
@@ -640,6 +661,10 @@ go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = nul
     if (nextView === 'qualitative') {
         setQualitativeStudy(studyId);
         qualitativeInterviewRoute = interviews;
+        qualitativeCodingOpen = coding;
+        qualitativeCategoriesOpen = categories;
+        qualitativeThemesOpen = themes;
+        qualitativeReportsOpen = reports;
     }
     const result = originalGo(nextView);
     if (!inLibrary && nextView !== 'chat') {

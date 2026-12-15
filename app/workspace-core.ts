@@ -29,7 +29,7 @@ const $: WorkspaceSelector = ((s: string) => document.querySelector(s)) as Works
       day: '2-digit',
     }).format(new Date()),
   date = (s?: string) =>
-    s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : 'לא הוזן';
+    s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : uiText('לא הוזן');
 const statuses = [
     'רעיון',
     'תכנון',
@@ -59,6 +59,10 @@ const menus: Record<string, string> = {
   activity: '◷  יומן פעילות',
   settings: '⚙  שמירה וגיבוי',
 };
+function api(url: `/api/qualitative-categories?${string}`):Promise<import('../contracts/qualitative-categories.js').CategoryResult>;
+function api(url: `/api/qualitative-themes?${string}`):Promise<import('../contracts/qualitative-themes.js').ThemeResult>;
+function api(url: `/api/qualitative-reports?${string}`):Promise<import('../contracts/qualitative-reports.js').ReportResult>;
+function api(url: `/api/qualitative-coding?${string}`):Promise<import('../contracts/qualitative-coding.js').CodingResult>;
 function api(url: `/api/qualitative-interviews?${string}`):Promise<InterviewResult>;
 function api(url: '/api/chat' | `/api/chat?paperId=${string}`, data?: object): Promise<ChatConversation>;
 function api(url: '/api/session', data: object): Promise<{ state: WorkspaceState; outputs: WorkspaceFile[] }>;
@@ -70,24 +74,22 @@ function api(url: '/auth/logout', data: object): Promise<{redirect?:string}>;
 function api(url: '/api/open-window', data: object): Promise<{ browser: string }>;
 function api(url: string, data?: object): Promise<WorkspaceState>;
 async function api(url: string, data?: object): Promise<unknown> {
-  let r;
-  try {
-    r = await fetch(url, {
-      ...(data
-        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
-        : {}),
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch (e) {
-    if ((e as Error).name === 'TimeoutError' || (e as Error).name === 'AbortError')
-      throw Error('הבקשה התעכבה. התוכן נשמר בטיוטה; אפשר לנסות שוב.');
-    throw e;
-  }
-  let b = await r.json();
-  if (!r.ok) throw Error(b.error || 'השמירה נכשלה');
-  return b;
+  return workspaceRequest(url, {
+    ...(data
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
+      : {}),
+    signal: AbortSignal.timeout(30000),
+  }, 'השמירה נכשלה');
 }
 let mutationQueue: Promise<void | WorkspaceState> = Promise.resolve();
+function queuedMutation(url:'/api/qualitative-categories',data:import('../contracts/qualitative-categories.js').CategorySave):
+  Promise<import('../contracts/qualitative-categories.js').CategoryResult & {state:WorkspaceState}>;
+function queuedMutation(url:'/api/qualitative-themes',data:import('../contracts/qualitative-themes.js').ThemeSave):
+  Promise<import('../contracts/qualitative-themes.js').ThemeResult & {state:WorkspaceState}>;
+function queuedMutation(url:'/api/qualitative-reports',data:import('../contracts/qualitative-reports.js').ReportSave):
+  Promise<import('../contracts/qualitative-reports.js').ReportResult & {state:WorkspaceState}>;
+function queuedMutation(url:'/api/qualitative-coding',data:import('../contracts/qualitative-coding.js').CodingSave):
+  Promise<import('../contracts/qualitative-coding.js').CodingResult & {state:WorkspaceState}>;
 function queuedMutation(url:"/api/qualitative-interviews",data:object):Promise<InterviewResult & {state:WorkspaceState}>;
 function queuedMutation(url:'/api/upload', data:object):Promise<WorkspaceState | AttachmentReply>;
 function queuedMutation(url:string,data:object):Promise<WorkspaceState>;
@@ -119,14 +121,14 @@ async function load() {
 }
 let saving = false;
 async function persist() {
-  if (saving) throw Error('שמירה קודמת עדיין מתבצעת');
+  if (saving) throw Error(uiText('שמירה קודמת עדיין מתבצעת'));
   saving = true;
   try {
     S = await api('/api/state', { state: S, rev: S.rev });
-    $('#saved').textContent = 'נשמר במחשב · ' + new Date().toLocaleTimeString(uiLocale());
+    $('#saved').textContent = uiText('נשמר במחשב · ') + new Date().toLocaleTimeString(uiLocale());
     return true;
   } catch (e) {
-    toast((e as Error).message + ' התוכן נשאר בחלון זה. ניתן לנסות שוב.', true);
+    toast((e as Error).message + uiText(' התוכן נשאר בחלון זה. ניתן לנסות שוב.'), true);
     throw e;
   } finally {
     saving = false;
@@ -428,7 +430,7 @@ function paperCard(p: DashboardPaper) {
 async function openAppWindow() {
   try {
     let result = await api('/api/open-window', {});
-    toast('האפליקציה נפתחה בחלון נפרד ב־' + result.browser);
+    toast(uiText('האפליקציה נפתחה בחלון נפרד ב־') + (window.MerhavUI?.language === 'he' ? '' : ' ') + result.browser);
   } catch (e) {
     toast((e as Error).message, true);
   }

@@ -350,8 +350,13 @@ export function createHandler({
       // Migration endpoints and the old Sites-specific MCP are not public APIs.
       if (path === '/mcp' || path.startsWith('/api/migration/'))
         return finish(json({ error: 'Not found' }, 404));
+      // Scope the attribution to this workspace and keep it separate from the writing draft key.
+      const approvalAccount = createHash('sha256')
+        .update(JSON.stringify(['q0-approval',workspace,identity.data.id])).digest('base64url');
       if (path === '/api/health' || authorizeOnly) {
         const response = json({ ok: true, storage: 'Supabase', private: true });
+        if (authorizeOnly && (path === '/' || path === '/api/workspace' || path === '/api/qualitative-interviews' || path === '/api/qualitative-coding' || path === '/api/qualitative-categories' || path === '/api/qualitative-themes' || path === '/api/qualitative-reports'))
+          response.headers.set('X-Q0-Account-Ref', approvalAccount);
         if (authorizeOnly && path === '/')
           response.headers.set(
             'X-Writing-Draft-Scope',
@@ -371,12 +376,13 @@ export function createHandler({
         BUCKET: bucket,
         OPENAI_API_KEY: env.OPENAI_API_KEY,
         INITIAL_WORKSPACE_STATE: initialState ?? undefined,
+        Q0_ACCOUNT_REF: approvalAccount,
       });
       if (path === '/' && response.ok) {
         const writingDraftScope = createHash('sha256')
           .update(workspace + ':' + identity.data.id)
           .digest('base64url');
-        const account = `<details class="studio-account" data-writing-draft-scope="${writingDraftScope}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
+        const account = `<details class="studio-account" data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
         const html = (await response.text()).replace('<!-- signed-in-account -->', () => account);
         response = new Response(html, { headers: response.headers });
       }

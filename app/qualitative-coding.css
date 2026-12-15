@@ -1,0 +1,193 @@
+/* Stage 2 uses the analysis palette in both Aurora themes. */
+.qualitative-workspace [data-qual-coding] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace :is(.q2-stack, .q2-layout, .q2-assignment, .q2-topics) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-content: start;
+  gap: .8rem;
+  min-inline-size: 0;
+}
+
+.qualitative-workspace .q2-layout {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.qualitative-workspace :is(.q2-line,.q2-progress) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem .75rem;
+}
+
+.qualitative-workspace .q2-line :is(h3,strong) {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.qualitative-workspace :is(.q2-status,.q2-line > strong,.q2-progress strong) {
+  color: var(--analysis-accent-ink);
+}
+
+.qualitative-workspace :is(.q2-decision,.q2-progress,.q2-topics,.q2-assignment) {
+  margin: 0;
+  padding: .85rem;
+  background: var(--analysis-card);
+  border: 1px solid var(--analysis-line);
+  border-radius: .8rem;
+}
+
+.qualitative-workspace .q2-progress {
+  font-size: .92rem;
+  color: var(--analysis-muted);
+}
+
+.qualitative-workspace .q2-progress > div {
+  flex: 1 1 13rem;
+  min-inline-size: 0;
+}
+
+.qualitative-workspace .q2-progress progress {
+  display: block;
+  margin-block-start: .35rem;
+  inline-size: 100%;
+  block-size: .55rem;
+  accent-color: var(--analysis-purple);
+}
+
+.qualitative-workspace [data-qual-coding] :is(details > summary,.interview-checkbox) {
+  cursor: pointer;
+  color: var(--analysis-accent-ink);
+  font-weight: 600;
+}
+
+.qualitative-workspace [data-qual-coding] details[open] > summary {
+  margin-block-end: .6rem;
+}
+
+.qualitative-workspace [data-qual-coding] :is(.q2-copy, blockquote) {
+  display: block;
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.65;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace [data-qual-coding] blockquote {
+  padding: .65rem .85rem;
+  border-inline-start: .2rem solid var(--analysis-purple);
+  border-radius: .4rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-active);
+}
+
+.qualitative-workspace .q2-transcript {
+  display: grid;
+  gap: .55rem;
+  margin: 0;
+  padding: .3rem;
+  max-block-size: min(80vh,46rem);
+  overflow: auto;
+  list-style: none;
+  scrollbar-gutter: stable;
+}
+
+.qualitative-workspace .q2-transcript li {
+  min-inline-size: 0;
+}
+
+html body main .qualitative-workspace .q2-transcript button,
+.qualitative-workspace .q2-prompt {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: .35rem;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  inline-size: 100%;
+  block-size: auto;
+  padding: .7rem;
+  margin: 0;
+  border: 1px solid var(--analysis-line);
+  border-radius: .65rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-field);
+  white-space: normal;
+  text-align: start;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+.qualitative-workspace .q2-transcript .q2-line {
+  color: var(--analysis-muted);
+  font-size: .85rem;
+}
+
+.qualitative-workspace .q2-prompt {
+  color: var(--analysis-muted);
+  border-color: transparent;
+  background: transparent;
+}
+
+html body main .qualitative-workspace .q2-transcript button:is(:hover,[aria-pressed="true"]) {
+  border-color: var(--analysis-purple);
+  background: var(--analysis-active);
+}
+
+html body main .qualitative-workspace .q2-transcript button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--analysis-purple);
+}
+
+html body main .qualitative-workspace [data-q2-code-fields] input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: .5rem .65rem;
+  border: 1px solid var(--analysis-line);
+  border-radius: .5rem;
+  color: var(--analysis-ink);
+  background: var(--analysis-field);
+  font: inherit;
+  font-weight: 400;
+}
+
+.qualitative-workspace [data-q2-passage] {
+  cursor: text;
+  line-height: 1.65;
+}
+
+.qualitative-workspace [data-qual-coding] :is(legend,a) {
+  color: var(--analysis-accent-ink);
+  font-weight: 650;
+}
+
+.qualitative-workspace [data-qual-coding] :disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+@container spectral-analysis (max-width: 32rem) {
+  .qualitative-workspace [data-qual-coding] :is(.qualitative-section,.q2-assignment,.q2-topics) {
+    padding: .65rem;
+  }
+  html body main .qualitative-workspace [data-qual-coding] button {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: normal;
+    block-size: auto;
+  }
+}
+
+.qualitative-workspace .q2-copy mark {
+  background: var(--analysis-active);
+  color: var(--analysis-accent-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--analysis-purple);
+  text-underline-offset: .18em;
+}

@@ -1,6 +1,6 @@
 async function deleteChapterFile(id: string) {
   const f = S.files.find((x) => x.id === id);
-  if (!f || !confirm('למחוק את הקובץ ״' + f.name + '״ מהפרק? ניתן לשחזר אותו מסל המחזור בשמירה וגיבוי.'))
+  if (!f || !confirm(uiFormat('למחוק את הקובץ ״{name}״ מהפרק? ניתן לשחזר אותו מסל המחזור בשמירה וגיבוי.', { name: f.name || '' })))
     return;
   try {
     await workspaceMutation({ action: 'delete-file', fileId: id });

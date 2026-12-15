@@ -7,6 +7,13 @@ function applyWorkspaceDeepRoute() {
   const hash = location.hash;
   const materials = materialsLibraryRoute(hash);
   if (materials) return materials;
+  const codingRoute = hash.match(/^#analyses\/qualitative\/([^/]+)\/(coding|categories|themes|reports)$/);
+  if (codingRoute) {
+    const study = S.papers.find(paper=>encodeURIComponent(paper.id)===codingRoute[1]);
+    if (!study) return '';
+    go('qualitative',study.id,{coding:codingRoute[2]==='coding',categories:codingRoute[2]==='categories',themes:codingRoute[2]==='themes',reports:codingRoute[2]==='reports'});
+    return 'qualitative';
+  }
   const qualitativeRoute = hash.match(/^#analyses\/qualitative(?:\/([^/]+)(?:\/(interviews)(?:\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?)?)?)?$/);
   if (qualitativeRoute) {
     const study = S.papers.find(paper => encodeURIComponent(paper.id) === qualitativeRoute[1]);
@@ -69,6 +76,6 @@ load().then(() => {
   const route = applyWorkspaceDeepRoute();
   if (route === 'settings' || route === 'chat') return;
   const reminders = S.opportunities.filter(o => o.reminder && o.reminder <= today() && !['נסגר','נדחה'].includes(o.status!));
-  if (reminders.length) toast('תזכורות להזדמנויות: ' + reminders.map(o => o.title).join(', '));
+  if (reminders.length) toast(uiText('תזכורות להזדמנויות: ') + reminders.map(o => o.title).join(', '));
 });
 bindAuroraControls();

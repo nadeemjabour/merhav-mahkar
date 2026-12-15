@@ -154,3 +154,65 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Keep the research area in place while pointer hover or keyboard focus expands the [sidebar](app/spectral-sidebar.css). The sidebar's controls keep their positions while the rail reveals them. Explicit pinning reserves extra space on wide screens.
 - At a 1112 px viewport, the Hebrew light dashboard previously changed width by 152 px during a hover. Chromium recorded zero hover-related layout shifts after the fix across 14 desktop profiles with synthetic data. The checks covered Hebrew, Arabic and English, light and dark, reduced motion, enlarged type, pinning and keyboard navigation. Six 390 px profiles matched the existing mobile drawer behavior.
 - The build, type checks and verification suite passed locally on Linux with Node 24.
+
+## 2026-12-14 — M04.2 localization review
+
+- Localized the editor's recovery and save feedback, upload progress, selected file activity and statistical guidance. The form distinguishes a confirmed browser draft from a failed save. Stored content, permissions and research calculations are unchanged.
+- Applied the chosen output language to printed consolidation and legacy HTML. Filled the missing variance cells, corrected right-to-left alignment in Word and fitted the Excel summary to one printed page across.
+- Verified the [follow-up](docs/milestones/M04.2/README.md#follow-up-results) at `b4fad32` with 160 passing tests in each of two Linux environments and 168 synthetic browser screen checks. Native Office, new GitHub CI and owner review remain open.
+- Updated the [master plan](docs/MASTER_PLAN.md) and documented a [Q0 proposal](docs/Q0-REVIEW.md) using in-memory examples. No change to qualitative approval logic, storage schema or production.
+
+## 2026-12-14 — Q0 evidence and coverage
+
+- Added [per-item evidence confirmation](docs/Q0-REVIEW.md#local-results) to full and partial qualitative coverage, including the qualitative part of mixed questions. Incomplete drafts remain editable. The interface identifies the field to review in Hebrew, Arabic or English.
+- Preserved source wording, IDs and earlier approvals. The interview workspace flags unsupported approvals for review while retaining transcript access. The researcher remains responsible for evaluating the evidence.
+- Verified `d401906` locally on Linux with Node 24.22.3 and 22.17.0. Both passed all 163 tests. Twelve Chromium profiles passed. GitHub integration, Windows and Ubuntu CI, and deployment remain deferred.
+
+## 2026-12-14 — Q0 methodology and context
+
+- Added [guidance for all eight method choices](docs/Q0-METHODOLOGY.md) in Hebrew, Arabic and English. Researchers can explain why a listed approach or depth does not apply and describe how they will use their chosen method.
+- Show missing study context and the researcher's note about its implications. Keep drafts editable and earlier approvals intact. Identify setups requiring review before reporting readiness in the interview workspace.
+- Local revision `db6b1e2` passed 167 tests on each of Node 22.17.0 and 24.22.3 on Linux and 12 Chromium profiles using synthetic data. GitHub and the deployed application are unchanged.
+
+## 2026-12-14 — Q0 approvals and review of changes
+
+- Recorded a workspace account reference or explicitly self-reported name on each new approval at `4dfd35d`. Added versioned analysis links for questions and objectives at `9c500c2`.
+- Added a review of changes against the last approval at `0585945`. The interview workspace warns about pending changes while preserving access to existing transcripts.
+- Updated the [master plan](docs/MASTER_PLAN.md) and [verification and recovery record](docs/Q0-APPROVAL.md). All 170 tests passed on each of Node 22.17.0 and 24.22.3 on Linux. All 12 Chromium profiles passed with synthetic records. Owner review, Windows and remote checks remain pending. No GitHub upload or deployment.
+
+## 2026-12-14 — Q1 interviews and familiarization
+
+- Added an authorized source inventory and browser-only audio playback for manual transcription at `cf7f671`. Recording files stay on the device.
+- Preserved original text and stable segment IDs alongside speaker roles, optional known times, language notes, separate translations and reviewed corrections at `9bdf403`.
+- Added a whole-interview summary, memo and attributed approval tied to coding readiness at `cfaf9b2`. Prior approvals remain readable after a revision. See the [Q1 record](docs/Q1-INTERVIEWS.md) and [master plan](docs/MASTER_PLAN.md).
+- All 177 tests passed on each of Node 22.17.0 and 24.22.3 on Linux. All 12 local Chromium profiles passed. Native Windows and remote checks remain pending. No deployment, GitHub upload or change to real research records.
+
+## 2026-12-14 — Q2 systematic qualitative coding
+
+- Added a private study register, exact participant quotation checks, evidence links, coverage and attributed decisions at `0fafbb1`. Prior versions remain readable when dependencies change. Full and scoped recovery check evidence against its source versions.
+- Connected transcript selection, code definitions, alternative readings, a coding register and the researcher review workflow at `a542a25`. Added per-interview progress and unsaved edit protection through `7aa41f3`.
+- Updated the [master plan](docs/MASTER_PLAN.md) and [Q2 verification record](docs/Q2-CODING.md#verification). All 185 tests passed on Linux with Node 22.17.0 and 24.22.3. All 12 local Chromium profiles passed. Native Windows, remote checks and owner review remain pending. No deployment, GitHub upload or use of real research data.
+
+## 2026-12-14 — Q3 categorization and participant matrix
+
+- Added a private, versioned category register and participant evidence checks at `345afa2`. The register resolves approved Q2 assignments and preserves historical decisions after source changes.
+- Connected the category map, code search, participant matrix, interview links and researcher review in Hebrew, Arabic and English at `a562572`. Linked evidence, reviewed absence, topics never elicited and pending review have distinct states.
+- Updated the [master plan](docs/MASTER_PLAN.md) and [Q3 verification record](docs/Q3-CATEGORIES.md#verification). All 192 tests passed on each Linux Node version and 12 Chromium profiles passed. Native Windows, remote checks and owner review remain pending. No GitHub upload, deployment or use of real research data.
+
+## 2026-12-14 — Q4 theme development and refinement
+
+- Added a private versioned register for themes, method-equivalent findings, justified subthemes and decisions at `ba40ee6`. Evidence resolves to approved categories, codes and original interview passages.
+- Connected the multilingual thematic map, direct navigation to pending evidence, full dataset review and human approval at `f5e1aac`. Changed inputs suspend readiness and preserve access to earlier versions.
+- Updated the [master plan](docs/MASTER_PLAN.md) and [Q4 verification record](docs/Q4-THEMES.md#verification). All 202 tests passed on each Linux Node version and all 12 synthetic Chromium profiles passed. Native Windows, remote checks and owner review remain pending. GitHub integration, deployment and Q5 remain separate.
+
+## 2026-12-15 — Q5 interpretation, alignment and reporting
+
+- Added a private versioned report register and editable confidential and publication Word editions at `0ef2a90`. Publication requires separate human privacy clearance.
+- Connected per-question evidence inspection, literature review and the multilingual reporting interface at `53b2404`. Changed evidence suspends readiness and preserves history.
+- Updated the [master plan](docs/MASTER_PLAN.md) and [verification record](docs/Q5-REPORTS.md#verification). All 212 tests passed on both Linux Node versions. All 12 Chromium profiles passed. Reviewed synthetic Word outputs with LibreOffice. Owner review, Windows, Microsoft Word and remote CI remain open. No deployment, data migration or GitHub upload.
+
+## 2026-12-15 — Researcher guidance and multi-user checks
+
+- Added [shared workspace tests and sign-off steps](docs/MCP-USER-CHECKS.md) at `b314dcd`. Both client configurations enforce workspace roles under simulated authentication. A viewer can see the shared study list. Independent accounts in the real assistants still require a hosted trial.
+- Added the [standalone multilingual guide](docs/RESEARCHER-GUIDE.md) and [saved-record question checks](tests/researcher-guide.test.cts) at `be874a0`. All 30 internal examples and 12 guide browser combinations passed. A navigation link remains a [proposal](docs/FUTURE_BACKLOG.md).
+- Linux Node 24.22.3 passed `npm run compile`, `npm run build`, `npm run typecheck` and `npm run verify`. A clean Node 22.17.0 clone with 437 CRLF files passed offline installation, type checking, compiler consistency and verification. Each run passed all 218 tests with zero skipped. There was no hosted write, release or migration.

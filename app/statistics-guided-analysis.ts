@@ -140,9 +140,9 @@ function statisticsMappingPanel() {
           esc(m.name) +
           ('</b><span>' + uiText('זוהו') + ' ') +
           (c.n || 0) +
-          ' ערכים · ' +
+          uiText(' ערכים · ') +
           (c.missing || 0) +
-          ' חסרים · ' +
+          uiText(' חסרים · ') +
           (c.unique || 0) +
           (' ' +
             uiText('ערכים ייחודיים') +
@@ -154,7 +154,7 @@ function statisticsMappingPanel() {
           statisticsScaleOptions
             .map(
               ([v, l]) =>
-                '<option value="' + v + '" ' + (m.scale === v ? 'selected' : '') + '>' + l + '</option>',
+                '<option value="' + v + '" ' + (m.scale === v ? 'selected' : '') + '>' + esc(uiText(l)) + '</option>',
             )
             .join('') +
           ('</select></label><label>' + uiText('תפקיד במחקר') + '<select onchange="setStatisticsMapping(') +
@@ -163,26 +163,26 @@ function statisticsMappingPanel() {
           statisticsRoleOptions
             .map(
               ([v, l]) =>
-                '<option value="' + v + '" ' + (m.role === v ? 'selected' : '') + '>' + l + '</option>',
+                '<option value="' + v + '" ' + (m.role === v ? 'selected' : '') + '>' + esc(uiText(l)) + '</option>',
             )
             .join('') +
           ('</select></label><label>' +
             uiText('שאלה / השערה') +
             '<input list="statistics-rq-options" value="') +
           esc(m.question || '') +
-          '" placeholder="קישור לשאלת המחקר" oninput="setStatisticsMapping(' +
+          '" placeholder="' + esc(uiText('קישור לשאלת המחקר')) + '" oninput="setStatisticsMapping(' +
           i +
           (",'question',this.value)\"></label><label>" + uiText('מושג והגדרה תפעולית') + '<input value="') +
           esc(m.construct || '') +
-          '" placeholder="מה נמדד וכיצד" oninput="setStatisticsMapping(' +
+          '" placeholder="' + esc(uiText('מה נמדד וכיצד')) + '" oninput="setStatisticsMapping(' +
           i +
           (",'construct',this.value)\"></label><label>" + uiText('ממד / מספרי פריטים') + '<input value="') +
           esc(m.dimension || '') +
-          '" placeholder="למשל: מסוגלות, פריטים 2–5" oninput="setStatisticsMapping(' +
+          '" placeholder="' + esc(uiText('למשל: מסוגלות, פריטים 2–5')) + '" oninput="setStatisticsMapping(' +
           i +
           (",'dimension',this.value)\"></label><label>" +
             uiText('קידוד מפורש לערכים סדריים') +
-            '<textarea rows="2" placeholder="למשל: מסכים מאוד =&gt; 5; מסכים =&gt; 4" oninput="setStatisticsMapping(') +
+            '<textarea rows="2" placeholder="' + esc(uiText('למשל: מסכים מאוד => 5; מסכים => 4')) + '" oninput="setStatisticsMapping(') +
           i +
           ",'coding',this.value)\">" +
           esc(m.coding || '') +
@@ -215,7 +215,7 @@ function statisticsMappingPanel() {
                 '" ' +
                 (m.missingRule === v ? 'selected' : '') +
                 '>' +
-                l +
+                esc(uiText(l)) +
                 '</option>',
             )
             .join('') +
@@ -228,7 +228,7 @@ function statisticsMappingPanel() {
       })
       .join('') +
     '</div><div class="statistics-mapping-save"><span>' +
-    (statisticsDraft.savedFileId
+    uiText(statisticsDraft.savedFileId
       ? 'המיפוי יישמר לצד קובץ הנתונים במאמר.'
       : 'כדי לשמור מיפוי, שמרו תחילה את קובץ הנתונים למאמר.') +
     '</span><button type="button" ' +
@@ -244,7 +244,7 @@ function statisticsVariableSelect(
 ) {
   return (
     '<label>' +
-    label +
+    esc(uiText(label)) +
     '<select id="' +
     id +
     '" onchange="setStatisticsAnalysisChoice(\'' +
@@ -316,17 +316,17 @@ function statisticsMappedValues(index: number, allowOrdinal = false) {
 }
 function statisticsModeLabel(c: Partial<DataColumn>) {
   const f = c.frequencies || [];
-  if (!f.length) return 'לא זמין';
+  if (!f.length) return uiText('לא זמין');
   const n = f[0][1];
   return n < 2
-    ? 'אין שכיח יחיד'
+    ? uiText('אין שכיח יחיד')
     : f
         .filter(([, count]) => count === n)
         .map(([v]) => v)
         .join(' / ') +
         ' (' +
         n +
-        ' תשובות)';
+        uiText(' תשובות)');
 }
 function statisticsDescriptiveSummary(c: DataColumn, m: VariableMap, index: number) {
   if (m.scale === 'ordinal') {
@@ -346,7 +346,7 @@ function statisticsDescriptiveSummary(c: DataColumn, m: VariableMap, index: numb
           statNum(StatisticsEngine.quantile(values, 0.75)) +
           ' · IQR ' +
           statNum(StatisticsEngine.quantile(values, 0.75)! - StatisticsEngine.quantile(values, 0.25)!)
-      : 'לא חושבו מדדים סדריים: יש להגדיר סולם וקידוד מפורש לערכים.';
+      : uiText('לא חושבו מדדים סדריים: יש להגדיר סולם וקידוד מפורש לערכים.');
   }
   if (c.type === 'numeric')
     return (
@@ -354,7 +354,7 @@ function statisticsDescriptiveSummary(c: DataColumn, m: VariableMap, index: numb
       uiText('ממוצע') +
       ' ' +
       statNum(c.mean) +
-      ' · חציון ' +
+      uiText(' · חציון ') +
       statNum(c.median) +
       ('</b><br>' + uiText('שכיח') + ' ') +
       statisticsModeLabel(c) +
@@ -365,9 +365,9 @@ function statisticsDescriptiveSummary(c: DataColumn, m: VariableMap, index: numb
       '–' +
       statNum(c.max) +
       (')<br>' + uiText('שונות מדגמית') + ' ') +
-      (c.variance === null ? 'לא זמינה' : statNum(c.variance)) +
-      ' · סטיית תקן ' +
-      (c.sd === null ? 'לא זמינה' : statNum(c.sd)) +
+      (c.variance === null ? uiText('לא זמינה') : statNum(c.variance)) +
+      uiText(' · סטיית תקן ') +
+      (c.sd === null ? uiText('לא זמינה') : statNum(c.sd)) +
       (m.scale === 'interval' || m.scale === 'ratio'
         ? ''
         : '<br><small>' + uiText('יש לאשר סולם רווח/מנה לפני פירוש הממוצע והשונות.') + '</small>')
@@ -376,8 +376,8 @@ function statisticsDescriptiveSummary(c: DataColumn, m: VariableMap, index: numb
 }
 function statisticsResultNumber(value: number | null | undefined, digits = 3) {
   return Number.isFinite(value)
-    ? value!.toLocaleString('he-IL', { maximumFractionDigits: digits })
-    : 'לא זמין';
+    ? value!.toLocaleString(uiLocale(), { maximumFractionDigits: digits })
+    : uiText('לא זמין');
 }
 async function saveStatisticsMapping() {
   const d = statisticsDraft;
@@ -404,7 +404,7 @@ async function saveStatisticsMapping() {
     );
     toast(uiText('מפת המשתנים נשמרה במאמר ובקובץ הנתונים'));
   } catch (e) {
-    toast('שמירת המיפוי נכשלה: ' + (e as Error).message, true);
+    toast(uiText('שמירת המיפוי נכשלה: ') + (e as Error).message, true);
   }
 }
 async function saveStatisticsInferenceResult() {
@@ -444,7 +444,7 @@ async function saveStatisticsInferenceResult() {
     acceptSavedState(await queuedMutation('/api/save-record', { kind: 'analyses', data, baseline: {} }));
     toast(uiText('החישוב, טיוטת הדיווח והחלטות הניתוח נשמרו במאמר'));
   } catch (e) {
-    toast('שמירת התוצאה נכשלה: ' + (e as Error).message, true);
+    toast(uiText('שמירת התוצאה נכשלה: ') + (e as Error).message, true);
     if (button) button.disabled = false;
   }
 }
@@ -552,7 +552,7 @@ const statisticsMethodExplanationBeforeAnova = function (method: string) {
         'משווה דירוגים בין שתי קבוצות בלתי תלויות; הוא אינו מבחן לחציונים בלבד. נדרשים קידוד תקף ובחירה מפורשת של שתי קבוצות. חלופה: Welch כשמתאים להשוואת ממוצעים.',
       ),
   };
-  return docs[method] || 'בחרו שיטה כדי לקרוא את מטרתה, התנאים והמגבלות. המערכת אינה בוחרת מבחן אוטומטית.';
+  return docs[method] || uiText('בחרו שיטה כדי לקרוא את מטרתה, התנאים והמגבלות. המערכת אינה בוחרת מבחן אוטומטית.');
 };
 statisticsMethodExplanation = function (method: string) {
   return method === 'anova'
@@ -613,7 +613,7 @@ function statisticsGuidedAnalysisPanel() {
           '" ' +
           (statisticsDraft.method === v ? 'selected' : '') +
           '>' +
-          l +
+          esc(uiText(l)) +
           '</option>',
       )
       .join('') +
@@ -830,23 +830,23 @@ function statisticsDraftParagraph(r: GuidedResult) {
   const f = (v?: number | null) => statisticsResultNumber(v, 2),
     p =
       r.stats.p === null
-        ? 'לא חושב ערך p'
+        ? uiText('לא חושב ערך p')
         : r.stats.p! < 0.001
           ? 'p < .001'
           : 'p = ' + statisticsResultNumber(r.stats.p, 3);
   if (r.method === 'anova')
     return (
-      'נערכה ANOVA חד־כיוונית לבחינת הבדלים ב־' +
+      uiText('נערכה ANOVA חד־כיוונית לבחינת הבדלים ב־') + (window.MerhavUI?.language === 'he' ? '' : ' ') +
       r.yName +
-      ' בין קבוצות ' +
+      uiText(' בין קבוצות ') +
       r.groupName +
-      ' במסגרת השאלה: ' +
+      uiText(' במסגרת השאלה: ') +
       r.question +
-      '. הממוצעים וסטיות התקן היו: ' +
+      uiText('. הממוצעים וסטיות התקן היו: ') +
       r.stats
         .groups!.map((g) => g.name + ' (n = ' + g.n + ', M = ' + f(g.mean) + ', SD = ' + f(g.sd) + ')')
         .join('; ') +
-      '. התוצאה הכוללת: F(' +
+      uiText('. התוצאה הכוללת: F(') +
       r.stats.dfBetween +
       ', ' +
       r.stats.dfWithin +
@@ -856,29 +856,29 @@ function statisticsDraftParagraph(r: GuidedResult) {
       p +
       ', η² = ' +
       f(r.stats.etaSquared) +
-      '. התוצאה מתייחסת להשוואה הכוללת ואינה מזהה אילו זוגות קבוצות שונים; לא בוצעו בדיקות המשך. יש לבדוק עצמאות, התפלגות ושוויון שונויות לפני פרשנות.'
+      uiText('. התוצאה מתייחסת להשוואה הכוללת ואינה מזהה אילו זוגות קבוצות שונים; לא בוצעו בדיקות המשך. יש לבדוק עצמאות, התפלגות ושוויון שונויות לפני פרשנות.')
     );
   if (r.method === 'welch')
     return (
-      'לצורך בחינת השאלה ' +
+      uiText('לצורך בחינת השאלה ') +
       r.question +
-      ' הושוו ממוצעי ' +
+      uiText(' הושוו ממוצעי ') +
       r.yName +
-      ' בין ' +
+      uiText(' בין ') +
       r.groupName +
       ' (' +
       r.groupA +
-      ' ו־' +
+      uiText(' ו־') + (window.MerhavUI?.language === 'en' ? ' ' : '') +
       r.groupB +
-      ') באמצעות מבחן t של Welch. בקבוצה א׳: n = ' +
+      uiText(') באמצעות מבחן t של Welch. בקבוצה א׳: n = ') +
       r.stats.n1 +
       ', M = ' +
       f(r.stats.mean1) +
-      '; בקבוצה ב׳: n = ' +
+      uiText('; בקבוצה ב׳: n = ') +
       r.stats.n2 +
       ', M = ' +
       f(r.stats.mean2) +
-      '. הפרש הממוצעים (ב׳ פחות א׳) היה ' +
+      uiText('. הפרש הממוצעים (ב׳ פחות א׳) היה ') +
       f(r.stats.difference) +
       ', t(' +
       f(r.stats.df) +
@@ -886,21 +886,21 @@ function statisticsDraftParagraph(r: GuidedResult) {
       f(r.stats.t) +
       ', ' +
       p +
-      '. נדרשת בדיקת הנחות ותכנון המדגם לפני מסקנה.'
+      uiText('. נדרשת בדיקת הנחות ותכנון המדגם לפני מסקנה.')
     );
   if (r.method === 'mannwhitney')
     return (
-      'לצורך בחינת השאלה ' +
+      uiText('לצורך בחינת השאלה ') +
       r.question +
-      ' הושוו דירוגי ' +
+      uiText(' הושוו דירוגי ') +
       r.yName +
-      ' בין ' +
+      uiText(' בין ') +
       r.groupName +
       ' (' +
       r.groupA +
-      ' ו־' +
+      uiText(' ו־') + (window.MerhavUI?.language === 'en' ? ' ' : '') +
       r.groupB +
-      ') באמצעות Mann–Whitney U: U = ' +
+      uiText(') באמצעות Mann–Whitney U: U = ') +
       f(r.stats.U) +
       ', ' +
       p +
@@ -908,39 +908,39 @@ function statisticsDraftParagraph(r: GuidedResult) {
       r.stats.n1 +
       ', n₂ = ' +
       r.stats.n2 +
-      '. זהו מבחן דירוגים ולא מבחן לחציונים בלבד. נדרשת בדיקת התאמת המבחן, מבנה המדגם והנחותיו לפני מסקנה.'
+      uiText('. זהו מבחן דירוגים ולא מבחן לחציונים בלבד. נדרשת בדיקת התאמת המבחן, מבנה המדגם והנחותיו לפני מסקנה.')
     );
   if (r.method === 'pearson')
     return (
-      'נבחן הקשר הלינארי בין ' +
+      uiText('נבחן הקשר הלינארי בין ') +
       r.xName +
-      ' לבין ' +
+      uiText(' לבין ') +
       r.yName +
-      ' בהתאם לשאלה ' +
+      uiText(' בהתאם לשאלה ') +
       r.question +
-      '. במדגם של n = ' +
+      uiText('. במדגם של n = ') +
       r.stats.n +
-      ', נמצא r = ' +
+      uiText(', נמצא r = ') +
       f(r.stats.r) +
       ', ' +
       p +
-      '. המתאם מתאר קשר ואינו מעיד על סיבתיות; יש לבחון פיזור, חריגים והנחות.'
+      uiText('. המתאם מתאר קשר ואינו מעיד על סיבתיות; יש לבחון פיזור, חריגים והנחות.')
     );
   if (r.method === 'spearman')
     return (
-      'נבחן קשר מונוטוני בין ' +
+      uiText('נבחן קשר מונוטוני בין ') +
       r.xName +
-      ' לבין ' +
+      uiText(' לבין ') +
       r.yName +
-      ' בהתאם לשאלה ' +
+      uiText(' בהתאם לשאלה ') +
       r.question +
-      '. במדגם של n = ' +
+      uiText('. במדגם של n = ') +
       r.stats.n +
-      ', נמצא ρ = ' +
+      uiText(', נמצא ρ = ') +
       f(r.stats.rho) +
       ', ' +
       p +
-      ' (ערך p מקורב). המתאם אינו מעיד על סיבתיות ויש לפרשו לאור הקידוד ותכנון המדגם.'
+      uiText(' (ערך p מקורב). המתאם אינו מעיד על סיבתיות ויש לפרשו לאור הקידוד ותכנון המדגם.')
     );
   return '';
 }
@@ -962,14 +962,14 @@ function statisticsInferenceHtml(result: InferenceResult) {
       '<div class="statistics-inference-output"><b>' +
       uiText('החישוב לא בוצע') +
       '</b><p>' +
-      esc(result.error) +
+      esc(uiText(result.error)) +
       '</p></div>'
     );
   const r = result as GuidedResult;
   const p = statisticsDraftParagraph(r),
     nInfo =
       r.method === 'anova'
-        ? 'N = ' + r.stats.N + ' · ' + r.stats.k + ' קבוצות'
+        ? 'N = ' + r.stats.N + ' · ' + r.stats.k + ' ' + uiText('קבוצות')
         : ['welch', 'mannwhitney'].includes(r.method)
           ? 'n₁ = ' + r.stats.n1 + ' · n₂ = ' + r.stats.n2
           : 'n = ' + r.stats.n;
@@ -1002,7 +1002,7 @@ function statisticsInferenceHtml(result: InferenceResult) {
       statisticsResultNumber(r.stats.cliffsDelta);
   const pv =
     r.stats.p === null
-      ? 'ערך p לא חושב'
+      ? uiText('ערך p לא חושב')
       : r.stats.p! < 0.001
         ? 'p < .001'
         : 'p = ' + statisticsResultNumber(r.stats.p, 4);
@@ -1010,7 +1010,7 @@ function statisticsInferenceHtml(result: InferenceResult) {
     '<div class="statistics-inference-output"><b>' +
     uiText('חישוב לפי בחירת החוקר ·') +
     ' ' +
-    esc(r.methodLabel) +
+    esc(uiText(r.methodLabel)) +
     '</b><p>' +
     esc(r.question) +
     '</p><p>' +
@@ -1081,9 +1081,9 @@ function statisticsDescriptiveDraftText() {
         m.name +
           ': n = ' +
           n +
-          ', חציון = ' +
+          ', ' + uiText('חציון') + ' = ' +
           statisticsResultNumber(StatisticsEngine.quantile(values, 0.5)) +
-          '; שכיח: ' +
+          '; ' + uiText('שכיח') + ': ' +
           mode,
       );
       return;
@@ -1094,27 +1094,27 @@ function statisticsDescriptiveDraftText() {
       m.name +
         ': n = ' +
         n +
-        ', ממוצע = ' +
+        ', ' + uiText('ממוצע') + ' = ' +
         statisticsResultNumber(s.mean) +
-        ', סטיית תקן = ' +
+        ', ' + uiText('סטיית תקן') + ' = ' +
         statisticsResultNumber(s.sd) +
-        ', חציון = ' +
+        ', ' + uiText('חציון') + ' = ' +
         statisticsResultNumber(s.median) +
-        ', טווח = ' +
+        ', ' + uiText('טווח') + ' = ' +
         statisticsResultNumber(s.min) +
         '–' +
         statisticsResultNumber(s.max) +
-        ', שונות מדגמית = ' +
+        ', ' + uiText('שונות מדגמית') + ' = ' +
         statisticsResultNumber(variance) +
-        '; שכיח: ' +
+        '; ' + uiText('שכיח') + ': ' +
         mode,
     );
   });
   return rows.length
-    ? 'במדגם שנבדק התקבלו המדדים התיאוריים הבאים: ' +
+    ? uiText('במדגם שנבדק התקבלו המדדים התיאוריים הבאים: ') +
         rows.slice(0, 8).join('; ') +
-        '. המדדים חושבו למקרים תקינים בלבד לאחר מיפוי המשתנים; יש לאמת את סולם המדידה ואת אופן קידוד השאלון לפני דיווח.'
-    : 'כדי להפיק פסקה תיאורית, יש למפות לפחות משתנה אחד במפורש כסולם סדרי או רווח/מנה. בפריטי שאלון טקסטואליים יש לתעד קידוד לפני החישוב.';
+        uiText('. המדדים חושבו למקרים תקינים בלבד לאחר מיפוי המשתנים; יש לאמת את סולם המדידה ואת אופן קידוד השאלון לפני דיווח.')
+    : uiText('כדי להפיק פסקה תיאורית, יש למפות לפחות משתנה אחד במפורש כסולם סדרי או רווח/מנה. בפריטי שאלון טקסטואליים יש לתעד קידוד לפני החישוב.');
 }
 window.copyStatisticsDescriptiveParagraph = async function () {
   const t = document.querySelector<HTMLTextAreaElement>('#statistics-descriptive-draft');

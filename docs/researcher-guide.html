@@ -1,0 +1,953 @@
+<!doctype html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>מרחב מחקר</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f0f4fa;--ink:#192e49;--body:#344965;--mid:#4c617b;--rule:#d7e1ee;--paper:#fff;--purple:#574092;--wash:#f3effc;--teal:#00685e;--leaf:#e9f7f4;--warm:#89395b;--pale:#fff1f5;--shadow:0 12px 44px #2345620b}
+@media screen{
+:root.dark{color-scheme:dark;--bg:#101525;--ink:#f0f4ff;--body:#d4deef;--mid:#b5c6de;--rule:#374867;--paper:#19233a;--purple:#c7b6ff;--wash:#30294d;--teal:#86e0ce;--leaf:#153637;--warm:#ffa6c5;--pale:#3b2539;--shadow:none}
+}
+body{margin:0;background:var(--bg);font:16px/1.56 'Segoe UI',Arial,sans-serif;color:var(--body);text-rendering:optimizeLegibility}
+html:lang(he) body{font-family:'Segoe UI','Noto Sans Hebrew',Arial,sans-serif}
+html:lang(ar) body{font-family:'Segoe UI','Noto Sans Arabic',Arial,sans-serif;line-height:1.78}
+h1,h2,h3,p{margin:0}h1,h2,h3,strong,b{color:var(--ink)}h1,h2,h3{line-height:1.32}
+html:lang(ar) :is(h1,h2,h3){line-height:1.6}
+header,main,.controls,footer{width:min(1080px,94%);margin:auto}
+header{padding:1.5rem 0 1.3rem}
+h1{font-size:clamp(1.8rem,5vw,2.8rem);margin:1.2rem 0 .3rem}
+h2{font-size:clamp(1.5rem,3.5vw,2rem);margin:1rem 0 .45rem}
+h3{font-size:1.16rem;margin:1.1rem 0 .34rem}
+.top,.meta,.actions,.search,nav,.brand,.number{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.top,.meta{justify-content:space-between}
+.brand{color:var(--purple);font-weight:750}
+.brand svg{width:1.8rem;height:1.8rem}
+button,select,input{font:inherit;line-height:1.35;min-height:44px;border:1px solid var(--rule);background:var(--paper);border-radius:.65rem;color:var(--ink);padding:.48rem .88rem}
+button,select{font-weight:600;cursor:pointer}
+button:hover,select:hover{background:var(--wash);border-color:var(--purple)}
+:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
+#print{background:#583b91;color:white;border-color:#583b91}
+.search input{flex:1;min-width:0;height:3.2rem;padding-inline:1rem}
+nav{margin:1rem 0 .2rem}
+nav button{background:transparent;border-color:transparent;color:var(--mid)}
+nav [aria-pressed=true]{background:var(--paper);color:var(--purple);border-color:var(--purple)}
+.live{font-size:.93rem;color:var(--mid);margin:.4rem 0}
+section{padding:clamp(1rem,3vw,2.45rem);border:1px solid var(--rule);border-radius:1.2rem;margin:1.35rem 0;background:var(--paper);box-shadow:var(--shadow)}
+.meta{color:var(--mid);font-size:.89rem;font-weight:600}
+.number{color:var(--purple)}
+.num{background:var(--wash);border-radius:.5rem;padding:.12em .65em;font-weight:750;direction:ltr;unicode-bidi:isolate}
+.intro{font-size:1.06rem;max-width:85ch}
+.cell,.q,.request,.step{display:grid;align-items:baseline;gap:1rem;padding:.89rem .38rem;border-block-end:1px solid var(--rule);break-inside:avoid}
+.cell{grid-template-columns:1fr 1.45fr 3fr}
+.colhead{color:var(--mid);font-size:.94rem;padding:.55rem .38rem;margin-top:1.1rem;background:var(--bg);border-radius:.4rem;font-weight:bold}
+.loc{color:var(--purple);font-weight:600}
+.step{grid-template-columns:auto 1fr 3fr;align-items:center}
+.step b{font-size:1.03em}
+.step .num{background:var(--leaf);color:var(--teal)}
+.box{background:var(--leaf);border-inline-start:.25rem solid var(--teal);border-radius:.5rem;margin:1rem 0 0;padding:.83rem 1.08rem;break-inside:avoid}
+.box h3{color:var(--teal);margin:0 0 .2em;font-size:1.03em}
+.pink{background:var(--pale);border-color:var(--warm)}
+.pink h3{color:var(--warm)}
+.info{background:var(--wash);border-color:var(--purple)}
+.info h3{color:var(--purple)}
+.quiet{font-size:.93em;color:var(--mid);margin:.5rem 0}
+.q,.request{padding:.46rem .38rem;align-items:center;grid-template-columns:1.05fr 1.35fr auto}
+.request{grid-template-columns:1fr auto}
+.copy{color:var(--purple);background:var(--wash);border-color:transparent;font-size:.91rem;min-width:5.8rem}
+.copy.ok{background:var(--leaf);color:var(--teal)}
+[data-phrase]{user-select:all}
+footer{text-align:center;padding:.3rem 0 2rem;color:var(--mid);font-size:.91em}
+#toast{position:fixed;bottom:1rem;inset-inline:5%;margin:auto;width:fit-content;max-width:90%;z-index:5;padding:.65rem 1.2rem;border-radius:.6rem;background:var(--ink);color:var(--paper);box-shadow:var(--shadow)}
+#toast:empty{display:none}
+@media screen and (max-width:730px){
+.top,.actions{gap:.45rem}.actions button,select,nav button{font-size:.88rem;padding:.42rem .62rem}
+.actions{width:100%}.controls input{font-size:1rem}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem}
+nav [data-id=all]{grid-column:1/-1}
+nav button{background:var(--paper);border-color:var(--rule)}.search{gap:.35rem}.search button{font-size:.88rem;padding:.45rem}
+.cell{grid-template-columns:1fr;gap:.25rem}.loc{font-size:.92rem}.colhead{display:none}
+.step{grid-template-columns:auto 1fr;gap:.55rem}.step p{grid-column:1/-1}
+.q{grid-template-columns:1fr auto;gap:.25rem .45rem}.q span{grid-column:1/-1;font-size:.93rem}
+.q button{grid-row:1;grid-column:2}.copy{min-width:auto}
+.request{gap:.48rem}.meta{font-size:.81rem}.intro{font-size:1rem}
+section{margin:.7rem 0 1.1rem}.box{padding:.8rem}
+}
+[hidden]{display:none!important}
+@page{size:A4;margin:14mm 14mm 12mm}
+@media print{
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{font-size:10.6pt;line-height:1.45;background:white}
+html:lang(ar) body{font-size:10.25pt;line-height:1.56}
+header,.controls,footer,button,#toast{display:none!important}
+main{width:100%;margin:0}
+main section,main section[hidden]{display:block!important;border:none;box-shadow:none;margin:0;padding:0;break-after:page}
+main section:last-of-type{break-after:auto}
+main [data-item][hidden]{display:grid!important}
+main .box[hidden],main .quiet[hidden]{display:block!important}
+.meta{padding-bottom:3mm;border-bottom:2px solid var(--purple);font-size:9.5pt}
+h2{font-size:21.5pt;margin:4mm 0 1.5mm}
+h3{font-size:12pt;margin:3mm 0 1mm}
+.intro{max-width:none;font-size:10.8pt}
+.cell,.step{gap:3mm;padding:2.55mm .65mm}
+.cell{grid-template-columns:1fr 1.45fr 2.92fr}
+.colhead{margin-top:3mm;font-size:9pt;padding:1.7mm .8mm}
+#access .request{padding-block:2mm;margin-top:2mm}
+.step{padding:3.45mm .65mm;grid-template-columns:auto 1.08fr 3fr}
+.box{margin-top:3.4mm;padding:2.6mm 3.4mm}
+.q,.request{padding:1.65mm .4mm;gap:2mm;grid-template-columns:1fr 1.4fr}
+.request{grid-template-columns:1fr;padding:1.5mm .4mm;border-inline-start:2pt solid var(--purple);padding-inline-start:3mm}
+.quiet{font-size:9.65pt;margin:1.4mm 0 1mm}
+#chat{font-size:10.35pt}
+#chat .box{margin-top:2.55mm;padding:2.1mm 3mm}
+#chat .intro{font-size:10.2pt}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="20" height="27" rx="4" transform="rotate(12 16 16)"/><path d="M9 10l15 3M8 15l11 2M7 20l9 2"/></svg><span id="brand"></span></div>
+    <div class="actions">
+      <select id="lang"><option value="he" lang="he">עברית</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select>
+      <button id="mode"></button><button id="print"></button>
+    </div>
+  </div>
+  <h1 id="title"></h1><p id="intro"></p>
+</header>
+<div class="controls">
+  <div class="search"><input id="search" type="search" autocomplete="off"><button id="clear" hidden></button></div>
+  <nav id="index"></nav><p id="result" class="live" role="status"></p>
+</div>
+<main id="content"></main>
+<div id="toast" role="status"></div>
+<footer id="footer"></footer>
+<noscript>יש לפתוח בדפדפן עם JavaScript. Please enable JavaScript to view the guide. يرجى تفعيل JavaScript لعرض الدليل.</noscript>
+<script type="application/json" id="phrases">
+{
+  "he": {
+    "lang": "he",
+    "brand": "מרחב מחקר",
+    "title": "מדריך לחוקרות ולחוקרים",
+    "intro": "בחרו פעולה כדי למצוא את המסך המתאים, או העתיקו שאלה לשיחה. המדריך נפתח גם בלי חיבור למערכת.",
+    "print": "הדפסת המדריך",
+    "night": "מצב כהה",
+    "day": "מצב בהיר",
+    "language": "שפת המדריך",
+    "placeholder": "חיפוש במדריך, למשל קידוד או גיבוי",
+    "search": "חיפוש במדריך",
+    "clear": "ניקוי חיפוש",
+    "all": "הכול",
+    "nav": [
+      "עבודה שוטפת",
+      "מחקר איכותני",
+      "פקודות ושאלות",
+      "חיבור עוזר"
+    ],
+    "copy": "העתקה",
+    "copied": "הועתק",
+    "manual": "הטקסט סומן. העתיקו באמצעות המקלדת או תפריט ההעתקה.",
+    "empty": "אין התאמה. נסו מילה אחת, למשל ״פרק״ או ״קוד״.",
+    "date": "15 בדצמבר 2026",
+    "count": "תוצאות",
+    "heads": [
+      "איך מתחילים ומנהלים מחקר?",
+      "איך מגיעים מריאיון לדוח?",
+      "מה אפשר לבקש בשיחה?",
+      "איך מחברים עוזר לחשבון שלי?"
+    ],
+    "notes": [
+      "הפעולות האלה קיימות בקוד הראשי. תחילה פתחו את שולחן המחקר ובחרו מחקר. לפני שמירה בדקו את שמו.",
+      "פתחו את ״נתונים וניתוח״, בחרו ״ניתוח איכותני״ ובדקו את המחקר המשויך. שמרו טיוטה, בדקו אותה ואשרו את הגרסה לפני שתמשיכו.",
+      "פתחו ״שיחה על המחקרים״ ובחרו את המחקר הפעיל. הדביקו שאלה אחת ולחצו על ״שליחה״ או על Ctrl+Enter. פתחו את ההפניות כדי לבדוק את התשובה.",
+      "חיבור MCP מאפשר לעוזר לבקש מידע מהמערכת ולבצע פעולות שהחשבון שלכם מורשה לבצע. בצעו את החיבור בנפרד בכל שירות שבו תרצו להשתמש."
+    ],
+    "titles": [
+      "מה רוצים לעשות",
+      "איפה במערכת",
+      "איך עובדים"
+    ],
+    "core": [
+      [
+        "לפתוח מחקר",
+        "שולחן המחקר · מחקר חדש",
+        "תנו שם, רשמו מטרות ושאלות וקבעו תאריך יעד. למחקר קיים בחרו ״פתיחת מחקר״."
+      ],
+      [
+        "לבדוק התקדמות",
+        "שולחן המחקר",
+        "בחרו מחקר ובדקו משימות, פרקים, איסוף וניתוח. האחוז הכללי סופר משימות ופרקים שסומנו כהושלמו."
+      ],
+      [
+        "לתכנן עבודה",
+        "משימות",
+        "הגדירו עדיפות, מועד ומשימה שצריכה להסתיים קודם. עברו ללוח או לגאנט כדי לזהות עיכובים."
+      ],
+      [
+        "לכתוב ולייצא",
+        "פרקים וכתיבה",
+        "צרו פרק או תת־פרק, שמרו טיוטה וייצאו פרק או מסמך שלם ל־Word או ל־Markdown."
+      ],
+      [
+        "לתעד החלטות",
+        "תיעוד והחלטות · יומן פעילות",
+        "רשמו מה הוחלט ולמה. ביומן הפעילות אפשר לחזור לאירועים ולמועדים."
+      ],
+      [
+        "לארגן מקורות",
+        "ספריית המחקר · מקורות וקריאה",
+        "שייכו מקור למחקר או לפרק. בדקו את הפרטים הביבליוגרפיים ואת הציטוט מול המקור."
+      ],
+      [
+        "למצוא גרסה",
+        "ספריית המחקר · קבצים וגרסאות",
+        "העלו קובץ, שייכו אותו למחקר ובחרו את הגרסה הרצויה לפני ההורדה."
+      ],
+      [
+        "לבחור כלי מחקר",
+        "ספריית המחקר · מאגר כלי מחקר",
+        "בדקו שאלון או מדריך ריאיון. ודאו שהכלי מתאים לאוכלוסייה ושיש רשות להשתמש בו."
+      ],
+      [
+        "לנתח מספרים",
+        "נתונים וניתוח · ניתוח כמותי",
+        "תכננו משתנים, טענו CSV, התאימו עמודות ובדקו ערכים חסרים. בדקו את הנחות המבחן לפני הפקת דוח."
+      ],
+      [
+        "לעקוב אחרי הגשה",
+        "הגשות ושופטים · הזדמנויות לפרסום",
+        "תעדו יעד, מועד, מצב הגשה ומשוב. בדקו את תנאי ההגשה מול כתב העת."
+      ],
+      [
+        "לשמור גיבוי",
+        "עוד · שמירה וגיבוי",
+        "הורידו ZIP של מחקר אחד או של כל המרחב למקום פרטי. שחזור מלא מחליף את הרשומות הקיימות."
+      ]
+    ],
+    "tip": "קיצורים והעדפות",
+    "tipText": "בעורך הפרק שמרו עם Ctrl+S. ב־Mac השתמשו ב־⌘ במקום Ctrl. ב״מראה ושפה״ בחרו עברית, ערבית או אנגלית ומצב בהיר או כהה.",
+    "boundary": "לעיון בגרסת הפיתוח",
+    "stageNote": "בקוד הראשי יש הגדרת מחקר ועבודה עם תמלילים. השיפורים בשני השלבים הראשונים והשלבים Q2–Q5 נמצאים בעותק הפיתוח. ייתכן שהאתר שבידיכם מציג גרסה אחרת.",
+    "steps": [
+      [
+        "הגדרת המחקר",
+        "סווגו כל שאלה ומטרה. ציינו מה אפשר לברר בראיונות, איזו ראיה תידרש ולמה בחרתם בשיטה."
+      ],
+      [
+        "ראיונות ותמלול",
+        "אשרו הרשאה, השתמשו בקוד משתתף והדביקו תמליל או ייבאו TXT. אפשר להאזין מקומית ולהקליד ידנית. בדקו דוברים וקטעים וכתבו סיכום ומזכר."
+      ],
+      [
+        "קידוד איכותני",
+        "סמנו ציטוט מדויק. תנו לרעיון שם קצר, הסבירו את הבחירה וקשרו לשאלה או לתובנה חדשה. נמקו דילוגים."
+      ],
+      [
+        "בניית קטגוריות",
+        "קבצו קודים קרובים. בטבלת המשתתפים הבחינו בין נושא שלא נשאל לבין נושא שנבדק ולא נמצאה לו ראיה."
+      ],
+      [
+        "פיתוח תמות",
+        "נסחו מה משותף למקרים ובדקו גם מקרים שסותרים את ההסבר. חזרו לריאיון המקורי ובחנו את כל הראיונות."
+      ],
+      [
+        "פרשנות ודוח",
+        "ענו לכל שאלה לפי הראיות. הפרידו בין ממצא, פירוש והמלצה. כשחסר בסיס לתשובה, תעדו את הפער. בדקו מקורות וייצאו דוח Word."
+      ]
+    ],
+    "exampleTitle": "דוגמה להמחשה בלבד",
+    "example": "״אחרי שתרגלתי עם עמיתה, ניסיתי לבד.״ קוד אפשרי הוא ״תרגול משותף״, והקטגוריה היא ״תמיכה מעמיתים״. לפני שמציעים תמה על מעבר לעצמאות, חפשו מקרה שבו התמיכה לא הובילה לניסיון עצמאי.",
+    "protect": "איזה דוח מותר לשתף?",
+    "protectText": "הדוח החסוי כולל ציטוטים וקישורים לראיות. שמרו אותו באופן פרטי. לגרסה לפרסום כתבו נוסח נפרד ללא מזהים, בדקו גם את המקורות ואשרו במפורש את הפרטיות. הורדת הקובץ אינה מפרסמת אותו.",
+    "recheck": "אם שלב נעול, בדקו אישורים קודמים. שינוי בתמליל, בתמות או במקור עשוי לחייב בדיקה חוזרת.",
+    "chat": "שאלות מובנות על חומר שמור",
+    "chatDesc": "השאלות מחזירות מידע שמור. אפשר להחליף את מילות החיפוש בדוגמה האחרונה במונח משלכם.",
+    "questions": [
+      [
+        "מה תמונת המצב הכללית?",
+        "שלב, התקדמות והצעד הבא."
+      ],
+      [
+        "מה כדאי לקדם עכשיו?",
+        "משימות פתוחות לפי תאריך יעד."
+      ],
+      [
+        "אילו משימות באיחור?",
+        "משימות פתוחות שמועדן עבר."
+      ],
+      [
+        "אילו משימות בעדיפות גבוהה?",
+        "משימות שסומנו כגבוהות או דחופות."
+      ],
+      [
+        "מה חסר?",
+        "פערים שתועדו, פרקים ריקים וקבצים נדרשים."
+      ],
+      [
+        "מהם מועדי היעד?",
+        "מועדי המחקר והמשימות הפתוחות."
+      ],
+      [
+        "אילו מקורות יש?",
+        "עד שמונה מקורות ומצב האימות שנרשם."
+      ],
+      [
+        "אילו קבצים יש?",
+        "עד שמונה קבצים שלא סומנו כרגישים."
+      ],
+      [
+        "מה מצב הפרקים?",
+        "שמות הפרקים הראשיים והמצב של כל פרק."
+      ],
+      [
+        "מה כתוב על למידה שיתופית?",
+        "קטעים מתוך עד שלושה פרקים שמורים."
+      ]
+    ],
+    "voice": "בדפדפן תומך אפשר להכתיב ולערוך. במצב שיחה קולית מלאה השאלה נשלחת בסיום הדיבור. השתמשו בקול רק כשמותר לשתף את התוכן.",
+    "assist": "בקשות ל־ChatGPT או ל־Claude",
+    "hand": "בחרו ״עבודה עם ChatGPT או Claude״. הדביקו בקשה בשדה ״הבקשה לעוזר״ ולחצו ״העתקת הבקשה״ כדי לצרף את מזהה המחקר. הדביקו בשיחה עם חיבור Research Workspace מורשה.",
+    "prompts": [
+      "סכם את המחקר לפי החומר השמור בלבד. ציין על מה הסתמכת ומה חסר.",
+      "הצע שלוש משימות להשלמת המחקר. בדוק כפילויות וחכה לבחירה שלי לפני יצירה.",
+      "הצע טיוטת מבוא על סמך המקורות שבדקתי. סמן טענות ללא מקור. אל תשמור דבר.",
+      "השווה את שאלות המחקר לתוכנית הניתוח השמורה. סמן פערים בלי לשנות נתונים."
+    ],
+    "limits": "כל משתמש מתחבר בחשבון שלו. פתיחת הקישור לבדה אינה נותנת גישה למחקר. שינויים דורשים הרשאת עריכה. בדקו את היעד לפני אישור ואת התוצאה במערכת. אל תעבירו מידע חסוי ללא היתר.",
+    "shared": "במרחב משותף חברים יכולים לראות גם מחקרים אחרים. בחירת מחקר מכוונת את הבקשה בלבד. אל תצרפו אדם שאינו מורשה לראות את המחקרים במרחב.",
+    "access": [
+      [
+        "לפני החיבור",
+        "היכנסו למרחב המחקר בחשבון שלכם. בדקו שאתם רואים את המחקר הנכון. התחילו במחקר דמה עם משימה מוכרת וללא חומר רגיש."
+      ],
+      [
+        "מתוך ChatGPT",
+        "פתחו את רשימת האפליקציות או החיבורים בחשבון ובחרו Research Workspace. הפעילו את החיבור והיכנסו לחשבון המחקר שלכם."
+      ],
+      [
+        "מתוך Claude",
+        "פתחו את רשימת החיבורים (Connectors) ובחרו את החיבור למרחב המחקר שהארגון הגדיר. התחברו בחשבון המחקר שלכם."
+      ],
+      [
+        "במסך האישור",
+        "בדקו את שם השירות ואת ההרשאות. רק אם הפרטים תואמים, לחצו על ״אישור החיבור״. אין להעביר לאדם אחר סיסמה או קוד כניסה."
+      ],
+      [
+        "כדי לבדוק",
+        "חזרו לשיחה במערכת ובחרו במחקר הדמה. העתיקו את הבקשה שלמטה דרך ״עבודה עם ChatGPT או Claude״. הדביקו אותה בשירות המחובר והשוו את התוצאה למסך המשימות."
+      ]
+    ],
+    "check": "בדיקה ראשונה ללא שינוי נתונים",
+    "checkPrompt": "השתמש בחיבור Research Workspace. הצג את שם המחקר שנבחר ומשימה פתוחה אחת עם מועד היעד שלה. אם אין גישה או אין משימה פתוחה, ציין זאת. אל תשנה דבר.",
+    "roles": "מי יכול לעשות מה?",
+    "rolesText": "צופה יכול לקרוא מידע. עורך או בעל המרחב יכול גם ליצור ולעדכן רשומות נתמכות, אם השירות מאפשר זאת. לפני אישור שינוי בדקו את המחקר ואת הפעולה. אחר כך פתחו את הרשומה ובדקו שהיא נשמרה פעם אחת.",
+    "issue": "אם החיבור חסר או מסורב",
+    "issueText": "בדקו שאתם בחשבון ובארגון הנכונים. בקשו ממנהל המרחב לבדוק את החברות, התפקיד וזמינות החיבור. אם הופיע מחקר לא מוכר, עצרו ודווחו למנהל בלי להעתיק תוכן. אל תנסו לפתור זאת דרך חשבון של משתמש אחר."
+  },
+  "en": {
+    "lang": "en",
+    "brand": "Research Workspace",
+    "title": "Researcher’s quick guide",
+    "intro": "Find the right screen for a task or copy a question into chat. This guide works offline.",
+    "print": "Print guide",
+    "night": "Dark mode",
+    "day": "Light mode",
+    "language": "Guide language",
+    "placeholder": "Search for coding, backups or tasks",
+    "search": "Search the guide",
+    "clear": "Clear search",
+    "all": "All",
+    "nav": [
+      "Daily work",
+      "Qualitative research",
+      "Chat commands",
+      "Connect an assistant"
+    ],
+    "copy": "Copy",
+    "copied": "Copied",
+    "manual": "Text selected. Copy with your keyboard or the copy menu.",
+    "empty": "No matches. Try a single word such as “chapter” or “code”.",
+    "date": "15 December 2026",
+    "count": "Results",
+    "heads": [
+      "Manage a study",
+      "From interview to report",
+      "What can I ask in chat?",
+      "Connect my own account"
+    ],
+    "notes": [
+      "These tools are in the main codebase. Start at the Research desk and choose a study. Check the study name before saving.",
+      "Open Data and analysis, choose Qualitative analysis and check the selected study. Save a draft, review it and approve the version before continuing.",
+      "Open Research chat and choose the active study. Paste one question and choose Send or press Ctrl+Enter. Open the linked records to check the answer.",
+      "An MCP connection lets an assistant request information and perform supported actions within your permissions. Connect separately in each service you plan to use."
+    ],
+    "titles": [
+      "Goal",
+      "Where to go",
+      "What to do"
+    ],
+    "core": [
+      [
+        "Start a study",
+        "Research desk · New project",
+        "Give the study a title, objectives, questions and a due date. For an existing study choose Open project."
+      ],
+      [
+        "Check progress",
+        "Research desk",
+        "Check tasks, writing, collection and analysis. The overall percentage counts tasks and chapters marked complete."
+      ],
+      [
+        "Plan work",
+        "Tasks",
+        "Set priorities, due dates and prerequisites. Look for delays on the board or timeline."
+      ],
+      [
+        "Write and export",
+        "Chapters and writing",
+        "Create chapters and subchapters. Save a draft or export a chapter or the whole manuscript to Word or Markdown."
+      ],
+      [
+        "Record decisions",
+        "Notes and decisions · Activity log",
+        "Record what changed and why. Use the log to revisit events and dates."
+      ],
+      [
+        "Check sources",
+        "Research library · Sources and reading",
+        "Link a source to a study or chapter. Check the citation and quotation against the original."
+      ],
+      [
+        "Find a version",
+        "Research library · Files and versions",
+        "Upload a file, link it to the study and choose the right version before downloading."
+      ],
+      [
+        "Choose a tool",
+        "Research library · Research instruments",
+        "Review a questionnaire or interview guide. Check suitability for your participants and permission to use it."
+      ],
+      [
+        "Analyze data",
+        "Data and analysis · Quantitative analysis",
+        "Plan variables, import a CSV, map columns and check missing values. Verify test assumptions before reporting."
+      ],
+      [
+        "Track a paper",
+        "Submissions and reviewers · Publication opportunities",
+        "Record the target, deadline, status and feedback. Verify the journal’s current requirements."
+      ],
+      [
+        "Make a backup",
+        "More · Save and backup",
+        "Keep a private ZIP of one study or the whole workspace. A full restore replaces existing records."
+      ]
+    ],
+    "tip": "Shortcuts and preferences",
+    "tipText": "In the chapter editor, press Ctrl+S to save. On Mac, use ⌘ instead of Ctrl. Under Appearance and language, choose Hebrew, Arabic or English and light or dark mode.",
+    "boundary": "Available for local review",
+    "stageNote": "The main codebase includes basic study setup and transcript work. The enhanced first two steps and Q2–Q5 are in the development copy. The version on your site may differ.",
+    "steps": [
+      [
+        "Research setup",
+        "Classify each question and objective. Identify what interviews can answer, what evidence you need and why the method fits."
+      ],
+      [
+        "Interviews and transcripts",
+        "Confirm permission and use a participant code. Paste text or import TXT. You can play audio locally and type manually. Check speakers and passages, then add a summary and memo."
+      ],
+      [
+        "Qualitative coding",
+        "Select an exact quote. Give the idea a short name, explain your choice and link it to a question or a new insight. Explain skipped passages."
+      ],
+      [
+        "Categorization",
+        "Group related codes. Use the participant matrix to distinguish a topic you did not ask about from a topic reviewed without finding evidence."
+      ],
+      [
+        "Develop themes",
+        "Describe the pattern and check cases that challenge it. Return to original passages and check the pattern against all interviews."
+      ],
+      [
+        "Interpretation and report",
+        "Answer each question from the evidence. Separate findings, interpretation and advice. Record gaps when an answer lacks support. Check references and export to Word."
+      ]
+    ],
+    "exampleTitle": "Illustrative example",
+    "example": "“After practising with a colleague, I tried it alone.” One possible code is “practising together” in the category “peer support.” Before proposing a theme about independence, look for a case where support did not lead to an independent attempt.",
+    "protect": "Which report can I share?",
+    "protectText": "Keep the confidential report private. It includes quotations and evidence links. For publication, write a separate anonymized version, check the references for identifiers and explicitly clear the version for sharing. A download does not publish the report.",
+    "recheck": "If a step is locked, check earlier approvals. Changes to a transcript, theme or source may require another review.",
+    "chat": "Ask about saved records",
+    "chatDesc": "These questions retrieve saved information. In the last example, replace the search term with your own.",
+    "questions": [
+      [
+        "What is the overall status?",
+        "Stage, progress and next step."
+      ],
+      [
+        "What should I work on next?",
+        "Open tasks by due date."
+      ],
+      [
+        "Which tasks are overdue?",
+        "Open tasks past their due dates."
+      ],
+      [
+        "Which tasks are high priority?",
+        "High-priority and urgent tasks."
+      ],
+      [
+        "What is missing?",
+        "Recorded gaps, empty chapters and required files."
+      ],
+      [
+        "What are the deadlines?",
+        "Study and open task deadlines."
+      ],
+      [
+        "Which sources are available?",
+        "Up to eight sources and their recorded verification status."
+      ],
+      [
+        "Which files are available?",
+        "Up to eight files without a sensitive flag."
+      ],
+      [
+        "What is the status of my chapters?",
+        "Top-level chapters and their current status."
+      ],
+      [
+        "What about collaborative learning?",
+        "Excerpts from up to three saved chapters."
+      ]
+    ],
+    "voice": "If your browser supports dictation, edit before sending. Full voice mode sends the question when you finish speaking. Use voice only with material you may share.",
+    "assist": "Requests for ChatGPT or Claude",
+    "hand": "Choose Work with ChatGPT or Claude. Paste a request into Request for the assistant. Choose Copy request to include the study ID. Paste into a chat with an authorized Research Workspace connection.",
+    "prompts": [
+      "Summarize only the saved study material. Show your sources and identify gaps.",
+      "Suggest three next tasks. Check for duplicates and wait for my selection before creating anything.",
+      "Draft an introduction using sources I verified. Flag unsupported claims. Do not save anything.",
+      "Compare my research questions with the saved analysis plan. Flag gaps without changing records."
+    ],
+    "limits": "Each user signs in separately. Opening a link grants no study access. Changes require editing rights. Check the target before confirming and verify the saved result. Share confidential material only with permission.",
+    "shared": "Members of a shared workspace can see other studies in it. Selecting a study narrows the request only. Invite people only if they may see the shared research.",
+    "access": [
+      [
+        "Before you start",
+        "Sign in to Research Workspace with your own account. Check the study name. Start with a fictional test study containing a known open task and no sensitive material."
+      ],
+      [
+        "In ChatGPT",
+        "Open your apps or connections list and choose Research Workspace. Connect it and sign in with your own research account."
+      ],
+      [
+        "In Claude",
+        "Open Connectors and choose the Research Workspace connection configured by your organization. Sign in with your own research account."
+      ],
+      [
+        "At consent",
+        "Confirm the service name and access requested. Approve only if they match. On the Hebrew consent page, “אישור החיבור” approves the connection. Never share passwords or sign-in codes."
+      ],
+      [
+        "Run a check",
+        "Return to Research chat and select the test study. Copy the request below via Work with ChatGPT or Claude. Paste it into the connected service and compare the response with Tasks."
+      ]
+    ],
+    "check": "First check without editing",
+    "checkPrompt": "Use Research Workspace. Show the selected study title and one open task with its deadline. If you have no access or no open task exists, say so. Change nothing.",
+    "roles": "Who can do what?",
+    "rolesText": "Viewers can read. Editors and owners can also create and update supported records if their service allows it. Check the study and action before confirming a change. Reopen the record to verify it was saved once.",
+    "issue": "If the connection is missing or denied",
+    "issueText": "Check the account and organization. Ask the workspace administrator to verify membership, role and connector availability. If an unexpected study appears, stop and report it without copying content. Always use your own account."
+  },
+  "ar": {
+    "lang": "ar",
+    "brand": "مساحة البحث",
+    "title": "دليل الباحثين السريع",
+    "intro": "ابحثوا عن مهمة لمعرفة مكانها أو انسخوا سؤالًا إلى المحادثة. يعمل هذا الدليل دون اتصال.",
+    "print": "طباعة الدليل",
+    "night": "المظهر الداكن",
+    "day": "المظهر الفاتح",
+    "language": "لغة الدليل",
+    "placeholder": "ابحثوا عن الترميز أو المهام أو النسخ",
+    "search": "البحث في الدليل",
+    "clear": "مسح البحث",
+    "all": "الكل",
+    "nav": [
+      "العمل اليومي",
+      "البحث النوعي",
+      "أوامر المحادثة",
+      "ربط المساعد"
+    ],
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "manual": "تم تحديد النص. انسخوه من لوحة المفاتيح أو قائمة النسخ.",
+    "empty": "لا توجد نتائج. جرّبوا كلمة واحدة مثل «فصل» أو «رمز».",
+    "date": "15 ديسمبر 2026",
+    "count": "النتائج",
+    "heads": [
+      "كيف أدير بحثي؟",
+      "من المقابلة إلى التقرير",
+      "ماذا أستطيع أن أسأل؟",
+      "كيف أربط حسابي بالمساعد؟"
+    ],
+    "notes": [
+      "هذه الأدوات موجودة في النسخة الرئيسية من الكود. افتحوا مكتب البحث واختاروا البحث المطلوب. تأكّدوا من اسمه قبل الحفظ.",
+      "افتحوا «البيانات والتحليل» ثم «التحليل النوعي» وتحقّقوا من البحث المختار. احفظوا المسودة وراجعوها واعتمدوا النسخة قبل المتابعة.",
+      "افتحوا «محادثات البحث» وحدّدوا البحث النشط. الصقوا سؤالًا واحدًا واضغطوا على «إرسال» أو Ctrl+Enter. افتحوا السجلات المرتبطة للتحقق من الإجابة.",
+      "يسمح اتصال MCP للمساعد بطلب معلومات وتنفيذ إجراءات مدعومة ضمن صلاحياتكم. اربطوا كل خدمة ترغبون باستخدامها بشكل مستقل."
+    ],
+    "titles": [
+      "المهمة",
+      "أين أجدها؟",
+      "ماذا أفعل؟"
+    ],
+    "core": [
+      [
+        "بدء بحث",
+        "مكتب البحث · بحث جديد",
+        "أضيفوا العنوان والأهداف والأسئلة والموعد المستهدف. لبحث موجود اختاروا «فتح البحث»."
+      ],
+      [
+        "متابعة التقدّم",
+        "مكتب البحث",
+        "راجعوا المهام والفصول وجمع البيانات والتحليل. النسبة العامة تحسب المهام والفصول التي وُسمت بأنها مكتملة."
+      ],
+      [
+        "تخطيط العمل",
+        "المهام",
+        "حدّدوا الأولوية والموعد والمهام التي يجب إكمالها أولًا. راقبوا التأخير في اللوحة أو الجدول الزمني."
+      ],
+      [
+        "الكتابة والتصدير",
+        "الفصول والكتابة",
+        "أنشئوا فصلًا أو فصلًا فرعيًا واحفظوا المسودة. صدّروا فصلًا أو البحث كاملًا بصيغة Word أو Markdown."
+      ],
+      [
+        "تسجيل القرارات",
+        "التوثيق والقرارات · سجل النشاط",
+        "دوّنوا القرار وسببه. راجعوا الأحداث والتواريخ في السجل."
+      ],
+      [
+        "مراجعة المصادر",
+        "مكتبة الأبحاث · المصادر والقراءة",
+        "اربطوا المصدر بالبحث أو الفصل. طابقوا بيانات المرجع والاقتباس مع الأصل."
+      ],
+      [
+        "العثور على إصدار",
+        "مكتبة الأبحاث · الملفات والإصدارات",
+        "ارفعوا الملف واربطوه بالبحث ثم اختاروا الإصدار الصحيح قبل التنزيل."
+      ],
+      [
+        "اختيار أداة",
+        "مكتبة الأبحاث · أدوات البحث",
+        "راجعوا استبانة أو دليل مقابلة. تحقّقوا من ملاءمة الأداة للمشاركين ومن حق استخدامها."
+      ],
+      [
+        "تحليل الأرقام",
+        "البيانات والتحليل · التحليل الكمي",
+        "خطّطوا للمتغيرات واستوردوا ملف CSV واربطوا الأعمدة. راجعوا القيم المفقودة وافتراضات الاختبار قبل إعداد التقرير."
+      ],
+      [
+        "متابعة النشر",
+        "طلبات النشر والمحكّمون · فرص النشر",
+        "سجّلوا المجلة والموعد وحالة التقديم والملاحظات. تأكّدوا من شروط المجلة مباشرة."
+      ],
+      [
+        "حفظ نسخة",
+        "المزيد · الحفظ والنسخ الاحتياطي",
+        "احفظوا ملف ZIP خاصًا لبحث واحد أو للمساحة كلها. الاستعادة الكاملة تستبدل السجلات الحالية."
+      ]
+    ],
+    "tip": "الاختصارات والتفضيلات",
+    "tipText": "لحفظ الفصل في المحرر اضغطوا Ctrl+S. على Mac استخدموا ⌘ بدلًا من Ctrl. اختاروا العربية أو العبرية أو الإنجليزية والمظهر الفاتح أو الداكن من «المظهر واللغة».",
+    "boundary": "متاح للمراجعة في نسخة التطوير",
+    "stageNote": "تتضمن النسخة الرئيسية إعداد البحث والعمل على النصوص المفرغة. تتوفر تحسينات أول مرحلتين والمراحل Q2–Q5 في نسخة التطوير. قد تختلف نسخة الموقع المتاحة لكم.",
+    "steps": [
+      [
+        "إعداد البحث",
+        "صنّفوا كل سؤال وهدف. حدّدوا ما يمكن فهمه من المقابلات والأدلة المطلوبة وسبب اختيار المنهج."
+      ],
+      [
+        "المقابلات والتفريغ",
+        "تأكّدوا من الإذن واستخدموا رمزًا للمشارك. الصقوا النص أو استوردوا ملف TXT. يمكن تشغيل الصوت محليًا وتفريغه يدويًا. راجعوا المتحدثين والمقاطع وأضيفوا ملخصًا ومذكرة."
+      ],
+      [
+        "الترميز النوعي",
+        "حدّدوا اقتباسًا دقيقًا وسمّوا الفكرة باختصار. اشرحوا الاختيار واربطوه بسؤال أو بفكرة ظهرت من البيانات. برّروا تجاوز المقاطع."
+      ],
+      [
+        "بناء الفئات",
+        "اجمعوا الرموز المتقاربة. في مصفوفة المشاركين ميّزوا بين موضوع لم يُطرح وآخر تمت مراجعته ولم يُعثر على دليل له."
+      ],
+      [
+        "تطوير الموضوعات",
+        "صفوا النمط المشترك وابحثوا عن حالات تتعارض معه. ارجعوا إلى المقطع الأصلي وراجعوا النمط في جميع المقابلات."
+      ],
+      [
+        "التفسير والتقرير",
+        "أجيبوا عن كل سؤال استنادًا إلى الأدلة. افصلوا النتيجة عن التفسير والتوصية. سجّلوا نقص الأدلة وراجعوا المراجع وصدّروا التقرير بصيغة Word."
+      ]
+    ],
+    "exampleTitle": "مثال توضيحي فقط",
+    "example": "«بعد أن تدرّبت مع زميلة، جرّبت بمفردي». قد يكون الرمز «تدرّب مشترك» ضمن فئة «دعم الزملاء». قبل اقتراح موضوع حول الاستقلالية، ابحثوا عن حالة لم يؤدّ فيها الدعم إلى محاولة مستقلة.",
+    "protect": "أيّ تقرير يمكن مشاركته؟",
+    "protectText": "احتفظوا بالتقرير السرّي بشكل خاص لأنه يتضمن اقتباسات وروابط للأدلة. للنشر اكتبوا نسخة منفصلة دون معرّفات وراجعوا المراجع أيضًا واعتمدوا الخصوصية صراحة. تنزيل الملف لا ينشره.",
+    "recheck": "إذا تعذّر فتح مرحلة فراجعوا الاعتمادات السابقة. قد يتطلّب تغيير نص أو موضوع أو مرجع إعادة المراجعة.",
+    "chat": "أسئلة عن السجلات المحفوظة",
+    "chatDesc": "تسترجع هذه الأسئلة معلومات محفوظة. استبدلوا عبارة البحث في المثال الأخير بعبارة من اختياركم.",
+    "questions": [
+      [
+        "ما الحالة العامة؟",
+        "المرحلة والتقدّم والخطوة التالية."
+      ],
+      [
+        "ما الخطوة التالية؟",
+        "المهام المفتوحة حسب الموعد."
+      ],
+      [
+        "ما المهام المتأخرة؟",
+        "المهام المفتوحة التي فات موعدها."
+      ],
+      [
+        "ما المهام ذات الأولوية العالية؟",
+        "المهام العاجلة وعالية الأولوية."
+      ],
+      [
+        "ما النواقص؟",
+        "الفجوات المسجّلة والفصول الفارغة والملفات المطلوبة."
+      ],
+      [
+        "ما المواعيد؟",
+        "مواعيد البحث والمهام المفتوحة."
+      ],
+      [
+        "ما المراجع المتاحة؟",
+        "حتى ثمانية مراجع وحالة التحقق المسجّلة."
+      ],
+      [
+        "ما الملفات المتاحة؟",
+        "حتى ثمانية ملفات غير موسومة بأنها حساسة."
+      ],
+      [
+        "ما حالة الفصول؟",
+        "أسماء الفصول الرئيسية وحالتها."
+      ],
+      [
+        "التعلم التعاوني",
+        "مقتطفات من ثلاثة فصول محفوظة كحد أقصى."
+      ]
+    ],
+    "voice": "في المتصفح الداعم للإملاء يمكنكم التعديل قبل الإرسال. المحادثة الصوتية الكاملة ترسل السؤال عند انتهاء الكلام. استخدموا الصوت مع ما يُسمح بمشاركته فقط.",
+    "assist": "طلبات إلى ChatGPT أو Claude",
+    "hand": "اختاروا «العمل مع ChatGPT أو Claude». الصقوا الطلب في «الطلب للمساعد» ثم اختاروا «نسخ الطلب» لإرفاق معرّف البحث. الصقوه في محادثة مرتبطة بحساب مخوّل في Research Workspace.",
+    "prompts": [
+      "لخّص البحث من المواد المحفوظة فقط. وضّح مصادر الإجابة وما ينقصها.",
+      "اقترح ثلاث مهام وتحقق من التكرار. انتظر اختياري قبل إنشاء أي مهمة.",
+      "اقترح مسودة مقدمة من المراجع التي تحققتُ منها. حدّد الادعاءات بلا مصدر ولا تحفظ شيئًا.",
+      "قارن أسئلتي بخطة التحليل المحفوظة. حدّد الفجوات دون تغيير السجلات."
+    ],
+    "limits": "يدخل كل مستخدم بحسابه. فتح الرابط وحده لا يمنح الوصول إلى البحث. يتطلب التغيير صلاحية تحرير. راجعوا الوجهة قبل التأكيد والنتيجة بعد الحفظ. لا تشاركوا مواد سرية دون إذن.",
+    "shared": "يمكن لأعضاء المساحة المشتركة رؤية أبحاث أخرى فيها. اختيار البحث يحدّد الطلب فقط. لا تضيفوا مَن لا يملك إذنًا بالاطّلاع على أبحاث المساحة.",
+    "access": [
+      [
+        "قبل الربط",
+        "سجّلوا الدخول إلى مساحة البحث بحسابكم وتأكّدوا من اسم البحث. ابدؤوا ببحث تجريبي يحتوي على مهمة مفتوحة معروفة دون بيانات حساسة."
+      ],
+      [
+        "في ChatGPT",
+        "افتحوا قائمة التطبيقات أو الاتصالات واختاروا Research Workspace. فعّلوا الاتصال وسجّلوا الدخول بحسابكم في مساحة البحث."
+      ],
+      [
+        "في Claude",
+        "افتحوا قائمة الاتصالات (Connectors) واختاروا اتصال مساحة البحث الذي أعدّته المؤسسة. سجّلوا الدخول بحسابكم في مساحة البحث."
+      ],
+      [
+        "عند الموافقة",
+        "راجعوا اسم الخدمة والصلاحيات. إذا تطابقت التفاصيل فاختاروا الموافقة على الاتصال، وتظهر بالعبرية «אישור החיבור». لا تشاركوا كلمة السر أو رمز الدخول مع أحد."
+      ],
+      [
+        "اختبروا الاتصال",
+        "عودوا إلى محادثات البحث وحدّدوا البحث التجريبي. انسخوا الطلب أدناه عبر «العمل مع ChatGPT أو Claude» ثم الصقوه في الخدمة المرتبطة وقارنوا النتيجة بشاشة المهام."
+      ]
+    ],
+    "check": "اختبار أول دون تعديل",
+    "checkPrompt": "استخدم اتصال Research Workspace لعرض عنوان البحث المحدد ومهمة مفتوحة واحدة مع موعدها. إذا لم تتوفر صلاحية أو مهمة مفتوحة فاذكر ذلك. لا تغيّر شيئًا.",
+    "roles": "ماذا تتيح الصلاحيات؟",
+    "rolesText": "يستطيع المشاهد القراءة. يستطيع المحرّر والمالك أيضًا إنشاء السجلات المدعومة وتحديثها إذا سمحت الخدمة. راجعوا البحث والإجراء قبل التأكيد وافتحوا السجل بعد ذلك للتحقق من حفظه مرة واحدة.",
+    "issue": "إذا غاب الاتصال أو رُفض",
+    "issueText": "تأكّدوا من الحساب والمؤسسة. اطلبوا من المسؤول مراجعة العضوية والدور وتوفر الاتصال. إذا ظهر بحث غير متوقّع فتوقفوا وأبلغوا المسؤول دون نسخ المحتوى. استخدموا حسابكم الشخصي دائمًا."
+  }
+}
+</script>
+<script>
+'use strict';
+const root = document.documentElement;
+const get = id => document.getElementById(id);
+const translations = JSON.parse(get('phrases').textContent);
+const ids = ['daily','qualitative','chat','access'];
+const language = get('lang');
+const search = get('search');
+const content = get('content');
+const index = get('index');
+let active = 'all', data, timer;
+const params = new URLSearchParams(location.search);
+if (Object.hasOwn(translations, params.get('lang'))) language.value = params.get('lang');
+if (ids.includes(location.hash.slice(1))) active = location.hash.slice(1);
+root.classList.toggle('dark',matchMedia('(prefers-color-scheme: dark)').matches);
+function element(tag, text, cls, parent) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  if (parent) parent.append(node);
+  return node;
+}
+function info(area, title, text, look) {
+  const box = element('aside','','box '+look,area);
+  if (title) element('h3',title,'',box);
+  element('p',text,'',box);
+}
+function entry(section, cls) {
+  const row = element('div','',cls,section);
+  row.dataset.item = '';
+  return row;
+}
+function command(section, text, detail) {
+  const row = entry(section, detail ? 'q' : 'request');
+  const phrase = element(detail ? 'strong':'span',text,'',row);
+  phrase.dataset.phrase = '';
+  if (detail) element('span',detail,'',row);
+  const btn = element('button',data.copy,'copy',row);
+  btn.setAttribute('aria-label',data.copy+' · '+text);
+  btn.addEventListener('click',async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; }
+    catch {
+      const range = document.createRange();
+      range.selectNodeContents(phrase);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      try { ok = document.execCommand('copy'); } catch {}
+      if (ok) selection.removeAllRanges();
+    }
+    if (ok) {
+      btn.classList.add('ok');
+      btn.textContent = data.copied;
+      setTimeout(() => {btn.classList.remove('ok'); btn.textContent = data.copy},1800);
+    }
+    get('toast').textContent = ok ? data.copied : data.manual;
+    clearTimeout(timer);
+    timer = setTimeout(() => get('toast').textContent = '',ok ? 1700 : 6000);
+  });
+}
+function mode() {
+  get('mode').textContent = root.classList.contains('dark') ? data.day : data.night;
+}
+function render() {
+  data = translations[language.value];
+  root.lang = data.lang;
+  root.dir = data.lang === 'en' ? 'ltr' : 'rtl';
+  document.title = data.title+' · '+data.brand;
+  for (const pair of ['brand','title','intro','print','clear']) get(pair).textContent = data[pair];
+  get('footer').textContent = data.brand+'  ·  '+data.date;
+  language.setAttribute('aria-label', data.language);
+  index.setAttribute('aria-label', data.title);
+  search.setAttribute('aria-label', data.search);
+  search.placeholder = data.placeholder;
+  search.value = '';
+  mode();
+  index.replaceChildren();
+  content.replaceChildren();
+  [data.all,...data.nav].forEach((label,i) => {
+    const btn = element('button',label,'',index);
+    btn.dataset.id = i ? ids[i-1] : 'all';
+    btn.addEventListener('click',()=>{active = btn.dataset.id; search.value=''; filter()});
+  });
+  const [daily,qualitative,chat,access] = ids.map((id,i)=>{
+    const section = element('section','','',content);
+    section.id = id;
+    section.setAttribute('aria-labelledby','heading-'+id);
+    const meta = element('div','','meta',section);
+    const num = element('div','','number',meta);
+    element('bdi','0'+(i+1)+' / 04','num',num);
+    element('span',data.brand+'  ·  '+data.nav[i],'',num);
+    element('span',data.date,'',meta);
+    element('h2',data.heads[i],'',section).id = 'heading-'+id;
+    element('p',data.notes[i],'intro',section);
+    return section;
+  });
+  const labels = element('div','','cell colhead',daily);
+  for (const label of data.titles) element('span',label,'',labels);
+  for (const [goal,where,how] of data.core) {
+    const row = entry(daily,'cell');
+    element('strong',goal,'',row);
+    element('span',where,'loc',row);
+    element('p',how,'',row);
+  }
+  info(daily,data.tip,data.tipText,'');
+  info(qualitative,data.boundary,data.stageNote,'info');
+  data.steps.forEach(([label,how],i) => {
+    const row = entry(qualitative,'step');
+    element('bdi','Q'+i,'num',row);
+    element('b',label,'',row);
+    element('p',how,'',row);
+  });
+  info(qualitative,data.exampleTitle,data.example,'');
+  info(qualitative,data.protect,data.protectText,'pink');
+  element('p',data.recheck,'quiet',qualitative);
+  element('h3',data.chat,'',chat);
+  element('p',data.chatDesc,'quiet',chat);
+  for (const [phrase,why] of data.questions) command(chat,phrase,why);
+  element('p',data.voice,'quiet',chat);
+  element('h3',data.assist,'',chat);
+  element('p',data.hand,'',chat);
+  for (const phrase of data.prompts) command(chat,phrase);
+  info(chat,'',data.limits,'info');
+  info(chat,'',data.shared,'pink');
+  data.access.forEach(([label,how],i)=>{
+    const row = entry(access,'step');
+    element('bdi',String(i+1),'num',row);
+    element('b',label,'',row);
+    element('p',how,'',row);
+  });
+  element('h3',data.check,'',access);
+  command(access,data.checkPrompt);
+  info(access,data.roles,data.rolesText,'');
+  info(access,data.issue,data.issueText,'info');
+  info(access,'',data.shared,'pink');
+  filter();
+}
+const clean = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+function filter(){
+  const query = clean(search.value.trim());
+  const words = query.split(/\s+/);
+  const match = node => words.every(word => clean(node.textContent).includes(word));
+  let total = 0;
+  for (const section of content.children) {
+    const selected = active === 'all'||section.id === active;
+    const rows = Array.from(section.querySelectorAll('[data-item]'));
+    const specific = query && rows.some(match);
+    section.hidden = !selected || !match(section);
+    let count = 0;
+    for (const row of rows) {
+      row.hidden = Boolean(specific && !match(row));
+      if (!row.hidden) count++;
+    }
+    if (!section.hidden) total += count;
+  }
+  for (const btn of index.children) btn.setAttribute('aria-pressed',String(active===btn.dataset.id));
+  get('clear').hidden = !search.value;
+  get('result').textContent = !total ? data.empty : query ? data.count+' · '+total : '';
+}
+get('clear').onclick = ()=>{search.value='';filter();search.focus()};
+get('mode').onclick = ()=>{root.classList.toggle('dark');mode()};
+get('print').onclick = ()=>window.print();
+search.oninput = ()=>{active='all';filter()};
+language.onchange = render;
+render();
+</script>
+</body></html>

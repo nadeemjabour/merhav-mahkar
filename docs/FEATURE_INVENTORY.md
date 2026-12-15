@@ -18,8 +18,10 @@ Historical preliminary inventory from M00. The subsequently authorized [M01 feat
 | Backup/recovery/archive | backup-center, paper-backup, Worker restore described in architecture | Present; no production backup/restore performed |
 | Qualitative Q0 setup | `qualitative-setup.cjs`, `qualitative-workspace.js` | Partial approved scope: classification, scope/method validation, revisions and approval source present |
 | Qualitative Q1 interviews | `qualitative-interviews.cjs/js` | Partial: TXT/pasted transcripts, consent assertion, segments, revisions, approvals; not proof of automatic audio transcription |
-| Qualitative Q2–Q4 | Prompt 3.1 | Required completion scope; dedicated integrated implementations not established in inspected main |
-| Qualitative Q5 | Prompt 3.1 versus existing general exports | Required completion scope; general Word export is not evidence of full qualitative reporting |
+| Qualitative Q2 | Prompt 3.1 | The inspected main predates the [local coding register and evidence review](Q2-CODING.md) |
+| Qualitative Q3 | Prompt 3.1 | [Local category register, code map and participant matrix](Q3-CATEGORIES.md) with review of evidence |
+| Qualitative Q4 | Prompt 3.1 | [Local thematic map and findings](Q4-THEMES.md) with source links, review of contrary evidence, full interview review and versioned decisions |
+| Qualitative Q5 | Prompt 3.1 | [Local interpretation and qualitative Word reports](Q5-REPORTS.md) with item-level evidence, literature review, version history and separate human clearance for a publication edition |
 | Quantitative analysis | analysis-workbench, statistics-engine and guided/statistics workspace modules | Present; retain calculations and inspect methods against independent references in M06 |
 | Reports/exports | word, analysis-report, chapter-exports and architecture | Present; verify export fidelity and source/result linkage |
 | Research chat | research-chat, UI, language, voice modules | Present; capability/provider behavior must be verified; older deterministic-chat docs may lag |

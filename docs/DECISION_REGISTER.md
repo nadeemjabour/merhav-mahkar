@@ -1,6 +1,6 @@
 # Decision register — v1.1
 
-M00–M04 integrated in `9bdcc8a`. M04.1 started with the system map and now proceeds one module at a time. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
+M00–M04 integrated in `9bdcc8a`. M04.1 was integrated through PRs #28 and #29. The [M04.2 follow-up](milestones/M04.2/README.md#follow-up-results) awaits review. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
 Sources: E00 current request; E01 conversation; E02 recovered governance; E03 original Prompt 3.1. See [evidence](EVIDENCE_REGISTER.md).
 
 The following table preserves the original fifteen decisions. ADR-016 records the subsequent change to delivery order.
@@ -128,3 +128,71 @@ Keep local SQLite, HTTP, desktop window and speech behavior separate from the ho
 **12 December 2026 · Verification tools and dormant scripts**
 
 Keep every test and runtime path, including tests added during the migration. Preserve the M04 test runner and original test sources outside discovery. Use the pre-Wave 9 snapshot for additions after M04. Verify the test manifest and assertions before and after conversion. Keep the compiled compiler checked in for bootstrapping from a clean clone. Inspect historical import and QA utilities without launching them. Keep dormant browser scripts isolated from the active page and preserve their existing declaration order. No retirement, new feature or change to data locations is part of this work.
+
+## ADR-026
+
+**14 December 2026 · Evidence for qualitative coverage**
+
+For the [first local Q0 change](Q0-REVIEW.md), require the researcher to describe and explicitly confirm available material for each full or partial qualitative claim. A study may still have incomplete drafts, insufficient evidence, quantitative work and unresolved questions. Keep the researcher's text verbatim. Do not infer availability from keywords, language, transcript counts or the presence of files.
+
+Confirmations apply to one approval and are recorded by item ID on that version. An edit requires fresh confirmation. Keep earlier versions readable and intact. Flag unsupported current approvals for review before treating the setup as ready in the interview workspace. Retain access to existing interviews. Bind draft saves to their study, source wording and revision. Use the same rules in the browser, local service and Worker. No database migration or publication is part of this change.
+
+## ADR-027
+
+**14 December 2026 · Method and interpretation in Q0**
+
+Continue the [method review](Q0-METHODOLOGY.md) on the evidence branch's verified result. Keep a single set of rules for the browser, local service and Worker. For qualitative or mixed items, record why the method fits, how it will be used and the researcher's choices of approach and depth. Allow a separately explained exception to either choice. Present guidance for each method without choosing an approach, assigning codes or claiming a procedure took place.
+
+Show gaps that may affect interpretation. Accept missing context with a description of its implications in the existing open issues field. This does not grant consent or permission to use material. Preserve older approvals and indicate when a fresh review is needed. Keep incomplete drafts editable and quantitative-only and unresolved-only setups independent of qualitative method requirements. Keep GitHub integration and deployment deferred.
+
+## ADR-028
+
+**14 December 2026 · Researcher decisions and affected work in Q0**
+
+Build on the [method review](Q0-METHODOLOGY.md) and implement the [three Q0 review tasks](Q0-APPROVAL.md) locally. Use a workspace-specific reference derived from the authenticated account on the server. Where there is no account, ask the researcher to enter a name or initials for the approval and identify it as self-reported. Never infer a person's identity from a device or assign a new identity to an old record.
+
+Bind the chosen method to every applicable question and objective in the approved version. Keep quantitative work separate and unresolved items open. Compare changes with the most recent approval in the same study. Require explicit review of the impact before reapproval and keep the prior record. Preserve transcripts. Later coding, categories, themes and conclusions can require review, but their workflows have yet to be implemented. Do not report that review or analysis was performed automatically.
+
+## ADR-029
+
+**14 December 2026 · Q1 source fidelity and researcher review**
+
+Continue in the existing private interview workflow on top of `6119fc0`. Accept authorized transcripts and support manual transcription with local playback. Only store the submitted text, consent and source metadata. Keep recordings on the researcher's device. Never infer speakers, timestamps, translations or findings.
+
+Keep the original text, segment IDs and previous approvals intact. Store speaker roles, language notes, time references, corrections and optional translations alongside their segments. Require review of uncertainty and corrections, a whole-interview summary and memo, and explicit researcher confirmation for new approvals. Tie readiness for coding to the current approved setup and approved transcript version. Preserve access to earlier transcripts even when review is pending. See [Q1 verification criteria](Q1-INTERVIEWS.md).
+
+## ADR-030
+
+**14 December 2026 · Study-level Q2 coding and evidence review**
+
+Use the approved Q0 setup and current Q1 transcripts as the authority for [Q2](Q2-CODING.md). Store private, versioned coding by study. A quotation is an exact range of the approved participant text. Keep the imported line and translations separately accessible. Retain multiple codes and alternative interpretations without inferring findings. Require explicit inclusion and exclusion rules for codebook thematic analysis. Support evolving definitions for other methods.
+
+Freeze submissions for a separate researcher decision. Derive attribution from the same trusted source as Q0 and Q1. Keep earlier versions readable when evidence changes. Withhold readiness on stale or incomplete dependencies. A replacement draft may retain unchanged evidence with the same setup and source IDs. Never silently retarget a quotation. Keep Q3 and GitHub publication outside this work.
+
+## ADR-031
+
+**14 December 2026 · Evidence and participant review in Q3**
+
+Use a private, versioned study register tied to a single approved Q2 version. A category can share codes with other categories. Link evidence by approved assignment ID with an explicit supporting or contradictory role. Preserve the researcher's definition, boundaries, reasoning and method adaptation. Explain ungrouped and ambiguous codes.
+
+Derive participant rows from the approved interviews by participant code. Derive distinct occurrences by source version, segment and exact quotation offsets. Multiple codes on the same passage count once within that category. A row with contradictory evidence still has evidence. A row without links stays unreviewed until explicitly classified and explained. Do not infer disagreement, importance or causation.
+
+Keep the Q2 history as the evidence source for prior versions. Start a separate blank draft on changed coding. Never transfer old evidence decisions to new assignments automatically. Require explicit human review of the frozen register before it can be marked ready for the next stage.
+
+## ADR-032
+
+**14 December 2026 · Researcher-led Q4 themes and alternative findings**
+
+Use a private, versioned register tied to the exact approved Q3 version. Retain the Q3 category and Q2 assignment as a pair so that the same passage can serve different analytic roles in different categories. Resolve quotations and participant identities from approved evidence. Allow themes or method-equivalent findings and optional, justified parent links without cycles.
+
+Record the researcher's interpretation and boundaries, coherence, distinctiveness, alternative readings, minority and contradictory cases, limitations and review of every interview. Require reasons for setting evidence aside or changing its role. Require an explicit decision on salient counterexamples in linked categories. Keep the original evidence and its earlier role visible. Never infer agreement, causality or saturation.
+
+Freeze a submitted version for human review. Reopen decisions as new versions. Changed category versions begin with a blank draft. Older versions retain their evidence and lose readiness for downstream use. Keep private data out of generic reads and preserve it on generic saves. No automated decisions or Q5 reporting in this change.
+
+## ADR-033
+
+**15 December 2026 · Q5 interpretation and report privacy**
+
+Keep one private, versioned report register per study. Resolve the evidence chain from the exact approved Q4 version. Store the researcher's answer, interpretation, limits and implications per original qualitative item. Give mixed items a qualitative assessment only. Bind citations to the study library and preserve their bibliographic snapshots. Verification is a human declaration. Recheck changed sources before approval or publication.
+
+Generate DOCX on demand with the existing bundled Word library. Stream it to the authenticated requester without adding a confidential copy to general study files. Mark drafts and historical reports as provisional. A separate publication edition uses researcher-written anonymized sections, ordinal aliases and an explicit privacy review on the frozen version. Never copy raw extracts, private metadata, memos, AI proposals or review identities into that edition. Keep the software review separate from approval of any research.

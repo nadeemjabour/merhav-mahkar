@@ -5,13 +5,30 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
-test('local renderer preserves M04 composition and includes the dashboard assets in each desktop variant', () => {
+test('local renderer preserves M04 composition and includes the dashboard and transcript review assets in each desktop variant', () => {
   const file = require.resolve('../app/render-workspace.cjs');
   const render = require(file);
   const app = path.dirname(file);
   const readAsset = (name: string) => fs.readFileSync(path.join(app, name), 'utf8');
   const scalableType: typeof import('../app/scalable-type.cjs') = require('../app/scalable-type.cjs');
-  const dashboardAssets = [
+  const addedAssets = [
+    readAsset('qualitative-categories.js') + '\n',
+    readAsset('qualitative-themes.js') + '\n',
+    readAsset('qualitative-reports.js') + '\n',
+    '<style id="qualitative-categories">\n'+scalableType(readAsset('qualitative-categories.css'))+'\n</style>\n',
+    '<style id="qualitative-themes">\n'+scalableType(readAsset('qualitative-themes.css'))+'\n</style>\n',
+    '<style id="qualitative-reports">\n'+scalableType(readAsset('qualitative-reports.css'))+'\n</style>\n',
+    'const CategoryMatrix = (() => {\nconst module = {exports:{}};\n'+
+      readAsset('category-matrix.cjs')+'\nreturn module.exports;\n})();\n',
+    'const ThemeReview = (() => {\nconst module = {exports:{}};\n'+
+      readAsset('theme-evidence.cjs')+'\nreturn module.exports;\n})();\n',
+    'const ReportModel = (() => {\nconst module = {exports:{}};\n'+
+      readAsset('report-model.cjs')+'\nreturn module.exports;\n})();\n',
+    readAsset('qualitative-coding.js') + '\n',
+    '<style id="qualitative-coding">\n'+scalableType(readAsset('qualitative-coding.css'))+'\n</style>\n',
+    'const TranscriptReview = (() => {\nconst module = {exports:{}};\n'+
+      readAsset('transcript-review.cjs')+'\nreturn module.exports;\n})();\n',
+    readAsset('workspace-messages.js') + '\n',
     '<style id="research-progress">\n' + scalableType(readAsset('research-progress.css')) + '\n</style>\n',
     readAsset('research-progress.js') + '\n',
     readAsset('research-progress-view.js') + '\n',
@@ -30,8 +47,8 @@ test('local renderer preserves M04 composition and includes the dashboard assets
     { writingDraftScope: '<unsafe>' },
   ]) {
     let actual: string = render(options);
-    for (const asset of dashboardAssets) {
-      assert.ok(actual.includes(asset), 'Dashboard asset is missing');
+    for (const asset of addedAssets) {
+      assert.ok(actual.includes(asset), 'Workspace asset is missing');
       actual = actual.replace(asset, '');
     }
     assert.ok(old.exports(options) === actual, 'Other rendered assets or desktop options changed');

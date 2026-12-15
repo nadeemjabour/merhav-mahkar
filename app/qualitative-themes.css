@@ -1,0 +1,58 @@
+/* Q4 reuses the Q3 evidence and layout rules. Logical borders keep the map in reading order. */
+.qualitative-workspace [data-qual-themes] .q4-empty {
+  justify-items: start;
+  padding: 1.5rem;
+  border-inline-start: .25rem solid var(--analysis-purple);
+}
+
+.qualitative-workspace .q4-tree {
+  padding-inline-start: 1.1rem;
+  border-inline-start: 2px solid var(--analysis-line);
+}
+
+.qualitative-workspace .q4-node {
+  --indent: calc(var(--level) * min(1.2rem, 2.5cqi));
+  margin-inline-start: var(--indent);
+  position: relative;
+  border-inline-start: .25rem solid var(--analysis-purple);
+}
+
+.qualitative-workspace .q4-node::before {
+  content: "";
+  position: absolute;
+  inset-inline-end: 100%;
+  inset-block-start: 1.6rem;
+  inline-size: calc(1.35rem + var(--indent));
+  border-block-start: 2px solid var(--analysis-line);
+}
+
+.qualitative-workspace .q4-parent {
+  color: var(--analysis-accent-ink);
+  font-weight: 650;
+}
+
+.qualitative-workspace :is(.q4-stats,.q4-links) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+  min-inline-size: 0;
+}
+
+.qualitative-workspace .q4-stats {
+  color: var(--analysis-muted);
+  padding-block: .65rem;
+  border-block: 1px solid var(--analysis-line);
+}
+
+.qualitative-workspace .q4-stats strong {
+  color: var(--analysis-accent-ink);
+}
+
+.qualitative-workspace [data-qual-themes] .q3-line > label:has(select) {
+  flex: 1 1 15rem;
+}
+
+.qualitative-workspace [data-qual-themes] [data-q4-entry]:has(option[value="contradiction"]:checked) {
+  border-inline-start: .25rem solid var(--analysis-purple);
+}

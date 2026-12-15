@@ -16,8 +16,17 @@ out +=
 for (const name of [
   'file-versions',
   'qualitative-setup',
+  'transcript-review',
   'qualitative-interviews',
+  'qualitative-coding',
+  'category-matrix',
+  'qualitative-categories',
+  'theme-evidence',
+  'qualitative-themes',
   'research-links',
+  'report-model',
+  'qualitative-reports',
+  'qualitative-word',
   'conversation-storage',
   'workspace-actions',
   'chapter-structure',
@@ -35,7 +44,7 @@ for (const name of [
   let source = fs.readFileSync(path.join(base, name + '.cjs'), 'utf8');
   // The hosted bundle already contains these exact libraries. Keep Node's local
   // bundle loader (and its filesystem access) outside the Worker.
-  if (name === 'word' || name === 'analysis-report')
+  if (name === 'word' || name === 'analysis-report' || name === 'qualitative-word')
     source = source
       .replaceAll("require('./document-libraries.cjs').docx", 'docx')
       .replaceAll("require('./document-libraries.cjs').JSZip", 'JSZip');

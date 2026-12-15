@@ -8,6 +8,10 @@ import type {
   Upload,
   Reassign,
 } from '../contracts/runtime.js';
+import type { CodingSave } from '../contracts/qualitative-coding.js';
+import type { CategorySave } from '../contracts/qualitative-categories.js';
+import type { ThemeSave } from '../contracts/qualitative-themes.js';
+import type { ReportSave, ReportExport } from '../contracts/qualitative-reports.js';
 import type { InterviewQuery, ImportRequest, VersionRequest } from '../contracts/qualitative.js';
 import type { DocumentLanguage } from '../contracts/documents.js';
 const http: typeof import('node:http') = require('node:http'),
@@ -19,8 +23,14 @@ if (fs.existsSync('.env.local')) process.loadEnvFile('.env.local');
 const renderWorkspace: (options: {
   legacyInterface: boolean;
   writingDraftScope: string;
+  approvalAccount?: string;
   localChatSpeech: boolean;
 }) => string = require('./render-workspace.cjs');
+const coding:typeof import('./qualitative-coding.cjs') = require('./qualitative-coding.cjs');
+const categorization:typeof import('./qualitative-categories.cjs') = require('./qualitative-categories.cjs');
+const thematic:typeof import('./qualitative-themes.cjs') = require('./qualitative-themes.cjs');
+const reporting:typeof import('./qualitative-reports.cjs') = require('./qualitative-reports.cjs');
+const qualitativeWord:typeof import('./qualitative-word.cjs') = require('./qualitative-word.cjs');
 const qualitativeInterviews: typeof import('./qualitative-interviews.cjs') = require('./qualitative-interviews.cjs');
 const { validateStudyLinks }: typeof import('./research-links.cjs') = require('./research-links.cjs');
 const validateConversations: typeof import('./conversation-storage.cjs').validateConversations =
@@ -373,6 +383,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { redirect: '/auth/login' });
     }
     let writingDraftScope = '';
+    let approvalAccount: string | undefined;
     if (u.pathname.startsWith('/auth/') || authenticationConfigured) {
       const origin = 'http://' + req.headers.host;
       const request = new Request(new URL(req.url!, origin), {
@@ -385,8 +396,9 @@ const server = http.createServer(async (req, res) => {
       const response = await (await authHandler)(request);
       const cookieHeaders = response.headers.getSetCookie();
       writingDraftScope = response.headers.get('X-Writing-Draft-Scope') || '';
+      approvalAccount = response.headers.get('X-Q0-Account-Ref') ?? undefined;
       for (const [name, value] of response.headers)
-        if (!['set-cookie', 'content-type', 'x-writing-draft-scope'].includes(name))
+        if (!['set-cookie', 'content-type', 'x-writing-draft-scope', 'x-q0-account-ref'].includes(name))
           res.setHeader(name, value);
       if (cookieHeaders.length) res.setHeader('Set-Cookie', cookieHeaders);
       if (
@@ -415,6 +427,7 @@ const server = http.createServer(async (req, res) => {
         renderWorkspace({
           legacyInterface,
           writingDraftScope,
+          approvalAccount,
           localChatSpeech: process.platform === 'win32',
         }),
       );
@@ -507,6 +520,63 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && u.pathname === '/api/state')
       return json(res, 200, { ...read(), storage: folder });
+    if (u.pathname === '/api/qualitative-coding') {
+      try {
+        if (req.method==='GET') return json(res,200,coding.read(read(),{paperId:u.searchParams.get('paperId') || '',versionId:u.searchParams.get('versionId') || ''}));
+        if (req.method!=='POST') return json(res,405,{error:'פעולה לא נתמכת'});
+        const input=await body<CodingSave>(req);
+        const state=read();
+        coding.save(state,input,new Date().toISOString(),approvalAccount);
+        const saved=save(state,state.rev);
+        return json(res,200,{state:saved,...coding.read(saved,{paperId:input.paperId})});
+      } catch (error) {
+        return json(res,(error as RequestError).status || 400,{error:(error as RequestError).message});
+      }
+    }
+    if (u.pathname === '/api/qualitative-categories') {
+      try {
+        if (req.method==='GET') return json(res,200,categorization.read(read(),{paperId:u.searchParams.get('paperId') || '',versionId:u.searchParams.get('versionId') || ''}));
+        if (req.method!=='POST') return json(res,405,{error:'פעולה לא נתמכת'});
+        const input=await body<CategorySave>(req);
+        const state=read();
+        categorization.save(state,input,new Date().toISOString(),approvalAccount);
+        const saved=save(state,state.rev);
+        return json(res,200,{state:saved,...categorization.read(saved,{paperId:input.paperId})});
+      } catch (error) {
+        return json(res,(error as RequestError).status || 400,{error:(error as RequestError).message});
+      }
+    }
+    if (u.pathname === '/api/qualitative-themes') {
+      try {
+        if (req.method==='GET') return json(res,200,thematic.read(read(),{paperId:u.searchParams.get('paperId') || '',versionId:u.searchParams.get('versionId') || ''}));
+        if (req.method!=='POST') return json(res,405,{error:'פעולה לא נתמכת'});
+        const input=await body<ThemeSave>(req);
+        const state=read();
+        thematic.save(state,input,new Date().toISOString(),approvalAccount);
+        const saved=save(state,state.rev);
+        return json(res,200,{state:saved,...thematic.read(saved,{paperId:input.paperId})});
+      } catch (error) {
+        return json(res,(error as RequestError).status || 400,{error:(error as RequestError).message});
+      }
+    }
+    if (u.pathname === '/api/qualitative-reports') {
+      try {
+        if (req.method==='GET') return json(res,200,reporting.read(read(),{paperId:u.searchParams.get('paperId') || '',versionId:u.searchParams.get('versionId') || ''}));
+        if (req.method!=='POST') return json(res,405,{error:'פעולה לא נתמכת'});
+        const input=await body<ReportSave | ReportExport>(req);
+        const state=read();
+        if (input.action==='export') {
+          const bytes=await qualitativeWord.generate(state,input);
+          res.writeHead(200,qualitativeWord.headers(input));
+          return res.end(bytes);
+        }
+        reporting.save(state,input,new Date().toISOString(),approvalAccount);
+        const saved=save(state,state.rev);
+        return json(res,200,{state:saved,...reporting.read(saved,{paperId:input.paperId})});
+      } catch (error) {
+        return json(res,(error as RequestError).status || 400,{error:(error as RequestError).message});
+      }
+    }
     if (u.pathname === '/api/qualitative-interviews') {
       if (req.method === 'GET')
         return json(
@@ -518,7 +588,7 @@ const server = http.createServer(async (req, res) => {
         const input = await body<ImportRequest | VersionRequest>(req),
           state = read();
         try {
-          const changed = qualitativeInterviews.save(state, input, new Date().toISOString());
+          const changed = qualitativeInterviews.save(state, input, new Date().toISOString(), approvalAccount);
           const saved = changed ? save(state, state.rev) : state;
           return json(res, 200, {
             state: saved,
@@ -540,7 +610,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && u.pathname === '/api/workspace') {
       let b = await body(req),
         s = read();
-      require('./workspace-actions.cjs')(s, b);
+      require('./workspace-actions.cjs')(s, b, approvalAccount);
       return json(res, 200, save(s, s.rev));
     }
     if (req.method === 'POST' && u.pathname === '/api/draft') {
@@ -569,6 +639,10 @@ const server = http.createServer(async (req, res) => {
       }
       require('./qualitative-setup.cjs').preserveOnStateSave(old, s);
       qualitativeInterviews.preserveOnStateSave(old, s);
+      coding.preserveOnStateSave(old,s);
+      categorization.preserveOnStateSave(old,s);
+      thematic.preserveOnStateSave(old,s);
+      reporting.preserveOnStateSave(old,s);
       log(s, 'נשמר עדכון');
       return json(res, 200, save(s, b.rev));
     }
@@ -765,6 +839,10 @@ const server = http.createServer(async (req, res) => {
       const zip = await JSZip.loadAsync(payload);
       let s: RuntimeState = JSON.parse(await zip.file('state.json')!.async('string'));
       qualitativeInterviews.validateBackup(s);
+      coding.validateBackup(s);
+      categorization.validateBackup(s);
+      thematic.validateBackup(s);
+      reporting.validateBackup(s);
       for (const k of Object.keys(blank())) if (!Array.isArray(s[k])) throw Error('גיבוי לא תקין');
       const old = read(),
         manifest = zip.file('backup.json')
@@ -779,7 +857,13 @@ const server = http.createServer(async (req, res) => {
         ),
       ];
       validateConversations(restoredChats, s, scope ? manifest.paperId : undefined);
-      if (scope) s = require('./paper-backup.cjs').mergePaperBackup(old, s, manifest.paperId);
+      if (scope) {
+        s = require('./paper-backup.cjs').mergePaperBackup(old, s, manifest.paperId);
+        coding.validateBackup(s);
+        categorization.validateBackup(s);
+        thematic.validateBackup(s);
+        reporting.validateBackup(s);
+      }
       validateStudyLinks(s, old);
       const staged: [string, Buffer][] = [];
       for (const f of incomingFiles) {

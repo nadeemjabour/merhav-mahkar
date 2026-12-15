@@ -1,3 +1,6 @@
+import type {ThemeState} from './qualitative-themes.js';
+import type {ReportRegister} from './qualitative-reports.js';
+
 // Projections describe the fields used by each operation. Callers keep their original records.
 export interface StudyReference {
   id?: string;
@@ -6,7 +9,7 @@ export interface StudyReference {
   chapterId?: string;
 }
 export type StudyCollection = 'chapters' | 'tasks' | 'notes' | 'files' | 'deletedFiles' | 'tools'
-  | 'sources' | 'opportunities' | 'submissions' | 'requirements' | 'analyses' | 'qualitativeInterviews';
+  | 'sources' | 'opportunities' | 'submissions' | 'requirements' | 'analyses' | 'qualitativeInterviews' | 'qualitativeCoding' | 'qualitativeCategories' | 'qualitativeThemes' | 'qualitativeReports';
 export type StudyLinks = {papers: {id:string}[]} & Partial<Record<StudyCollection,StudyReference[]>>;
 export interface Attachment extends StudyReference {
   deletedAt?:string; format?:string;
@@ -85,7 +88,7 @@ export interface StorageEvent {
   id:string; date:string; message:string; paperId?:string;
   createdAt?:string; important?:boolean; manual?:boolean; type?:string;
 }
-export type RecordKind = 'papers' | Exclude<StudyCollection,'files'|'deletedFiles'|'qualitativeInterviews'>;
+export type RecordKind = 'papers' | Exclude<StudyCollection,'files'|'deletedFiles'|'qualitativeInterviews'|'qualitativeCoding'|'qualitativeCategories'|'qualitativeThemes'|'qualitativeReports'>;
 export type RecordState = Record<RecordKind, StoredRecord[]> & {
   papers:StoredPaper[];
   chapters:OutlineChapter[];
@@ -131,3 +134,7 @@ export interface BackupRecord extends StoredRecord {
 }
 export type BackupKey = StudyCollection | 'papers' | 'activity' | 'drafts' | 'conversations' | 'legacySnapshots';
 export type PaperArchive = Record<BackupKey,BackupRecord[]> & {rev:number};
+
+export interface ReportState extends ThemeState {
+  sources?:StoredRecord[]; chapters?:StudyReference[]; qualitativeReports?:ReportRegister[];
+}

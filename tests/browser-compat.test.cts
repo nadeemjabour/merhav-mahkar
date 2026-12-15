@@ -55,15 +55,26 @@ test('Q0 save and approval messages use the interface language and keep the orig
   for (const language of ['he', 'en', 'ar'] as const) {
     const feedback = { textContent: '', hidden: true };
     const fields = { disabled: false };
+    let focused = '';
+    let hint = '';
+    const card = {querySelector: (selector:string) => ({
+      setAttribute() {},
+      focus() { focused = selector; },
+      scrollIntoView() {},
+      closest: () => ({append: (node:{textContent:string}) => { hint = node.textContent; }}),
+    })};
     const form = {
-      querySelector: (s: string) => s === '[data-qual-feedback]' ? feedback : fields,
+      querySelector: (s: string) => s === '[data-qual-feedback]' ? feedback :
+        s === '.qualitative-form-fields' ? fields : s.startsWith('[data-qual-item=') ? card : null,
       isConnected: true,
     };
     const titleElement = { dataset: {}, style: { setProperty() {} }, toggleAttribute() {} };
     const toasts: string[] = [];
     let requested = false;
     const context = vm.createContext({
+      CSS: {escape: (s:string) => s},
       document: {
+        createElement: () => ({setAttribute() {}}),
         readyState: 'loading',
         documentElement: titleElement,
         querySelector: () => null,
@@ -95,6 +106,16 @@ test('Q0 save and approval messages use the interface language and keep the orig
     }
     await vm.runInContext('saveQualitativeWorkspace(form,paper,true)', context);
     assert.equal(feedback.textContent, context.uiText(setup.validationMessages.wordingAndRationale));
+    assert.equal(focused,'[data-qual-field="rationale"]');
+    const item = vm.runInContext('qualitativeDrafts.get(paper.id).draft.items[0]', context);
+    Object.assign(item,{classification:'qualitative',rationale:'Experiences',requiredEvidence:'Notes',scope:'partial'});
+    await vm.runInContext('saveQualitativeWorkspace(form,paper,true)', context);
+    assert.equal(focused,'[data-qual-field="availableEvidence"]');
+    assert.equal(hint,context.uiText(setup.validationMessages.availableEvidence));
+    item.availableEvidence = 'Planned observation';
+    await vm.runInContext('saveQualitativeWorkspace(form,paper,true)', context);
+    assert.equal(focused,'[data-qual-field="confirmEvidence"]');
+    assert.equal(hint,context.uiText(setup.validationMessages.confirmEvidence));
     assert.equal(requested, false);
     await vm.runInContext('saveQualitativeWorkspace(form,paper,false)', context);
     assert.equal(requested, true);

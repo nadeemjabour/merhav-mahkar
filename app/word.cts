@@ -48,7 +48,7 @@ export = async function word(p: ExportStudy, chapters: readonly OutlineChapter[]
   function para(text: string, heading?: string | null) {
     return new Paragraph({
       ...(rtl ? { bidirectional: true } : {}),
-      alignment: rtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
+      alignment: rtl ? AlignmentType.START : AlignmentType.LEFT,
       heading,
       spacing: { line, after: 120 },
       children: runs(text),

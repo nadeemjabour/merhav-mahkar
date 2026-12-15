@@ -57,7 +57,7 @@ interface ResearchRecognition {
   abort():void;
 }
 interface InterviewRoute {interviewId?:string; versionId?:string; segmentId?:string}
-interface NavigationOptions {statisticsPlanId?:string; interviews?:InterviewRoute | null}
+interface NavigationOptions {reports?:boolean; themes?:boolean; categories?:boolean; coding?:boolean; statisticsPlanId?:string; interviews?:InterviewRoute | null}
 interface HostedStatistics {
  selectStage(target:string):void;
  studyId():string;
@@ -71,6 +71,12 @@ type QItem = import('../qualitative.js').SetupItem;
 type InterviewResult = import('../qualitative.js').InterviewResult;
 type InterviewSummary = import('../qualitative.js').InterviewSummary;
 type Transcript = import('../qualitative.js').Transcript;
-type TranscriptDraft = Pick<Transcript,'memo' | 'segments'>;
+type TranscriptDraft = Pick<Transcript,'memo' | 'segments'> & {
+  summary:string; researcherName:string; reviewedAll:boolean;
+};
 type InterviewSegment = import('../qualitative.js').Segment;
+declare const CategoryMatrix:typeof import('../../app/category-matrix.cjs');
+declare const ThemeReview:typeof import('../../app/theme-evidence.cjs');
+declare const ReportModel:typeof import('../../app/report-model.cjs');
+declare const TranscriptReview:typeof import('../../app/transcript-review.cjs');
 declare const QualitativeSetup:typeof import('../../app/qualitative-setup.cjs');

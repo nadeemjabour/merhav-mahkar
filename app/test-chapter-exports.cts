@@ -53,6 +53,7 @@ const { createTestDirectory } = require('../tests/helpers/isolation.cjs');
     assert.ok(document.includes(empty));
     assert.ok(document.includes('w:val="' + tag + '"'));
     assert.equal(/<w:bidi\b/.test(document), rtl);
+    assert.ok(document.includes('<w:jc w:val="' + (rtl ? 'start' : 'left') + '"'));
   }
   assert.deepEqual({ papers: s.papers, chapters: s.chapters }, original);
   await assert.rejects(run('md', 'unknown'));

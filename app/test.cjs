@@ -110,6 +110,142 @@ const persist = (s) => api('/api/state', { state: s, rev: s.rev });
             checked: '2026-10-31',
         });
         s = await persist(s);
+        const setup = require('./qualitative-setup.cjs');
+        const draft = setup.createDraft(s.papers[0]);
+        const question = setup.newItem('question', '  מה השתנה؟  ');
+        draft.items.push(question);
+        const setupRequest = { action: 'save-qualitative-setup', paperId: 'p1', draft, expectedRevision: 0, approve: false };
+        const wrongStudy = await api('/api/workspace', { ...setupRequest, paperId: 'p2' }, false);
+        assert.equal(wrongStudy.error, setup.validationMessages.wrongStudy);
+        s = await api('/api/workspace', setupRequest);
+        const stored = s.papers[0].qualitativeSetup;
+        assert.deepEqual(stored.current.items, [question]);
+        Object.assign(question, { classification: 'qualitative', rationale: 'Experience', requiredEvidence: 'Observations', scope: 'complete' });
+        Object.assign(draft.method, { name: 'narrative', justification: 'Compare accounts' });
+        const approval = { ...setupRequest, expectedRevision: 1, approve: true };
+        const blank = await api('/api/workspace', approval, false);
+        assert.equal(blank.error, setup.validationMessages.availableEvidence);
+        question.availableEvidence = 'Planned session';
+        const planned = await api('/api/workspace', approval, false);
+        assert.equal(planned.error, setup.validationMessages.confirmEvidence);
+        const afterErrors = await api('/api/state');
+        assert.equal(afterErrors.rev, s.rev);
+        assert.deepEqual(afterErrors.papers[0].qualitativeSetup, stored);
+        assert.equal(afterErrors.papers[1].qualitativeSetup, undefined);
+        question.availableEvidence = '  Synthetic observation 1  ';
+        const confirmed = { ...approval, confirmedEvidence: [question.id], researcherName: '  باحث · א  ' };
+        const incomplete = await api('/api/workspace', confirmed, false);
+        assert.equal(incomplete.error, setup.validationMessages.approach);
+        Object.assign(draft.method, {
+            approach: 'inductive', depth: 'not-applicable', adaptation: '  Preserve the sequence of each account  ',
+        });
+        const noReason = await api('/api/workspace', confirmed, false);
+        assert.equal(noReason.error, setup.validationMessages.depthReason);
+        draft.method.depthReason = '  נשמור את רצף הסיפור · سنحافظ على تسلسل السرد  ';
+        const noContext = await api('/api/workspace', confirmed, false);
+        assert.equal(noContext.error, setup.validationMessages.openIssues);
+        assert.deepEqual((await api('/api/state')).papers[0].qualitativeSetup, stored);
+        draft.context.openIssues = 'Synthetic trial only. No conclusions about other settings.';
+        const anonymous = await api('/api/workspace', { ...confirmed, researcherName: ' ', approvedBy: { source: 'account', reference: 'fake' } }, false);
+        assert.equal(anonymous.error, setup.validationMessages.researcherName);
+        s = await api('/api/workspace', confirmed);
+        const approvedSetup = s.papers[0].qualitativeSetup;
+        assert.equal(approvedSetup.current.status, 'approved');
+        assert.deepEqual(approvedSetup.current.items, [question]);
+        assert.deepEqual(approvedSetup.current.method, draft.method);
+        assert.deepEqual(approvedSetup.current.approvedBy, { source: 'self', name: 'باحث · א' });
+        assert.equal(approvedSetup.current.context.openIssues, draft.context.openIssues);
+        assert.deepEqual(approvedSetup.current.confirmedEvidence, [question.id]);
+        const q1 = '/api/qualitative-interviews';
+        const interviewIds = { paperId: 'p1', interviewId: crypto.randomUUID() };
+        const sourceText = '  [غير واضح] דוגמה  ';
+        const q1Read = q1 + '?' + new URLSearchParams(interviewIds);
+        const imported = await api(q1, { ...interviewIds, action: 'import', participantCode: 'P01', date: '', language: 'ar/he',
+            sourceText, consent: true, source: { kind: 'recording', recordingCode: 'R01', restrictions: 'Synthetic only' } });
+        const version = { ...interviewIds, action: 'save-version', expectedRevision: 1, approve: true,
+            setupVersionId: approvedSetup.current.id, reviewedAll: true, summary: 'Translated synthetic case', memo: 'Read in full',
+            segments: [{ ...imported.interview.selected.segments[0], review: false, reviewNote: 'Kept marker', speaker: 'unknown',
+                    translation: '[unclear] example', translationLanguage: 'English' }] };
+        assert.equal((await api(q1, version, false)).error, setup.validationMessages.researcherName);
+        const confirmedInterview = await api(q1, { ...version, researcherName: 'BB' });
+        assert.equal(confirmedInterview.interview.readyForCoding, true);
+        assert.deepEqual(confirmedInterview.interview.selected.approvedBy, { source: 'self', name: 'BB' });
+        assert.equal(confirmedInterview.state.qualitativeInterviews, undefined);
+        assert.doesNotMatch(JSON.stringify(await api(q1 + '?paperId=p1')), /Kept marker|Translated synthetic case|Synthetic only/);
+        const q2 = '/api/qualitative-coding';
+        const q2Read = q2 + '?paperId=p1';
+        const eligible = await api(q1, { ...version, expectedRevision: 2, researcherName: 'BB',
+            segments: [{ ...version.segments[0], speaker: 'participant' }] });
+        const reference = { interviewId: interviewIds.interviewId, versionId: eligible.interview.selected.id };
+        const term = { id: crypto.randomUUID(), name: 'Local coding', definition: 'Synthetic definition', inclusion: 'Use', exclusion: 'Omit' };
+        const record = { ...reference, id: crypto.randomUUID(), segmentId: version.segments[0].id, participantCode: 'P01', codeId: term.id,
+            start: sourceText.indexOf('דוגמה'), end: sourceText.indexOf('דוגמה') + 5, quote: 'דוגמה', observation: 'ordinary',
+            itemIds: [question.id], emergent: false, context: 'Synthetic context', rationale: 'Explicit example', alternatives: '', notes: '' };
+        const submission = { action: 'submit', paperId: 'p1', expectedRevision: 0, draft: { setupVersionId: approvedSetup.current.id,
+                sources: [reference], codes: [term], assignments: [record], skipped: [], memo: 'Confidential analysis' } };
+        const toReview = await api(q2, submission);
+        assert.equal(toReview.selected.status, 'in-review');
+        const approvedCoding = await api(q2, { action: 'approve', paperId: 'p1', expectedRevision: 1, versionId: toReview.selected.id,
+            researcherName: 'RC', reviewedByHuman: true, note: 'Reviewed locally' });
+        assert.deepEqual(approvedCoding.selected.decision.actor, { source: 'self', name: 'RC' });
+        assert.equal(approvedCoding.state.qualitativeCoding, undefined);
+        assert.equal((await api(q2Read)).readyForCategories, true);
+        assert.equal((await api(q2 + '?paperId=p2')).selected, undefined);
+        const q3 = '/api/qualitative-categories';
+        const q3Read = q3 + '?paperId=p1';
+        const q3Submission = { paperId: 'p1', action: 'submit', expectedRevision: 0, draft: {
+                codingVersionId: approvedCoding.selected.id, adaptation: 'Private local reasoning', unplaced: [],
+                categories: [{ id: crypto.randomUUID(), name: 'Local grouping', definition: 'Example', inclusion: 'Present', exclusion: 'Other',
+                        rationale: 'Reviewed', itemIds: [question.id], emergent: false, codeIds: [term.id],
+                        evidence: [{ assignmentId: record.id, role: 'support' }], gaps: [] }]
+            } };
+        const q3Review = await api(q3, q3Submission);
+        assert.equal(q3Review.selected.status, 'in-review');
+        const approvedCategories = await api(q3, { action: 'approve', paperId: 'p1', expectedRevision: 1, versionId: q3Review.selected.id,
+            researcherName: 'Local', reviewedByHuman: true, note: 'Verified' });
+        assert.deepEqual(approvedCategories.selected.decision.actor, { source: 'self', name: 'Local' });
+        assert.equal(approvedCategories.state.qualitativeCategories, undefined);
+        assert.equal((await api(q3Read)).readyForThemes, true);
+        assert.equal((await api(q3 + '?paperId=p2')).selected, undefined);
+        const q4 = '/api/qualitative-themes';
+        const q4Read = q4 + '?paperId=' + 'p1';
+        const group = approvedCategories.selected.categories[0];
+        const q4Submission = { paperId: 'p1', action: 'submit', expectedRevision: 0, draft: {
+                categoryVersionId: approvedCategories.selected.id, corpusReview: 'Confidential dataset review', refinement: 'Kept the central idea',
+                reviewedInterviewIds: approvedCategories.source.interviews.map((s) => s.interviewId),
+                themes: [{ id: crypto.randomUUID(), kind: 'theme', title: 'Returning', parentId: '', parentReason: '', concept: 'Continuity',
+                        meaning: 'Returning matters', inclusion: 'Explicit return', exclusion: 'Departure', categoryIds: [group.id],
+                        itemIds: group.itemIds, emergent: group.emergent, relevance: 'Reported experience', coherence: 'Shared account',
+                        distinction: 'Separate from departure', countercases: 'Considered exceptions', alternatives: 'Nostalgia', limitations: 'Small sample',
+                        evidence: [{ categoryId: group.id, assignmentId: group.evidence[0].assignmentId, role: 'support', reason: '' }] }]
+            } };
+        const themeReview = await api(q4, q4Submission);
+        const approvedThemes = await api(q4, { action: 'approve', paperId: 'p1', expectedRevision: 1, versionId: themeReview.selected.id,
+            researcherName: 'Local', reviewedByHuman: true, note: 'Checked dataset' });
+        assert.deepEqual(approvedThemes.selected.decision.actor, { source: 'self', name: 'Local' });
+        assert.equal(approvedThemes.state.qualitativeThemes, undefined);
+        assert.equal((await api(q4Read)).readyForInterpretation, true);
+        assert.equal((await api(q4 + '?paperId=p2')).selected, undefined);
+        const q5 = '/api/qualitative-reports';
+        const q5Read = q5 + '?paperId=p1';
+        const reportDraft = require('../tests/helpers/reports.cjs').example((await api(q5Read)).source);
+        const sentReport = await api(q5, { paperId: 'p1', action: 'submit', expectedRevision: 0, draft: reportDraft });
+        const approvedReport = await api(q5, { action: 'approve', paperId: 'p1', expectedRevision: 1, versionId: sentReport.selected.id,
+            researcherName: 'Local', reviewedByHuman: true, publicationReviewed: true, note: 'Reviewed both copies' });
+        assert.deepEqual(approvedReport.selected.decision.actor, { source: 'self', name: 'Local' });
+        assert.equal(approvedReport.state.qualitativeReports, undefined);
+        assert.equal((await api(q5Read)).approved, true);
+        assert.equal((await api(q5 + '?paperId=p2')).selected, undefined);
+        const reportDownload = await fetch(base + q5, { method: 'POST', headers: { cookie, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'export', paperId: 'p1', expectedRevision: 2, versionId: approvedReport.selected.id,
+                confirmed: true, language: 'ar', audience: 'publication' }) });
+        assert.equal(reportDownload.status, 200);
+        assert.match(reportDownload.headers.get('Cache-Control') || '', /no-store/);
+        const reportFiles = await JSZip.loadAsync(await reportDownload.arrayBuffer());
+        const reportXML = await reportFiles.file('word/document.xml').async('string');
+        assert.match(reportXML, /Anonymous example/);
+        assert.doesNotMatch(reportXML, /Private sample/);
+        s = approvedReport.state;
         let conflict = await api('/api/state', { state: s, rev: s.rev - 1 }, false);
         assert.match(conflict.error, /השתנו/);
         for (let i = 1; i <= 2; i++)
@@ -235,6 +371,13 @@ const persist = (s) => api('/api/state', { state: s, rev: s.rev });
         let scopedBuffer = Buffer.from(await scopedResponse.arrayBuffer()), scopedZip = await JSZip.loadAsync(scopedBuffer), scopedState = JSON.parse(await scopedZip.file('state.json').async('string')), manifest = JSON.parse(await scopedZip.file('backup.json').async('string'));
         assert.equal(manifest.scope, 'paper');
         assert.equal(scopedState.papers.length, 1);
+        assert.equal(scopedState.qualitativeInterviews.length, 1);
+        assert.deepEqual(scopedState.qualitativeInterviews[0].current, eligible.interview.selected);
+        assert.deepEqual(scopedState.qualitativeInterviews[0].history[0], confirmedInterview.interview.selected);
+        assert.deepEqual(scopedState.qualitativeCoding[0].current, approvedCoding.selected);
+        assert.deepEqual(scopedState.qualitativeReports[0].current, approvedReport.selected);
+        assert.deepEqual(scopedState.qualitativeThemes[0].current, approvedThemes.selected);
+        assert.deepEqual(scopedState.qualitativeCategories[0].current, approvedCategories.selected);
         assert.equal(scopedState.papers[0].id, 'p1');
         assert.ok(scopedState.files.every((f) => f.paperId === 'p1' || !f.paperId));
         assert.equal(scopedState.conversations.length, 1);
@@ -273,6 +416,24 @@ const persist = (s) => api('/api/state', { state: s, rev: s.rev });
         await open();
         let fresh = await api('/api/state');
         assert.equal(fresh.papers.length, 3);
+        assert.deepEqual(fresh.papers[0].qualitativeSetup, approvedSetup);
+        assert.equal(fresh.qualitativeInterviews, undefined);
+        const restoredInterview = (await api(q1Read)).interview;
+        assert.deepEqual(restoredInterview, eligible.interview);
+        assert.deepEqual((await api(q2Read)).selected, approvedCoding.selected);
+        assert.equal(fresh.qualitativeCoding, undefined);
+        assert.equal(fresh.qualitativeReports, undefined);
+        assert.deepEqual((await api(q5Read)).selected, approvedReport.selected);
+        assert.equal((await fetch(base + q5Read)).status, 403);
+        assert.equal(fresh.qualitativeThemes, undefined);
+        assert.deepEqual((await api(q4Read)).selected, approvedThemes.selected);
+        assert.equal((await fetch(base + q4Read)).status, 403);
+        assert.equal(fresh.qualitativeCategories, undefined);
+        assert.deepEqual((await api(q3Read)).selected, approvedCategories.selected);
+        assert.equal((await fetch(base + q3Read)).status, 403);
+        assert.equal((await fetch(base + q2Read)).status, 403);
+        assert.equal(restoredInterview.sourceText, sourceText);
+        assert.equal((await fetch(base + q1Read)).status, 403);
         assert.equal(fresh.chapters[0].content, s.chapters[0].content);
         assert.equal(fresh.files.length, s.files.length);
         assert.equal(fresh.drafts[0].data.content, 'טיוטה אוטומטית');

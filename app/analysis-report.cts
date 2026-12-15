@@ -57,14 +57,20 @@ export = async function analysisReport(data: AnalysisReport) {
   const blue = '384968',
     berry = '9D5068',
     border = { style: 'single', size: 1, color: 'CBD6E5' };
+  // Preserve the original layout for callers that omit the language.
+  const explicitLayout = data.reportLanguage !== undefined;
   const paragraphDirection = rtl
-    ? { bidirectional: true, alignment: AlignmentType.RIGHT }
+    ? { bidirectional: true, alignment: explicitLayout ? AlignmentType.START : AlignmentType.RIGHT }
     : { alignment: AlignmentType.LEFT };
   const runDirection = {
     font,
     language: { value: tag, eastAsia: tag, bidirectional: tag },
     ...(rtl ? { rightToLeft: true } : {}),
   };
+  // David may substitute dots for Arabic in mixed-script Hebrew headings.
+  const runFor = (value: unknown) => data.reportLanguage === 'he' && /\p{Script=Arabic}/u.test(String(value))
+    ? { ...runDirection, font: 'Arial' }
+    : runDirection;
   const p = (
     text: unknown,
     {
@@ -81,7 +87,7 @@ export = async function analysisReport(data: AnalysisReport) {
       children: [
         new TextRun({
           text: String(text ?? '—'),
-          ...runDirection,
+          ...runFor(text),
           size,
           bold,
           color,
@@ -108,8 +114,9 @@ export = async function analysisReport(data: AnalysisReport) {
                       children: [
                         new TextRun({
                           text: String(value ?? '—'),
-                          ...runDirection,
-                          size: i === 0 ? 22 : 20,
+                          ...runFor(value),
+                          size: explicitLayout && headers.length >= 8 ? 18 : i === 0 ? 22 : 20,
+                          ...(explicitLayout && headers.length >= 8 ? { sizeComplexScript: 18 } : {}),
                           bold: i === 0,
                           color: i === 0 ? 'FFFFFF' : '29364B',
                         }),
@@ -535,7 +542,7 @@ export = async function analysisReport(data: AnalysisReport) {
       {
         properties: {
           page: {
-            orientation: PageOrientation.LANDSCAPE,
+            ...(explicitLayout ? { size: { orientation: PageOrientation.LANDSCAPE } } : {}),
             margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 },
           },
         },

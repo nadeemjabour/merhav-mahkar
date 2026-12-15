@@ -2,6 +2,8 @@
 
 [Master Plan v1.1](docs/MASTER_PLAN.md) defines the frozen feature scope, M00–M08 sequence, acceptance criteria and progressive TypeScript approach. The [approval record](APPROVALS.md) identifies the milestones authorized so far.
 
+[Researcher guide and examples](docs/RESEARCHER-GUIDE.md) · [ChatGPT and Claude access checks](docs/MCP-USER-CHECKS.md)
+
 | Milestone | Project record |
 | --- | --- |
 | M00 | [Decisions](docs/DECISION_REGISTER.md), [Aurora and languages](docs/DESIGN_SYSTEM.md), [existing features](docs/FEATURE_INVENTORY.md), [qualitative requirements](docs/QUALITATIVE_REQUIREMENTS.md), [security](docs/SECURITY.md) |
@@ -11,7 +13,7 @@
 | M03 | [Aurora implementation and verification](docs/M03-AURORA.md) |
 | M04 | [Existing research management, verification and sample project](docs/M04-RESEARCH-MANAGEMENT.md) |
 | M04.1 | **Merged and verified** · [Wave 9 verification](docs/milestones/M04.1/WAVE-9.md) · [Conversion register](docs/milestones/M04.1/conversion.csv) · [System map and TypeScript conversion plan](docs/milestones/M04.1/README.md) · [Files](docs/milestones/M04.1/files.csv) · [Dependencies](docs/milestones/M04.1/dependencies.csv) |
-| M04.2 | **Current** · [Implementation and verification](docs/milestones/M04.2/README.md) · [Three-language interface and export acceptance](docs/MASTER_PLAN.md#m042-acceptance-before-q0-expansion) |
-| M05–M08 | [Qualitative research, quantitative validation, AI and security review, production readiness](docs/MASTER_PLAN.md#4-canonical-milestone-sequence) |
+| M04.2 | **Local review** · [Implementation and verification](docs/milestones/M04.2/README.md#follow-up-results) · [Three-language interface and export acceptance](docs/MASTER_PLAN.md#m042-acceptance-before-q0-expansion) |
+| M05–M08 | [Q0 evidence](docs/Q0-REVIEW.md) · [Q0 methodology and context](docs/Q0-METHODOLOGY.md) · [Q0 approvals and changes](docs/Q0-APPROVAL.md) · [Q1 interviews and transcripts](docs/Q1-INTERVIEWS.md) · [Q2 coding](docs/Q2-CODING.md) · [Q3 categorization](docs/Q3-CATEGORIES.md) · [Q4 themes and findings](docs/Q4-THEMES.md) · [Q5 interpretation and reporting · local review](docs/Q5-REPORTS.md) · [Qualitative research, quantitative validation, AI and security review, production readiness](docs/MASTER_PLAN.md#4-canonical-milestone-sequence) |
 
 The [status record](docs/PROJECT_STATUS.md) tracks remaining verification. The [pinned source inventory](docs/MAIN_TREE.md) records the baseline used for the audit.
