@@ -11,8 +11,9 @@ Feature freeze is active. This register records conditional or deferred ideas fr
 | Tailwind/shadcn, Zod, Vitest, OpenAPI or new queues | Proposed implementation options | Audit actual need and existing tools; approve dependency/architecture choice |
 | Separate expanded mixed-methods engine | Deferred expansion | Explicit bounded scope approval; do not confuse with required mixed-question classification in Prompt 3.1 |
 | Additional statistical methods/providers/integrations | Deferred expansion | Separate scientific/product decision and acceptance criteria |
+| In-app researcher guide | Optional help for existing features | Owner review of the standalone [guide](researcher-guide.html). A Help link under More could open it in the interface language. In Research chat, distinguish saved-record questions from connector requests. Copy only, with no automatic send or new data access. |
 | Speculative commercial modules | Outside active scope | Explicit product decision after completion priorities |
 
-Automatic transcription, qualitative coding/categories/themes and evidence-based reporting already specified by Prompt 3.1 belong to M05 completion scope, not speculative additions. Their implementation, service choice and sensitive-data processing still require the relevant milestone authorization. They are not implemented by this bundle.
+[Local M05 review](Q5-REPORTS.md) now covers researcher-led coding, categories, themes and evidence-based reporting. The [interview workflow](Q1-INTERVIEWS.md) supports manual transcription with local playback. Automatic transcription remains outside this delivery. Service choice and sensitive-data processing require separate authorization.
 
-No new product ideas have been added.
+The guide is available as local documentation. Adding it to application navigation is a separate product decision.

@@ -2,6 +2,8 @@
 
 [Master Plan v1.1](docs/MASTER_PLAN.md) defines the frozen feature scope, M00–M08 sequence, acceptance criteria and progressive TypeScript approach. The [approval record](APPROVALS.md) identifies the milestones authorized so far.
 
+[Researcher guide and examples](docs/RESEARCHER-GUIDE.md) · [ChatGPT and Claude access checks](docs/MCP-USER-CHECKS.md)
+
 | Milestone | Project record |
 | --- | --- |
 | M00 | [Decisions](docs/DECISION_REGISTER.md), [Aurora and languages](docs/DESIGN_SYSTEM.md), [existing features](docs/FEATURE_INVENTORY.md), [qualitative requirements](docs/QUALITATIVE_REQUIREMENTS.md), [security](docs/SECURITY.md) |

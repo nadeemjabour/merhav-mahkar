@@ -153,6 +153,7 @@ const platform = [
   'tests/helpers/themes.cts',
   'tests/helpers/reports.cts',
   'tests/qualitative-reports.test.cts',
+  'tests/researcher-guide.test.cts',
   'tests/research-progress.test.cts',
   'tests/local-preservation.test.cts',
   'tests/adapter-migration.test.cts',
