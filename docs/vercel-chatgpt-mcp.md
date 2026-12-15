@@ -8,7 +8,9 @@ The production MCP address is `https://merhav-mahkar-wine.vercel.app/mcp`. Once 
 - A ChatGPT Business or Enterprise/Edu workspace owner or admin can publish the private connection for their workspace on the web. Enterprise/Edu admins can grant selected users permission to create connections. Personal Pro supports read/fetch connections. Confirm that the workspace can use write tools before scheduling the editor check. [ChatGPT custom MCP access](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
 - A Vercel project maintainer must set the production variables and deploy the code. Production OAuth stays pending until the client and hook are configured and the connection has been verified in ChatGPT.
 
-As of December 6, 2026, the production Supabase OAuth discovery endpoint returns HTTP 404. The connected Supabase account and CLI do not have administrator access to this project. The connected Vercel account and CLI also cannot access the owning Vercel team, `nadeem-725f`. A GitHub release can deliver the code, while a project administrator and a Vercel team member must complete the configuration below.
+**15 December 2026** · [Current access checks and remaining sign-off](MCP-USER-CHECKS.md) cover the shared workspace boundary and public discovery. The issuer’s OpenID configuration now responds to the discovery request.
+
+**Historical setup note, 6 December 2026** · The production Supabase OAuth discovery endpoint returned HTTP 404. The connected Supabase account and CLI lacked administrator access to this project. The connected Vercel account and CLI could not access the owning Vercel team, `nadeem-725f`. A GitHub release can deliver the code, while a project administrator and a Vercel team member must complete the configuration below.
 
 ## Owner setup
 
