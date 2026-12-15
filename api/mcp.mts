@@ -11,10 +11,10 @@ import {
   oauthRole,
   oauthScope,
   uuidPattern,
+  privateAccess,
 } from '../server/mcp-resource.mjs';
 
 const protocols = ['2025-11-25', '2025-06-18', '2025-03-26', '2026-07-28'];
-const roles = new Set(['viewer', 'editor', 'owner']);
 
 function tokenFrom(request: Request, config: Config) {
   const header = request.headers.get('Authorization') || '';
@@ -126,9 +126,10 @@ export function createVercelMcpHandler({
         return needsAuthorization(config);
       }
       database ??= createMcpDatabase(env);
-      const workspaceId = env.RESEARCH_WORKSPACE_ID!;
-      const role = await database.membership(workspaceId, user.id);
-      if (!roles.has(role!)) return jsonPrivate({ error: 'Workspace access required' }, 403);
+      const site = env.RESEARCH_WORKSPACE_ID!;
+      const access = privateAccess(await database.resolveWorkspace(site, user.id), site, user.id, true);
+      if (!access) return jsonPrivate({ error: 'Workspace access required' }, 403);
+      const { workspaceId, role } = access;
       const principal = { id: user.id, email: '', canWrite: role !== 'viewer' };
       return await mcp.dispatchMcp(request, principal, {
         ...stateStorage(database, workspaceId, user.id),

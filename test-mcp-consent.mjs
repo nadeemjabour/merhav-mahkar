@@ -34,7 +34,7 @@ const env = {
 };
 const request = (pathname, options) => new Request(origin + pathname, options);
 const browser = { cookie: 'rw-access=browser-token' };
-function fixture({ role = 'viewer', setup = {}, providerDetails, providerCallback, } = {}) {
+function fixture({ role = 'viewer', enabled = true, setup = {}, providerDetails, providerCallback, } = {}) {
     const calls = [];
     const handle = createHandler({
         env: { ...env, ...setup },
@@ -51,14 +51,12 @@ function fixture({ role = 'viewer', setup = {}, providerDetails, providerCallbac
             if (endpoint.pathname === '/auth/v1/token') {
                 return Response.json({ access_token: 'browser-token', refresh_token: 'refresh', expires_in: 3600 });
             }
-            if (endpoint.pathname === '/rest/v1/workspace_members') {
-                assert.equal(endpoint.searchParams.get('workspace_id'), 'eq.' + env.RESEARCH_WORKSPACE_ID);
-                assert.equal(endpoint.searchParams.get('user_id'), 'eq.' + actor.id);
+            if (endpoint.pathname === '/rest/v1/rpc/current_private_workspace') {
+                assert.deepEqual(JSON.parse(options.body), { p_site: env.RESEARCH_WORKSPACE_ID });
                 assert.equal(options.headers.get('authorization'), 'Bearer browser-token');
-                return Response.json(role ? [{ role }] : []);
+                return Response.json(role ? [{ role, user_id: actor.id, site_id: env.RESEARCH_WORKSPACE_ID,
+                        workspace_id: '10000000-0000-4000-8000-000000000002', mcp_enabled: enabled }] : []);
             }
-            if (endpoint.pathname === '/rest/v1/rpc/claim_workspace_access')
-                return new Response(null, { status: 204 });
             if (endpoint.pathname === '/auth/v1/oauth/authorizations/' + id) {
                 assert.equal(options.method, 'GET');
                 assert.equal(options.headers.Authorization, 'Bearer browser-token');
@@ -217,4 +215,11 @@ test('ChatGPT OpenID scope reaches consent for an approved researcher', async ()
     const approved = await handle(submit(await openConsent(handle)));
     assert.equal(approved.status, 303);
     assert.equal(consentWrites(calls).length, 1);
+});
+test('a web membership without MCP permission cannot start either consent flow', async () => {
+    for (const providerDetails of [details, claudeDetails]) {
+        const { handle, calls } = fixture({ enabled: false, providerDetails, setup: { MCP_CLAUDE_OAUTH_CLIENT_ID: claudeId } });
+        assert.equal((await handle(request(consent, { headers: browser }))).status, 403);
+        assert(!calls.some(call => call.url.includes('/oauth/authorizations/')));
+    }
 });

@@ -10,6 +10,8 @@ directory is `public`; all application routes are handled by
 and route configuration produces a 404, because the original build targeted
 Cloudflare Workers.
 
+**Private access rollout** · Review [the enrollment, backup and release procedure](docs/PRIVATE-WORKSPACES.md) before any deployment. The private routes require the new database functions and a reviewed assignment. Unassigned accounts remain pending.
+
 Configure the values in `.env.example` in Vercel. No service-role key is used.
 All Supabase database and Storage requests carry the signed-in user's token.
 Supabase validates the user on every request; database policies additionally
@@ -17,7 +19,8 @@ require a workspace membership. Session cookies are HttpOnly, Secure on HTTPS,
 SameSite=Lax, and responses are never cached. POST requests require the same
 origin. The original Sites migration and MCP endpoints are disabled on Vercel.
 
-Apply `supabase/migrations/20261126_runtime.sql` after the private import schema.
+The private import schema and private research-files bucket must exist first.
+Review all three [migrations](supabase/migrations) in order in an isolated test environment.
 The normalized tables retain the verified import snapshot. The existing app's
 atomic state and conversations are stored in `workspace_runtime_objects`;
 updates use optimistic concurrency so another tab's changes are not overwritten.
@@ -25,8 +28,8 @@ The app's active state is this runtime document, not the import snapshot tables.
 Private file bytes remain in `research-files`, scoped under the workspace ID.
 Seed the runtime state privately from the source backup; never commit it here.
 
-An administrator must preapprove each account in `workspace_access_grants`.
-The claim function checks the signed-in user's confirmed email in Supabase Auth.
+An administrator verifies the Supabase user UUID and enrolls a separate workspace.
+The legacy email claim is disabled. MCP also requires a workspace allowlist entry.
 Creating an account alone never grants access. Configure Supabase's Site URL and
 allowed redirect URL to the production host and `/auth/confirmed`, respectively.
 Users create their own passwords in the app and confirm their email.
@@ -48,8 +51,8 @@ app reports that setup is pending while the provider is disabled.
    `http://127.0.0.1:4327/auth/callback?flow=*`. These patterns keep the
    callback path fixed while allowing the random flow query parameter.
    Add an equivalent path on each specific preview host only when testing it.
-4. A Google account must use an email preapproved for the workspace. Google
-   sign-in does not bypass the existing membership checks.
+4. Check the verified Supabase user UUID of the Google account against the
+   approved assignment and current membership.
 
 After a real, approved account has successfully signed in with Google, set
 `GOOGLE_SIGN_IN_ONLY=true` in the local or Vercel environment and redeploy or

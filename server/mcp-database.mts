@@ -27,11 +27,15 @@ export function createMcpDatabase(env: NodeJS.ProcessEnv) {
     allowExitOnIdle: true,
   });
   pool.on('error', () => {});
+  return mcpQueries(pool);
+}
+
+export function mcpQueries(pool: Pick<InstanceType<typeof pg.Pool>, 'query'>) {
   const value = async <T,>(query: string, params: string[]): Promise<T | null> =>
     (await pool.query<{ value: T }>(query, params)).rows[0]?.value ?? null;
   return {
-    membership: (workspaceId: string, userId: string) =>
-      value<string>('select research_mcp.membership($1::uuid,$2::uuid) as value', [workspaceId, userId]),
+    resolveWorkspace: async (siteId: string, userId: string) =>
+      (await pool.query('select * from research_mcp.resolve_workspace($1::uuid,$2::uuid)', [siteId, userId])).rows,
     readState: (workspaceId: string, userId: string) =>
       value<{ etag: string; state: ResearchState }>(
         'select research_mcp.read_state($1::uuid,$2::uuid) as value',

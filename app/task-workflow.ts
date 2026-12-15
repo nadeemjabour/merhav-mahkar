@@ -10,12 +10,10 @@ function urgentTag(task: WorkspaceTask) {
 function clearLocalTaskDrafts(taskId: string) {
   if (taskId === 'new') return;
   try {
+    const prefix = recordDraftPrefix() + 'tasks:' + taskId + ':';
     for (let index = localStorage.length - 1; index >= 0; index--) {
       const key = localStorage.key(index);
-      const parts = key?.split(':') ?? [];
-      if (parts.length === 4 && parts[0] === 'postdoc-draft' && parts[1] === 'tasks' && parts[2] === taskId) {
-        localStorage.removeItem(key!);
-      }
+      if (key?.startsWith(prefix) && !key.slice(prefix.length).includes(':')) localStorage.removeItem(key);
     }
   } catch {}
 }

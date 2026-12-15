@@ -1,5 +1,7 @@
 # Private research workspace MCP
 
+For the private account revision, see [per-user access and enrollment](docs/PRIVATE-WORKSPACES.md) and [the ChatGPT and Claude test matrix](docs/MCP-USER-CHECKS.md). Legacy deployments can still have shared memberships. Confirm the installed revision before inviting another researcher.
+
 The production Vercel website uses the OAuth connections described in [Connect Claude to the production research workspace](docs/vercel-claude-mcp.md) and [Connect ChatGPT to the production research workspace](docs/vercel-chatgpt-mcp.md). The tool descriptions below apply to the Vercel endpoint and the private Sites Worker.
 
 The private Sites Worker serves the existing stateless JSON-RPC endpoint at `POST /mcp`. It uses the configured Sites project, audience, and R2 binding.

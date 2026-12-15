@@ -185,6 +185,7 @@ const platform = [
   'build-vercel.cts',
   'tests/helpers/isolation.cts',
   'scripts/check.cts',
+  'scripts/check-private-workspaces.cts',
   'scripts/test.cts',
   'scripts/verify.cts',
   'scripts/preview-m04.cts',

@@ -196,3 +196,9 @@ Freeze a submitted version for human review. Reopen decisions as new versions. C
 Keep one private, versioned report register per study. Resolve the evidence chain from the exact approved Q4 version. Store the researcher's answer, interpretation, limits and implications per original qualitative item. Give mixed items a qualitative assessment only. Bind citations to the study library and preserve their bibliographic snapshots. Verification is a human declaration. Recheck changed sources before approval or publication.
 
 Generate DOCX on demand with the existing bundled Word library. Stream it to the authenticated requester without adding a confidential copy to general study files. Mark drafts and historical reports as provisional. A separate publication edition uses researcher-written anonymized sections, ordinal aliases and an explicit privacy review on the frozen version. Never copy raw extracts, private metadata, memos, AI proposals or review identities into that edition. Keep the software review separate from approval of any research.
+
+## ADR-034
+
+**15 December 2026 · Private research access**
+
+Use a dedicated workspace per verified Supabase user with an administrator-reviewed, one-to-one assignment. Keep the current document format, file keys, study IDs, backups and approval references. Treat the hosted deployment ID as the scope for looking up assignments. Never infer ownership of older research from an email, a project ID, the first login or a shared membership. Preserve data without automatically splitting it. Restrict the runtime documents and research files at the database as well as in the request handlers. Use a separate allowlist for MCP. Keep single-store SQLite restricted to one configured account when connected to Supabase. No live changes are part of local verification.

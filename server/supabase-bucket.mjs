@@ -7,7 +7,7 @@ export class SupabaseBucket {
         const headers = new Headers(options.headers);
         headers.set('apikey', this.key);
         headers.set('Authorization', 'Bearer ' + this.token);
-        return this.fetcher(this.url + path, { ...options, headers });
+        return this.fetcher(this.url + path, { ...options, headers, cache: 'no-store', redirect: 'error' });
     }
     isDocument(key) {
         return key === 'state.json' || key.startsWith('chats/') || key.startsWith('safety/');

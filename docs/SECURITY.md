@@ -5,6 +5,8 @@ This specifies required safeguards; it is not a penetration test, legal complian
 
 ## Preservation and access
 
+The [private workspace change](PRIVATE-WORKSPACES.md) requires one verified account per workspace and gates the web, OAuth consent and both MCP clients. A missing assignment denies access. Before onboarding, verify separate test identities, private storage, older normalized tables, signed URL expiry and backup recovery. A provider may retain content already delivered in a conversation. Revocation prevents future requests and cannot erase earlier copies.
+
 Preserve Supabase authentication, existing membership/roles, private storage boundaries and approved research access. Do not infer access rights from a project ID or UI control. Server-side authorization and validation must enforce the relevant workspace/project and operation. Check stale revisions, cross-project links and idempotent writes.
 
 Preserve source records, file bytes, IDs, relationship links, version history and approvals. No M00 database operation is authorized. Later migrations require isolated rehearsal and verified recovery evidence.

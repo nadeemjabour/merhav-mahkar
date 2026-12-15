@@ -19,3 +19,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run verify
+      - name: Check private workspaces in a disposable PostgreSQL cluster
+        if: runner.os == 'Linux'
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          node scripts/check-private-workspaces.cjs

@@ -46,3 +46,7 @@ The local layout fixes `lang="he" dir="rtl"`; main has broader preference logic.
 For each row: baseline path/SHA, actual user workflow, data/API dependencies, source presence, runtime test, missing approved behavior, regression risk, owner decision and milestone. Record duplicate-looking implementations as candidates for analysis; do not delete or combine them from names alone.
 
 The full tracked main path inventory is in [MAIN_TREE.md](MAIN_TREE.md). Detailed audit work remains in [M01-AUDIT.md](milestones/M01-AUDIT.md).
+
+## 15 December 2026 · Access update
+
+The [private workspace candidate](PRIVATE-WORKSPACES.md) scopes the site and existing MCP tools to the approved account. A viewer can discover 15 read tools. Editors and owners can also use 16 change tools. Each assistant needs its own OAuth connection. The [test record](MCP-USER-CHECKS.md) distinguishes local behavior from the older shared deployment.

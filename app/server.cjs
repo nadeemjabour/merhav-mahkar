@@ -16,7 +16,9 @@ const { validateStudyLinks } = require('./research-links.cjs');
 const validateConversations = require('./conversation-storage.cjs').validateConversations;
 const { synthesizeLocalSpeech, speechLanguages, } = require('./research-chat-speech.cjs');
 const { versionFamily, versionUpload, appendVersion, repairVersionHeads, reassignFileFamily, } = require('./file-versions.cjs');
-const authenticationConfigured = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY);
+// A partially configured private folder must never fall through to offline access.
+const authenticationConfigured = Boolean(process.env.SUPABASE_URL || process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.RESEARCH_LOCAL_USER_ID);
 const authHandler = import('../api/workspace.mjs').then(({ createHandler }) => createHandler({ authorizeOnly: true, discoverWorkspace: true }));
 const { docx, JSZip } = require('./document-libraries.cjs');
 const root = path.resolve(process.env.POSTDOC_DATA || path.join(__dirname, 'data')), folder = path.join(root, 'פוסט דוקטורט ומאמרים');
