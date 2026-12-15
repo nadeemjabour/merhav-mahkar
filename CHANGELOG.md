@@ -1,5 +1,11 @@
 # Change history
 
+## 15 December 2026 · Animated cards within By date
+
+- [The calendar](docs/TASKS-DESIGN.md#local-results-for-motion) can spread the selected study and dates into the existing animated deck. Returning to the regular cards keeps the selection.
+- The weekly ribbon and study panel share the deck's background pause control. Narrow screens retain a stacked layout and reduced-motion preferences are respected.
+- Local revision `8680fd0` passed 228 tests on Node 24. Windows CI and owner review remain open. No deployment.
+
 ## 15 December 2026 · Tasks by study and date in local review
 
 - [By date](docs/TASKS-DESIGN.md#project-calendar-results) combines the study selector and weekly calendar. Switch studies without losing the selected day. Browse a week, all dates or tasks without deadlines. The existing editor accepts the selected study and date.
