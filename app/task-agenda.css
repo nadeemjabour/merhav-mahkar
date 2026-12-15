@@ -64,9 +64,12 @@ html[data-theme=dark] #body .agenda-panel {
   border-color:var(--shelf-border); background:var(--shelf-item); color:var(--accent);
   box-shadow:0 3px 8px -4px #34376525;
 }
-#body .agenda-panel .agenda-library button:focus-visible { outline:2px solid var(--aurora-focus); outline-offset:-3px }
-#body .agenda-panel .agenda-week button:focus-visible { outline:2px solid #fff; outline-offset:-3px }
-#body .agenda-week button[aria-pressed=true]:focus-visible { outline-color:#4a437f }
+/* Keep Aurora's focus outline visible on both the dark ribbon and the selected day. */
+.agenda-week { --aurora-focus:#fff }
+.agenda-week button[aria-pressed=true] { --aurora-focus:#4a437f }
+#body .agenda-panel :is(.agenda-library,.agenda-week) button:focus-visible {
+  outline:3px solid var(--aurora-focus); outline-offset:-4px;
+}
 .agenda-books strong { display:block; font-size:.96rem; font-weight:600; line-height:1.4; overflow-wrap:anywhere }
 #body .agenda-books small { display:block; font-size:.81rem; color:var(--muted); margin-top:.36rem; font-weight:400 }
 .agenda-cover {
