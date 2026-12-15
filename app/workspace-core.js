@@ -135,7 +135,7 @@ function go(v) {
         taskViewState().mode = 'timeline';
     }
     else if (v === 'tasks') {
-        openTaskDeck();
+        taskViewState().mode = 'cards';
     }
     if (v === 'chat')
         return openResearchChat();

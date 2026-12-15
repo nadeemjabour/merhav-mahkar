@@ -79,13 +79,22 @@ function bindTaskDeletion(form, task, runDeletion) {
         }
     });
 }
-async function changeTaskStatus(id, status) {
+async function changeTaskStatus(id, status, source) {
     const task = S.tasks.find(item => item.id === id);
     if (!task || !taskstates.includes(status) || status === task.status)
         return;
+    const refresh = () => {
+        const restore = source && source === document.activeElement;
+        renderBody();
+        if (!restore)
+            return;
+        const control = [...document.querySelectorAll('.task-workspace [data-task-status]')]
+            .find(item => item.dataset.taskStatus === id);
+        (control ?? document.querySelector('.task-view-switch [aria-pressed="true"]'))?.focus({ preventScroll: true });
+    };
     if (status === 'הושלם' && task.dependency && S.tasks.find(item => item.id === task.dependency)?.status !== 'הושלם') {
         toast(uiText('יש להשלים קודם את המשימה התלויה'), true);
-        renderBody();
+        refresh();
         return;
     }
     const data = { id, status, ...(status === 'הושלם' ? { work: 'הושלם' } : {}) };
@@ -96,7 +105,7 @@ async function changeTaskStatus(id, status) {
     catch (error) {
         toast(error.message, true);
     }
-    renderBody();
+    refresh();
 }
 function openTaskRange(range) {
     Object.assign(taskViewState(), emptyTaskFilters(), { range });
@@ -166,7 +175,7 @@ function bindTaskWorkspace(root) {
     root.addEventListener('change', (event) => {
         const target = event.target;
         if (target.dataset.taskStatus) {
-            changeTaskStatus(target.dataset.taskStatus, target.value);
+            changeTaskStatus(target.dataset.taskStatus, target.value, target);
             return;
         }
         const field = target.dataset.taskField;
@@ -199,18 +208,26 @@ function bindTaskWorkspace(root) {
             refocus('[data-task-mode="' + taskMode + '"]');
             return;
         }
+        if (taskAction === 'filters') {
+            state.filtersOpen = !state.filtersOpen;
+            control.setAttribute('aria-expanded', String(state.filtersOpen));
+            root.querySelector('#task-filter-options').hidden = !state.filtersOpen;
+            return;
+        }
         if (taskAction === 'clear') {
             Object.assign(state, emptyTaskFilters());
             renderBody();
             refocus('[data-task-field="query"]');
             return;
         }
+        if (!taskMetric)
+            return;
         if (taskMetric === 'overdue') {
             state.range = state.range === 'באיחור' ? 'הכול' : 'באיחור';
             state.category = '';
         }
         else {
-            if (!scope)
+            if (!scope || state.range === 'באיחור')
                 state.range = 'הכול';
             state.category = state.category === taskMetric ? '' : taskMetric;
         }

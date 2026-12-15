@@ -171,7 +171,7 @@ function go(v: string) {
     v = 'tasks';
     taskViewState().mode = 'timeline';
   } else if (v === 'tasks') {
-    openTaskDeck();
+    taskViewState().mode = 'cards';
   }
   if (v === 'chat') return openResearchChat();
   view = v;

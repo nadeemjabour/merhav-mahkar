@@ -195,7 +195,7 @@ function edit(kind: string, id?: string | null, initial: EditorRow = {}, fields 
     ? (S as EditableCollections)[kind as keyof EditableCollections].find((x) => x.id === id)!
     : { paperId, order: S.chapters.filter((c) => c.paperId === paperId).length + 1, ...initial };
   $('#modal').innerHTML =
-    `<h2>${id ? uiText('עריכת') : uiText('הוספת')} ${uiText(labels[kind])}</h2>${kind === 'tools' ? '<p class="muted">' + uiText('פרטים ללא ראיות יסומנו לא הוזן. התאמה או תרגום הם גרסה נפרדת ללא ירושת תוקף.') + '</p>' : ''}<form id="editor"><div class="formgrid">${fields
+    `<h2>${id ? uiText('עריכת') : uiText('הוספת')} ${uiText(labels[kind])}</h2>${kind === 'tools' ? '<p class="muted">' + uiText('פרטים ללא ראיות יסומנו לא הוזן. התאמה או תרגום הם גרסה נפרדת ללא ירושת תוקף.') + '</p>' : ''}<form id="editor"${kind === 'tasks' ? ' data-task-editor' : ''}><div class="formgrid">${fields
       .map(([key, label, type]) => {
         let val = (obj[key] as string | string[]) ?? '',
           input;

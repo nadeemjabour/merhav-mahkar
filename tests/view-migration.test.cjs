@@ -134,7 +134,6 @@ test('migration preserves task scope, prerequisite ranking, original research an
         'dashboardWritingWorkbench()',
         'sourceCredit(S.sources[0])',
         'sourcePick(S.sources[0])',
-        "tasks('p1')",
         'progress(S.papers[0]).pct',
         'dashboard().slice(dashboard().indexOf(\'<section class="writing-workbench"\'))',
     ])
@@ -142,9 +141,66 @@ test('migration preserves task scope, prerequisite ranking, original research an
     assert.equal(active("importantActivity({message:'גיבוי הושלם'})"), 'backup');
     assert.equal(active("importantActivity({message:'טיוטה'})"), '');
     assert.equal(active('orderTaskFocus(S.tasks.slice(0,2),S.tasks,today())[0].task.id'), 'b');
-    assert.doesNotMatch(active("tasks('p1')"), /Outside/);
+    // Compare the task actions and their order across the two presentations.
+    const taskIds = (html, action) => Array.from(html.matchAll(new RegExp('data-task-' + action + '="([^"]+)"', 'g')), match => match[1]);
+    const previousCards = old("tasks('p1')");
+    const cards = active("tasks('p1')");
+    for (const action of ['open', 'status', 'mode'])
+        assert.deepEqual(taskIds(cards, action), taskIds(previousCards, action));
+    assert.deepEqual(taskIds(cards, 'status'), ['t', 'b']);
+    assert.doesNotMatch(cards, /Outside/);
     assert.doesNotMatch(active('dashboard()'), /Private attachment/);
     assert.equal(active('JSON.stringify(S)'), before);
+});
+test('the tasks page opens on a localized, editable list without a reveal step', () => {
+    for (const [lang, labels] of [
+        ['he', ['רשימה', 'חיפוש משימות', 'עדיפות', 'הוספת משימה', 'ללא אחראי']],
+        ['ar', ['قائمة', 'البحث في المهام', 'الأولوية', 'إضافة مهمة', 'دون مسؤول']],
+        ['en', ['List', 'Search tasks', 'Priority', 'Add task', 'Unassigned']],
+    ]) {
+        const run = workspace(false, lang);
+        run(`S.tasks[0].owner = 'A & <B>';
+         S.tasks[0].title = 'One "study" <draft>';
+         S.tasks[0].start = '2025-12-01';`);
+        const before = run('JSON.stringify(S)');
+        const html = run('taskWorkspace()');
+        for (const label of labels)
+            assert.ok(html.includes(label), lang + ' ' + label);
+        assert.match(html, /<table class="task-table"/);
+        assert.match(html, /data-task-mode="cards" aria-pressed="true"/);
+        assert.match(html, /data-task-open="t"[^>]*><bdi>One &quot;study&quot; &lt;draft&gt;/);
+        assert.match(html, /A &amp; &lt;B&gt;/);
+        assert.match(html, /data-task-start datetime="2025-12-01"/);
+        assert.match(html, /data-task-due datetime="2026-01-01"/);
+        assert.match(html, /data-resolved="false"/);
+        assert.match(html, /aria-controls="task-filter-options"/);
+        assert.deepEqual([...html.matchAll(/data-task-status="([^"]+)"/g)].map(m => m[1]), ['t', 'b', 'foreign']);
+        assert.deepEqual([...html.matchAll(/data-task-mode="([^"]+)"/g)].map(m => m[1]), ['cards', 'board', 'deck', 'focus', 'timeline']);
+        assert.deepEqual([...html.matchAll(/data-task-metric="([^"]+)"/g)].map(m => m[1]), ['pending', 'overdue', 'high', 'completed']);
+        assert.equal(run('JSON.stringify(S)'), before);
+    }
+});
+test('list, study cards and board retain their filters, task order, and recovery actions', () => {
+    const run = workspace(false, 'en');
+    const before = run('JSON.stringify(S)');
+    run("Object.assign(taskViewState(), {study:'p1',sort:'title',filtersOpen:true})");
+    const html = run('taskWorkspace()');
+    assert.match(html, /aria-expanded="true" aria-controls="task-filter-options"/);
+    assert.doesNotMatch(html, /Outside/);
+    assert.deepEqual([...html.matchAll(/data-task-status="([^"]+)"/g)].map(m => m[1]), ['b', 't']);
+    run("taskViewState().query = 'missing'");
+    assert.match(run('taskWorkspace()'), /No tasks match these filters/);
+    assert.match(run('taskWorkspace()'), /data-task-action="clear"/);
+    assert.match(run("tasks('p2')"), /data-task-status="foreign"/);
+    run("taskViewState('p1').mode = 'board'");
+    const board = run("tasks('p1')");
+    assert.match(board, /draggable="true" data-task="t" data-task-open="t" tabindex="0" role="button"/);
+    assert.equal(board.match(/data-status=/g)?.length, 4);
+    assert.doesNotMatch(board, /Outside/);
+    assert.equal(run('JSON.stringify(S)'), before);
+    run('S.tasks = []');
+    assert.match(run("tasks('p2')"), /No tasks yet/);
+    assert.match(run("tasks('p2')"), /data-task-action="add"/);
 });
 test('classic planner, questionnaire, directory and layout outputs match preserved implementations', () => {
     const old = workspace(true), active = workspace();
