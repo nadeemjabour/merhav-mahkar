@@ -1,5 +1,11 @@
 # Change history
 
+## 15 December 2026 · Task calendar with workspace navigation
+
+- [The task sidebar](docs/TASKS-DESIGN.md#integrated-navigation-results) opens on wide screens, respects manual pinning and follows the selected study. Narrow screens keep the existing menu.
+- The hosted storage indicator now preserves More, Sign out and Pin across workspace views.
+- Revision `3bc85e2` passed 231 local tests and 75 Chromium cases. GitHub checks are pending. No deployment or database migration.
+
 ## 15 December 2026 · Animated cards within By date
 
 - [The calendar](docs/TASKS-DESIGN.md#local-results-for-motion) can spread the selected study and dates into the existing animated deck. Returning to the regular cards keeps the selection.
