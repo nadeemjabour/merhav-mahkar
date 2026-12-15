@@ -9,7 +9,7 @@ Local work on `codex/task-design` following `f119d2e`. The public baseline check
 - Use readable Aurora colors and sizes in light and dark mode. Exercise desktop and narrow screens in Hebrew, Arabic and English with keyboard navigation, mixed text, long records, empty results and reduced motion.
 - Exercise changes on synthetic data. Record what was tested, what still needs review and the difference between local and hosted results.
 
-## Local result on 15 December 2026
+## Earlier list revision on 15 December 2026
 
 Implementation `05271b0` follows [ADR-035](DECISION_REGISTER.md#adr-035). The general Tasks page opens in List. Each row places the study under the task and shows the assignee, dates, priority and editable status. The four counts filter the results. Select a title to edit it. A study opens its own task cards. The Board keeps its four status lanes and existing drag behavior. The standalone Cards view retains the deck, with a grid for narrow screens. Focus and Timeline remain available.
 
@@ -32,6 +32,19 @@ The browser runs used simulated storage. There was no live account, research arc
 
 ## Project calendar acceptance criteria
 
-The next local revision combines concepts B and C. Select a study, switch days and weeks, jump to a date and return to today. Verify the calendar indicators, progress and task cards use the selected study. Preserve unassigned tasks in All studies and show undated records separately. Verify new tasks inherit the study and a selected day, with all editor fields still editable. Verify the other modes, study tabs, task status rules and dashboard shortcuts. Test with synthetic data in all three languages, both themes and narrow layouts.
+Combine concepts B and C. Select a study, switch days and weeks, jump to a date and return to today. Verify the calendar indicators, progress and task cards use the selected study. Preserve unassigned tasks in All studies and show undated records separately. Verify new tasks inherit the study and a selected day, with all editor fields still editable. Verify the other modes, study tabs, task status rules and dashboard shortcuts. Test with synthetic data in all three languages, both themes and narrow layouts.
 
 Use a soft blue and lavender study selector in place of the dark green background. Coordinate the main action, progress bar, calendar and first book cover with it. Verify that selected studies have a visible shape and border, text remains legible in both themes, and keyboard focus remains visible. Keep the other task views and the existing meaning of completion status colors.
+
+## Project calendar results
+
+[ADR-036](DECISION_REGISTER.md#adr-036) supersedes the earlier default List decision for the general Tasks page. On `codex/task-design`, `baa86a5` adds [the calendar](../app/task-agenda.ts) and [its styles](../app/task-agenda.css). `ceed786` adjusts keyboard focus on the weekly ribbon. The study picker uses a pale blue and lavender surface in light mode and blue-violet in dark mode. The selected study has a border and distinct background. The selected day has its own tile, and today has an underline.
+
+Select a study and a day in **By date**. The study’s progress counts all tasks in that study. The dots and cards use due dates. Changing studies keeps the selected day. Week, All dates and No due date work within the selected study. All studies includes tasks without a study. Add task fills in the selected study and, in day view, the due date. Both remain editable. The study tab retains its own scope. Filtered dashboard links still open the list.
+
+- [View tests](../tests/view-migration.test.cts) cover study isolation within the task view, dates shared by multiple studies, leap days, week and year boundaries, missing dates, localization, escaped text and unchanged records. [Renderer tests](../tests/entry-migration.test.cts) check the calendar script and stylesheet in each desktop variant.
+- On Debian 13 at `baa86a5`, `npm run build`, `npm run typecheck`, `node scripts/compile.cjs` and `npm run verify` passed on Node 24.22.3 and on a clean Node 22.17.0 checkout with `core.autocrlf=true` and repository attributes. All 227 tests passed in each environment.
+- Temporary, offline Chromium 156 checks used synthetic data and simulated saves. The 27 calendar cases covered Hebrew, Arabic and English, both themes, 320–1440 px widths, enlarged type, 24 studies, mixed scripts, project switching, adding and editing, blocked completion, empty states and navigation. Another 12 cases exercised existing task views. The standalone example passed 24 layout checks and interactive editing without network requests.
+- The first keyboard check found that the general focus color had too little contrast on the dark week strip. At `ceed786`, pressing Tab, Enter and Space retained visible focus across study, day and period selections in all six language and theme combinations. The Node 24 build and all 227 tests passed again after the focus change. The new border against the light study background measures at least 3.3 to 1 with the specified colors.
+
+These results cover local builds with synthetic records. Windows CI, other browsers, physical touch devices and owner design review remain open. There were no changes to saved research, access policies, the hosted site or GitHub.

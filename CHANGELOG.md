@@ -1,5 +1,11 @@
 # Change history
 
+## 15 December 2026 · Tasks by study and date in local review
+
+- [By date](docs/TASKS-DESIGN.md#project-calendar-results) combines the study selector and weekly calendar. Switch studies without losing the selected day. Browse a week, all dates or tasks without deadlines. The existing editor accepts the selected study and date.
+- Updated the study panel, Add task button, progress bar and weekly ribbon with blue and lavender tones. Keyboard focus adapts to the selected day in both themes.
+- Local revisions `baa86a5` and `ceed786` passed the documented checks. No hosted changes or data migrations.
+
 ## 15 December 2026 · Tasks design in local review
 
 - [Tasks](docs/TASKS-DESIGN.md) at `05271b0` opens on a list with visible assignments, deadlines, priorities and prerequisites. The study cards and board use the same labels and controls.
