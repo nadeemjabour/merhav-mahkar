@@ -44,14 +44,19 @@ function renderWorkspaceProject() {
     return;
   }
   const active = S.papers.filter((p) => !p.archived && !p.archivedAt);
-  const current =
-    view === 'dashboard' && !paperId
+  const tasks = view === 'tasks' && !paperId ? taskViewState() : undefined;
+  const current = tasks
+    ? S.papers.find((p) => p.id === (tasks.mode === 'timeline' ? '' : tasks.study))
+    : view === 'dashboard' && !paperId
       ? deskLibrary.selectedPaper()
       : S.papers.find((p) => p.id === paperId) ||
         active.find((p) => p.id === S.chapters.find((c) => c.id === workspaceChapterId)?.paperId) ||
         active[0];
-  slot.innerHTML = current
-    ? `<label class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select onchange="openPaper(this.value)">${(active.includes(current) ? active : [current, ...active]).map((p) => `<option value="${esc(p.id)}" ${p === current ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>`
+  const choices = current && !active.includes(current) ? [current, ...active] : active;
+  slot.innerHTML = current || (tasks && choices.length)
+    ? `<label class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select onchange="openPaper(this.value)">
+      ${current ? '' : `<option value="" disabled selected>${esc(taskCopy().study)}</option>`}
+      ${choices.map((p) => `<option value="${esc(p.id)}" ${p === current ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>`
     : '';
 }
 

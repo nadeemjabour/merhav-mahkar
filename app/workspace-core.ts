@@ -321,6 +321,7 @@ function render() {
   document.body.classList.toggle('workspace-nav-open', false);
   $('#workspace-nav-toggle')?.setAttribute?.('aria-expanded', 'false');
   document.body.classList.toggle('task-page', view === 'tasks' && !paperId);
+  syncWorkspaceRail?.();
   document.body.classList.toggle('dashboard-view', view === 'dashboard' && !paperId);
   if (view !== 'statistics') $('#statistics-top-assistant')?.remove();
 
@@ -340,7 +341,7 @@ function render() {
     ? S.papers.find((paper) => paper.id === paperId)?.title!
     : uiText(menus[view].slice(3));
   $('#saved').textContent = uiText('שמירה מקומית');
-  renderWorkspaceProject();
+  if (view !== 'tasks' || paperId) renderWorkspaceProject();
   $('#app').innerHTML =
     (inLibrary ? renderMaterialsNavigation(view) : workspacePageBanner(paperId ? '' : view)) +
     '<div id="toolsbar"></div><div id="body"></div>';
@@ -408,7 +409,9 @@ function renderBody() {
   }
   if (topLevel && view === 'tasks') {
     document.body.classList.remove('workspace-sticky');
+    renderWorkspaceProject();
     renderTaskWorkbench();
+    updateHostedStorageLabel();
     return;
   }
 

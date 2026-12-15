@@ -36,6 +36,7 @@ document.addEventListener('merhav:languagechange', () => {
     if (graphic && S)
         graphic.outerHTML = studioPortfolioFigure();
 });
+let syncWorkspaceRail;
 /* The existing menu owns navigation, Escape and aria-expanded. Keep the drawer
    keyboard loop within the open menu and put the close button first on mobile. */
 document.addEventListener('DOMContentLoaded', () => {
@@ -47,6 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const pin = document.querySelector('#workspace-rail-pin');
     const more = document.querySelector('#workspace-more');
     const mobile = window.matchMedia('(max-width:850px)');
+    const wide = window.matchMedia('(min-width:1031px)');
+    let manualPin;
     const scrim = document.createElement('div');
     scrim.className = 'studio-nav-scrim';
     scrim.setAttribute('aria-hidden', 'true');
@@ -77,14 +80,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const updatePin = () => {
         if (!pin)
             return;
-        const pinned = rail.hasAttribute('data-pinned');
+        const pinned = manualPin ?? (wide.matches && document.body.classList.contains('task-page'));
+        rail.toggleAttribute('data-pinned', pinned);
         const label = uiText(pinned ? 'ביטול קיבוע הסיידבר' : 'קיבוע הסיידבר');
         pin.setAttribute('aria-label', label);
         pin.setAttribute('aria-pressed', String(pinned));
         pin.lastElementChild.textContent = label;
     };
+    syncWorkspaceRail = updatePin;
+    wide.addEventListener('change', updatePin);
     pin?.addEventListener('click', () => {
-        rail.toggleAttribute('data-pinned');
+        manualPin = !rail.hasAttribute('data-pinned');
         updatePin();
     });
     new MutationObserver(syncDrawer).observe(toggle, { attributes: true, attributeFilter: ['aria-expanded'] });

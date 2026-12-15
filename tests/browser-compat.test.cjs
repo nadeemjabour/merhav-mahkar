@@ -226,6 +226,61 @@ function visuals(dir) {
 test('portfolio markup, mobile Tab loop and reduced motion follow M04', () => {
     assert.deepEqual(visuals('app'), visuals('compat'));
 });
+test('the task sidebar follows available space until the researcher pins or unpins it', () => {
+    const events = {};
+    let tasks = true, pinned = false, pressed = '';
+    const wide = { matches: true, addEventListener(_, fn) { events.resize = fn; } };
+    const pin = {
+        lastElementChild: {},
+        addEventListener(_, fn) { events.pin = fn; },
+        setAttribute(key, value) { if (key === 'aria-pressed')
+            pressed = value; },
+    };
+    const rail = {
+        after() { }, removeAttribute() { }, addEventListener() { },
+        hasAttribute: (key) => key === 'data-pinned' && pinned,
+        toggleAttribute(key, value) { if (key === 'data-pinned')
+            pinned = value; },
+    };
+    const nodes = {
+        'body > aside': rail, 'body > main': {}, '#workspace-rail-pin': pin,
+        '#workspace-nav-toggle': { setAttribute() { }, lastElementChild: {} },
+    };
+    const context = vm.createContext({
+        uiText: String, MutationObserver: class {
+            observe() { }
+        },
+        window: { matchMedia: (q) => q === '(min-width:1031px)' ? wide : { matches: false, addEventListener() { } } },
+        document: {
+            documentElement: { lang: 'en' },
+            body: { classList: { contains: (key) => key === 'task-page' && tasks } },
+            querySelector: (key) => nodes[key],
+            createElement: () => ({ setAttribute() { }, addEventListener() { } }),
+            addEventListener(key, fn) { events[key] = fn; },
+        },
+    });
+    run('app', 'studio-visuals', context);
+    const check = (expected) => assert.deepEqual([pinned, pressed], [expected, String(expected)]);
+    events.DOMContentLoaded();
+    check(true);
+    wide.matches = false;
+    events.resize();
+    check(false);
+    wide.matches = true;
+    tasks = false;
+    vm.runInContext('syncWorkspaceRail()', context);
+    check(false);
+    tasks = true;
+    vm.runInContext('syncWorkspaceRail()', context);
+    check(true);
+    events.pin();
+    events['merhav:languagechange']();
+    check(false);
+    events.pin();
+    tasks = false;
+    vm.runInContext('syncWorkspaceRail()', context);
+    check(true);
+});
 function canvasTrace(dir, voice) {
     const hash = require('node:crypto').createHash('sha256');
     let operations = 0, frame;

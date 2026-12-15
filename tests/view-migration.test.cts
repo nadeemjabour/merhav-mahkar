@@ -947,3 +947,38 @@ test('the animated deck uses exactly the calendar selection and leaves the stand
     assert.equal(run('JSON.stringify(S)'),before);
   }
 });
+
+test('hosted storage status preserves the interactive sidebar footer', () => {
+  const run = workspace(false, 'en');
+  run(`
+    const footerNode = {innerHTML:'<details>More</details><button>Sign out</button><button>Pin</button>'};
+    const savedNode = {textContent:'before'};
+    document.querySelector = key => key === 'aside footer' ? footerNode : key === '#saved' ? savedNode : null;
+    location.hostname = 'workspace.example.test';
+    updateHostedStorageLabel();
+  `);
+  assert.equal(run('savedNode.textContent'), run("uiText('נתונים שמורים באתר הפרטי')"));
+  assert.equal(run('footerNode.innerHTML'), '<details>More</details><button>Sign out</button><button>Pin</button>');
+  run("location.hostname='localhost'; savedNode.textContent='local'; updateHostedStorageLabel()");
+  assert.equal(run('savedNode.textContent'), 'local');
+});
+
+test('sidebar study shortcut follows the calendar and returns to all studies on the global timeline', () => {
+  for (const lang of ['he','ar','en'] as const) {
+    const run = workspace(false, lang);
+    run(`
+      const projectSlot = {innerHTML:''};
+      document.querySelector = key => key === '#workspace-project' ? projectSlot : null;
+      view='tasks'; paperId='';
+      function studyShortcut() { renderWorkspaceProject(); return projectSlot.innerHTML; }
+    `);
+    const all = run('studyShortcut()');
+    assert.ok(all.includes('disabled selected>' + run('taskCopy().study') + '</option>'));
+    assert.match(all, /onchange="openPaper\(this.value\)"/);
+    assert.match(run("taskViewState().study='p2'; studyShortcut()"), /value="p2" selected>Other/);
+    assert.equal(run("taskViewState().mode='timeline'; studyShortcut()"), all);
+    assert.match(run("taskViewState().mode='agenda'; S.papers[1].archived=true; studyShortcut()"), /value="p2" selected>Other/);
+    assert.doesNotMatch(run("taskViewState().study=''; studyShortcut()"), /value="p2"/);
+    assert.equal(run("S.papers=[]; studyShortcut()"), '');
+  }
+});
