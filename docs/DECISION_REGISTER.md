@@ -202,3 +202,9 @@ Generate DOCX on demand with the existing bundled Word library. Stream it to the
 **15 December 2026 · Private research access**
 
 Use a dedicated workspace per verified Supabase user with an administrator-reviewed, one-to-one assignment. Keep the current document format, file keys, study IDs, backups and approval references. Treat the hosted deployment ID as the scope for looking up assignments. Never infer ownership of older research from an email, a project ID, the first login or a shared membership. Preserve data without automatically splitting it. Restrict the runtime documents and research files at the database as well as in the request handlers. Use a separate allowlist for MCP. Keep single-store SQLite restricted to one configured account when connected to Supabase. No live changes are part of local verification.
+
+## ADR-035
+
+**15 December 2026 · Tasks design revision**
+
+Open the workspace task list on arrival so researchers can see task titles, studies, due dates and status immediately. Keep the board, priority-ordered deck, focus view and timeline. Use the same task details and controls in the study tab, retaining its narrower scope. Use the Aurora palette, translated labels and logical reading order. Keep record formats, sorting, prerequisite checks, task actions and the earlier local account boundaries intact. See [acceptance and evidence](TASKS-DESIGN.md).
