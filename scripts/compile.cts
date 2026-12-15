@@ -117,6 +117,7 @@ const browser = [
   'qualitative-coding',
   'qualitative-categories',
   'qualitative-themes',
+  'qualitative-reports',
   'statistics-studio',
   'data-analysis',
   'statistics-workspace',

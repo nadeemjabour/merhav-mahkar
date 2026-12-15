@@ -1,4 +1,5 @@
-import type {ReportSource,ReportState,ReportExport} from '../../contracts/qualitative-reports.js';
+import type {ReportState} from '../../contracts/storage.js';
+import type {ReportSource,ReportExport} from '../../contracts/qualitative-reports.js';
 import Model = require('../../app/report-model.cjs');
 import Reports = require('../../app/qualitative-reports.cjs');
 import Themes = require('../../app/qualitative-themes.cjs');

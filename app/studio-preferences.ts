@@ -303,7 +303,7 @@ function closeToolbarWidgets(host: HTMLElement) {
   }
 
   function hasActiveEdits() {
-    if (document.querySelector('dialog[open], [data-interview-unsaved], [data-coding-unsaved], [data-categories-unsaved], [data-themes-unsaved]')) return true;
+    if (document.querySelector('dialog[open], [data-interview-unsaved], [data-coding-unsaved], [data-categories-unsaved], [data-themes-unsaved], [data-reports-unsaved]')) return true;
     return Array.from(document.querySelectorAll('#app input, #app textarea, #app select, #app [contenteditable="true"]'))
       .some(field => edited.has(field) || ((field as HTMLInputElement).type === 'file' && (field as HTMLInputElement).files?.length));
   }

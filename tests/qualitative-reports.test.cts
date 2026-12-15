@@ -1,6 +1,7 @@
+import type {ReportState} from '../contracts/storage.js';
 import {test} from 'node:test';
 import assert = require('node:assert/strict');
-import type {ReportSave,ReportState,ReportExport} from '../contracts/qualitative-reports.js';
+import type {ReportSave,ReportExport} from '../contracts/qualitative-reports.js';
 import Reports = require('../app/qualitative-reports.cjs');
 import Word = require('../app/qualitative-word.cjs');
 import Model = require('../app/report-model.cjs');

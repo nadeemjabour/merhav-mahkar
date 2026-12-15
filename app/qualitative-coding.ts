@@ -107,7 +107,7 @@ type Q2Source = Q2Scope['sources'][number];
 type Q2Ref = import('../contracts/qualitative-coding.js').SegmentRef;
 
 function guardUnsavedCoding(event:BeforeUnloadEvent) {
-  if (!document.querySelector('[data-coding-unsaved], [data-categories-unsaved], [data-themes-unsaved]')) return;
+  if (!document.querySelector('[data-coding-unsaved], [data-categories-unsaved], [data-themes-unsaved], [data-reports-unsaved]')) return;
   event.preventDefault();
   event.returnValue=true;
 }

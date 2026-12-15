@@ -629,10 +629,11 @@ const workspaceRouteHashes = {
     activity: '#activity',
 };
 const originalGo = go;
-go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = null, coding = false, categories = false, themes = false } = {}) {
+go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = null, coding = false, categories = false, themes = false, reports = false } = {}) {
     const previousView = view;
-    const unsavedCoding = previousView === 'qualitative' && document.querySelector('[data-coding-unsaved], [data-categories-unsaved], [data-themes-unsaved]');
-    const leaveAnalysis = unsavedCoding && unsavedCoding.hasAttribute('data-themes-unsaved')
+    const unsavedCoding = previousView === 'qualitative' && document.querySelector('[data-coding-unsaved], [data-categories-unsaved], [data-themes-unsaved], [data-reports-unsaved]');
+    const leaveAnalysis = unsavedCoding && unsavedCoding.hasAttribute('data-reports-unsaved')
+        ? 'לצאת בלי לשמור את השינויים בדוח?' : unsavedCoding && unsavedCoding.hasAttribute('data-themes-unsaved')
         ? 'לצאת בלי לשמור את השינויים במפת התמות?' : unsavedCoding && unsavedCoding.hasAttribute('data-categories-unsaved')
         ? 'לצאת בלי לשמור את השינויים בקטגוריות?' : 'לצאת בלי לשמור את השינויים בקידוד?';
     if (previousView === 'qualitative' && (unsavedCoding || document.querySelector('[data-qual-interviews] [data-interview-unsaved]')) &&
@@ -663,6 +664,7 @@ go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = nul
         qualitativeCodingOpen = coding;
         qualitativeCategoriesOpen = categories;
         qualitativeThemesOpen = themes;
+        qualitativeReportsOpen = reports;
     }
     const result = originalGo(nextView);
     if (!inLibrary && nextView !== 'chat') {

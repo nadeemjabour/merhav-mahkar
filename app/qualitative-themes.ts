@@ -202,7 +202,7 @@ async function mountQualitativeThemes(root:HTMLElement,paper:DashboardPaper) {
       <strong>${t('החלטת החוקר')}</strong> <bdi>${esc(date(v.decision.at))}</bdi>
       ${qualitativeAttribution({approvedBy:v.decision.actor},'','נבדק על ידי')}
       ${copy(v.decision.note)}</section>`:''}
-    ${!draft && !stale && result.readyForInterpretation?`<p class="qualitative-notice" data-q4-ready>${t('מפת התמות אושרה ומוכנה לשלב הפרשנות.')}</p>`:''}`;
+    ${!draft && !stale && result.readyForInterpretation?`<p class="qualitative-notice" data-q4-ready>${t('מפת התמות אושרה ומוכנה לשלב הפרשנות.')} ${action('reports','פרשנות ודוח')}</p>`:''}`;
   }
   function guidance() {
     const method=source!.method;
@@ -593,6 +593,7 @@ async function mountQualitativeThemes(root:HTMLElement,paper:DashboardPaper) {
     const key=hit?.dataset.q4;
     if (!hit || !key || busy) return;
     if (key==='reload') return load();
+    if (key==='reports') return go('qualitative',paperId,{reports:true});
     if (key==='categories') return go('qualitative',paperId,{categories:true});
     if (key==='setup') return go('qualitative',paperId);
     if (key==='fork') {

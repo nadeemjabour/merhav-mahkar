@@ -217,6 +217,7 @@ menus.qualitative = '◇  ניתוח איכותני';
 let qualitativeCodingOpen = false;
 let qualitativeCategoriesOpen = false;
 let qualitativeThemesOpen = false;
+let qualitativeReportsOpen = false;
 let qualitativeStudyId = '';
 let qualitativeSaving = false;
 const qualitativeDrafts = new Map();
@@ -228,6 +229,8 @@ function setQualitativeStudy(id) {
 }
 function qualitativeHash() {
     const base = '#analyses/qualitative' + (qualitativeStudyId ? '/' + encodeURIComponent(qualitativeStudyId) : '');
+    if (qualitativeReportsOpen && qualitativeStudyId)
+        return base + '/reports';
     if (qualitativeThemesOpen && qualitativeStudyId)
         return base + '/themes';
     if (qualitativeCategoriesOpen && qualitativeStudyId)
@@ -496,41 +499,46 @@ function renderQualitativeWorkspace() {
     const coding = qualitativeCodingOpen;
     const categories = qualitativeCategoriesOpen;
     const themes = qualitativeThemesOpen;
+    const reports = qualitativeReportsOpen;
     $('#body').innerHTML = `<section class="spectral-analysis qualitative-workspace" aria-labelledby="qualitative-title">
     <header class="spectral-header"><div class="spectral-title"><h2 id="qualitative-title">${text('נתונים וניתוח')}</h2></div>
       ${dataAnalysisTrackControls('qualitative')}
     </header>
     <div class="qualitative-heading">
       <nav class="analysis-track-switch" aria-label="${text('שלבי ניתוח איכותני')}">
-        <button type="button" data-qual-section="setup" aria-pressed="${!interviews && !coding && !categories && !themes}">${text('הגדרת המחקר')}</button>
+        <button type="button" data-qual-section="setup" aria-pressed="${!interviews && !coding && !categories && !themes && !reports}">${text('הגדרת המחקר')}</button>
         <button type="button" data-qual-section="interviews" aria-pressed="${interviews}" ${paper ? '' : 'disabled'}>${text('ראיונות ותמלול')}</button>
         <button type="button" data-qual-section="coding" aria-pressed="${coding}" ${paper ? '' : 'disabled'}>${text('קידוד איכותני')}</button>
         <button type="button" data-qual-section="categories" aria-pressed="${categories}" ${paper ? '' : 'disabled'}>${text('בניית קטגוריות')}</button>
         <button type="button" data-qual-section="themes" aria-pressed="${themes}" ${paper ? '' : 'disabled'}>${text('פיתוח תמות')}</button>
+        <button type="button" data-qual-section="reports" aria-pressed="${reports}" ${paper ? '' : 'disabled'}>${text('פרשנות ודוח')}</button>
       </nav>
       ${paper ? `<label>${text('מחקר משויך')}<select data-qual-study>
         ${S.papers.map(item => `<option value="${esc(item.id)}" ${item === paper ? 'selected' : ''}>${esc(item.title)}</option>`).join('')}
       </select></label>` : ''}</div>
-    <h3 class="qualitative-stage-title">${text(themes ? 'שלב 4 · פיתוח ובדיקת תמות' : categories ? 'שלב 3 · בניית קטגוריות' : coding ? 'שלב 2 · קידוד איכותני' : interviews ? 'שלב 1 · ראיונות ותמלול' : 'שלב 0 · הגדרת המחקר')}</h3>
-    ${paper ? (themes ? '<div data-qual-themes aria-busy="true"></div>' : categories ? '<div data-qual-categories aria-busy="true"></div>' : coding ? '<div data-qual-coding aria-busy="true"></div>' : interviews ? '<div data-qual-interviews aria-busy="true"></div>' : qualitativeSetupContent(paper))
+    <h3 class="qualitative-stage-title">${text(reports ? 'שלב 5 · פרשנות, התאמה ודוח מחקר' : themes ? 'שלב 4 · פיתוח ובדיקת תמות' : categories ? 'שלב 3 · בניית קטגוריות' : coding ? 'שלב 2 · קידוד איכותני' : interviews ? 'שלב 1 · ראיונות ותמלול' : 'שלב 0 · הגדרת המחקר')}</h3>
+    ${paper ? (reports ? '<div data-qual-reports aria-busy="true"></div>' : themes ? '<div data-qual-themes aria-busy="true"></div>' : categories ? '<div data-qual-categories aria-busy="true"></div>' : coding ? '<div data-qual-coding aria-busy="true"></div>' : interviews ? '<div data-qual-interviews aria-busy="true"></div>' : qualitativeSetupContent(paper))
         : empty('בחרו מחקר כדי להגדיר ניתוח איכותני.')}
   </section>`;
     if (!paper)
         return;
     const root = $('#body').querySelector('.qualitative-workspace');
-    root.querySelector('[data-qual-study]').addEventListener('change', event => go('qualitative', event.target.value, { themes, categories, coding, interviews: interviews ? {} : null }));
+    root.querySelector('[data-qual-study]').addEventListener('change', event => go('qualitative', event.target.value, { reports, themes, categories, coding, interviews: interviews ? {} : null }));
     for (const button of root.querySelectorAll('[data-qual-section]')) {
         button.addEventListener('click', () => {
             const nextInterviews = button.dataset.qualSection === 'interviews';
             const nextCoding = button.dataset.qualSection === 'coding';
+            const nextReports = button.dataset.qualSection === 'reports';
             const nextThemes = button.dataset.qualSection === 'themes';
             const nextCategories = button.dataset.qualSection === 'categories';
-            if (nextInterviews !== interviews || nextCoding !== coding || nextCategories !== categories || nextThemes !== themes) {
-                go('qualitative', paper.id, { themes: nextThemes, categories: nextCategories, coding: nextCoding, interviews: nextInterviews ? {} : null });
+            if (nextInterviews !== interviews || nextCoding !== coding || nextCategories !== categories || nextThemes !== themes || nextReports !== reports) {
+                go('qualitative', paper.id, { reports: nextReports, themes: nextThemes, categories: nextCategories, coding: nextCoding, interviews: nextInterviews ? {} : null });
             }
         });
     }
-    if (themes)
+    if (reports)
+        mountQualitativeReports(root.querySelector('[data-qual-reports]'), paper);
+    else if (themes)
         mountQualitativeThemes(root.querySelector('[data-qual-themes]'), paper);
     else if (categories)
         mountQualitativeCategories(root.querySelector('[data-qual-categories]'), paper);

@@ -1,8 +1,7 @@
-import type {Theme,ThemeSource,ThemeState} from './qualitative-themes.js';
+import type {Theme,ThemeSource} from './qualitative-themes.js';
 import type {SetupItem} from './qualitative.js';
 import type {CodingStatus,CodingVersion} from './qualitative-coding.js';
-import type {DocumentLanguage} from './documents.js';
-import type {StoredRecord,StudyReference} from './storage.js';
+import type {WorkspaceLanguage as DocumentLanguage} from './language.js';
 
 export interface Citation {sourceId:string; citation:string}
 export interface ReportSource extends ThemeSource {
@@ -33,9 +32,6 @@ export interface ReportVersion extends ReportDraft {
 }
 export interface ReportRegister {
   id:string; paperId:string; revision:number; current:ReportVersion; history:ReportVersion[];
-}
-export interface ReportState extends ThemeState {
-  sources?:StoredRecord[]; chapters?:StudyReference[]; qualitativeReports?:ReportRegister[];
 }
 export interface ReportResult {
   revision:number; versions:Pick<ReportVersion,'id'|'number'|'status'>[];

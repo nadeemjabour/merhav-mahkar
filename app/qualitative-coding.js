@@ -99,7 +99,7 @@ Object.assign(window.MerhavMessages ||= {}, {
     'שמרו את טיוטת הקידוד כדי להמשיך מאוחר יותר.': ['Save the coding draft to resume later.', 'احفظوا مسودة الترميز للمتابعة لاحقًا.'],
 });
 function guardUnsavedCoding(event) {
-    if (!document.querySelector('[data-coding-unsaved], [data-categories-unsaved], [data-themes-unsaved]'))
+    if (!document.querySelector('[data-coding-unsaved], [data-categories-unsaved], [data-themes-unsaved], [data-reports-unsaved]'))
         return;
     event.preventDefault();
     event.returnValue = true;

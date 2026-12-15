@@ -63,6 +63,7 @@ export = function renderWorkspace({
     'qualitative-coding.js',
     'qualitative-categories.js',
     'qualitative-themes.js',
+    'qualitative-reports.js',
   ].map(read);
   const qualitativeSetup =
     'const QualitativeSetup = (() => {\n' +
@@ -81,6 +82,8 @@ export = function renderWorkspace({
       read('category-matrix.cjs')+'\nreturn module.exports;\n})();',
     'const ThemeReview = (() => {\nconst module = {exports:{}};\n'+
       read('theme-evidence.cjs')+'\nreturn module.exports;\n})();',
+    'const ReportModel = (() => {\nconst module = {exports:{}};\n'+
+      read('report-model.cjs')+'\nreturn module.exports;\n})();',
     ...featureScripts,
     statisticsEngine,
     ...[
@@ -134,6 +137,7 @@ export = function renderWorkspace({
     'qualitative-coding.css',
     'qualitative-categories.css',
     'qualitative-themes.css',
+    'qualitative-reports.css',
     'spectral-sidebar.css',
     'research-voice-sculpture.css',
   ].map((name) => {

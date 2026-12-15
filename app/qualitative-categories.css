@@ -1,5 +1,5 @@
-/* Q3 and Q4 share Aurora analysis tokens. The matrix itself scrolls when columns need more room. */
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) {
+/* Q3 through Q5 share Aurora analysis tokens. The matrix itself scrolls when columns need more room. */
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -26,42 +26,42 @@
   gap: .5rem .8rem;
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) :is(h3,p,blockquote,fieldset) {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) :is(h3,p,blockquote,fieldset) {
   margin: 0;
   min-inline-size: 0;
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) :is(fieldset,.q3-code,.q3-counts,.q3-guidance) {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) :is(fieldset,.q3-code,.q3-counts,.q3-guidance) {
   background: var(--analysis-card);
   border: 1px solid var(--analysis-line);
   border-radius: .8rem;
   padding: .85rem;
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) .q3-guidance {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) .q3-guidance {
   border-inline-start: .25rem solid var(--analysis-purple);
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) :is(.q3-copy,blockquote) {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) :is(.q3-copy,blockquote) {
   white-space: pre-wrap;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) :is(a,summary,legend,[data-q3-status],[data-q4-status]) {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) :is(a,summary,legend,[data-q3-status],[data-q4-status],[data-q5-status]) {
   color: var(--analysis-accent-ink);
   font-weight: 650;
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) :is(summary,.interview-checkbox) {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) :is(summary,.interview-checkbox) {
   cursor: pointer;
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) details[open] > summary {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) details[open] > summary {
   margin-block-end: .65rem;
 }
 
-html body main .qualitative-workspace :is([data-qual-categories],[data-qual-themes]) input:is([type="text"],[type="search"]) {
+html body main .qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) input:is([type="text"],[type="search"]) {
   box-sizing: border-box;
   padding: .5rem .65rem;
   border: 1px solid var(--analysis-line);
@@ -74,16 +74,16 @@ html body main .qualitative-workspace :is([data-qual-categories],[data-qual-them
   font-weight: 400;
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) :is(.q3-line > *, .q3-cards > *) {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) :is(.q3-line > *, .q3-cards > *) {
   max-inline-size: 100%;
   min-inline-size: 0;
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) :is(.q3-code,.q3-branch) {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) :is(.q3-code,.q3-branch) {
   background: var(--analysis-field);
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) .q3-code:has(input[name="member"]:checked) {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) .q3-code:has(input[name="member"]:checked) {
   border-color: var(--analysis-purple);
 }
 
@@ -170,7 +170,7 @@ html body main .qualitative-workspace .q3-grid :is(thead,tfoot) :is(th,td) {
   font-weight: 650;
 }
 
-html body main .qualitative-workspace :is([data-qual-categories],[data-qual-themes]) button {
+html body main .qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) button {
   max-inline-size: 100%;
   min-inline-size: 0;
   white-space: normal;
@@ -202,17 +202,17 @@ html body main .qualitative-workspace .q3-grid button:is(:hover,[aria-pressed="t
   box-shadow: inset 0 0 0 1px var(--analysis-purple);
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) :is([tabindex],button,input,textarea,select) {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) :is([tabindex],button,input,textarea,select) {
   scroll-margin-block: 5rem;
 }
 
-.qualitative-workspace :is([data-qual-categories],[data-qual-themes]) :disabled {
+.qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) :disabled {
   opacity: .65;
   cursor: default;
 }
 
 @container spectral-analysis (max-width: 32rem) {
-  .qualitative-workspace :is([data-qual-categories],[data-qual-themes]) :is(.qualitative-section,fieldset,.q3-guidance,.q3-counts,.q3-code) {
+  .qualitative-workspace :is([data-qual-categories],[data-qual-themes],[data-qual-reports]) :is(.qualitative-section,fieldset,.q3-guidance,.q3-counts,.q3-code) {
     padding: .65rem;
   }
   html body main .qualitative-workspace .q3-grid :is(th,td) {

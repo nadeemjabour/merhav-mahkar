@@ -1,4 +1,5 @@
-import type {ReportState,ReportSave,ReportExport,ReportSource,ReportDraft,ReportVersion,ReportResult,
+import type {ReportState} from '../contracts/storage.js';
+import type {ReportSave,ReportExport,ReportSource,ReportDraft,ReportVersion,ReportResult,
   Reference,Answer,Citation} from '../contracts/qualitative-reports.js';
 import type {CodingQuery} from '../contracts/qualitative-coding.js';
 import type {ThemeResult} from '../contracts/qualitative-themes.js';

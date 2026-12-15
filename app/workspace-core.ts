@@ -61,6 +61,7 @@ const menus: Record<string, string> = {
 };
 function api(url: `/api/qualitative-categories?${string}`):Promise<import('../contracts/qualitative-categories.js').CategoryResult>;
 function api(url: `/api/qualitative-themes?${string}`):Promise<import('../contracts/qualitative-themes.js').ThemeResult>;
+function api(url: `/api/qualitative-reports?${string}`):Promise<import('../contracts/qualitative-reports.js').ReportResult>;
 function api(url: `/api/qualitative-coding?${string}`):Promise<import('../contracts/qualitative-coding.js').CodingResult>;
 function api(url: `/api/qualitative-interviews?${string}`):Promise<InterviewResult>;
 function api(url: '/api/chat' | `/api/chat?paperId=${string}`, data?: object): Promise<ChatConversation>;
@@ -85,6 +86,8 @@ function queuedMutation(url:'/api/qualitative-categories',data:import('../contra
   Promise<import('../contracts/qualitative-categories.js').CategoryResult & {state:WorkspaceState}>;
 function queuedMutation(url:'/api/qualitative-themes',data:import('../contracts/qualitative-themes.js').ThemeSave):
   Promise<import('../contracts/qualitative-themes.js').ThemeResult & {state:WorkspaceState}>;
+function queuedMutation(url:'/api/qualitative-reports',data:import('../contracts/qualitative-reports.js').ReportSave):
+  Promise<import('../contracts/qualitative-reports.js').ReportResult & {state:WorkspaceState}>;
 function queuedMutation(url:'/api/qualitative-coding',data:import('../contracts/qualitative-coding.js').CodingSave):
   Promise<import('../contracts/qualitative-coding.js').CodingResult & {state:WorkspaceState}>;
 function queuedMutation(url:"/api/qualitative-interviews",data:object):Promise<InterviewResult & {state:WorkspaceState}>;

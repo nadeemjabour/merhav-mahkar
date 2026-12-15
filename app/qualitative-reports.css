@@ -1,0 +1,53 @@
+/* Keep the research text and its evidence together at every reading width. */
+.qualitative-workspace [data-qual-reports] .q5-subject {
+  border-inline-start: .25rem solid var(--analysis-purple);
+}
+
+.qualitative-workspace [data-qual-reports] .q3-line > label:has(select) {
+  flex: 1 1 16rem;
+}
+
+.qualitative-workspace [data-qual-reports] :is(label,select,textarea,.q3-stack > *) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.qualitative-workspace [data-qual-reports] .q5-evidence {
+  border-block-start: 1px solid var(--analysis-line);
+  padding-block-start: .55rem;
+}
+
+.qualitative-workspace [data-qual-reports] .q3-code:has([name="theme"]:checked) {
+  background: var(--analysis-active);
+  border-color: var(--analysis-purple);
+}
+
+.qualitative-workspace [data-qual-reports] .q5-row {
+  display: grid;
+  grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);
+  gap: .65rem;
+  align-items: center;
+  padding-block-end: .6rem;
+  border-block-end: 1px solid var(--analysis-line);
+}
+
+.qualitative-workspace [data-qual-reports] .q5-row button {
+  text-align: start;
+  justify-self: start;
+}
+
+.qualitative-workspace [data-qual-reports] ol {
+  columns: 2 18rem;
+  line-height: 1.7;
+  padding-inline-start: 1.5rem;
+}
+
+.qualitative-workspace [data-qual-reports] textarea {
+  resize: vertical;
+}
+
+@container spectral-analysis (max-width: 34rem) {
+  .qualitative-workspace [data-qual-reports] .q5-row {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
