@@ -214,3 +214,9 @@ Open the workspace task list on arrival so researchers can see task titles, stud
 **15 December 2026 · Combine the study picker and due-date calendar**
 
 Following review of concepts B and C, make the combined view the local Tasks entry. Keep List, Board, Cards, Focus, Timeline, study tabs and filtered dashboard links. Use each task's stored due date and the existing Sunday week start. A selected study limits the date indicators, cards and counts together. Make all dates and records without a usable due date reachable. Keep the selected day while switching studies. Preselect the study and an explicitly selected day in the existing editor. This is a presentation of existing records within the signed-in workspace. No schema, account, deployment or access changes.
+
+## ADR-037
+
+**15 December 2026 · Integrate the approved calendar with the main navigation**
+
+The owner approved the animated task calendar with the existing workspace sidebar and requested a single package for GitHub review. Keep navigation visible on wide task pages. A manual pin choice takes precedence for the rest of the page session. Preserve the compact rail on smaller screens and the mobile menu. Show the selected study in the sidebar and keep its shortcut to the full study. Keep account controls and storage status independent. See [acceptance criteria](TASKS-DESIGN.md#navigation-in-the-integrated-workspace).
