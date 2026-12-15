@@ -48,3 +48,9 @@ Select a study and a day in **By date**. The study’s progress counts all tasks
 - The first keyboard check found that the general focus color had too little contrast on the dark week strip. At `ceed786`, pressing Tab, Enter and Space retained visible focus across study, day and period selections in all six language and theme combinations. The Node 24 build and all 227 tests passed again after the focus change. The new border against the light study background measures at least 3.3 to 1 with the specified colors.
 
 These results cover local builds with synthetic records. Windows CI, other browsers, physical touch devices and owner design review remain open. There were no changes to saved research, access policies, the hosted site or GitHub.
+
+## Motion in the study calendar
+
+Preserve the existing card spread, collapse, background motion and Focus navigation. Let the researcher open the same deck within By date for the selected study and dates. Keep ordinary date cards visible by default. Match the existing background and card timings to the blue and lavender design, keep controls stationary, and respect the pause button and the operating system's reduced-motion setting.
+
+Acceptance requires the same task IDs in the spread and regular calendar for a day, week, all dates and undated records. Check study tabs, keyboard access, editing, empty selections, pause and resume through redraws, both text directions, narrow screens and the original Cards and Focus modes. Use synthetic data only.
