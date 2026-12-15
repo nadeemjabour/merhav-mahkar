@@ -1,5 +1,11 @@
 # Change history
 
+## 15 December 2026 · Private workspaces in local review
+
+- After [PR #34](https://github.com/nadeemjabour/merhav-mahkar/pull/34), [private access](docs/PRIVATE-WORKSPACES.md) at `9cfab95` binds web, consent, ChatGPT and Claude to a single verified account and workspace. The site ID no longer chooses the research document. Older shared content stays unassigned.
+- Added restrictive database and Storage policies, separate MCP enrollment, stale-tab rejection, account-specific draft keys and a pinned owner for Supabase-protected local folders. Updated the [researcher guide](docs/researcher-guide.html) in three languages.
+- Linux passed 223 tests on Node 22 and 24 plus isolated PostgreSQL and browser checks. [Hosted sign-in and recovery checks](docs/MCP-USER-CHECKS.md) remain open. No live migration or release.
+
 ## 1.0 — 2026-12-11 — M00 documentation review bundle
 
 - Consolidated the final M00–M08 roadmap and original ADR-001–ADR-015 decisions.

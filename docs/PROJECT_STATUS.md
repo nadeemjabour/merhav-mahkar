@@ -1,4 +1,4 @@
-# Project status · Q5 interpretation and qualitative reporting
+# Project status · Private research workspaces
 
 **15 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
@@ -25,9 +25,11 @@
 - [Q3 categorization](Q3-CATEGORIES.md) on `codex/m05-q3-categories` adds private versioned grouping and evidence checks at `345afa2` and a multilingual category map and participant matrix at `a562572`. The researcher chooses supporting and contradictory evidence and reviews each remaining cell. The register requires current approved Q2 coding before submission and decision. See [verification and limits](Q3-CATEGORIES.md#verification).
 - [Q4 themes and findings](Q4-THEMES.md) on `codex/m05-q4-themes` adds a private evidence register and review history at `ba40ee6` and a multilingual thematic map with full dataset review at `f5e1aac`. The workflow retains the original category and quotation for each decision. Upstream changes suspend readiness. See [verification and limits](Q4-THEMES.md#verification).
 - [Q5 interpretation and reporting](Q5-REPORTS.md) on `codex/m05-q5-reports` adds the private register and two Word editions at `0ef2a90` and the multilingual workflow and final output adjustments at `53b2404`. [Local verification](Q5-REPORTS.md#verification) passed 212 tests on each of two Node versions and all 12 browser profiles. Native Windows and Word remain unverified.
-- [MCP checks](MCP-USER-CHECKS.md) at `b314dcd` cover both clients and four simulated accounts. The Vercel connector uses shared workspace membership. A project selection does not isolate customers. Independent hosted user sign-in, real refresh and cross-account confirmation remain open.
-- A [researcher guide](RESEARCHER-GUIDE.md) at `be874a0` documents the workflows and tests the exact saved-record questions in Hebrew, Arabic and English. The guide is standalone documentation. All 218 tests passed under Linux on Node 24.22.3 and a clean Node 22.17.0 checkout. No GitHub upload or deployment.
-- **Next** · Owner review of M04.2 and Q0–Q5, including the two report editions and remaining methodological limits. M06 quantitative validation needs separate authorization. GitHub integration, remote checks and deployment remain deferred.
+- [MCP checks](MCP-USER-CHECKS.md) at `b314dcd` cover both clients and four simulated accounts. That baseline used shared workspace membership. A project selection does not isolate customers. Independent hosted user sign-in, real refresh and cross-account confirmation remain open.
+- A [researcher guide](RESEARCHER-GUIDE.md) at `be874a0` documents the workflows and tests the exact saved-record questions in Hebrew, Arabic and English. The guide is standalone documentation. All 218 tests passed under Linux on Node 24.22.3 and a clean Node 22.17.0 checkout. Subsequently merged in PR #34. Deployment remains separate.
+- [PR #34](https://github.com/nadeemjabour/merhav-mahkar/pull/34) merged the Q0–Q5 work at `4df564b`. Its Windows and Ubuntu jobs each passed 218 tests. These results cover the baseline only.
+- [Private workspaces](PRIVATE-WORKSPACES.md) at `9cfab95` check the verified account for the browser and both MCP clients. The local Linux run passed 223 tests on Node 22.17.0 and 24.22.3. PostgreSQL 17.12 checked permission changes, isolation and independent retries. The hosted database and the live application remain unchanged.
+- **Next** · Review the private schema prerequisites, recovery plan and legacy ownership, then run [hosted acceptance](MCP-USER-CHECKS.md) with explicit authorization in an isolated environment. Owner review of the research workflows and separate approval for M06 remain open.
 
 ## Historical delivery records
 

@@ -1,35 +1,36 @@
-# ChatGPT and Claude access for other researchers
+# ChatGPT and Claude access for individual researchers
 
-15 December 2026 · Verification only. No changes to deployed roles, client settings or data.
+15 December 2026 · Local verification of `9cfab95` against [the private workspace criteria](PRIVATE-WORKSPACES.md).
 
-## Acceptance for the local check
+## What a researcher needs
 
-Exercise the Vercel MCP route with two configured OAuth clients, distinct synthetic users and at least two studies. Use one handler to check concurrent identities, role-specific discovery, read permissions, rejection of every write by viewers, editor and owner writes, retries, changed membership and renewed credentials. Confirm what is shared and whether selected-study reads exclude unrelated tasks and private qualitative records. Use only in-memory records and simulated identity checks. Keep the result separate from live provider sign-in.
+An external link opens an assistant. Each person must have access to the connector in that provider, sign in with their own approved Research Workspace account and consent in each service. Organization settings and plan availability can affect access. A viewer can read. An editor or owner can use supported change tools. Confirm the study name before requesting a change. If any unfamiliar study appears, stop and contact the administrator.
 
-## Finding for the workspace owner
+**Do not onboard independent users to the older shared deployment.** The baseline in [PR #34](https://github.com/nadeemjabour/merhav-mahkar/pull/34) allowed members to read the same workspace. The private revision needs its matching database setup and verified assignments. Publication to GitHub alone cannot activate it. The private Sites Worker has a separate owner-only model.
 
-**Treat membership as access to a shared workspace.** In the current Vercel implementation, the service reads one configured workspace. A viewer can list its studies, including both projects in the local check. A selected project ID narrows a request. It does not create a private area for that user. Editors and owners can make supported changes in this shared space. Admit only people authorized for its shared material. Independent customers need verified isolation before onboarding.
+## Results with fictional accounts
 
-A link opens the chosen assistant. Each user still needs access to the connector through their own provider and an approved Research Workspace account. The service checks the current membership for each call. A provider or organization may restrict which tools are available. This assessment concerns the [Vercel route](../api/mcp.mts) and its [database rules](../supabase/migrations/20261206120000_mcp_access.sql). The legacy private Sites Worker has a different owner-only access model.
-
-## Results
-
-| Check | Evidence and limits |
+| Check | Local evidence |
 | --- | --- |
-| Consent and routes | `node --test test-vercel-mcp.mjs test-mcp-consent.mjs` passed 24 tests on Linux with Node 24.22.3. The [tests](../test-vercel-mcp.mts) use in-memory data and stand-ins for Supabase identity and database calls. |
-| Client and user separation | Two registered clients, four distinct synthetic users per fixture, one handler and two studies. The viewer sees 15 read tools and receives a denial on each of 16 write tools. Editor and owner discovery returns 31. Nonmembers receive HTTP 403. |
-| Writes and revocation | An editor created a task and a viewer read it back. Reissuing a synthetic credential retained the receipt. A downgrade removed write access, then revocation denied the next request. An owner could save independently with the same retry key. A retry by the original editor through the other client returned the same task. |
-| Data limits | Study-specific task lookup excluded the second study. The project profile omitted synthetic private interview and report markers. A task save preserved those collections. This is a focused check. It does not certify every data path. |
-| Public discovery | A read-only GET of the public protected-resource metadata on the documented Vercel origin and the advertised issuer's OpenID configuration both returned HTTP 200. Resource and issuer matched. The provider advertised authorization, token, PKCE and refresh support. |
-| Available account connections | The two installed Research Workspace connections each returned success with zero results on `list_research_tasks` scoped to a nonexistent synthetic project ID. No real study records were requested, returned or edited. These connections do not establish distinct end-user identities or a Claude sign-in. |
+| Consent and access | `node --test test-vercel.mjs test-vercel-mcp.mjs test-mcp-consent.mjs` passed 57 tests. Wrong provider details, missing approval, mismatched account or site, duplicate assignments and missing MCP permission were denied. |
+| Both assistants | [The warm handler tests](../test-vercel-mcp.mts) exercise overlapping project IDs and independent viewers, editors, owners and outsiders. Viewers discover 15 read tools. All 16 change tools deny viewers. Editors and owners discover all 31 tools. |
+| Four account and client pairs | The [PostgreSQL test](../scripts/check-private-workspaces.cts) loads two editors, a pending user and a legacy workspace. Old memberships overlap. Each editor gets only their own project with either client. Each created a different task using the same retry key. Switching to the other client for the same account returned the original receipt. The website showed one corresponding task per account. |
+| Data boundaries | Concurrent [browser route tests](../test-vercel.mts) checked private file bytes, chat messages and ZIP backup contents including qualitative interview text. The selected project response omitted private interviews and reports. The browser rejected a prior account's pending save. |
+| Revocation | Changing an editor to viewer denied writes. Removing MCP approval preserved website access. Disabling the assignment, removing membership, losing email verification, anonymity, deletion or a ban denied subsequent access for that user while the other account still worked. |
+| Public discovery | Read-only requests to the documented Vercel protected-resource URL and advertised issuer configuration returned HTTP 200. Resource, issuer and endpoint origins matched. The issuer advertised PKCE S256 and refresh tokens. This only checks discovery. |
 
-## Sign-off still required
+The automated checks simulate OAuth and Supabase Auth. The database suite runs real PostgreSQL roles, row policies and conditional writes. No production research, provider credentials or hosted user accounts were used.
 
-Use an isolated hosted test workspace with fictional records only. Repeat the following through the actual [ChatGPT](vercel-chatgpt-mcp.md) and [Claude](vercel-claude-mcp.md) interfaces. Each user signs in independently. Never share access codes, session URLs, keys or private transcripts.
+## Hosted acceptance still open
 
-1. A second researcher connects as a viewer, sees the correct workspace and reads a specific sample task. Check that editing is unavailable and a separate read shows the same state.
-2. An editor creates a uniquely named sample task after confirmation. Open a fresh conversation in the other client, read it back and compare the saved record in the web app. Confirm a single task, its project and date. Check a retry and a conflicting edit.
-3. Test cancellation, disallowed membership, a true provider token refresh and a revoked account. Confirm the organization permits each connector and verify ordinary web login still works.
-4. Before separate customers use the product, check tenant isolation with two accounts intended to have disjoint access. A member of a single shared workspace should be expected to see the shared study list. Do not use that setup to promise private customer accounts.
+After separate approval, prepare two fictional private workspaces in isolated staging. Give researcher A only study ALPHA and researcher B only study BRAVO. Use separate accounts and browser profiles. Verify the registered callback URLs, audience, distinct client IDs, organization permissions and restricted backend login. Never exchange authorization codes, tokens or credentials.
 
-No new identities were provisioned, no production writes or migration were performed, and no provider configuration was changed.
+| Signed-in account | Website | [ChatGPT](vercel-chatgpt-mcp.md) | [Claude](vercel-claude-mcp.md) |
+| --- | --- | --- | --- |
+| A | ALPHA only | ALPHA only | ALPHA only |
+| B | BRAVO only | BRAVO only | BRAVO only |
+
+1. Authorize each connection independently. Ask each assistant to list studies and retrieve a sample task. Compare the results to the website. Ask for the other test study by ID. Expect no content or change. Check file downloads, chat, backups and the separate research library in the web app.
+2. As A, confirm a new sample task in ChatGPT. Read it in a fresh Claude conversation and on the website. Check that B cannot find it. Reverse the direction as B. Confirm retries do not duplicate records.
+3. Switch one researcher to viewer. Verify read access and denied edits. Test cancellation, provider token renewal, MCP-only revocation and full account revocation. Repeat in both clients. Compare with the unaffected user's access. Check sessions after logout and account switching.
+4. Record the tested revision, provider and pass or fail for each row without storing private material. Pause rollout for any mismatch. Previous messages and downloads can outlive account access.

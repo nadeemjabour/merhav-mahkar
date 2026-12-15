@@ -4,7 +4,7 @@
 
 ## Scope and acceptance
 
-Cover daily research tasks, the six qualitative steps and practical requests. Use actual screen labels. Distinguish the checked main source at `97d2a92`, the local Q0–Q5 review at `325839c` and provider-dependent access. Verify the internal examples against synthetic records in each language. Review navigation, search, copying, print layout, direction and both themes without network requests. Keep secrets, live records, project IDs and automatic actions out of the guide.
+Cover daily research tasks, the six qualitative steps and practical requests. Use actual screen labels. Distinguish the Q0–Q5 source on main at `4df564b`, the installed version and provider-dependent access. Verify [private assignments](PRIVATE-WORKSPACES.md) before inviting researchers. Verify the internal examples against synthetic records in each language. Review navigation, search, copying, print layout, direction and both themes without network requests. Keep secrets, live records, project IDs and automatic actions out of the guide.
 
 ## Evidence for maintainers
 
