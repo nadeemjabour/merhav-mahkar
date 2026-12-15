@@ -210,3 +210,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Added a private versioned report register and editable confidential and publication Word editions at `0ef2a90`. Publication requires separate human privacy clearance.
 - Connected per-question evidence inspection, literature review and the multilingual reporting interface at `53b2404`. Changed evidence suspends readiness and preserves history.
 - Updated the [master plan](docs/MASTER_PLAN.md) and [verification record](docs/Q5-REPORTS.md#verification). All 212 tests passed on both Linux Node versions. All 12 Chromium profiles passed. Reviewed synthetic Word outputs with LibreOffice. Owner review, Windows, Microsoft Word and remote CI remain open. No deployment, data migration or GitHub upload.
+
+## 2026-12-15 — Researcher guidance and multi-user checks
+
+- Added [shared workspace tests and sign-off steps](docs/MCP-USER-CHECKS.md) at `b314dcd`. Both client configurations enforce workspace roles under simulated authentication. A viewer can see the shared study list. Independent accounts in the real assistants still require a hosted trial.
+- Added the [standalone multilingual guide](docs/RESEARCHER-GUIDE.md) and [saved-record question checks](tests/researcher-guide.test.cts) at `be874a0`. All 30 internal examples and 12 guide browser combinations passed. A navigation link remains a [proposal](docs/FUTURE_BACKLOG.md).
+- Linux Node 24.22.3 passed `npm run compile`, `npm run build`, `npm run typecheck` and `npm run verify`. A clean Node 22.17.0 clone with 437 CRLF files passed offline installation, type checking, compiler consistency and verification. Each run passed all 218 tests with zero skipped. There was no hosted write, release or migration.
