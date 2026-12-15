@@ -204,3 +204,9 @@ The owner requested GitHub integration of M00 through M04, including the approve
 - Added a private versioned register for themes, method-equivalent findings, justified subthemes and decisions at `ba40ee6`. Evidence resolves to approved categories, codes and original interview passages.
 - Connected the multilingual thematic map, direct navigation to pending evidence, full dataset review and human approval at `f5e1aac`. Changed inputs suspend readiness and preserve access to earlier versions.
 - Updated the [master plan](docs/MASTER_PLAN.md) and [Q4 verification record](docs/Q4-THEMES.md#verification). All 202 tests passed on each Linux Node version and all 12 synthetic Chromium profiles passed. Native Windows, remote checks and owner review remain pending. GitHub integration, deployment and Q5 remain separate.
+
+## 2026-12-15 — Q5 interpretation, alignment and reporting
+
+- Added a private versioned report register and editable confidential and publication Word editions at `0ef2a90`. Publication requires separate human privacy clearance.
+- Connected per-question evidence inspection, literature review and the multilingual reporting interface at `53b2404`. Changed evidence suspends readiness and preserves history.
+- Updated the [master plan](docs/MASTER_PLAN.md) and [verification record](docs/Q5-REPORTS.md#verification). All 212 tests passed on both Linux Node versions. All 12 Chromium profiles passed. Reviewed synthetic Word outputs with LibreOffice. Owner review, Windows, Microsoft Word and remote CI remain open. No deployment, data migration or GitHub upload.

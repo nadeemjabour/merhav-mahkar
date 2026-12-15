@@ -29,6 +29,8 @@ The [local Q3 register](Q3-CATEGORIES.md) relates conceptual groups to approved 
 
 The [local Q4 workflow](Q4-THEMES.md) links themes or method-equivalent findings to approved categories, original coded extracts, eligible questions and objectives or emergent insights. Subthemes require a rationale. Researchers review contradictory and minority accounts, the whole dataset, limitations and alternatives. The map counts distinct passages separately from evidence links. A return or approval applies to the frozen submission. A changed category version requires a fresh draft.
 
+The [local Q5 workflow](Q5-REPORTS.md) assesses exact Q0 items against approved Q4 findings. It records partial scope and evidence gaps, separates findings from interpretations and preserves source snapshots and review history. Both Word editions follow the 17-section structure. A current report and a separate human privacy review are required to download the publication edition. Scientific judgment and checking free text and citations for identifiers remain human responsibilities.
+
 ## Methodological safeguards
 
 Do not enforce one coding hierarchy on every method. Adapt stages 2–4 to reflexive thematic, codebook, framework, content, grounded, narrative, phenomenological or other justified methods. Do not require inter-rater reliability for reflexive thematic analysis or invent it. Do not claim a methodology, triangulation, participant validation or saturation was performed without evidence.

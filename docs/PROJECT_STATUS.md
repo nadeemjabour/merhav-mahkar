@@ -1,6 +1,6 @@
-# Project status · Q4 theme development and refinement
+# Project status · Q5 interpretation and qualitative reporting
 
-**14 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
+**15 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
 - Integrated through M04 at [PR #27](https://github.com/nadeemjabour/merhav-mahkar/pull/27), commit `9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b`. Deployment from main remains disabled in the repository configuration.
 - [Wave 1 results](milestones/M04.1/WAVE-1.md) cover research reads (`7e26598`) followed by Aurora (`ea9128a`). Both are implemented and tested. The owner authorized integration of this wave. Git-triggered Vercel builds are disabled for the integration branch and main. See [ADR-017](DECISION_REGISTER.md#adr-017).
@@ -24,7 +24,8 @@
 - [Q2 systematic coding](Q2-CODING.md) on `codex/m05-q2-coding` adds evidence and version checks at `0fafbb1`, the coding register and review interface at `a542a25`, and per-interview progress and edit protection through `7aa41f3`. The researcher selects exact quotations and makes each coding decision. The server checks assignments and coverage against Q0 and Q1. Current results and limitations are in the [verification record](Q2-CODING.md#verification).
 - [Q3 categorization](Q3-CATEGORIES.md) on `codex/m05-q3-categories` adds private versioned grouping and evidence checks at `345afa2` and a multilingual category map and participant matrix at `a562572`. The researcher chooses supporting and contradictory evidence and reviews each remaining cell. The register requires current approved Q2 coding before submission and decision. See [verification and limits](Q3-CATEGORIES.md#verification).
 - [Q4 themes and findings](Q4-THEMES.md) on `codex/m05-q4-themes` adds a private evidence register and review history at `ba40ee6` and a multilingual thematic map with full dataset review at `f5e1aac`. The workflow retains the original category and quotation for each decision. Upstream changes suspend readiness. See [verification and limits](Q4-THEMES.md#verification).
-- **Next** · Review the cumulative M04.2 and Q0–Q4 work with the owner. Q5 interpretation, alignment and reporting require separate authorization. GitHub integration, remote checks and deployment remain deferred.
+- [Q5 interpretation and reporting](Q5-REPORTS.md) on `codex/m05-q5-reports` adds the private register and two Word editions at `0ef2a90` and the multilingual workflow and final output adjustments at `53b2404`. [Local verification](Q5-REPORTS.md#verification) passed 212 tests on each of two Node versions and all 12 browser profiles. Native Windows and Word remain unverified.
+- **Next** · Owner review of M04.2 and Q0–Q5, including the two report editions and remaining methodological limits. M06 quantitative validation needs separate authorization. GitHub integration, remote checks and deployment remain deferred.
 
 ## Historical delivery records
 
