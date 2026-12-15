@@ -7,6 +7,7 @@ const taskAgenda = (() => {
       prev:'Previous week', next:'Next week', today:'Today', empty:'No tasks due on this day',
       emptyWeek:'No tasks due this week', emptyDates:'All tasks have due dates',
       emptyStudy:'No tasks in this study yet', due:'Due date', jump:'Jump to a study',
+      spread:'Spread cards', regular:'Back to tasks',
     },
     he: {
       label:'לפי תאריך', studies:'המחקרים שלי', total:'כל המחקרים', general:'כללי', taskCount:'משימות',
@@ -14,6 +15,7 @@ const taskAgenda = (() => {
       prev:'השבוע הקודם', next:'השבוע הבא', today:'היום', empty:'אין משימות ליום הזה',
       emptyWeek:'אין משימות לשבוע הזה', emptyDates:'לכל המשימות יש מועד יעד',
       emptyStudy:'אין עדיין משימות במחקר הזה', due:'מועד יעד', jump:'מעבר למחקר',
+      spread:'פריסת כרטיסים', regular:'חזרה למשימות',
     },
     ar: {
       label:'حسب التاريخ', studies:'أبحاثي', total:'جميع الأبحاث', general:'عام', taskCount:'المهام',
@@ -21,6 +23,7 @@ const taskAgenda = (() => {
       prev:'الأسبوع السابق', next:'الأسبوع التالي', today:'اليوم', empty:'لا توجد مهام مستحقة في هذا اليوم',
       emptyWeek:'لا توجد مهام مستحقة هذا الأسبوع', emptyDates:'لكل المهام موعد نهائي',
       emptyStudy:'لا توجد مهام في هذا البحث بعد', due:'الموعد النهائي', jump:'الانتقال إلى بحث',
+      spread:'عرض البطاقات', regular:'العودة إلى المهام',
     },
   };
   const words = () => labels[document.documentElement.lang.split('-')[0] as keyof typeof labels] ?? labels.he;
@@ -114,9 +117,13 @@ const taskAgenda = (() => {
         <strong>${month.formatRange(new Date(range[0]),new Date(range[range.length-1]))}</strong>
         <label title="${t.choose}">${taskIcon('calendar')}<input type="date" min="0001-01-01" max="9999-12-31" value="${anchor}" aria-label="${t.choose}" data-agenda-jump-day></label>
       </div>
-      <button type="button" data-agenda-today>${t.today}</button>
+      <div class="agenda-date-actions">
+        ${taskMotionToggle()}
+        <button type="button" data-agenda-today>${t.today}</button>
+      </div>
     </div>
     <div class="agenda-week" role="group" aria-label="${t.due}">
+      <span class="task-orbit-traces" aria-hidden="true"></span>
       ${arrow(-1)}
       ${days.map(day=>{
         if (!validDay(day)) return '<span></span>';
@@ -155,6 +162,27 @@ const taskAgenda = (() => {
     const longDate = new Intl.DateTimeFormat(uiLocale(),{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'});
     const full = (day: string) => longDate.format(new Date(day)) + (day.slice(0,4)!==now.slice(0,4) ? ' · '+day.slice(0,4) : '');
     const periodButton = (key: Period, title: string) => `<button type="button" aria-pressed="${key===period}" data-agenda-period="${key}">${title}</button>`;
+    function results() {
+      if (state.agendaDeck) {
+        // Do not let an invalid historical date roll into a different month on a card.
+        const rows = visible.flatMap(day=>{
+          const items = groups.get(day)!;
+          return day ? items : items.map(task=>task.due ? {...task,due:''} : task);
+        });
+        const heading = period === 'day' ? full(anchor) : t[period];
+        return `<section class="agenda-day-group">
+          <h4>${heading}<span>${rows.length}</span></h4>
+          ${renderTaskDeck(rows,state.agendaDeck)}
+        </section>`;
+      }
+      return visible.map(day=>{
+        const items = groups.get(day)!;
+        return `<section class="agenda-day-group" data-agenda-group="${day}">
+          <h4>${day?`<time datetime="${day}">${full(day)}</time>`:t.undated}<span>${items.length}</span></h4>
+          <div class="agenda-cards">${items.map(task=>card(task,!study,now)).join('')}</div>
+        </section>`;
+      }).join('');
+    }
     const empty = !total ? (study ? t.emptyStudy : taskCopy().first) :
       period==='week' ? t.emptyWeek : period==='undated' ? t.emptyDates : t.empty;
     return `<div class="agenda-panel" data-period="${period}" ${scope?'data-scoped':''}>
@@ -171,14 +199,11 @@ const taskAgenda = (() => {
         <div class="agenda-periods" role="group" aria-label="${t.label}">
           ${periodButton('week',t.week)}${periodButton('all',t.all)}
           ${periodButton('undated',t.undated+' · '+(groups.get('')?.length || 0))}
+          ${visible.length || state.agendaDeck ? `<button type="button" data-agenda-deck>
+            ${state.agendaDeck ? taskIcon('list') + t.regular : taskIcon('stack') + t.spread}
+          </button>` : ''}
         </div>
-        ${visible.length ? visible.map(day=>{
-          const items = groups.get(day)!;
-          return `<section class="agenda-day-group" data-agenda-group="${day}">
-            <h4>${day?`<time datetime="${day}">${full(day)}</time>`:t.undated}<span>${items.length}</span></h4>
-            <div class="agenda-cards">${items.map(task=>card(task,!study,now)).join('')}</div>
-          </section>`;
-        }).join('') : `<div class="agenda-empty" role="status">${period==='day'?`<strong>${full(anchor)}</strong>`:''}
+        ${visible.length ? results() : `<div class="agenda-empty" role="status">${period==='day'?`<strong>${full(anchor)}</strong>`:''}
           <p>${empty}</p>${total ? `<button type="button" data-agenda-period="all">${t.all} · ${total}</button>` : ''}
         </div>`}
       </div>
@@ -197,10 +222,15 @@ const taskAgenda = (() => {
       state.study = id;
       if (root.querySelector('.agenda-panel[data-period=day]')) state.agendaPeriod = 'day';
     };
-    function redraw(selector: string) {
+    function redraw(selector: string, revealDeck = false) {
       const scroll = books?.scrollTop;
       refresh();
       const active = document.querySelector<HTMLElement>('.task-workspace[data-mode=agenda]');
+      // Start the deal only after explicit navigation, never during a background refresh.
+      const spread = active?.querySelector('.task-orbit-stage[data-orbit-open]');
+      if (revealDeck) spread?.scrollIntoView({block:'nearest',behavior:'instant'});
+      spread?.setAttribute('data-dealing','');
+      active?.querySelector('.agenda-main')?.setAttribute('data-arriving','');
       const rail = active?.querySelector<HTMLElement>('.agenda-books');
       if (scroll && rail && selector !== '[data-agenda-jump]') rail.scrollTop = scroll;
       active?.querySelector<HTMLElement>(selector)?.focus({preventScroll:true});
@@ -220,7 +250,13 @@ const taskAgenda = (() => {
       const button = (event.target as Element).closest<HTMLButtonElement>('button');
       if (!button) return;
       const {agendaStudy,agendaStep,agendaPeriod,agendaDay,agendaToday} = button.dataset;
-      if (agendaStudy !== undefined) {
+      if (button.hasAttribute('data-agenda-deck')) {
+        state.agendaDeck = state.agendaDeck ? undefined : 'spread';
+        redraw('[data-agenda-deck]',true);
+      } else if (button.hasAttribute('data-agenda-hub')) {
+        state.agendaDeck = state.agendaDeck === 'spread' ? 'stack' : 'spread';
+        redraw('[data-agenda-hub]',true);
+      } else if (agendaStudy !== undefined) {
         chooseStudy(agendaStudy);
         redraw('[data-agenda-study][aria-pressed=true]');
       } else if (agendaDay || agendaToday !== undefined) {

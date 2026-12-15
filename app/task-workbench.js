@@ -8,10 +8,17 @@ let taskMotionPaused = false;
 let taskFocusEntries = [];
 let taskFocusWheelDelta = 0;
 let taskFocusWheelUntil = 0;
+function taskMotionToggle() {
+    const pause = focusText('השהיית תנועת הרקע');
+    return `<button type="button" class="task-motion-toggle" aria-label="${pause}" aria-pressed="${taskMotionPaused}"
+    title="${taskMotionPaused ? uiText('הפעלת תנועה') : pause}" onclick="toggleTaskBackground(this)">
+    ${taskIcon(taskMotionPaused ? 'play' : 'pause')}</button>`;
+}
 function toggleTaskBackground(button) {
     taskMotionPaused = !taskMotionPaused;
     button.closest('.task-workbench').toggleAttribute('data-motion-paused', taskMotionPaused);
     button.setAttribute('aria-pressed', String(taskMotionPaused));
+    button.title = taskMotionPaused ? uiText('הפעלת תנועה') : focusText('השהיית תנועת הרקע');
     button.innerHTML = taskIcon(taskMotionPaused ? 'play' : 'pause');
 }
 function openTaskDeck() {
@@ -76,27 +83,30 @@ function taskFocusHero(current, recommended) {
       </div>
     </div></article>`;
 }
-function renderTaskDeck(rows) {
-    const entries = taskOrbitOpen ? orderTaskFocus(rows, S.tasks, today()) : [];
-    const intro = taskOrbitIntro;
-    taskOrbitIntro = false;
+function renderTaskDeck(rows, agendaLayout) {
+    // The calendar and the standalone deck keep their own open/collapsed state.
+    const open = agendaLayout ? agendaLayout === 'spread' : taskOrbitOpen;
+    const entries = open ? orderTaskFocus(rows, S.tasks, today()) : [];
+    const intro = !agendaLayout && taskOrbitIntro;
+    if (!agendaLayout)
+        taskOrbitIntro = false;
     return `<section class="task-focus-area task-orbit" aria-label="${focusText('כל הכרטיסים')}">
-    <div class="task-orbit-stage" ${taskOrbitOpen ? 'data-orbit-open' : ''} ${intro ? 'data-dealing' : ''}>
+    <div class="task-orbit-stage" ${open ? 'data-orbit-open' : ''} ${intro ? 'data-dealing' : ''}>
       <div class="task-orbit-traces" aria-hidden="true"></div>
-      <button class="task-orbit-hub" id="task-orbit-hub" type="button" aria-expanded="${taskOrbitOpen}"
-        aria-controls="task-orbit-cards" onclick="toggleTaskOrbit()">
-        ${taskOrbitOpen
+      <button class="task-orbit-hub" id="task-orbit-hub" type="button" aria-expanded="${open}"
+        aria-controls="task-orbit-cards" ${agendaLayout ? 'data-agenda-hub' : 'onclick="toggleTaskOrbit()"'}>
+        ${open
         ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>
             <strong>${focusText('החזרה לחפיסה')}</strong>`
         : `${workspaceIcon('tasks')}<strong>${esc(uiText('משימות'))}</strong>
             <span>${focusText('פתיחת כל המשימות')}</span><small>${rows.length} ${esc(uiText('משימות'))}</small>`}
       </button>
-      <div class="task-orbit-cards" id="task-orbit-cards" ${taskOrbitOpen ? '' : 'hidden'}>
+      <div class="task-orbit-cards" id="task-orbit-cards" ${open ? '' : 'hidden'}>
         ${entries.map((entry, index) => `<div class="task-orbit-slot" style="--card-order:${Math.min(index, 10)}">${taskOrbitCard(entry)}</div>`).join('')}
       </div>
-      ${taskOrbitOpen && !entries.length ? `<p class="task-orbit-empty">${focusText('אין כרטיסים התואמים לסינון')}</p>` : ''}
+      ${open && !entries.length ? `<p class="task-orbit-empty">${focusText('אין כרטיסים התואמים לסינון')}</p>` : ''}
     </div>
-    ${taskOrbitOpen ? `<ul class="task-focus-legend" aria-label="${focusText('מקרא צבעים')}">${taskFocusTones.map(tone => `<li data-tone="${tone}"><span aria-hidden="true"></span>${focusText(taskToneLabels[tone])}</li>`).join('')}</ul>` : ''}
+    ${open ? `<ul class="task-focus-legend" aria-label="${focusText('מקרא צבעים')}">${taskFocusTones.map(tone => `<li data-tone="${tone}"><span aria-hidden="true"></span>${focusText(taskToneLabels[tone])}</li>`).join('')}</ul>` : ''}
   </section>`;
 }
 function toggleTaskOrbit() {
@@ -360,7 +370,6 @@ function renderTaskWorkbench() {
     mountTaskTimeline(root?.querySelector('.research-gantt'));
     bindTaskFocusDepth(root);
     bindTaskFocusNavigation(root);
-    bindTaskOrbit(root);
 }
 // The global list and the study cards have historically shared the "cards" mode key.
 function taskModeSwitch(mode, scoped) {
@@ -425,7 +434,7 @@ function taskWorkspace(scope = '') {
     const timeline = mode === 'timeline';
     const now = today();
     if (mode === 'agenda') {
-        return `<section class="task-workspace task-workbench" data-task-scope="${esc(scope)}" data-mode="agenda">
+        return `<section class="task-workspace task-workbench" data-task-scope="${esc(scope)}" data-mode="agenda" ${taskMotionPaused ? 'data-motion-paused' : ''}>
       <div class="task-workbench-head">
         <h2>${esc(uiText('משימות'))}</h2>
         ${taskModeSwitch(mode, !!scope)}
@@ -456,7 +465,7 @@ function taskWorkspace(scope = '') {
     <div class="task-workbench-head">
       <h2>${esc(uiText('משימות'))}${timeline ? '' : `<span>${rows.length}</span>`}</h2>
       <div class="task-workbench-actions">
-        ${mode === 'deck' ? `<button type="button" class="task-motion-toggle" aria-label="${focusText('השהיית תנועת הרקע')}" title="${focusText('השהיית תנועת הרקע')}" aria-pressed="${taskMotionPaused}" onclick="toggleTaskBackground(this)">${taskIcon(taskMotionPaused ? 'play' : 'pause')}</button>` : ''}
+        ${mode === 'deck' ? taskMotionToggle() : ''}
         ${timeline ? '' : `<button type="button" class="primary task-create" data-task-action="add">${taskIcon('add')}${copy.add}</button>`}
       </div>
     </div>

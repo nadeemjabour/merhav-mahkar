@@ -158,6 +158,8 @@ function bindTaskWorkspace(root) {
     const state = taskViewState(scope);
     if (state.mode === 'agenda')
         taskAgenda.bind(root, state, renderBody);
+    if (state.mode === 'agenda' || state.mode === 'deck')
+        bindTaskOrbit(root);
     const activeWorkspace = () => {
         const active = document.querySelector('.task-workspace');
         return active?.dataset.taskScope === scope ? active : null;

@@ -121,6 +121,7 @@ interface TaskViewState extends TaskFilters {
   mode: string;
   filtersOpen?: boolean;
   agendaDay?: string;
+  agendaDeck?: 'spread' | 'stack';
   agendaPeriod?: 'day' | 'week' | 'all' | 'undated';
 }
 interface Window { paperLayout?: string }

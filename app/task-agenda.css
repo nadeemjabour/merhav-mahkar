@@ -108,9 +108,22 @@ html[data-theme=dark] #body .agenda-panel {
   background:var(--subtle); color:var(--ink); border-radius:.72rem;
 }
 .agenda-week {
+  position:relative; isolation:isolate; overflow:clip;
   display:grid; grid-template-columns:2rem repeat(7,minmax(0,1fr)) 2rem; align-items:center; gap:.48rem;
   background:var(--night); color:#fff; border-radius:1.14rem; padding:.88rem .7rem;
   box-shadow:0 5px 13px -8px #26305365;
+}
+.agenda-week .task-orbit-traces {
+  --orbit-hub-y:64%; --orbit-ry:3.95rem;
+  z-index:-1; width:clamp(12rem,46%,22rem); left:77%; opacity:.52;
+  border-color:#dce5ff48;
+}
+.agenda-week:dir(rtl) .task-orbit-traces { left:23% }
+.agenda-week .task-orbit-traces::before,.agenda-week .task-orbit-traces::after { border-color:#e5e9ff36 }
+.agenda-date-actions { display:flex; align-items:center; gap:.48rem }
+#body .agenda-date-actions .task-motion-toggle {
+  width:2.25rem; height:2.25rem; border:1px solid var(--line); box-shadow:none;
+  color:var(--accent); border-radius:.72rem;
 }
 #body .agenda-week button { display:grid; justify-items:center; align-content:center; border-radius:.88rem; min-width:0; padding:0 }
 #body .agenda-week [data-agenda-day] {
@@ -134,11 +147,19 @@ html[data-theme=dark] #body .agenda-panel {
   padding:.54rem .92rem; border-radius:2rem; font-size:.87rem; color:var(--muted);
   border:1px solid var(--line); line-height:1.2; min-height:2.32rem;
 }
+#body .agenda-periods button[data-agenda-deck] {
+  margin-inline-start:auto; display:inline-flex; align-items:center; justify-content:center; gap:.42rem;
+  background:var(--subtle); border:1px solid var(--line); border-radius:.8rem;
+  padding:.45rem .8rem; font-size:.87rem; color:var(--accent); min-height:2.32rem; box-shadow:none;
+}
+#body .agenda-periods button[data-agenda-deck]:hover { background:var(--track) }
 #body .agenda-periods button[data-agenda-period]:hover,#body .agenda-datebar button:hover { background:var(--subtle); color:var(--accent) }
 #body .agenda-periods [data-agenda-period][aria-pressed=true] { color:var(--accent); background:var(--track); border-color:transparent }
 
 /* Cards are grouped by each task's actual due day. */
 .agenda-day-group { margin-top:1.8rem }
+/* Keep the view switch and date heading above an explicitly opened deck. */
+.agenda-day-group .task-orbit-stage { scroll-margin-block:10rem 1rem }
 #body .agenda-day-group h4 { display:flex; align-items:center; gap:.7rem; font-size:1.13rem; font-weight:650; margin-bottom:.86rem }
 .agenda-day-group h4 span { display:grid; place-items:center; font-size:.82rem; color:var(--muted); padding:.21rem .52rem; border-radius:1rem; background:var(--subtle) }
 .agenda-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.9rem }
@@ -248,6 +269,7 @@ html[data-theme=dark] .agenda-card { background:color-mix(in srgb,var(--indicato
   .agenda-dots { gap:.12rem }
   .agenda-dots i { width:.31rem; height:.31rem }
   .agenda-periods { gap:.3rem; margin-top:.8rem }
+  #body .agenda-periods button[data-agenda-deck] { font-size:.8rem; min-height:2.1rem }
   #body .agenda-periods button[data-agenda-period] { padding:.5rem .72rem; font-size:.8rem }
   .agenda-day-group { margin-top:1.26rem }
   .agenda-card .agenda-detail { order:-1 }
@@ -276,4 +298,24 @@ html[data-theme=dark] .agenda-card { background:color-mix(in srgb,var(--indicato
   .agenda-week { display:flex; overflow:auto; padding:.45rem }
   #body .agenda-week button { flex:0 0 2.5rem; align-self:center }
 }
-@media (prefers-reduced-motion:reduce) { #body .agenda-library button[data-agenda-study] { transition:none } }
+/* Keep the original timings without moving dates or changing the layout. */
+@media (prefers-reduced-motion:no-preference) {
+  .agenda-library { overflow:clip }
+  .agenda-library::before {
+    content:""; position:absolute; inset:-15%; pointer-events:none; z-index:-1;
+    background:radial-gradient(ellipse at 18% 24%,#7185a824,transparent 38%),
+      radial-gradient(ellipse at 80% 75%,#aabfda44,transparent 43%);
+    animation:task-atmosphere 22s ease-in-out infinite alternate;
+  }
+  .task-workbench[data-motion-paused] .agenda-library::before { animation-play-state:paused }
+  @keyframes task-atmosphere { to { transform:translate3d(5%,-4%,0) rotate(9deg); opacity:.65 } }
+  .agenda-main[data-arriving] .agenda-day-group:first-of-type .agenda-cards,
+  .agenda-main[data-arriving] .task-orbit-stage[data-stacked] .task-orbit-cards {
+    animation:task-arrive .25s ease-out backwards;
+  }
+  @keyframes task-arrive { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:none } }
+}
+@media (prefers-reduced-motion:reduce) {
+  #body .agenda-library button[data-agenda-study] { transition:none }
+  #body .task-workspace .task-motion-toggle { display:none }
+}

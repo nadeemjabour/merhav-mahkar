@@ -877,3 +877,42 @@ test('project calendar handles leap days, weeks spanning years and missing or in
     run("taskViewState().study='p1'");
     assert.doesNotMatch(run('taskWorkspace()'), /data-task-status="a6"/);
 });
+test('the animated deck uses exactly the calendar selection and leaves the standalone deck independent', () => {
+    for (const lang of ['he', 'ar', 'en']) {
+        const run = workspace(false, lang);
+        run(`S.tasks[2].due='2026-01-01';
+      S.tasks.push({id:'next',title:'Next',paperId:'p1',due:'2026-01-02'},
+                   {id:'later',title:'Later',paperId:'p1',due:'2026-01-10'},
+                   {id:'unknown',title:'No date',paperId:'p1',due:'2026-02-31'});
+      Object.assign(taskViewState(), {study:'p1',agendaDay:'2026-01-01'});
+      taskMotionPaused=true;`);
+        const before = run('JSON.stringify(S)');
+        const ids = (html) => Array.from(html.matchAll(/data-focus-task="([^"]+)"/g), match => match[1]).sort();
+        for (const [period, expected] of Object.entries({
+            day: ['t'], week: ['next', 't'], undated: ['b', 'unknown'], all: ['b', 'later', 'next', 't', 'unknown']
+        })) {
+            run(`Object.assign(taskViewState(), {agendaPeriod:'${period}',agendaDeck:undefined})`);
+            const normal = run('taskWorkspace()');
+            assert.ok(normal.includes({ he: 'פריסת כרטיסים', ar: 'عرض البطاقات', en: 'Spread cards' }[lang]));
+            assert.deepEqual(Array.from(normal.matchAll(/data-task-status="([^"]+)"/g), (m) => m[1]).sort(), expected);
+            run("taskViewState().agendaDeck='spread'");
+            const spread = run('taskWorkspace()');
+            assert.deepEqual(ids(spread), expected);
+            assert.match(spread, /data-motion-paused/);
+            assert.match(spread, /class="task-motion-toggle"[^>]*aria-pressed="true"/);
+            assert.match(spread, /aria-expanded="true"\s+aria-controls="task-orbit-cards" data-agenda-hub/);
+            assert.doesNotMatch(spread, /Outside|data-task-status=|Invalid Date/);
+            assert.equal(run('taskOrbitOpen'), false);
+        }
+        run(`taskViewState().agendaDeck='stack';taskOrbitOpen=true;
+         Object.assign(taskViewState('p1'),{mode:'agenda',agendaDeck:'spread',study:'p2',agendaPeriod:'day',agendaDay:'2026-01-01'})`);
+        assert.match(run('taskWorkspace()'), /id="task-orbit-cards" hidden/);
+        assert.deepEqual(ids(run("tasks('p1')")), ['t']);
+        assert.equal(run('taskOrbitOpen'), true);
+        run("taskViewState().study='p2';taskViewState().agendaDeck='spread'");
+        assert.deepEqual(ids(run('taskWorkspace()')), ['foreign']);
+        run("taskViewState().agendaPeriod='undated'");
+        assert.deepEqual(ids(run('taskWorkspace()')), []);
+        assert.equal(run('JSON.stringify(S)'), before);
+    }
+});
