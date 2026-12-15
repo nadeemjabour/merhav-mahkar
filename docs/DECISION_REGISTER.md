@@ -208,3 +208,9 @@ Use a dedicated workspace per verified Supabase user with an administrator-revie
 **15 December 2026 · Tasks design revision**
 
 Open the workspace task list on arrival so researchers can see task titles, studies, due dates and status immediately. Keep the board, priority-ordered deck, focus view and timeline. Use the same task details and controls in the study tab, retaining its narrower scope. Use the Aurora palette, translated labels and logical reading order. Keep record formats, sorting, prerequisite checks, task actions and the earlier local account boundaries intact. See [acceptance and evidence](TASKS-DESIGN.md).
+
+## ADR-036
+
+**15 December 2026 · Combine the study picker and due-date calendar**
+
+Following review of concepts B and C, make the combined view the local Tasks entry. Keep List, Board, Cards, Focus, Timeline, study tabs and filtered dashboard links. Use each task's stored due date and the existing Sunday week start. A selected study limits the date indicators, cards and counts together. Make all dates and records without a usable due date reachable. Keep the selected day while switching studies. Preselect the study and an explicitly selected day in the existing editor. This is a presentation of existing records within the signed-in workspace. No schema, account, deployment or access changes.
