@@ -5,6 +5,36 @@ function uiText(source: string) {
 function uiLocale() {
   return { he: 'he-IL', ar: 'ar', en: 'en' }[window.MerhavUI?.language] || 'he-IL';
 }
+// A tab keeps the account that rendered it, even after another tab changes the session cookie.
+const privateSessionChannel = (() => {
+  if (typeof document === 'undefined') return;
+  const scope = document.querySelector<HTMLElement>('[data-private-workspace]')?.dataset?.writingDraftScope;
+  if (!scope) return;
+  const request = window.fetch.bind(window);
+  window.fetch = async (input, options) => {
+    const url = new URL(input instanceof Request ? input.url : input, location.href);
+    if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return request(input, options);
+    const headers = new Headers(options?.headers ?? (input instanceof Request ? input.headers : undefined));
+    headers.set('X-Research-Scope', scope);
+    const response = await request(input, { ...options, headers, redirect: 'error' });
+    if (response.headers.get('X-Research-Account-Changed') === '1') location.replace('/');
+    return response;
+  };
+  window.addEventListener('pageshow', event => { if (event.persisted) location.replace('/'); });
+  if (typeof BroadcastChannel === 'undefined') return;
+  const channel = new BroadcastChannel('research-workspace-session');
+  channel.onmessage = event => {
+    if (event.data !== scope) location.replace('/');
+  };
+  channel.postMessage(scope);
+  return channel;
+})();
+
+function recordDraftPrefix() {
+  const scope = document.querySelector<HTMLElement>('[data-writing-draft-scope]')?.dataset?.writingDraftScope;
+  return 'postdoc-draft:' + (scope ? scope + ':' : '');
+}
+
 let S: WorkspaceState,
   view = 'dashboard',
   paperId = '',

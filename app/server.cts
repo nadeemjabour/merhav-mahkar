@@ -46,7 +46,9 @@ const {
   repairVersionHeads,
   reassignFileFamily,
 }: typeof import('./file-versions.cjs') = require('./file-versions.cjs');
-const authenticationConfigured = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY);
+// A partially configured private folder must never fall through to offline access.
+const authenticationConfigured = Boolean(process.env.SUPABASE_URL || process.env.SUPABASE_PUBLISHABLE_KEY ||
+  process.env.RESEARCH_LOCAL_USER_ID);
 const authHandler = import('../api/workspace.mjs').then(({ createHandler }) =>
   createHandler({ authorizeOnly: true, discoverWorkspace: true }),
 );

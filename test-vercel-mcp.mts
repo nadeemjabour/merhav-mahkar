@@ -10,6 +10,7 @@ const resource = origin + '/mcp';
 const supabase = 'https://auth.example';
 const issuer = supabase + '/auth/v1';
 const subject = randomUUID();
+const site = randomUUID();
 const workspace = randomUUID();
 const clientId = randomUUID();
 const claudeId = randomUUID();
@@ -18,7 +19,7 @@ const env = {
   APP_URL: origin,
   SUPABASE_URL: supabase,
   SUPABASE_PUBLISHABLE_KEY: 'test-only',
-  RESEARCH_WORKSPACE_ID: workspace,
+  RESEARCH_WORKSPACE_ID: site,
   MCP_OAUTH_CLIENT_ID: clientId,
   MCP_OAUTH_REDIRECT_URI: 'https://chatgpt.com/connector/oauth/test-app',
   MCP_DATABASE_URL: 'postgresql://research_mcp_vercel:test@db.example/postgres',
@@ -97,10 +98,11 @@ function fixture(
     assert.equal(user, subject);
   };
   const database = {
-    async membership(...ids: [string, string]) {
-      checkIdentity(...ids);
+    async resolveWorkspace(target: string, user: string) {
+      assert.equal(target, site);
+      assert.equal(user, subject);
       calls.membership++;
-      return role;
+      return role ? [{site_id: site, workspace_id: workspace, user_id: user, role, mcp_enabled: true}] : [];
     },
     async readState(...ids: [string, string]) {
       checkIdentity(...ids);
@@ -649,23 +651,23 @@ for (const [client, oauth] of [
   );
 }
 
-// One warm handler and one shared workspace, with independent identities on both clients.
-function sharedWorkspace() {
+// One warm handler, different private workspaces and deliberately colliding record IDs.
+function privateWorkspaces() {
   const viewer = randomUUID(), editor = randomUUID(), owner = randomUUID(), outsider = randomUUID();
   const members = new Map<string, string>([[viewer, 'viewer'], [editor, 'editor'], [owner, 'owner']]);
   const sessions = new Map<string, string>();
   const writers: string[] = [];
-  let etag = randomUUID();
-  let state: ResearchState = {
+  const stores = new Map<string, { id: string; etag: string; state: ResearchState }>();
+  for (const [user,role] of members) stores.set(user, { id: randomUUID(), etag: randomUUID(), state: {
     rev: 1,
-    papers: [{ id: 'one', title: 'Shared study one' }, { id: 'two', title: 'Shared study two' }],
+    papers: [{ id: 'one', title: role + ' study one' }, { id: 'two', title: role + ' study two' }],
     tasks: [{ id: 't2', title: 'Only in study two', paperId: 'two' }],
     chapters: [], activity: [],
     qualitativeInterviews: [{ id: 'interview', paperId: 'one', text: 'private interview fixture' }],
     qualitativeReports: [{ id: 'report', paperId: 'one', text: 'private report fixture' }],
-  };
-  const membership = async (target: string, user: string) =>
-    target === workspace ? members.get(user) ?? null : null;
+  }});
+  const membership = (target: string, user: string) =>
+    target === stores.get(user)?.id ? members.get(user) ?? null : null;
   const handler = createVercelMcpHandler({
     env: { ...env, MCP_CLAUDE_OAUTH_CLIENT_ID: claudeId },
     async fetcher(url, options) {
@@ -675,17 +677,23 @@ function sharedWorkspace() {
         : Response.json({}, { status: 401 });
     },
     database: {
-      membership,
+      async resolveWorkspace(target, user) {
+        return target === site && members.has(user) ? [{ site_id: site, user_id: user, role: members.get(user),
+          workspace_id: stores.get(user)!.id, mcp_enabled: true }] : [];
+      },
       async readState(target, user) {
-        return await membership(target, user) ? { etag, state: structuredClone(state) } : null;
+        if (!membership(target, user)) return null;
+        const { etag, state } = stores.get(user)!;
+        return { etag, state: structuredClone(state) };
       },
       async writeState(target, user, expected, next) {
-        const role = await membership(target, user);
-        if (expected !== etag || (role !== 'editor' && role !== 'owner')) return null;
+        const role = membership(target, user);
+        const store = stores.get(user)!;
+        if (expected !== store.etag || (role !== 'editor' && role !== 'owner')) return null;
         writers.push(user);
-        state = structuredClone(next);
-        etag = randomUUID();
-        return { etag };
+        store.state = structuredClone(next);
+        store.etag = randomUUID();
+        return { etag: store.etag };
       },
     },
   });
@@ -712,12 +720,12 @@ function sharedWorkspace() {
       expire: () => sessions.delete('Bearer ' + token),
     };
   }
-  return { viewer, editor, owner, outsider, members, connect, writers, snapshot: () => structuredClone(state) };
+  return { viewer, editor, owner, outsider, members, connect, writers, snapshot: (user = editor) => structuredClone(stores.get(user)!.state) };
 }
 
 for (const [name, client] of [['ChatGPT', clientId], ['Claude', claudeId]]) {
   test(name + ' checks concurrent workspace roles, every viewer write, renewal and revocation', async () => {
-    const w = sharedWorkspace();
+    const w = privateWorkspaces();
     const viewer = w.connect(w.viewer, client), editor = w.connect(w.editor, client);
     const outsider = w.connect(w.outsider, client), owner = w.connect(w.owner, client);
     const before = w.snapshot();
@@ -732,11 +740,11 @@ for (const [name, client] of [['ChatGPT', clientId], ['Claude', claudeId]]) {
     const writes = tools.filter(tool => !tool.annotations.readOnlyHint);
     assert(writes.some(tool => tool.name === 'create_research_task'));
     for (const tool of writes) assert.equal((await viewer.call(tool.name)).error_code, 'READ_ONLY');
-    const shared = await viewer.call('list_research_projects');
-    assert.deepEqual(shared.projects.map((p: { id: string }) => p.id).sort(), ['one', 'two']);
+    const own = await viewer.call('list_research_projects');
+    assert.deepEqual(own.projects.map((p: { id: string }) => p.id).sort(), ['one', 'two']);
     const study = { research_project_id: 'one' };
     const project = await viewer.call('get_research_project', study);
-    assert.equal(project.project.title, 'Shared study one');
+    assert.equal(project.project.title, 'viewer study one');
     assert.doesNotMatch(JSON.stringify(project), /private (interview|report) fixture/);
     assert.deepEqual((await viewer.call('list_research_tasks', study)).tasks, []);
     assert.equal((await viewer.call('get_research_task', { ...study, task_id: 't2' })).error_code, 'TASK_NOT_FOUND');
@@ -744,7 +752,12 @@ for (const [name, client] of [['ChatGPT', clientId], ['Claude', claudeId]]) {
     const task = { ...study, title: 'Review the evidence', idempotency_key: 'shared-example-1' };
     const saved = await editor.call('create_research_task', task);
     assert.equal(saved.saved, true);
-    assert.equal((await viewer.call('get_research_task', { ...study, task_id: saved.task.id })).task.title, task.title);
+    const detail = { ...study, task_id: saved.task.id };
+    assert.equal((await editor.call('get_research_task', detail)).task.title, task.title);
+    assert.equal((await viewer.call('get_research_task', detail)).error_code, 'TASK_NOT_FOUND');
+    assert.equal((await owner.call('get_research_task', detail)).error_code, 'TASK_NOT_FOUND');
+    const projects = await Promise.all([editor, owner, viewer].map(account => account.call('get_research_project', study)));
+    assert.deepEqual(projects.map(p => p.project.title), ['editor study one','owner study one','viewer study one']);
     editor.expire();
     assert.equal((await editor.send('tools/list')).status, 401);
     const renewed = w.connect(w.editor, client);
@@ -760,8 +773,8 @@ for (const [name, client] of [['ChatGPT', clientId], ['Claude', claudeId]]) {
   });
 }
 
-test('Shared workspace keeps retry receipts per researcher across both assistant clients', async () => {
-  const w = sharedWorkspace();
+test('Private workspaces keep retry receipts per researcher across both assistant clients', async () => {
+  const w = privateWorkspaces();
   const first = w.connect(w.editor, clientId), second = w.connect(w.owner, claudeId);
   const args = { research_project_id: 'one', title: 'Check sources', idempotency_key: 'shared-example-2' };
   const a = await first.call('create_research_task', args);
@@ -773,6 +786,31 @@ test('Shared workspace keeps retry receipts per researcher across both assistant
   assert.equal(replay.replayed, true);
   assert.equal(replay.task.id, a.task.id);
   assert.deepEqual(w.writers, [w.editor, w.owner]);
-  const visible = await w.connect(w.viewer, clientId).call('list_research_tasks', { research_project_id: 'one' });
-  assert.deepEqual(visible.tasks.map((task: { id: string }) => task.id).sort(), [a.task.id, b.task.id].sort());
+  for (const [user, expected] of [[w.viewer, []], [w.editor, [a.task.id]], [w.owner, [b.task.id]]] as const) {
+    for (const client of [clientId,claudeId]) {
+      const visible = await w.connect(user, client).call('list_research_tasks', { research_project_id: 'one' });
+      assert.deepEqual(visible.tasks.map((task: { id: string }) => task.id), expected);
+    }
+  }
+});
+
+test('MCP rejects mismatched user, site, permission, workspace and duplicate assignments before reading', async () => {
+  const row = { user_id:subject, site_id:site, workspace_id:workspace, role:'editor', mcp_enabled:true };
+  let reads = 0;
+  for (const rows of [[], [row,row], [{...row,user_id:randomUUID()}], [{...row,site_id:randomUUID()}],
+    [{...row,workspace_id:''}], [{...row,role:'admin'}], [{...row,mcp_enabled:false}]]) {
+    const handle = createVercelMcpHandler({env:{...env,MCP_CLAUDE_OAUTH_CLIENT_ID:claudeId},
+      fetcher:async () => Response.json({id:subject,email_confirmed_at:'2026-12-01T00:00:00Z'}),
+      database:{
+        resolveWorkspace:async () => rows,
+        readState:async () => { reads++; return null; },
+        writeState:async () => assert.fail('Unexpected write'),
+      }});
+    for (const client_id of [clientId,claudeId]) {
+      const response = await handle(request('tools/call',{name:'list_research_projects',arguments:{}},
+        {token:fixtureToken({client_id})}));
+      assert.equal(response.status,403);
+    }
+  }
+  assert.equal(reads,0);
 });

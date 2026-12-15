@@ -411,6 +411,7 @@ async function signOut() {
   try {
     await mutationQueue.catch(() => {});
     const result = await api('/auth/logout', {});
+    privateSessionChannel?.postMessage(null);
     location.replace(result.redirect || '/');
   } catch {
     toast(uiText('היציאה לא הושלמה. נסו שוב.'), true);
@@ -494,11 +495,12 @@ const baseEdit = edit;
     (!id && (initial.paperId || (initial.paperIds?.length === 1 ? initial.paperIds[0] : ''))) ||
     '';
   const key = kind + ':' + draftRecord + ':' + scope;
+  const browserKey = recordDraftPrefix() + key;
   S.drafts ??= [];
   let stored = S.drafts.find((d) => d.key === key),
     local: RecordDraft | null | undefined;
   try {
-    local = JSON.parse(localStorage.getItem('postdoc-draft:' + key) || 'null');
+    local = JSON.parse(localStorage.getItem(browserKey) || 'null');
   } catch {}
   let draft = local && (!stored || local.date > stored.date) ? local : stored;
   baseEdit(kind, id, initial, fields);
@@ -568,7 +570,7 @@ const baseEdit = edit;
     let savedInBrowser = false;
     try {
       try {
-        localStorage.setItem('postdoc-draft:' + key, JSON.stringify(d));
+        localStorage.setItem(browserKey, JSON.stringify(d));
         savedInBrowser = true;
       } catch {}
       hint.textContent = uiText('שומר טיוטה…');
@@ -588,7 +590,7 @@ const baseEdit = edit;
   form.addEventListener('input', () => {
     let d = snapshot();
     try {
-      localStorage.setItem('postdoc-draft:' + key, JSON.stringify(d));
+      localStorage.setItem(browserKey, JSON.stringify(d));
     } catch {}
     clearTimeout(timer);
     timer = setTimeout(flush, 800);
@@ -614,7 +616,7 @@ const baseEdit = edit;
       if (!$('#modal').open) {
         finished = true;
         try {
-          localStorage.removeItem('postdoc-draft:' + key);
+          localStorage.removeItem(browserKey);
         } catch {}
       } else hint.textContent = uiText('השמירה לא הושלמה. השאירו את החלון פתוח, בדקו את הנתונים ונסו שוב.');
     } finally {

@@ -64,3 +64,17 @@ export function jsonPrivate(body: unknown, status = 200, headers = {}) {
     headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers },
   });
 }
+
+// Both the browser RPC and the MCP backend must prove the same account and site.
+// A missing, ambiguous or malformed result has no default workspace or role.
+export function privateAccess(rows: unknown, site: string | undefined, user: string, requireMcp: boolean) {
+  if (!Array.isArray(rows) || rows.length !== 1 || !user) return null;
+  const row = rows[0];
+  if (!row || row.user_id !== user ||
+      typeof row.site_id !== 'string' || !uuidPattern.test(row.site_id) ||
+      (site !== undefined && row.site_id !== site.toLowerCase()) ||
+      typeof row.workspace_id !== 'string' || !uuidPattern.test(row.workspace_id) ||
+      !['owner', 'editor', 'viewer'].includes(row.role) ||
+      (requireMcp && row.mcp_enabled !== true)) return null;
+  return { workspaceId: row.workspace_id as string, role: row.role as 'owner' | 'editor' | 'viewer' };
+}

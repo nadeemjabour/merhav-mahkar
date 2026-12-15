@@ -1,4 +1,5 @@
 import { randomBytes, createHash } from 'node:crypto';
+import { privateAccess, uuidPattern } from '../server/mcp-resource.mjs';
 import { SupabaseBucket } from '../server/supabase-bucket.mjs';
 import { authPage, escapeHtml } from '../server/auth-page.mjs';
 import {
@@ -115,8 +116,8 @@ export function createHandler({
         SUPABASE_PUBLISHABLE_KEY: key,
         RESEARCH_WORKSPACE_ID: configuredWorkspace,
       } = env;
-      let workspace = configuredWorkspace;
-      if (!base || !key || (!workspace && !discoverWorkspace))
+      if (!base || !key || (configuredWorkspace ? !uuidPattern.test(configuredWorkspace)
+        : !(authorizeOnly && discoverWorkspace)))
         return finish(json({ error: 'חיבור המרחב עדיין לא הוגדר' }, 503));
       let consentConfig, consentId;
       if (consent) {
@@ -132,6 +133,8 @@ export function createHandler({
       }
       const auth = async (endpoint: string, body: object | null, token?: string) => {
         const r = await fetcher(base + '/auth/v1/' + endpoint, {
+          cache: 'no-store',
+          redirect: 'error',
           method: body ? 'POST' : 'GET',
           headers: {
             apikey: key,
@@ -262,67 +265,22 @@ export function createHandler({
           );
         return finish(path === '/' ? page() : json({ error: 'יש להתחבר למרחב המחקר מחדש' }, 401));
       }
-      if (!workspace && discoverWorkspace) {
-        const access = new SupabaseBucket({ url: base, key, token: token!, fetcher });
-        const query = new URLSearchParams({
-          user_id: 'eq.' + identity.data.id,
-          select: 'workspace_id',
-          limit: '2',
-        });
-        const memberships = async () => {
-          const response = await access.request('/rest/v1/workspace_members?' + query);
-          if (!response.ok) throw Error('בדיקת ההרשאה נכשלה');
-          return response.json() as Promise<{ workspace_id: string }[]>;
-        };
-        let available = await memberships();
-        if (!available.length) {
-          const claimed = await access.request('/rest/v1/rpc/claim_workspace_access', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: '{}',
-          });
-          if (!claimed.ok) throw Error('בדיקת ההרשאה נכשלה');
-          available = await memberships();
-        }
-        if (available.length > 1)
-          return finish(json({ error: 'יש לבחור מרחב מחקר בהגדרות החיבור המקומי' }, 503));
-        workspace = available[0]?.workspace_id;
-        if (!workspace)
-          return finish(
-            path === '/'
-              ? page({ pending: true, email: identity.data.email })
-              : json({ error: 'אין לחשבון זה הרשאה למרחב' }, 403),
-          );
-      }
-      const bucket = new SupabaseBucket({ url: base, key, token: token!, workspace, fetcher });
-      let membership = await bucket.request(
-        '/rest/v1/workspace_members?' +
-          new URLSearchParams({
-            workspace_id: 'eq.' + workspace,
-            user_id: 'eq.' + identity.data.id,
-            select: 'role',
-          }),
-      );
-      if (!membership.ok) throw Error('בדיקת ההרשאה נכשלה');
-      let members = (await membership.json()) as { role: string }[];
-      if (!members.length) {
-        const claimed = await bucket.request('/rest/v1/rpc/claim_workspace_access', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
-        });
-        if (!claimed.ok) throw Error('בדיקת ההרשאה נכשלה');
-        membership = await bucket.request(
-          '/rest/v1/workspace_members?' +
-            new URLSearchParams({
-              workspace_id: 'eq.' + workspace,
-              user_id: 'eq.' + identity.data.id,
-              select: 'role',
-            }),
-        );
-        if (!membership.ok) throw Error('בדיקת ההרשאה נכשלה');
-        members = (await membership.json()) as { role: string }[];
-      }
+      const userId = identity.data.id;
+      // The local SQLite store is a single person's folder, even on a shared device.
+      if (authorizeOnly && (!userId || userId !== env.RESEARCH_LOCAL_USER_ID))
+        return finish(path === '/' ? page({ pending: true, email: identity.data.email })
+          : json({ error: 'אין לחשבון זה הרשאה למרחב' }, 403));
+      const client = new SupabaseBucket({ url: base, key, token: token!, fetcher });
+      const result = await client.request('/rest/v1/rpc/current_private_workspace', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_site: configuredWorkspace || null }),
+      });
+      if (!result.ok) return finish(json({ error: 'בדיקת ההרשאה נכשלה' }, 503));
+      const rows: unknown = await result.json();
+      if (!Array.isArray(rows) || rows.length > 1)
+        return finish(json({ error: 'בדיקת ההרשאה נכשלה' }, 503));
+      const access = privateAccess(rows, configuredWorkspace || undefined, userId, consent);
       if (consent) {
         return finish(
           await handleMcpConsent({
@@ -330,7 +288,7 @@ export function createHandler({
             id: consentId!,
             config: consentConfig!,
             user: identity.data,
-            role: members[0]?.role,
+            role: access?.role ?? '',
             token: token!,
             auth,
             cookies,
@@ -339,17 +297,25 @@ export function createHandler({
           }),
         );
       }
-      if (!members.length)
+      if (!access)
         return finish(
           path === '/'
             ? page({ pending: true, email: identity.data.email })
             : json({ error: 'אין לחשבון זה הרשאה למרחב' }, 403),
         );
-      if (request.method === 'POST' && !['owner', 'editor'].includes(members[0].role))
+      if (request.method === 'POST' && access.role === 'viewer')
         return finish(json({ error: 'לחשבון זה הרשאת צפייה בלבד' }, 403));
       // Migration endpoints and the old Sites-specific MCP are not public APIs.
       if (path === '/mcp' || path.startsWith('/api/migration/'))
         return finish(json({ error: 'Not found' }, 404));
+      const workspace = access.workspaceId;
+      const writingDraftScope = createHash('sha256').update(workspace + ':' + userId).digest('base64url');
+      const pageScope = request.headers.get('X-Research-Scope');
+      if (!authorizeOnly && (pageScope !== null || request.method === 'POST') && pageScope !== writingDraftScope) {
+        const response = json({ error: 'החשבון השתנה. יש לפתוח את המרחב מחדש.' }, 409);
+        response.headers.set('X-Research-Account-Changed', '1');
+        return finish(response);
+      }
       // Scope the attribution to this workspace and keep it separate from the writing draft key.
       const approvalAccount = createHash('sha256')
         .update(JSON.stringify(['q0-approval',workspace,identity.data.id])).digest('base64url');
@@ -358,14 +324,10 @@ export function createHandler({
         if (authorizeOnly && (path === '/' || path === '/api/workspace' || path === '/api/qualitative-interviews' || path === '/api/qualitative-coding' || path === '/api/qualitative-categories' || path === '/api/qualitative-themes' || path === '/api/qualitative-reports'))
           response.headers.set('X-Q0-Account-Ref', approvalAccount);
         if (authorizeOnly && path === '/')
-          response.headers.set(
-            'X-Writing-Draft-Scope',
-            createHash('sha256')
-              .update(workspace + ':' + identity.data.id)
-              .digest('base64url'),
-          );
+          response.headers.set('X-Writing-Draft-Scope', writingDraftScope);
         return finish(response);
       }
+      const bucket = new SupabaseBucket({ url: base, key, token: token!, workspace, fetcher });
       // Prevent a failed initialization from silently presenting an empty workspace.
       const initialState = path === '/' ? undefined : await bucket.get('state.json');
       const stateReady = path === '/' ? await bucket.hasWorkspaceState() : Boolean(initialState);
@@ -379,10 +341,7 @@ export function createHandler({
         Q0_ACCOUNT_REF: approvalAccount,
       });
       if (path === '/' && response.ok) {
-        const writingDraftScope = createHash('sha256')
-          .update(workspace + ':' + identity.data.id)
-          .digest('base64url');
-        const account = `<details class="studio-account" data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
+        const account = `<details class="studio-account" data-private-workspace data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
         const html = (await response.text()).replace('<!-- signed-in-account -->', () => account);
         response = new Response(html, { headers: response.headers });
       }

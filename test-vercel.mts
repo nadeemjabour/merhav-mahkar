@@ -9,8 +9,12 @@ import { authPage } from './server/auth-page.mjs';
 const env = {
   SUPABASE_URL: 'https://test.supabase.co',
   SUPABASE_PUBLISHABLE_KEY: 'public-test',
-  RESEARCH_WORKSPACE_ID: 'workspace-test',
+  RESEARCH_WORKSPACE_ID: 'd08d257b-6b1e-45d2-a67e-1ec8b49cd4e4',
+  RESEARCH_LOCAL_USER_ID: 'owner',
 };
+const personalId = '8151d36a-4ca5-4000-bedd-4328c9b1f57f';
+const privateRow = (user_id = 'owner',role = 'owner',workspace_id = personalId) =>
+  ({user_id, site_id: env.RESEARCH_WORKSPACE_ID, workspace_id, role, mcp_enabled: true});
 const req = (path = '/', options = {}) => new Request('https://workspace.example' + path, options);
 test('anonymous root shows sign-in and APIs require authentication', async () => {
   const h = createHandler({
@@ -65,9 +69,7 @@ test('registered user without a membership remains blocked', async () => {
     fetcher: async (url) =>
       (url as string).includes('/auth/v1/user')
         ? Response.json({ id: 'someone', email: 'x@example.com' })
-        : (url as string).includes('/rpc/')
-          ? new Response(null, { status: 204 })
-          : Response.json([]),
+        : Response.json([]),
     loadWorker: () => {
       workerCalled = true;
       throw Error('must not run');
@@ -80,8 +82,8 @@ test('authorized users receive the runtime; migration endpoints stay closed', as
   const fetcher = async (url: unknown) =>
     (url as string).includes('/auth/v1/user')
       ? Response.json({ id: 'owner', email: 'owner@example.com' })
-      : (url as string).includes('workspace_members')
-        ? Response.json([{ role: 'owner' }])
+      : (url as string).includes('rpc/current_private_workspace')
+        ? Response.json([privateRow()])
         : Response.json([{ data: { rev: 1 }, version: 'etag' }]);
   const h = createHandler({
     env,
@@ -91,7 +93,7 @@ test('authorized users receive the runtime; migration endpoints stay closed', as
         fetch: async (_r, bindings) => {
           assert.ok(bindings.BUCKET);
           assert.equal(bindings.Q0_ACCOUNT_REF,createHash('sha256')
-            .update(JSON.stringify(['q0-approval','workspace-test','owner'])).digest('base64url'));
+            .update(JSON.stringify(['q0-approval',personalId,'owner'])).digest('base64url'));
           return Response.json({ ok: true });
         },
       },
@@ -109,7 +111,7 @@ test('read-only members cannot mutate the workspace', async () => {
     fetcher: async (url) =>
       (url as string).includes('/auth/v1/user')
         ? Response.json({ id: 'viewer' })
-        : Response.json([{ role: 'viewer' }]),
+        : Response.json([privateRow('viewer','viewer')]),
   });
   assert.equal(
     (
@@ -154,7 +156,7 @@ test('expired tokens refresh and still require server-verified identity', async 
         return (o!.headers as Record<string, string>).Authorization === 'Bearer fresh'
           ? Response.json({ id: 'owner' })
           : Response.json({ error: 'expired' }, { status: 401 });
-      if ((url as string).includes('workspace_members')) return Response.json([{ role: 'owner' }]);
+      if ((url as string).includes('rpc/current_private_workspace')) return Response.json([privateRow()]);
       return Response.json([{ data: { rev: 1 }, version: 'etag' }]);
     },
     loadWorker: async () => ({ default: { fetch: async () => Response.json({ ok: true }) } }),
@@ -195,8 +197,8 @@ test('missing runtime state fails explicitly instead of inventing an empty works
     fetcher: async (url) =>
       (url as string).includes('/auth/v1/user')
         ? Response.json({ id: 'owner' })
-        : (url as string).includes('workspace_members')
-          ? Response.json([{ role: 'owner' }])
+        : (url as string).includes('rpc/current_private_workspace')
+          ? Response.json([privateRow()])
           : Response.json([]),
   });
   for (const path of ['/', '/api/state']) {
@@ -220,12 +222,11 @@ test('hosted startup checks membership and fetches the full workspace only for t
         calls.push('identity');
         return Response.json({ id: 'fixture-viewer', email: 'viewer@example.test' });
       }
-      assert.equal(url.searchParams.get('workspace_id'), 'eq.' + env.RESEARCH_WORKSPACE_ID);
-      if (url.pathname === '/rest/v1/workspace_members') {
-        assert.equal(url.searchParams.get('user_id'), 'eq.fixture-viewer');
+      if (url.pathname === '/rest/v1/rpc/current_private_workspace') {
         calls.push('membership');
-        return Response.json([{ role: 'viewer' }]);
+        return Response.json([privateRow('fixture-viewer', 'viewer')]);
       }
+      assert.equal(url.searchParams.get('workspace_id'), 'eq.' + personalId);
       assert.equal(url.pathname, '/rest/v1/workspace_runtime_objects');
       assert.equal(url.searchParams.get('key'), 'eq.state.json');
       const select = url.searchParams.get('select');
@@ -341,7 +342,7 @@ test('local authorization reuses membership checks without loading hosted data',
     fetcher: async (url) => {
       if ((url as string).includes('/auth/v1/user'))
         return Response.json({ id: 'owner', email: 'owner@example.com' });
-      if ((url as string).includes('/rest/v1/workspace_members')) return Response.json([{ role: 'owner' }]);
+      if ((url as string).includes('/rest/v1/rpc/current_private_workspace')) return Response.json([privateRow()]);
       throw Error('Unexpected storage request');
     },
     loadWorker: () => {
@@ -381,7 +382,7 @@ test('local authorization reuses membership checks without loading hosted data',
   assert.equal(interview.status,200);
   assert.equal(interview.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
   assert.equal(write.headers.get('X-Q0-Account-Ref'),createHash('sha256')
-    .update(JSON.stringify(['q0-approval','workspace-test','owner'])).digest('base64url'));
+    .update(JSON.stringify(['q0-approval',personalId,'owner'])).digest('base64url'));
 });
 test('a local connection resolves the single workspace belonging to the verified user', async () => {
   let discovery = false;
@@ -392,21 +393,15 @@ test('a local connection resolves the single workspace belonging to the verified
     fetcher: async (url) => {
       if ((url as string).includes('/auth/v1/user'))
         return Response.json({ id: 'owner', email: 'owner@example.com' });
-      const params = new URL(url as string).searchParams;
-      assert.equal(params.get('user_id'), 'eq.owner');
-      if (params.get('select') === 'workspace_id') {
-        discovery = true;
-        assert.equal(params.get('limit'), '2');
-        return Response.json([{ workspace_id: 'resolved-workspace' }]);
-      }
-      assert.equal(params.get('workspace_id'), 'eq.resolved-workspace');
-      return Response.json([{ role: 'owner' }]);
+      assert.equal(new URL(url as string).pathname, '/rest/v1/rpc/current_private_workspace');
+      discovery = true;
+      return Response.json([privateRow()]);
     },
   });
   assert.equal((await handle(req('/', { headers: { cookie: 'rw-access=valid' } }))).status, 200);
   assert.equal(discovery, true);
 });
-test('a local connection requires a selection when multiple workspaces are available', async () => {
+test('a local connection rejects ambiguous private assignments', async () => {
   const handle = createHandler({
     env: { ...env, RESEARCH_WORKSPACE_ID: undefined },
     authorizeOnly: true,
@@ -414,7 +409,7 @@ test('a local connection requires a selection when multiple workspaces are avail
     fetcher: async (url) =>
       (url as string).includes('/auth/v1/user')
         ? Response.json({ id: 'owner' })
-        : Response.json([{ workspace_id: 'one' }, { workspace_id: 'two' }]),
+        : Response.json([privateRow(),privateRow()]),
   });
   assert.equal((await handle(req('/', { headers: { cookie: 'rw-access=valid' } }))).status, 503);
 });
@@ -426,7 +421,6 @@ test('an unapproved account cannot access the local data', async () => {
     fetcher: async (url) => {
       if ((url as string).includes('/auth/v1/user'))
         return Response.json({ id: 'pending', email: 'pending@example.com' });
-      if ((url as string).includes('/rpc/')) return new Response(null, { status: 204 });
       return Response.json([]);
     },
   });
@@ -624,7 +618,6 @@ test('a Google-authenticated account still needs workspace membership before any
           email: 'pending@example.com',
           app_metadata: { provider: 'google' },
         });
-      if ((url as string).includes('/rpc/')) return new Response(null, { status: 204 });
       return Response.json([]);
     },
     loadWorker: () => {
@@ -691,8 +684,8 @@ test('signed-in account remains inside the collapsible sidebar with the workspac
   const fetcher = async (url: unknown) =>
     (url as string).includes('/auth/v1/user')
       ? Response.json({ id: 'owner', email: 'owner@example.com' })
-      : (url as string).includes('workspace_members')
-        ? Response.json([{ role: 'owner' }])
+      : (url as string).includes('rpc/current_private_workspace')
+        ? Response.json([privateRow()])
         : Response.json([{ data: { rev: 1 }, version: 'etag' }]);
   const handle = createHandler({
     env,
@@ -713,4 +706,114 @@ test('signed-in account remains inside the collapsible sidebar with the workspac
   assert.match(aside, /owner@example.com/);
   assert.match(aside, /id="quickAdd"/);
   assert.match(aside, /id="workspace-logout"/);
+});
+
+test('hosted account changes reject stale pages and missing write scope before storage access', async () => {
+  const second = '4cfd7a87-13af-40bb-934c-2962d15ec207';
+  const users = new Map([['alpha',personalId],['bravo',second]]);
+  let loads = 0;
+  const handle = createHandler({
+    env, fetcher: async (input,options) => {
+      const url = new URL(String(input));
+      const user = new Headers(options?.headers).get('authorization')!.slice(7);
+      const id = users.get(user)!;
+      assert.equal(options?.cache,'no-store');
+      if (url.pathname === '/auth/v1/user') return Response.json({id:user});
+      if (url.pathname === '/rest/v1/rpc/current_private_workspace') {
+        assert.deepEqual(JSON.parse(String(options?.body)),{p_site:env.RESEARCH_WORKSPACE_ID});
+        return Response.json([privateRow(user,'editor',id)]);
+      }
+      loads++;
+      assert.equal(url.searchParams.get('workspace_id'),'eq.'+id);
+      return Response.json([{version:'fixture',data:{rev:1, marker:user}}]);
+    },
+    loadWorker: async () => ({default:{fetch: async (request,bindings) =>
+      new URL(request.url).pathname === '/' ? new Response('<!-- signed-in-account -->') :
+        Response.json({state:await bindings.INITIAL_WORKSPACE_STATE!.json()})}}),
+  });
+  const call = (user: string, path: string, method = 'GET', scope?:string) => handle(req(path,{
+    method,headers:{cookie:'rw-access='+user,Origin:'https://workspace.example',
+      ...(scope ? {'X-Research-Scope':scope} : {})},
+  }));
+  const [first,secondPage] = await Promise.all(['alpha','bravo'].map(async user => {
+    const html = await (await call(user,'/')).text();
+    return html.match(/data-private-workspace data-writing-draft-scope="([\w-]+)"/)![1];
+  }));
+  assert.notEqual(first,secondPage);
+  const before = loads;
+  for (const [user,scope] of [['alpha',secondPage],['bravo',first]]) {
+    for (const method of ['GET','POST']) {
+      const response = await call(user,'/api/workspace',method,scope);
+      assert.equal(response.status,409);
+      assert.equal(response.headers.get('X-Research-Account-Changed'),'1');
+    }
+    assert.equal((await call(user,'/api/workspace','POST')).status,409);
+  }
+  assert.equal(loads,before);
+  for (const [user,scope] of [['alpha',first],['bravo',secondPage]]) {
+    const response = await call(user,'/api/workspace?workspace_id='+second,'POST',scope);
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).state.marker,user);
+  }
+});
+
+test('bad or ambiguous account assignments and unpinned local folders fail closed', async () => {
+  for (const rows of [[], [privateRow('different')], [privateRow('owner','admin')], [privateRow(),privateRow()],
+    [{...privateRow(),site_id:personalId}], [privateRow('owner','viewer','')], {}, null]) {
+    const handle = createHandler({env,fetcher:async url => {
+      if (String(url).endsWith('/user')) return Response.json({id:'owner'});
+      assert(String(url).endsWith('/rpc/current_private_workspace'));
+      return Response.json(rows);
+    }});
+    const result = await handle(req('/api/state',{headers:{cookie:'rw-access=valid'}}));
+    assert([403,503].includes(result.status));
+  }
+  for (const pin of [undefined,'different']) {
+    const handle = createHandler({env:{...env, RESEARCH_LOCAL_USER_ID:pin},authorizeOnly:true,
+      fetcher:async url => String(url).endsWith('/user') ? Response.json({id:'owner'}) : Response.json([privateRow()])});
+    assert.equal((await handle(req('/api/state',{headers:{cookie:'rw-access=valid'}}))).status,403);
+  }
+});
+
+test('same file, chat, backup and paper IDs remain private across concurrent browser accounts', async () => {
+  const JSZip = createRequire(import.meta.url)('./vendor/jszip.js');
+  const users = new Map([['ALPHA',personalId],['BRAVO','06584f70-34b2-4b60-a7f6-a33b2318a777']]);
+  const handle = createHandler({env,fetcher:async (input,options) => {
+    const url = new URL(String(input));
+    const user = new Headers(options?.headers).get('authorization')!.slice(7);
+    const id = users.get(user)!;
+    if (url.pathname === '/auth/v1/user') return Response.json({id:user});
+    if (url.pathname.endsWith('/current_private_workspace')) return Response.json([privateRow(user,'editor',id)]);
+    if (url.pathname.startsWith('/storage/')) {
+      assert.equal(url.pathname,'/storage/v1/object/authenticated/research-files/'+id+'/same');
+      return new Response('file '+user);
+    }
+    assert.equal(url.searchParams.get('workspace_id'),'eq.'+id);
+    const key = url.searchParams.get('key')!.slice(3);
+    const data = key === 'state.json' ? {
+      rev:1, papers:[{id:'same',title:user}],files:[{id:'same',paperId:'same',name:user+'.txt'}],
+      qualitativeInterviews:[{paperId:'same',id:'same',sourceText:user+' interview'}],
+    } : key === 'chats/research-chat%3Asame' ? {
+      id:'research-chat:same',paperId:'same',messages:[{role:'user',text:'chat '+user}],
+    } : null;
+    return Response.json(data ? [{version:'fixture',data}] : []);
+  }});
+  await Promise.all([...users.keys()].map(async user => {
+    const get = async (path:string) => {
+      const response = await handle(req(path,{headers:{cookie:'rw-access='+user}}));
+      assert.equal(response.status,200);
+      assert.equal(response.headers.get('cache-control'),'private, no-store');
+      return response;
+    };
+    const [file,chat,backup] = await Promise.all(['/api/file/same','/api/chat?paperId=same','/api/backup'].map(get));
+    assert.equal(await file.text(),'file '+user);
+    assert.equal((await chat.json()).messages[0].text,'chat '+user);
+    const archive = await JSZip.loadAsync(await backup.arrayBuffer());
+    assert.equal(await archive.file('files/same').async('string'),'file '+user);
+    const state = JSON.parse(await archive.file('state.json').async('string'));
+    assert.deepEqual(state.papers.map((paper:{title:string}) => paper.title),[user]);
+    assert.equal(state.qualitativeInterviews[0].sourceText,user+' interview');
+    assert.equal(state.conversations[0].messages[0].text,'chat '+user);
+    assert(!JSON.stringify(state).includes(user === 'ALPHA' ? 'BRAVO' : 'ALPHA'));
+  }));
 });

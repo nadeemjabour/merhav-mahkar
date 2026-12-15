@@ -1,5 +1,6 @@
 // Only interface and server-owned messages go through these lookups. Keep record values literal.
 Object.assign(window.MerhavMessages ||= {}, {
+  "החשבון השתנה. יש לפתוח את המרחב מחדש.": ["The account changed. Reopen the workspace.", "تغيّر الحساب. افتحوا مساحة البحث مجددًا."],
   "שיחה בגיבוי אינה תקינה או אינה שייכת למחקר.": ["A backed-up conversation is invalid or belongs to a different study.", "إحدى المحادثات في النسخة الاحتياطية غير صالحة أو تخص دراسة أخرى."],
   "השיחה השמורה אינה זמינה באחסון.": ["The saved conversation is unavailable in storage.", "المحادثة المحفوظة غير متاحة في مساحة التخزين."],
   "שמירת השיחה נכשלה.": ["Could not save the conversation.", "تعذّر حفظ المحادثة."],

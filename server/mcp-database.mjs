@@ -24,9 +24,12 @@ export function createMcpDatabase(env) {
         allowExitOnIdle: true,
     });
     pool.on('error', () => { });
+    return mcpQueries(pool);
+}
+export function mcpQueries(pool) {
     const value = async (query, params) => (await pool.query(query, params)).rows[0]?.value ?? null;
     return {
-        membership: (workspaceId, userId) => value('select research_mcp.membership($1::uuid,$2::uuid) as value', [workspaceId, userId]),
+        resolveWorkspace: async (siteId, userId) => (await pool.query('select * from research_mcp.resolve_workspace($1::uuid,$2::uuid)', [siteId, userId])).rows,
         readState: (workspaceId, userId) => value('select research_mcp.read_state($1::uuid,$2::uuid) as value', [workspaceId, userId]),
         writeState: (workspaceId, userId, etag, state) => value('select research_mcp.write_state($1::uuid,$2::uuid,$3::uuid,$4::jsonb) as value', [workspaceId, userId, etag, JSON.stringify(state)]),
     };
