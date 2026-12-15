@@ -18,6 +18,7 @@ The owner approved the plan and requested implementation in stages. These decisi
 | M05 · Q3 | 14 December 2026 · Proceed locally with [categorization and the participant matrix](docs/Q3-CATEGORIES.md) from the Q2 checkpoint. Study decisions, Q4 and publication remain separate. |
 | M05 · Q4 | 14 December 2026 · Continue locally on [theme development and refinement](docs/Q4-THEMES.md) after Q3. Research judgments belong to the researcher. Q5 and GitHub integration remain separate decisions. |
 | M05 · Q5 | 15 December 2026 · Continue locally from Q4 with [interpretation, alignment and reporting](docs/Q5-REPORTS.md). The researcher approves study content and publication copy. Owner acceptance, integration, deployment and M06 remain separate. |
+| Researcher isolation | 15 December 2026 · Implement private access per researcher locally and verify the web, ChatGPT and Claude paths with isolated fixtures. Hosted enrollment, data moves, sharing, release and deployment are separate decisions. |
 | Remaining M05 and M06–M08 | Planned. Each stage requires its own scope and approval. |
 
 See the [milestone index](PLAN-START-HERE.md) for the implementation records and the [project status](docs/PROJECT_STATUS.md) for outstanding checks.

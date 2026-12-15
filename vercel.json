@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/private-research-workspaces": false,
       "codex/m05-q2-coding": false,
       "codex/m05-q3-categories": false,
       "codex/m05-q4-themes": false,

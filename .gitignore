@@ -1,6 +1,7 @@
 dist/
 public/
 .vercel/
+supabase/.temp/
 node_modules/
 *.tar.gz
 .preview-data/
