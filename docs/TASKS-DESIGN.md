@@ -8,3 +8,24 @@ Local work on `codex/task-design` following `f119d2e`. The public baseline check
 - Preserve opening, adding, editing, search, filters, clearing, sorting, board moves, deck selection, focus navigation and timeline access. Keep per-study views scoped and every task field available.
 - Use readable Aurora colors and sizes in light and dark mode. Exercise desktop and narrow screens in Hebrew, Arabic and English with keyboard navigation, mixed text, long records, empty results and reduced motion.
 - Exercise changes on synthetic data. Record what was tested, what still needs review and the difference between local and hosted results.
+
+## Local result on 15 December 2026
+
+Implementation `05271b0` follows [ADR-035](DECISION_REGISTER.md#adr-035). The general Tasks page opens in List. Each row places the study under the task and shows the assignee, dates, priority and editable status. The four counts filter the results. Select a title to edit it. A study opens its own task cards. The Board keeps its four status lanes and existing drag behavior. The standalone Cards view retains the deck, with a grid for narrow screens. Focus and Timeline remain available.
+
+- [Views](../app/views/tasks.ts), [workbench](../app/task-workbench.ts) and [styles](../app/task-workbench.css) share controls and localized text. The historical mode key `cards` continues to mean List on the global page and study cards inside a study.
+- [Navigation](../app/workspace-core.ts), [filters and status controls](../app/task-workflow.ts) and [editor](../app/workspace-views.ts) retain the existing save and prerequisite checks. At ordinary sizes the editor scrolls its fields separately from the buttons. On very short screens or with enlarged text on phones the whole dialog scrolls.
+- [Regression tests](../tests/view-migration.test.cts) compare study action IDs, order and available modes to the earlier interface. They check escaping, translations, empty results, filters, ordering and date labels. This revision changes no persisted record formats or access policies.
+
+## Checks on the implementation commit
+
+| Environment | Checks | Result |
+| --- | --- | --- |
+| Debian 13, Node 24.22.3 | `npm run build`, `npm run typecheck`, `node scripts/compile.cjs`, `npm run verify` | All passed, 225 tests |
+| Clean Linux checkout, Node 22.17.0, `core.autocrlf=true` with repository attributes | Offline clean install, same four checks | All passed, 225 tests |
+| Chromium 156, synthetic data and simulated save responses | Hebrew, Arabic and English in both themes at 1366 × 830 and 390 × 844 | 12 scenarios passed |
+| Chromium 156, mixed-direction text and long unbroken titles | Three languages at widths of 320 and 820 px, 390 px with 130% type, 1440 px with 150% type and 360 px with 200% type | 15 scenarios passed |
+
+The temporary offline browser checks used three studies and nine tasks. They covered empty and filtered results, changing and clearing filters, sorting, keyboard access, returning focus after a status change, blocked completion, completion after its prerequisite, desktop board moves, editing, adding within one study, opening and collapsing Cards, navigating Focus and switching to Timeline. The narrow layout checks exercise each view with reduced motion. The timeline itself scrolls horizontally within its chart. Text enlargement initially pushed content past the page edge. After layout changes the same cases passed.
+
+The browser runs used simulated storage. There was no live account, research archive, database migration, GitHub upload or deployment. Windows CI, real touch devices, Safari, Firefox and owner design review remain open. This branch builds on the private workspace changes at `f119d2e`. Review those prerequisites separately before any hosted rollout.

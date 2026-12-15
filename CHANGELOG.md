@@ -1,5 +1,11 @@
 # Change history
 
+## 15 December 2026 · Tasks design in local review
+
+- [Tasks](docs/TASKS-DESIGN.md) at `05271b0` opens on a list with visible assignments, deadlines, priorities and prerequisites. The study cards and board use the same labels and controls.
+- Updated the task editor, narrow layouts and status selection by keyboard. Preserved the prerequisite rules, study scope, research data and existing task views.
+- On Linux the build, type checks, generated file comparison and all 225 tests passed on Node 22 and 24. Chromium passed 27 synthetic scenarios. Windows CI and owner review are pending. Deployment remains off.
+
 ## 15 December 2026 · Private workspaces in local review
 
 - After [PR #34](https://github.com/nadeemjabour/merhav-mahkar/pull/34), [private access](docs/PRIVATE-WORKSPACES.md) at `9cfab95` binds web, consent, ChatGPT and Claude to a single verified account and workspace. The site ID no longer chooses the research document. Older shared content stays unassigned.
