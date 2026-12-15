@@ -135,7 +135,9 @@ function go(v) {
         taskViewState().mode = 'timeline';
     }
     else if (v === 'tasks') {
-        taskViewState().mode = 'cards';
+        // Dashboard shortcuts open a pre-filtered list.
+        const tasks = taskViewState();
+        tasks.mode = tasks.range === 'הכול' ? 'agenda' : 'cards';
     }
     if (v === 'chat')
         return openResearchChat();

@@ -33,3 +33,5 @@ The browser runs used simulated storage. There was no live account, research arc
 ## Project calendar acceptance criteria
 
 The next local revision combines concepts B and C. Select a study, switch days and weeks, jump to a date and return to today. Verify the calendar indicators, progress and task cards use the selected study. Preserve unassigned tasks in All studies and show undated records separately. Verify new tasks inherit the study and a selected day, with all editor fields still editable. Verify the other modes, study tabs, task status rules and dashboard shortcuts. Test with synthetic data in all three languages, both themes and narrow layouts.
+
+Use a soft blue and lavender study selector in place of the dark green background. Coordinate the main action, progress bar, calendar and first book cover with it. Verify that selected studies have a visible shape and border, text remains legible in both themes, and keyboard focus remains visible. Keep the other task views and the existing meaning of completion status colors.

@@ -150,7 +150,8 @@ test('migration preserves task scope, prerequisite ranking, original research an
     Array.from(html.matchAll(new RegExp('data-task-' + action + '="([^"]+)"','g')), match => match[1]);
   const previousCards = old("tasks('p1')");
   const cards = active("tasks('p1')");
-  for (const action of ['open','status','mode'] as const)
+  assert.deepEqual(taskIds(cards,'mode'),['agenda', ...taskIds(previousCards,'mode')]);
+  for (const action of ['open','status'] as const)
     assert.deepEqual(taskIds(cards,action), taskIds(previousCards,action));
   assert.deepEqual(taskIds(cards,'status'), ['t','b']);
   assert.doesNotMatch(cards, /Outside/);
@@ -158,14 +159,15 @@ test('migration preserves task scope, prerequisite ranking, original research an
   assert.equal(active('JSON.stringify(S)'), before);
 });
 
-test('the tasks page opens on a localized, editable list without a reveal step', () => {
+test('the task list remains localized and editable without a reveal step', () => {
   for (const [lang, labels] of [
     ['he',['רשימה','חיפוש משימות','עדיפות','הוספת משימה','ללא אחראי']],
     ['ar',['قائمة','البحث في المهام','الأولوية','إضافة مهمة','دون مسؤول']],
     ['en',['List','Search tasks','Priority','Add task','Unassigned']],
   ] as const) {
     const run = workspace(false,lang);
-    run(`S.tasks[0].owner = 'A & <B>';
+    run(`taskViewState().mode = 'cards';
+         S.tasks[0].owner = 'A & <B>';
          S.tasks[0].title = 'One "study" <draft>';
          S.tasks[0].start = '2025-12-01';`);
     const before = run('JSON.stringify(S)');
@@ -180,7 +182,7 @@ test('the tasks page opens on a localized, editable list without a reveal step',
     assert.match(html, /data-resolved="false"/);
     assert.match(html, /aria-controls="task-filter-options"/);
     assert.deepEqual([...html.matchAll(/data-task-status="([^"]+)"/g)].map(m=>m[1]),['t','b','foreign']);
-    assert.deepEqual([...html.matchAll(/data-task-mode="([^"]+)"/g)].map(m=>m[1]),['cards','board','deck','focus','timeline']);
+    assert.deepEqual([...html.matchAll(/data-task-mode="([^"]+)"/g)].map(m=>m[1]),['agenda','cards','board','deck','focus','timeline']);
     assert.deepEqual([...html.matchAll(/data-task-metric="([^"]+)"/g)].map(m=>m[1]),['pending','overdue','high','completed']);
     assert.equal(run('JSON.stringify(S)'),before);
   }
@@ -189,7 +191,7 @@ test('the tasks page opens on a localized, editable list without a reveal step',
 test('list, study cards and board retain their filters, task order, and recovery actions', () => {
   const run = workspace(false,'en');
   const before = run('JSON.stringify(S)');
-  run("Object.assign(taskViewState(), {study:'p1',sort:'title',filtersOpen:true})");
+  run("Object.assign(taskViewState(), {mode:'cards',study:'p1',sort:'title',filtersOpen:true})");
   const html: string = run('taskWorkspace()');
   assert.match(html,/aria-expanded="true" aria-controls="task-filter-options"/);
   assert.doesNotMatch(html,/Outside/);
@@ -845,4 +847,63 @@ test('Q0 detects source and design changes while retaining researcher overrides 
   assert.deepEqual(updated.items.map(item=>item.id),ids);
   assert.deepEqual(state.qualitativeInterviews,before);
   assert.deepEqual(paper.qualitativeSetup!.current,original);
+});
+
+test('project calendar filters indicators, progress and cards by study and day in all three languages', () => {
+  for (const lang of ['he','ar','en'] as const) {
+    const run = workspace(false,lang);
+    run(`S.tasks[2].due='2026-01-01'; S.papers[0].title='Mixed מחקר <study>';
+         S.tasks[0].title='Code "one" <interview>';
+         Object.assign(taskViewState(),{agendaDay:'2026-01-01',agendaPeriod:'day'});`);
+    const before = run('JSON.stringify(S)');
+    const ids = (html:string)=>[...html.matchAll(/data-task-status="([^"]+)"/g)].map(match=>match[1]);
+    const page:string = run('taskWorkspace()');
+    assert.match(page,/data-task-mode="agenda" aria-pressed="true"/);
+    assert.ok(page.includes({he:'לפי תאריך',ar:'حسب التاريخ',en:'By date'}[lang]));
+    assert.match(page,/data-agenda-due="2026-01-01"/);
+    assert.deepEqual(ids(page),['t','foreign']);
+    assert.equal((page.match(/data-agenda-day="/g) || []).length,7);
+    run("taskViewState().study='p1'");
+    const first:string = run('taskWorkspace()');
+    assert.deepEqual(ids(first),['t']);
+    assert.equal((first.match(/<i data-tone=/g) || []).length,1);
+    assert.match(first,/0 \/ 2/);
+    assert.match(first,/Mixed מחקר &lt;study&gt;/);
+    assert.match(first,/Code &quot;one&quot; &lt;interview&gt;/);
+    assert.doesNotMatch(first,/Outside/);
+    run("taskViewState().study='p2'");
+    const second:string = run('taskWorkspace()');
+    assert.deepEqual(ids(second),['foreign']);
+    assert.match(second,/1 \/ 1/);
+    run("Object.assign(taskViewState('p1'),{mode:'agenda',study:'p2',agendaPeriod:'all'})");
+    const pinned:string = run("tasks('p1')");
+    assert.deepEqual(ids(pinned),['t','b']);
+    assert.doesNotMatch(pinned,/data-agenda-study|Outside/);
+    assert.equal(run('JSON.stringify(S)'),before);
+  }
+});
+
+test('project calendar handles leap days, weeks spanning years and missing or invalid dates', () => {
+  const run = workspace(false,'en');
+  run(`S.tasks = ['2027-01-03','2027-01-02','2026-12-27','2026-12-26','2028-02-29','2027-02-29',undefined]
+      .map((due,i)=>({id:'a'+i,title:'Title '+i,paperId:i===6?'':'p1',due,start:'2026-12-31'}));
+    const modelFor=(period,anchor)=>taskAgenda.model(S.tasks,'',{study:'',agendaPeriod:period,agendaDay:anchor},'2026-12-31');
+    const agendaDates=(period,day)=>modelFor(period,day).visible.join(',');`);
+  assert.equal(run("agendaDates('week','2026-12-31')"),'2026-12-27,2027-01-02');
+  assert.equal(run("agendaDates('all')"),'2026-12-26,2026-12-27,2027-01-02,2027-01-03,2028-02-29,');
+  assert.equal(run("agendaDates('day','2028-02-29')"),'2028-02-29');
+  for (const day of ['0001-01-01','9999-12-31']) {
+    const edge:string = run(`taskAgenda.render(S.papers,S.tasks,'',{study:'',agendaDay:'${day}',agendaPeriod:'day'},'2026-12-31')`);
+    assert.ok(edge.includes(`data-agenda-day="${day}" aria-pressed="true"`));
+    assert.doesNotMatch(edge,/data-agenda-day="(0000|\+010000)|Invalid Date/);
+  }
+  assert.equal(run("modelFor('day','2026-12-31').visible.length"),0);
+  assert.equal(run("modelFor('undated').groups.get('').map(item=>item.id).join(',')"),'a5,a6');
+  run("taskViewState().agendaPeriod='undated'");
+  const undated:string = run('taskWorkspace()');
+  assert.match(undated,/data-task-status="a6"/);
+  assert.match(undated,/data-task-status="a5"/);
+  assert.doesNotMatch(undated,/data-task-status="a4"|data-agenda-due=/);
+  run("taskViewState().study='p1'");
+  assert.doesNotMatch(run('taskWorkspace()'),/data-task-status="a6"/);
 });

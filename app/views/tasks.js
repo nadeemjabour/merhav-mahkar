@@ -9,7 +9,7 @@ function emptyTaskFilters() {
 }
 function taskViewState(scope = '') {
     if (!taskViewStates.has(scope)) {
-        taskViewStates.set(scope, { ...emptyTaskFilters(), mode: 'cards' });
+        taskViewStates.set(scope, { ...emptyTaskFilters(), mode: scope ? 'cards' : 'agenda' });
     }
     return taskViewStates.get(scope);
 }

@@ -148,6 +148,7 @@ function bindTaskWorkspace(root: HTMLElement | null) {
   bindTaskCardActions(root);
   const scope = root.dataset.taskScope;
   const state = taskViewState(scope);
+  if (state.mode === 'agenda') taskAgenda.bind(root,state,renderBody);
   const activeWorkspace = () => {
     const active = document.querySelector<HTMLElement>('.task-workspace');
     return active?.dataset.taskScope === scope ? active : null;
@@ -185,7 +186,10 @@ function bindTaskWorkspace(root: HTMLElement | null) {
     const control = (event.target as Element).closest<HTMLElement>('[data-task-mode],[data-task-action],[data-task-metric]');
     if (!control || !root.contains(control)) return;
     const {taskMode, taskAction, taskMetric} = control.dataset;
-    if (taskAction === 'add') return edit('tasks', undefined, {paperId:scope || state.study});
+    if (taskAction === 'add') {
+      const due = control.dataset.agendaDue;
+      return edit('tasks', undefined, {paperId:scope || state.study, ...(due ? {due} : {})});
+    }
     if (taskMode) {
       if (taskMode === 'deck') openTaskDeck();
       else state.mode = taskMode;

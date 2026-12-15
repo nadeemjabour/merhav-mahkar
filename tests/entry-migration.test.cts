@@ -5,13 +5,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
-test('local renderer preserves M04 composition and includes the dashboard and transcript review assets in each desktop variant', () => {
+test('local renderer preserves M04 composition and includes the agenda, dashboard and transcript review assets in each desktop variant', () => {
   const file = require.resolve('../app/render-workspace.cjs');
   const render = require(file);
   const app = path.dirname(file);
   const readAsset = (name: string) => fs.readFileSync(path.join(app, name), 'utf8');
   const scalableType: typeof import('../app/scalable-type.cjs') = require('../app/scalable-type.cjs');
   const addedAssets = [
+    readAsset('task-agenda.js') + '\n',
+    '<style id="task-agenda">\n'+scalableType(readAsset('task-agenda.css'))+'\n</style>\n',
     readAsset('qualitative-categories.js') + '\n',
     readAsset('qualitative-themes.js') + '\n',
     readAsset('qualitative-reports.js') + '\n',

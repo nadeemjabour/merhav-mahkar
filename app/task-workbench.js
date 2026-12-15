@@ -366,6 +366,7 @@ function renderTaskWorkbench() {
 function taskModeSwitch(mode, scoped) {
     const copy = taskCopy();
     const modes = [
+        ['agenda', 'calendar', taskAgenda.label()],
         ['cards', scoped ? 'cards' : 'list', scoped ? copy.cards : copy.list],
         ['board', 'board', copy.board],
     ];
@@ -423,6 +424,15 @@ function taskWorkspace(scope = '') {
     const copy = taskCopy();
     const timeline = mode === 'timeline';
     const now = today();
+    if (mode === 'agenda') {
+        return `<section class="task-workspace task-workbench" data-task-scope="${esc(scope)}" data-mode="agenda">
+      <div class="task-workbench-head">
+        <h2>${esc(uiText('משימות'))}</h2>
+        ${taskModeSwitch(mode, !!scope)}
+      </div>
+      ${taskAgenda.render(S.papers, S.tasks, scope, state, now)}
+    </section>`;
+    }
     const { rows, count } = taskViewRows(S.tasks, scope, state, now);
     const filtered = !!(study || query || priority || category || range !== 'הכול');
     let content;
