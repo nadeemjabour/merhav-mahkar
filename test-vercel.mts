@@ -371,6 +371,11 @@ test('local authorization reuses membership checks without loading hosted data',
   }}));
   assert.equal(themes.status,200);
   assert.equal(themes.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
+  const reports=await handle(req('/api/qualitative-reports',{method:'POST',headers:{
+    cookie:'rw-access=valid','x-q0-account-ref':'wrong',origin:'https://workspace.example'
+  }}));
+  assert.equal(reports.status,200);
+  assert.equal(reports.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
   assert.equal(coding.status,200);
   assert.equal(coding.headers.get('X-Q0-Account-Ref'),write.headers.get('X-Q0-Account-Ref'));
   assert.equal(interview.status,200);

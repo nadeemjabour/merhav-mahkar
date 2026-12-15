@@ -13,6 +13,7 @@ import type { ConversationRecord } from './contracts/storage.js';
 import type { CodingSave } from './contracts/qualitative-coding.js';
 import type { CategorySave } from './contracts/qualitative-categories.js';
 import type { ThemeSave } from './contracts/qualitative-themes.js';
+import type { ReportSave, ReportExport } from './contracts/qualitative-reports.js';
 import type { InterviewQuery, ImportRequest, VersionRequest } from './contracts/qualitative.js';
 import type { DocumentLanguage } from './contracts/documents.js';
 declare const HTML: string;
@@ -85,6 +86,8 @@ const categories = ['טיוטות ופרקים', 'מקורות', 'כלי מחק�
 const coding:typeof import('./app/qualitative-coding.cjs') = require('./qualitative-coding.cjs');
 const categorization:typeof import('./app/qualitative-categories.cjs') = require('./qualitative-categories.cjs');
 const thematic:typeof import('./app/qualitative-themes.cjs') = require('./qualitative-themes.cjs');
+const reporting:typeof import('./app/qualitative-reports.cjs') = require('./qualitative-reports.cjs');
+const qualitativeWord:typeof import('./app/qualitative-word.cjs') = require('./qualitative-word.cjs');
 const qualitativeInterviews: typeof import('./app/qualitative-interviews.cjs') = require('./qualitative-interviews.cjs');
 const conversations: Omit<typeof import('./app/conversation-storage.cjs'), 'validateConversations'> & {
   validateConversations: (chats: unknown, state: RuntimeState, paperId?: string) => void;
@@ -292,6 +295,18 @@ export default {
         const saved=await save(env,s,etag);
         return json({state:saved,...thematic.read(saved,{paperId:input.paperId})});
       }
+      if (route === '/api/qualitative-reports') {
+        if (request.method==='GET') return json(reporting.read(s,{paperId:u.searchParams.get('paperId') || '',versionId:u.searchParams.get('versionId') || ''}));
+        if (!post) return json({error:'פעולה לא נתמכת'},405);
+        const input=(await request.json()) as ReportSave | ReportExport;
+        if (input.action==='export') {
+          const bytes=await qualitativeWord.generate(s,input);
+          return new Response(new Uint8Array(bytes),{headers:qualitativeWord.headers(input)});
+        }
+        reporting.save(s,input,new Date().toISOString(),env.Q0_ACCOUNT_REF);
+        const saved=await save(env,s,etag);
+        return json({state:saved,...reporting.read(saved,{paperId:input.paperId})});
+      }
       if (route === '/api/qualitative-interviews') {
         if (request.method === 'GET')
           return json(qualitativeInterviews.read(s, Object.fromEntries(u.searchParams) as InterviewQuery));
@@ -345,6 +360,7 @@ export default {
         coding.validateBackup(b.state);
         categorization.validateBackup(b.state);
         thematic.validateBackup(b.state);
+        reporting.validateBackup(b.state);
         validateStudyLinks(b.state, s);
         for (const f of b.state.files) {
           const obj = await env.BUCKET.head(fileKey(f));
@@ -491,6 +507,7 @@ export default {
         coding.preserveOnStateSave(s,next);
         categorization.preserveOnStateSave(s,next);
         thematic.preserveOnStateSave(s,next);
+        reporting.preserveOnStateSave(s,next);
         conversations.preservePointers(s, next);
         next.rev = s.rev;
         log(next, 'נשמר עדכון');
@@ -677,6 +694,7 @@ export default {
         coding.validateBackup(incoming);
         categorization.validateBackup(incoming);
         thematic.validateBackup(incoming);
+        reporting.validateBackup(incoming);
         for (const f of [...incoming.files, ...(incoming.deletedFiles || [])]) {
           const staged = restored.get(f.id);
           if (!staged || staged.size !== f.size) fail('קובץ חסר בגיבוי');
@@ -695,6 +713,7 @@ export default {
           coding.validateBackup(next);
           categorization.validateBackup(next);
           thematic.validateBackup(next);
+          reporting.validateBackup(next);
         }
         validateStudyLinks(next, s);
         conversations.validateConversations(chats, next, scope ? pid : undefined);

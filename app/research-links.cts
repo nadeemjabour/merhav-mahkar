@@ -11,7 +11,7 @@ function linkedPaperIds(record: StudyReference, state: Pick<StudyLinks,"chapters
 }
 
 const collections:StudyCollection[] = ['chapters','tasks','notes','files','deletedFiles','tools','sources',
-  'opportunities','submissions','requirements','analyses','qualitativeInterviews','qualitativeCoding','qualitativeCategories','qualitativeThemes'];
+  'opportunities','submissions','requirements','analyses','qualitativeInterviews','qualitativeCoding','qualitativeCategories','qualitativeThemes','qualitativeReports'];
 
 function validateStudyLinks<T extends StudyLinks>(next:T, previous:StudyLinks = {papers:[]}) {
   const papers = new Set(next.papers.map(item => item.id));

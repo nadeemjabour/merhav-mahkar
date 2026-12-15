@@ -9,29 +9,9 @@ const Interviews = require("../app/qualitative-interviews.cjs");
 const Evidence = require("../app/theme-evidence.cjs");
 const Setup = require("../app/qualitative-setup.cjs");
 const qualitative_cjs_1 = require("./helpers/qualitative.cjs");
-const categories_cjs_1 = require("./helpers/categories.cjs");
-function study(method = 'framework') {
-    const prior = (0, categories_cjs_1.scenario)(method, ['P01', 'P02']);
-    const state = prior.state;
-    Categories.save(state, prior.submit, 'submit');
-    Categories.save(state, prior.decision(), 'approved');
-    const read = () => Themes.read(state, qualitative_cjs_1.query);
-    const source = read().source;
-    const category = source.categories[0];
-    const theme = { id: crypto.randomUUID(), title: 'Returning · عودة', kind: 'theme', parentId: '', parentReason: '',
-        concept: 'Continuity', meaning: 'Returning carries earlier experience', inclusion: 'Explicit return', exclusion: 'Departure',
-        categoryIds: [category.id], evidence: category.evidence.map(e => ({ ...e, categoryId: category.id, reason: '' })),
-        itemIds: [...category.itemIds], emergent: false, relevance: 'Explores continuity', coherence: 'Shared experience',
-        distinction: 'Different from leaving', countercases: 'P02 describes a break', alternatives: 'Familiarity', limitations: 'Few accounts' };
-    const draft = { categoryVersionId: source.categoryVersionId, themes: [theme],
-        reviewedInterviewIds: source.interviews.map(s => s.interviewId), corpusReview: 'Reviewed context', refinement: 'Narrowed boundaries' };
-    const submit = { ...qualitative_cjs_1.query, action: 'submit', expectedRevision: 0, draft };
-    const decision = () => ({ ...qualitative_cjs_1.query, action: 'approve', expectedRevision: read().revision, versionId: read().selected.id,
-        reviewedByHuman: true, note: 'Checked themes', researcherName: 'Reviewer' });
-    return { state, prior, read, source, theme, draft, submit, decision };
-}
+const themes_cjs_1 = require("./helpers/themes.cjs");
 (0, node_test_1.test)('Q4 counts distinct extracts and participants, keeps code links and exposes opposing accounts', () => {
-    const { source, theme, state, submit, read } = study();
+    const { source, theme, state, submit, read } = (0, themes_cjs_1.study)();
     const data = Evidence.index(source);
     const result = Evidence.trace(theme, data);
     assert.deepEqual(result.participants, ['P01', 'P02']);
@@ -46,7 +26,7 @@ function study(method = 'framework') {
     assert.equal(read().readyForInterpretation, false);
 });
 (0, node_test_1.test)('Q4 requires review of minority and contrary accounts and explains role changes and exclusions', () => {
-    const { source, theme, state, submit } = study();
+    const { source, theme, state, submit } = (0, themes_cjs_1.study)();
     const data = Evidence.index(source);
     for (const pos of [0, theme.evidence.length - 1]) {
         const [link] = theme.evidence.splice(pos, 1);
@@ -65,7 +45,7 @@ function study(method = 'framework') {
     Themes.save(state, submit, 'explained');
 });
 (0, node_test_1.test)('Q4 reviews overlapping categories independently and counts the same passages once', () => {
-    const { theme, prior, state, draft, submit, read } = study();
+    const { theme, prior, state, draft, submit, read } = (0, themes_cjs_1.study)();
     const category = { ...prior.category, id: crypto.randomUUID(), name: 'Second grouping' };
     prior.draft.categories.push(category);
     Categories.save(state, { ...prior.submit, replaces: prior.read().selected.id, expectedRevision: 2 }, 'revision');
@@ -90,7 +70,7 @@ function study(method = 'framework') {
     Themes.save(state, submit, 'review');
 });
 (0, node_test_1.test)('Q4 rejects invented evidence, counts, links, quantitative-only items, duplicate or foreign IDs', () => {
-    const { theme, state, submit, prior } = study();
+    const { theme, state, submit, prior } = (0, themes_cjs_1.study)();
     const before = structuredClone(state), first = theme.evidence[0];
     for (const patch of [{ id: 'bad' }, { categoryIds: [crypto.randomUUID()] }, { categoryIds: [] },
         { evidence: [first, first] }, { evidence: [{ ...first, quote: 'Invented' }] }, { participants: 9 }, { saturated: true },
@@ -108,7 +88,7 @@ function study(method = 'framework') {
     assert.deepEqual(state, before);
 });
 (0, node_test_1.test)('Q4 accepts incomplete drafts but checks the entire corpus, relevance and every analytic field on submission', () => {
-    const { state, submit, draft, read } = study();
+    const { state, submit, draft, read } = (0, themes_cjs_1.study)();
     for (const patch of [{ corpusReview: '' }, { refinement: '  ' }, { themes: [] }, { reviewedInterviewIds: draft.reviewedInterviewIds.slice(1) },
         { reviewedInterviewIds: [...draft.reviewedInterviewIds.slice(1), draft.reviewedInterviewIds[1]] }]) {
         assert.throws(() => Themes.save(state, { ...submit, draft: { ...draft, ...patch } }, 'missing'));
@@ -125,7 +105,7 @@ function study(method = 'framework') {
     assert.equal(read().selected.id, id);
 });
 (0, node_test_1.test)('Q4 orders justified subthemes, rejects cycles, missing parents and ambiguous titles', () => {
-    const { state, submit, draft, theme } = study();
+    const { state, submit, draft, theme } = (0, themes_cjs_1.study)();
     const child = { ...theme, title: 'A narrower pattern', id: crypto.randomUUID(), parentId: theme.id };
     draft.themes.unshift(child);
     assert.throws(() => Themes.save(state, submit, 'unexplained'), { message: Themes.errors.hierarchy });
@@ -145,7 +125,7 @@ function study(method = 'framework') {
 });
 (0, node_test_1.test)('Q4 allows independent emergent findings without imposing a hierarchy or a specific method', () => {
     for (const method of Setup.methods) {
-        const { state, submit, theme, read } = study(method);
+        const { state, submit, theme, read } = (0, themes_cjs_1.study)(method);
         Object.assign(theme, { kind: 'finding', itemIds: [], emergent: true });
         Themes.save(state, submit, 'submitted');
         assert.equal(read().source.method.name, method);
@@ -153,7 +133,7 @@ function study(method = 'framework') {
     }
 });
 (0, node_test_1.test)('Q4 freezes submissions, requires human decisions and preserves prior versions on revision', () => {
-    const { state, submit, read, decision } = study();
+    const { state, submit, read, decision } = (0, themes_cjs_1.study)();
     Themes.save(state, submit, 'submitted');
     for (const patch of [{ versionId: crypto.randomUUID() }, { reviewedByHuman: false }, { researcherName: '' }, { action: 'reject', note: '' },
         { draft: submit.draft }, { actor: 'spoof' }]) {
@@ -173,7 +153,7 @@ function study(method = 'framework') {
     Themes.validateBackup(state);
 });
 (0, node_test_1.test)('Q4 revalidates dependencies and retains an exact historical chain after Q3 changes or pending interviews', () => {
-    const { state, prior, read, submit, decision } = study();
+    const { state, prior, read, submit, decision } = (0, themes_cjs_1.study)();
     Themes.save(state, submit, 'submitted');
     const frozen = read().selected, old = read().source;
     Categories.save(state, { ...prior.submit, replaces: prior.read().selected.id, expectedRevision: 2 }, 'revision');
@@ -196,7 +176,7 @@ function study(method = 'framework') {
     Themes.validateBackup(state);
 });
 (0, node_test_1.test)('Q4 stays private in generic responses and writes, and restores only intact references and decisions', () => {
-    const { state, submit, decision } = study();
+    const { state, submit, decision } = (0, themes_cjs_1.study)();
     Themes.save(state, submit, 'submitted');
     Themes.save(state, decision(), 'approved');
     Themes.validateBackup(state);

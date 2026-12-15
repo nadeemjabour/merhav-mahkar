@@ -229,7 +229,26 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
     assert.equal(approvedThemes.state.qualitativeThemes,undefined);
     assert.equal((await api(q4Read)).readyForInterpretation,true);
     assert.equal((await api(q4+'?paperId=p2')).selected,undefined);
-    s=approvedThemes.state;
+    const q5='/api/qualitative-reports';
+    const q5Read=q5+'?paperId=p1';
+    const reportDraft=require('../tests/helpers/reports.cjs').example((await api(q5Read)).source);
+    const sentReport=await api(q5,{paperId:'p1',action:'submit',expectedRevision:0,draft:reportDraft});
+    const approvedReport=await api(q5,{action:'approve',paperId:'p1',expectedRevision:1,versionId:sentReport.selected.id,
+      researcherName:'Local',reviewedByHuman:true,publicationReviewed:true,note:'Reviewed both copies'});
+    assert.deepEqual(approvedReport.selected.decision.actor,{source:'self',name:'Local'});
+    assert.equal(approvedReport.state.qualitativeReports,undefined);
+    assert.equal((await api(q5Read)).approved,true);
+    assert.equal((await api(q5+'?paperId=p2')).selected,undefined);
+    const reportDownload=await fetch(base+q5,{method:'POST',headers:{cookie,'Content-Type':'application/json'},
+      body:JSON.stringify({action:'export',paperId:'p1',expectedRevision:2,versionId:approvedReport.selected.id,
+        confirmed:true,language:'ar',audience:'publication'})});
+    assert.equal(reportDownload.status,200);
+    assert.match(reportDownload.headers.get('Cache-Control') || '',/no-store/);
+    const reportFiles=await JSZip.loadAsync(await reportDownload.arrayBuffer());
+    const reportXML=await reportFiles.file('word/document.xml').async('string');
+    assert.match(reportXML,/Anonymous example/);
+    assert.doesNotMatch(reportXML,/Private sample/);
+    s=approvedReport.state;
     let conflict = await api('/api/state', { state: s, rev: s.rev - 1 }, false);
     assert.match(conflict.error, /השתנו/);
     for (let i = 1; i <= 2; i++)
@@ -380,6 +399,7 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
     assert.deepEqual(scopedState.qualitativeInterviews[0].current,eligible.interview.selected);
     assert.deepEqual(scopedState.qualitativeInterviews[0].history[0],confirmedInterview.interview.selected);
     assert.deepEqual(scopedState.qualitativeCoding[0].current,approvedCoding.selected);
+    assert.deepEqual(scopedState.qualitativeReports[0].current,approvedReport.selected);
     assert.deepEqual(scopedState.qualitativeThemes[0].current,approvedThemes.selected);
     assert.deepEqual(scopedState.qualitativeCategories[0].current,approvedCategories.selected);
     assert.equal(scopedState.papers[0].id, 'p1');
@@ -434,6 +454,9 @@ const persist = (s: { rev: number }) => api('/api/state', { state: s, rev: s.rev
     assert.deepEqual(restoredInterview,eligible.interview);
     assert.deepEqual((await api(q2Read)).selected,approvedCoding.selected);
     assert.equal(fresh.qualitativeCoding,undefined);
+    assert.equal(fresh.qualitativeReports,undefined);
+    assert.deepEqual((await api(q5Read)).selected,approvedReport.selected);
+    assert.equal((await fetch(base+q5Read)).status,403);
     assert.equal(fresh.qualitativeThemes,undefined);
     assert.deepEqual((await api(q4Read)).selected,approvedThemes.selected);
     assert.equal((await fetch(base+q4Read)).status,403);

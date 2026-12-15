@@ -512,8 +512,26 @@ class Bucket {
     assert.equal(q4Approved.readyForInterpretation, true);
     assert.equal((await worker.fetch(new Request('https://example.test' + q4, { method: 'POST', body: JSON.stringify(q4Decision) }), env)).status, 409);
     assert.equal((await (await request(q4 + '?paperId=paper1')).json()).selected, undefined);
+    const q5 = '/api/qualitative-reports';
+    const q5Read = q5 + '?paperId=' + study.id;
+    const reportDraft = require('./tests/helpers/reports.cjs').example((await (await request(q5Read)).json()).source);
+    const submittedReport = await (await request(q5, { action: 'submit', draft: reportDraft, paperId: study.id, expectedRevision: 0 })).json();
+    const q5Decision = { ...decision, publicationReviewed: true, versionId: submittedReport.selected.id };
+    const q5Approved = await (await request(q5, q5Decision)).json();
+    assert.deepEqual(q5Approved.selected.decision.actor, { source: 'account', reference: env.Q0_ACCOUNT_REF });
+    assert.equal(q5Approved.approved, true);
+    assert.equal((await worker.fetch(new Request('https://example.test' + q5, { method: 'POST', body: JSON.stringify(q5Decision) }), env)).status, 409);
+    assert.equal((await (await request(q5 + '?paperId=paper1')).json()).selected, undefined);
+    const reportDownload = await request(q5, { action: 'export', paperId: study.id, expectedRevision: 2, versionId: q5Approved.selected.id,
+        confirmed: true, language: 'he', audience: 'confidential' });
+    assert.match(reportDownload.headers.get('Cache-Control') || '', /no-store/);
+    assert.match(reportDownload.headers.get('Content-Type') || '', /wordprocessingml/);
+    const reportFiles = await JSZip.loadAsync(await reportDownload.arrayBuffer());
+    assert.match(await reportFiles.file('word/document.xml').async('string'), /Private sample/);
     const stateAfterInterviews = await (await request('/api/state')).json();
     assert.equal(stateAfterInterviews.qualitativeCoding, undefined);
+    assert.equal(stateAfterInterviews.qualitativeReports, undefined);
+    assert.doesNotMatch(JSON.stringify(stateAfterInterviews), /Private sample/);
     assert.equal(stateAfterInterviews.qualitativeThemes, undefined);
     assert.doesNotMatch(JSON.stringify(stateAfterInterviews), /Confidential dataset review/);
     assert.equal(stateAfterInterviews.qualitativeCategories, undefined);
@@ -523,7 +541,7 @@ class Bucket {
     assert.ok(!JSON.stringify(stateAfterInterviews).includes(intake.sourceText));
     await request('/api/state', {
         rev: stateAfterInterviews.rev,
-        state: { ...stateAfterInterviews, qualitativeInterviews: [], qualitativeCoding: [], qualitativeCategories: [], qualitativeThemes: [] },
+        state: { ...stateAfterInterviews, qualitativeInterviews: [], qualitativeCoding: [], qualitativeCategories: [], qualitativeThemes: [], qualitativeReports: [] },
     });
     assert.equal((await readInterviews(study.id)).interviews.length, 1);
     assert.deepEqual((await (await request(q2Read)).json()).selected, q2Approved.selected);
@@ -533,6 +551,7 @@ class Bucket {
     assert.deepEqual(transcriptSnapshot.qualitativeInterviews.map((row) => row.id), [intake.interviewId]);
     assert.equal(transcriptSnapshot.qualitativeInterviews[0].sourceText, intake.sourceText);
     assert.deepEqual(transcriptSnapshot.qualitativeCoding[0].current, q2Approved.selected);
+    assert.deepEqual(transcriptSnapshot.qualitativeReports[0].current, q5Approved.selected);
     assert.deepEqual(transcriptSnapshot.qualitativeThemes[0].current, q4Approved.selected);
     assert.deepEqual(transcriptSnapshot.qualitativeCategories[0].current, q3Approved.selected);
     const restoredTranscript = await worker.fetch(new Request('https://example.test/api/restore', {
@@ -541,6 +560,7 @@ class Bucket {
         body: transcriptBackupBytes,
     }), env);
     assert.equal(restoredTranscript.status, 200, await restoredTranscript.text());
+    assert.deepEqual((await (await request(q5Read)).json()).selected, q5Approved.selected);
     assert.deepEqual((await (await request(q4Read)).json()).selected, q4Approved.selected);
     assert.deepEqual((await (await request(q3Read)).json()).selected, q3Approved.selected);
     assert.deepEqual((await (await request(q2Read)).json()).selected, q2Approved.selected);

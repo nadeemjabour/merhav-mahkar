@@ -188,3 +188,11 @@ Use a private, versioned register tied to the exact approved Q3 version. Retain 
 Record the researcher's interpretation and boundaries, coherence, distinctiveness, alternative readings, minority and contradictory cases, limitations and review of every interview. Require reasons for setting evidence aside or changing its role. Require an explicit decision on salient counterexamples in linked categories. Keep the original evidence and its earlier role visible. Never infer agreement, causality or saturation.
 
 Freeze a submitted version for human review. Reopen decisions as new versions. Changed category versions begin with a blank draft. Older versions retain their evidence and lose readiness for downstream use. Keep private data out of generic reads and preserve it on generic saves. No automated decisions or Q5 reporting in this change.
+
+## ADR-033
+
+**15 December 2026 · Q5 interpretation and report privacy**
+
+Keep one private, versioned report register per study. Resolve the evidence chain from the exact approved Q4 version. Store the researcher's answer, interpretation, limits and implications per original qualitative item. Give mixed items a qualitative assessment only. Bind citations to the study library and preserve their bibliographic snapshots. Verification is a human declaration. Recheck changed sources before approval or publication.
+
+Generate DOCX on demand with the existing bundled Word library. Stream it to the authenticated requester without adding a confidential copy to general study files. Mark drafts and historical reports as provisional. A separate publication edition uses researcher-written anonymized sections, ordinal aliases and an explicit privacy review on the frozen version. Never copy raw extracts, private metadata, memos, AI proposals or review identities into that edition. Keep the software review separate from approval of any research.
