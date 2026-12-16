@@ -76,12 +76,20 @@ function bindTaskDeletion(form: HTMLFormElement, task: WorkspaceTask, runDeletio
   });
 }
 
-async function changeTaskStatus(id: string, status: string) {
+async function changeTaskStatus(id: string, status: string, source?: HTMLSelectElement) {
   const task = S.tasks.find(item => item.id === id);
   if (!task || !taskstates.includes(status) || status === task.status) return;
+  const refresh = () => {
+    const restore = source && source === document.activeElement;
+    renderBody();
+    if (!restore) return;
+    const control = [...document.querySelectorAll<HTMLSelectElement>('.task-workspace [data-task-status]')]
+      .find(item => item.dataset.taskStatus === id);
+    (control ?? document.querySelector<HTMLElement>('.task-view-switch [aria-pressed="true"]'))?.focus({preventScroll:true});
+  };
   if (status === 'הושלם' && task.dependency && S.tasks.find(item => item.id === task.dependency)?.status !== 'הושלם') {
     toast(uiText('יש להשלים קודם את המשימה התלויה'), true);
-    renderBody();
+    refresh();
     return;
   }
   const data = {id, status, ...(status === 'הושלם' ? {work:'הושלם'} : {})};
@@ -91,7 +99,7 @@ async function changeTaskStatus(id: string, status: string) {
   } catch (error) {
     toast((error as Error).message, true);
   }
-  renderBody();
+  refresh();
 }
 
 function openTaskRange(range: string) {
@@ -140,6 +148,8 @@ function bindTaskWorkspace(root: HTMLElement | null) {
   bindTaskCardActions(root);
   const scope = root.dataset.taskScope;
   const state = taskViewState(scope);
+  if (state.mode === 'agenda') taskAgenda.bind(root,state,renderBody);
+  if (state.mode === 'agenda' || state.mode === 'deck') bindTaskOrbit(root);
   const activeWorkspace = () => {
     const active = document.querySelector<HTMLElement>('.task-workspace');
     return active?.dataset.taskScope === scope ? active : null;
@@ -157,9 +167,9 @@ function bindTaskWorkspace(root: HTMLElement | null) {
     field?.setSelectionRange(selectionStart, selectionEnd, selectionDirection!);
   });
   root.addEventListener('change', (event) => {
-    const target = event.target as HTMLInputElement;
+    const target = event.target as HTMLSelectElement;
     if (target.dataset.taskStatus) {
-      changeTaskStatus(target.dataset.taskStatus, target.value);
+      changeTaskStatus(target.dataset.taskStatus, target.value, target);
       return;
     }
     const field = target.dataset.taskField;
@@ -177,7 +187,10 @@ function bindTaskWorkspace(root: HTMLElement | null) {
     const control = (event.target as Element).closest<HTMLElement>('[data-task-mode],[data-task-action],[data-task-metric]');
     if (!control || !root.contains(control)) return;
     const {taskMode, taskAction, taskMetric} = control.dataset;
-    if (taskAction === 'add') return edit('tasks', undefined, {paperId:scope || state.study});
+    if (taskAction === 'add') {
+      const due = control.dataset.agendaDue;
+      return edit('tasks', undefined, {paperId:scope || state.study, ...(due ? {due} : {})});
+    }
     if (taskMode) {
       if (taskMode === 'deck') openTaskDeck();
       else state.mode = taskMode;
@@ -187,17 +200,24 @@ function bindTaskWorkspace(root: HTMLElement | null) {
       refocus('[data-task-mode="'+taskMode+'"]');
       return;
     }
+    if (taskAction === 'filters') {
+      state.filtersOpen = !state.filtersOpen;
+      control.setAttribute('aria-expanded', String(state.filtersOpen));
+      root.querySelector<HTMLElement>('#task-filter-options')!.hidden = !state.filtersOpen;
+      return;
+    }
     if (taskAction === 'clear') {
       Object.assign(state, emptyTaskFilters());
       renderBody();
       refocus('[data-task-field="query"]');
       return;
     }
+    if (!taskMetric) return;
     if (taskMetric === 'overdue') {
       state.range = state.range === 'באיחור' ? 'הכול' : 'באיחור';
       state.category = '';
     } else {
-      if (!scope) state.range = 'הכול';
+      if (!scope || state.range === 'באיחור') state.range = 'הכול';
       state.category = state.category === taskMetric ? '' : taskMetric!;
     }
     renderBody();

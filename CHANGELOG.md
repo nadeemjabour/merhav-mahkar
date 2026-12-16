@@ -1,5 +1,29 @@
 # Change history
 
+## 15 December 2026 · Task calendar with workspace navigation
+
+- [The task sidebar](docs/TASKS-DESIGN.md#integrated-navigation-results) opens on wide screens, respects manual pinning and follows the selected study. Narrow screens keep the existing menu.
+- The hosted storage indicator now preserves More, Sign out and Pin across workspace views.
+- Revision `3bc85e2` passed 231 local tests and 75 Chromium cases. GitHub checks are pending. No deployment or database migration.
+
+## 15 December 2026 · Animated cards within By date
+
+- [The calendar](docs/TASKS-DESIGN.md#local-results-for-motion) can spread the selected study and dates into the existing animated deck. Returning to the regular cards keeps the selection.
+- The weekly ribbon and study panel share the deck's background pause control. Narrow screens retain a stacked layout and reduced-motion preferences are respected.
+- Local revision `8680fd0` passed 228 tests on Node 24. Windows CI and owner review remain open. No deployment.
+
+## 15 December 2026 · Tasks by study and date in local review
+
+- [By date](docs/TASKS-DESIGN.md#project-calendar-results) combines the study selector and weekly calendar. Switch studies without losing the selected day. Browse a week, all dates or tasks without deadlines. The existing editor accepts the selected study and date.
+- Updated the study panel, Add task button, progress bar and weekly ribbon with blue and lavender tones. Keyboard focus adapts to the selected day in both themes.
+- Local revisions `baa86a5` and `ceed786` passed the documented checks. No hosted changes or data migrations.
+
+## 15 December 2026 · Tasks design in local review
+
+- [Tasks](docs/TASKS-DESIGN.md) at `05271b0` opens on a list with visible assignments, deadlines, priorities and prerequisites. The study cards and board use the same labels and controls.
+- Updated the task editor, narrow layouts and status selection by keyboard. Preserved the prerequisite rules, study scope, research data and existing task views.
+- On Linux the build, type checks, generated file comparison and all 225 tests passed on Node 22 and 24. Chromium passed 27 synthetic scenarios. Windows CI and owner review are pending. Deployment remains off.
+
 ## 15 December 2026 · Private workspaces in local review
 
 - After [PR #34](https://github.com/nadeemjabour/merhav-mahkar/pull/34), [private access](docs/PRIVATE-WORKSPACES.md) at `9cfab95` binds web, consent, ChatGPT and Claude to a single verified account and workspace. The site ID no longer chooses the research document. Older shared content stays unassigned.

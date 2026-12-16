@@ -1,4 +1,4 @@
-# Project status · Private research workspaces
+# Project status · Research tasks and private workspaces
 
 **15 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
@@ -28,8 +28,12 @@
 - [MCP checks](MCP-USER-CHECKS.md) at `b314dcd` cover both clients and four simulated accounts. That baseline used shared workspace membership. A project selection does not isolate customers. Independent hosted user sign-in, real refresh and cross-account confirmation remain open.
 - A [researcher guide](RESEARCHER-GUIDE.md) at `be874a0` documents the workflows and tests the exact saved-record questions in Hebrew, Arabic and English. The guide is standalone documentation. All 218 tests passed under Linux on Node 24.22.3 and a clean Node 22.17.0 checkout. Subsequently merged in PR #34. Deployment remains separate.
 - [PR #34](https://github.com/nadeemjabour/merhav-mahkar/pull/34) merged the Q0–Q5 work at `4df564b`. Its Windows and Ubuntu jobs each passed 218 tests. These results cover the baseline only.
-- [Private workspaces](PRIVATE-WORKSPACES.md) at `9cfab95` check the verified account for the browser and both MCP clients. The local Linux run passed 223 tests on Node 22.17.0 and 24.22.3. PostgreSQL 17.12 checked permission changes, isolation and independent retries. The hosted database and the live application remain unchanged.
-- **Next** · Review the private schema prerequisites, recovery plan and legacy ownership, then run [hosted acceptance](MCP-USER-CHECKS.md) with explicit authorization in an isolated environment. Owner review of the research workflows and separate approval for M06 remain open.
+- [Private workspaces](PRIVATE-WORKSPACES.md) at `9cfab95` check the verified account for the browser and both MCP clients. The local Linux run passed 223 tests on Node 22.17.0 and 24.22.3. PostgreSQL 17.12 checked permission changes, isolation and independent retries. The access changes merged in [PR #35](https://github.com/nadeemjabour/merhav-mahkar/pull/35) at `6925131`. Live access and deployment require separate verification.
+- The earlier [Tasks redesign](TASKS-DESIGN.md) at `05271b0` on `codex/task-design` builds on the private workspace branch. The list, board, study cards and editor passed 225 tests on each of Node 22 and 24, plus 27 synthetic Chromium scenarios. The subsequent calendar supersedes the initial list as the default view.
+- The [study calendar](TASKS-DESIGN.md#project-calendar-results) at `baa86a5` and `ceed786` is now the local Tasks entry. It combines the study picker and weekly due dates with a blue and lavender palette. The build and 227 tests passed on Node 22 and 24. Chromium passed 27 calendar scenarios and six separate keyboard checks. The owner approved integration with the workspace sidebar.
+- [Task motion](TASKS-DESIGN.md#local-results-for-motion) at `8680fd0` adds the existing card spread to the calendar selection and shares its pause control. All 228 tests passed locally on Node 24, with 18 Chromium motion cases and separate calendar, keyboard and positioning checks.
+- [Task navigation](TASKS-DESIGN.md#integrated-navigation-results) at `3bc85e2` keeps the study shortcut and animated calendar together. The hosted storage label leaves the sidebar controls intact. All 231 tests, the isolated database check and 75 Chromium scenarios passed locally.
+- **Next** · Review the changes against `6925131` and wait for the Windows and Ubuntu jobs on the new pull request. Check the calendar and navigation on the target devices. Review the private schema prerequisites, recovery plan and legacy ownership, then run [hosted acceptance](MCP-USER-CHECKS.md) with explicit authorization in an isolated environment. Owner review of the research workflows and separate approval for M06 remain open.
 
 ## Historical delivery records
 

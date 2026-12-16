@@ -139,7 +139,7 @@
   html body > aside.spectral-rail:hover :is(#workspace-project,.workspace-sidebar-tools) { visibility:visible; }
 }
 
-@media screen and (min-width:1031px) {
+@media screen and (min-width:851px) {
   html body:has(> aside.spectral-rail[data-pinned]) {
     --spectral-content-inset:calc(var(--spectral-expanded) + 2 * var(--spectral-rail-gap));
   }

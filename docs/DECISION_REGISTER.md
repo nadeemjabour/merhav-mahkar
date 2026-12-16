@@ -202,3 +202,21 @@ Generate DOCX on demand with the existing bundled Word library. Stream it to the
 **15 December 2026 · Private research access**
 
 Use a dedicated workspace per verified Supabase user with an administrator-reviewed, one-to-one assignment. Keep the current document format, file keys, study IDs, backups and approval references. Treat the hosted deployment ID as the scope for looking up assignments. Never infer ownership of older research from an email, a project ID, the first login or a shared membership. Preserve data without automatically splitting it. Restrict the runtime documents and research files at the database as well as in the request handlers. Use a separate allowlist for MCP. Keep single-store SQLite restricted to one configured account when connected to Supabase. No live changes are part of local verification.
+
+## ADR-035
+
+**15 December 2026 · Tasks design revision**
+
+Open the workspace task list on arrival so researchers can see task titles, studies, due dates and status immediately. Keep the board, priority-ordered deck, focus view and timeline. Use the same task details and controls in the study tab, retaining its narrower scope. Use the Aurora palette, translated labels and logical reading order. Keep record formats, sorting, prerequisite checks, task actions and the earlier local account boundaries intact. See [acceptance and evidence](TASKS-DESIGN.md).
+
+## ADR-036
+
+**15 December 2026 · Combine the study picker and due-date calendar**
+
+Following review of concepts B and C, make the combined view the local Tasks entry. Keep List, Board, Cards, Focus, Timeline, study tabs and filtered dashboard links. Use each task's stored due date and the existing Sunday week start. A selected study limits the date indicators, cards and counts together. Make all dates and records without a usable due date reachable. Keep the selected day while switching studies. Preselect the study and an explicitly selected day in the existing editor. This is a presentation of existing records within the signed-in workspace. No schema, account, deployment or access changes.
+
+## ADR-037
+
+**15 December 2026 · Integrate the approved calendar with the main navigation**
+
+The owner approved the animated task calendar with the existing workspace sidebar and requested a single package for GitHub review. Keep navigation visible on wide task pages. A manual pin choice takes precedence for the rest of the page session. Preserve the compact rail on smaller screens and the mobile menu. Show the selected study in the sidebar and keep its shortcut to the full study. Keep account controls and storage status independent. See [acceptance criteria](TASKS-DESIGN.md#navigation-in-the-integrated-workspace).

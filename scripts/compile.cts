@@ -92,6 +92,7 @@ const browser = [
   'dashboard-workflow',
   'research-gantt',
   'task-workflow',
+  'task-agenda',
   'task-workbench',
   'research-sections',
   'aurora-studio',

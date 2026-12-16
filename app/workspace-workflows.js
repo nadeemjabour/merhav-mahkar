@@ -29,11 +29,7 @@ async function workspaceMutation(data) {
 function updateHostedStorageLabel() {
     if (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
         return;
-    const footer = document.querySelector('aside footer');
-    if (footer)
-        footer.innerHTML = ['סביבת מחקר אישית', 'אחסון מקוון פרטי', 'גישה לחשבון שלך בלבד']
-            .map(uiText)
-            .join('<br>');
+    // The sidebar footer owns navigation, sign-out and pin controls.
     $('#saved').textContent = uiText('נתונים שמורים באתר הפרטי');
 }
 function orbitalLibraryIsStacked(root) {

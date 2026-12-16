@@ -8,14 +8,23 @@ let taskMotionPaused = false;
 let taskFocusEntries = [];
 let taskFocusWheelDelta = 0;
 let taskFocusWheelUntil = 0;
+function taskMotionToggle() {
+    const pause = focusText('השהיית תנועת הרקע');
+    return `<button type="button" class="task-motion-toggle" aria-label="${pause}" aria-pressed="${taskMotionPaused}"
+    title="${taskMotionPaused ? uiText('הפעלת תנועה') : pause}" onclick="toggleTaskBackground(this)">
+    ${taskIcon(taskMotionPaused ? 'play' : 'pause')}</button>`;
+}
 function toggleTaskBackground(button) {
     taskMotionPaused = !taskMotionPaused;
     button.closest('.task-workbench').toggleAttribute('data-motion-paused', taskMotionPaused);
     button.setAttribute('aria-pressed', String(taskMotionPaused));
+    button.title = taskMotionPaused ? uiText('הפעלת תנועה') : focusText('השהיית תנועת הרקע');
+    button.innerHTML = taskIcon(taskMotionPaused ? 'play' : 'pause');
 }
 function openTaskDeck() {
     taskViewState().mode = 'deck';
-    taskOrbitOpen = false;
+    taskOrbitOpen = true;
+    taskOrbitIntro = true;
 }
 function taskFocusReason(entry) {
     if (entry.tone === 'done')
@@ -69,32 +78,35 @@ function taskFocusHero(current, recommended) {
         <p class="task-focus-reason" dir="auto">${esc(taskFocusReason(current))}</p></div>
       <div class="task-focus-footer">
         <button type="button" class="task-focus-action" data-task-id="${esc(task.id)}"
-          onclick="${canStart ? 'startTaskFocus(this)' : "edit('tasks',this.dataset.taskId)"}">${focusText(action)} <span aria-hidden="true">←</span></button>
+          onclick="${canStart ? 'startTaskFocus(this)' : "edit('tasks',this.dataset.taskId)"}">${focusText(action)} <span class="task-advance" aria-hidden="true">→</span></button>
         <small>${esc(tone === 'waiting' ? focusText('ממתינות') : displayChoice(task.status, taskstates, 'לביצוע'))}</small>
       </div>
     </div></article>`;
 }
-function renderTaskDeck(rows) {
-    const entries = taskOrbitOpen ? orderTaskFocus(rows, S.tasks, today()) : [];
-    const intro = taskOrbitIntro;
-    taskOrbitIntro = false;
+function renderTaskDeck(rows, agendaLayout) {
+    // The calendar and the standalone deck keep their own open/collapsed state.
+    const open = agendaLayout ? agendaLayout === 'spread' : taskOrbitOpen;
+    const entries = open ? orderTaskFocus(rows, S.tasks, today()) : [];
+    const intro = !agendaLayout && taskOrbitIntro;
+    if (!agendaLayout)
+        taskOrbitIntro = false;
     return `<section class="task-focus-area task-orbit" aria-label="${focusText('כל הכרטיסים')}">
-    <div class="task-orbit-stage" ${taskOrbitOpen ? 'data-orbit-open' : ''} ${intro ? 'data-dealing' : ''}>
+    <div class="task-orbit-stage" ${open ? 'data-orbit-open' : ''} ${intro ? 'data-dealing' : ''}>
       <div class="task-orbit-traces" aria-hidden="true"></div>
-      <button class="task-orbit-hub" id="task-orbit-hub" type="button" aria-expanded="${taskOrbitOpen}"
-        aria-controls="task-orbit-cards" onclick="toggleTaskOrbit()">
-        ${taskOrbitOpen
+      <button class="task-orbit-hub" id="task-orbit-hub" type="button" aria-expanded="${open}"
+        aria-controls="task-orbit-cards" ${agendaLayout ? 'data-agenda-hub' : 'onclick="toggleTaskOrbit()"'}>
+        ${open
         ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>
             <strong>${focusText('החזרה לחפיסה')}</strong>`
         : `${workspaceIcon('tasks')}<strong>${esc(uiText('משימות'))}</strong>
             <span>${focusText('פתיחת כל המשימות')}</span><small>${rows.length} ${esc(uiText('משימות'))}</small>`}
       </button>
-      <div class="task-orbit-cards" id="task-orbit-cards" ${taskOrbitOpen ? '' : 'hidden'}>
+      <div class="task-orbit-cards" id="task-orbit-cards" ${open ? '' : 'hidden'}>
         ${entries.map((entry, index) => `<div class="task-orbit-slot" style="--card-order:${Math.min(index, 10)}">${taskOrbitCard(entry)}</div>`).join('')}
       </div>
-      ${taskOrbitOpen && !entries.length ? `<p class="task-orbit-empty">${focusText('אין כרטיסים התואמים לסינון')}</p>` : ''}
+      ${open && !entries.length ? `<p class="task-orbit-empty">${focusText('אין כרטיסים התואמים לסינון')}</p>` : ''}
     </div>
-    ${taskOrbitOpen ? `<ul class="task-focus-legend" aria-label="${focusText('מקרא צבעים')}">${taskFocusTones.map(tone => `<li data-tone="${tone}"><span aria-hidden="true"></span>${focusText(taskToneLabels[tone])}</li>`).join('')}</ul>` : ''}
+    ${open ? `<ul class="task-focus-legend" aria-label="${focusText('מקרא צבעים')}">${taskFocusTones.map(tone => `<li data-tone="${tone}"><span aria-hidden="true"></span>${focusText(taskToneLabels[tone])}</li>`).join('')}</ul>` : ''}
   </section>`;
 }
 function toggleTaskOrbit() {
@@ -184,9 +196,15 @@ function bindTaskOrbit(root) {
         const width = stage.clientWidth;
         if (!width)
             return;
-        const cardWidth = width < 620
-            ? Math.floor(Math.min(225, (width - 84) / 2))
-            : Math.floor(Math.min(214, Math.max(140, width * .14)));
+        // A grid keeps full-size cards readable when two rings would be too narrow.
+        if (width < 620) {
+            stage.dataset.stacked = '';
+            stage.dataset.positioned = '';
+            lastMeasurements = '';
+            return;
+        }
+        delete stage.dataset.stacked;
+        const cardWidth = Math.floor(Math.min(214, Math.max(140, width * .14)));
         stage.style.setProperty('--orbit-card-width', cardWidth + 'px');
         const cardHeight = slots.reduce((height, slot) => Math.max(height, slot.offsetHeight), 0);
         const hubWidth = hub.offsetWidth, hubHeight = hub.offsetHeight;
@@ -342,69 +360,6 @@ function bindTaskFocusDepth(root) {
         card.style.removeProperty('--focus-light-y');
     });
 }
-// The workspace task list uses the same task records, filters, and status actions as the existing board.
-function taskWorkspace() {
-    const state = taskViewState();
-    const { study: selectedPaper, range, category, query, priority: selectedPriority, sort: order, mode } = state;
-    const isTimeline = mode === 'timeline';
-    const isOverview = mode === 'deck' || mode === 'focus';
-    const copy = {
-        he: { open: 'משימות פתוחות', late: 'באיחור', high: 'עדיפות גבוהה', done: 'הושלמו', study: 'כל המחקרים', search: 'חיפוש משימות', sort: 'מיון', view: 'תצוגת משימות', list: 'רשימה', board: 'לוח', task: 'משימה', priority: 'עדיפות', due: 'מועד יעד', project: 'מחקר', status: 'מצב', owner: 'אחראי', actions: 'פעולות', edit: 'פתיחה', empty: 'אין משימות התואמות לבחירה', clear: 'ניקוי מסננים', add: 'הוספת משימה', all: 'כל המשימות' },
-        en: { open: 'Open tasks', late: 'Overdue', high: 'High priority', done: 'Completed', study: 'All studies', search: 'Search tasks', sort: 'Sort', view: 'Task view', list: 'List', board: 'Board', task: 'Task', priority: 'Priority', due: 'Due date', project: 'Study', status: 'Status', owner: 'Owner', actions: 'Actions', edit: 'Open', empty: 'No tasks match your selection', clear: 'Clear filters', add: 'Add task', all: 'All tasks' },
-        ar: { open: 'المهام المفتوحة', late: 'المتأخرة', high: 'أولوية عالية', done: 'المكتملة', study: 'جميع الأبحاث', search: 'البحث في المهام', sort: 'ترتيب', view: 'عرض المهام', list: 'قائمة', board: 'لوحة', task: 'المهمة', priority: 'الأولوية', due: 'الموعد', project: 'البحث', status: 'الحالة', owner: 'المسؤول', actions: 'الإجراءات', edit: 'فتح', empty: 'لا توجد مهام تطابق اختيارك', clear: 'مسح عوامل التصفية', add: 'إضافة مهمة', all: 'كل المهام' }
-    }[document.documentElement.lang.split('-')[0]] || {};
-    const viewSwitch = `<div class="task-view-switch" role="group" aria-label="${copy.view}">
-    ${[['deck', uiText('כרטיסים')], ['focus', focusText('פוקוס')], ['cards', copy.list], ['board', copy.board], ['timeline', uiText('ציר זמן')]].map(([id, label]) => `<button type="button" data-task-mode="${id}" aria-pressed="${id === mode}">${esc(label)}</button>`).join('')}
-  </div>`;
-    if (isTimeline)
-        return `<div class="task-workspace task-workbench" data-task-scope="" data-mode="timeline">
-    <header class="task-workbench-head"><h2>${uiText('משימות')}</h2>${viewSwitch}</header>
-    ${ganttView.render(ganttWorkspaceData())}
-  </div>`;
-    const { rows, count } = taskViewRows(S.tasks, '', state);
-    const metric = (key, icon, label, value, pressed) => `<button type="button" class="task-stat ${key}" aria-pressed="${pressed}" data-task-metric="${key}"><span class="task-stat-icon" aria-hidden="true">${workspaceIcon(icon)}</span><span><small>${label}</small><strong>${value}</strong></span></button>`;
-    const selected = (value, current) => value === current ? 'selected' : '';
-    const tableRows = mode === 'cards' ? rows.map(task => `<tr>
-    <td data-label="${copy.task}"><button type="button" class="task-title-link" data-task-open="${esc(task.id)}" dir="auto">${esc(task.title)}</button><small dir="auto">${esc(task.owner || uiText('אחראי לא הוזן'))}</small></td>
-    <td data-label="${copy.priority}"><span class="task-priority ${['גבוהה', 'דחופה'].includes(task.priority) ? 'is-high' : ''}">${esc(displayChoice(task.priority, priority, 'רגילה'))}</span></td>
-    <td data-label="${copy.due}">
-      ${task.due ? `<time class="${overdue(task) ? 'task-overdue' : ''}" data-task-due datetime="${esc(task.due)}">${date(task.due)}</time>` : uiText('לא הוזן')}
-      ${task.start ? `<small>${uiText('התחלה')} · <time data-task-start datetime="${esc(task.start)}">${date(task.start)}</time></small>` : ''}
-      ${overdue(task) ? `<small class="task-overdue">${copy.late}</small>` : ''}
-    </td>
-    <td data-label="${copy.project}" dir="auto">${esc(pname(task.paperId))}</td>
-    <td data-label="${copy.status}"><select aria-label="${esc(copy.status + ' ' + task.title)}" data-task-status="${esc(task.id)}">${taskOptions(taskstates, task.status)}</select></td>
-    <td data-label="${copy.actions}"><button type="button" data-task-open="${esc(task.id)}">${copy.edit}</button></td>
-  </tr>`).join('') : '';
-    return `<div class="task-workspace task-workbench" data-task-scope="" data-mode="${mode}" ${taskMotionPaused ? 'data-motion-paused' : ''}>
-    <header class="task-workbench-head"><h2>${uiText('משימות')}</h2>
-      <div class="task-workbench-controls">
-        ${viewSwitch}
-        <div class="task-workbench-actions">
-          <button type="button" class="task-motion-toggle" aria-label="${focusText('השהיית תנועת הרקע')}" title="${focusText('השהיית תנועת הרקע')}" aria-pressed="${taskMotionPaused}" onclick="toggleTaskBackground(this)"><span aria-hidden="true">Ⅱ</span></button>
-          <button type="button" class="primary task-create" data-task-action="add">＋ ${copy.add}</button>
-        </div>
-      </div></header>
-    ${!isOverview ? `<div class="task-metrics">
-      ${metric('pending', 'tasks', copy.open, count.pending, category === 'pending')}
-      ${metric('overdue', 'gantt', copy.late, count.overdue, range === 'באיחור')}
-      ${metric('high', 'tasks', copy.high, count.high, category === 'high')}
-      ${metric('completed', 'tasks', copy.done, count.completed, category === 'completed')}
-    </div>` : ''}
-    <div class="task-filter-bar">
-      <label class="task-search"><span class="task-sr">${copy.search}</span><input id="task-search" type="search" dir="auto" placeholder="${copy.search}" value="${esc(query)}" data-task-field="query"></label>
-      <label><span class="task-sr">${copy.project}</span><select data-task-field="study"><option value="">${copy.study}</option>${taskStudyOptions(selectedPaper)}</select></label>
-      <label><span class="task-sr">${uiText('טווח משימות')}</span><select data-task-field="range">${taskOptions(taskRanges, range)}</select></label>
-      <label><span class="task-sr">${copy.priority}</span><select data-task-field="priority"><option value="">${uiText('כל העדיפויות')}</option>${taskOptions(priority, selectedPriority)}</select></label>
-      ${!isOverview ? `<label><span class="task-sr">${copy.sort}</span><select data-task-field="sort"><option value="updated" ${selected('updated', order)}>${uiText('עדכון אחרון')}</option><option value="title" ${selected('title', order)}>${uiText('שם')}</option><option value="due" ${selected('due', order)}>${copy.due}</option></select></label>` : ''}
-      ${isOverview && (selectedPaper || query || selectedPriority || category || range !== 'הכול') ?
-        `<button class="task-clear-focus" type="button" data-task-action="clear">${esc(copy.clear)}</button>` : ''}
-    </div>
-    ${mode === 'deck' ? renderTaskDeck(rows) : mode === 'focus' ? renderTaskFocus(rows) : `<div class="task-results"><div class="task-results-title"><b>${copy.all}</b><span>${rows.length}</span><button type="button" data-task-action="clear">${copy.clear}</button></div>
-      ${rows.length ? mode === 'board' ? taskBoard(rows) : `<div class="task-table-scroll"><table class="task-table"><thead><tr><th>${copy.task}</th><th>${copy.priority}</th><th>${copy.due}</th><th>${copy.project}</th><th>${copy.status}</th><th>${copy.actions}</th></tr></thead><tbody>${tableRows}</tbody></table></div>` : `<p class="task-empty">${copy.empty}</p>`}
-    </div>`}
-  </div>`;
-}
 function disposeTaskOrbit() {
     taskOrbitObserver?.disconnect();
 }
@@ -415,5 +370,154 @@ function renderTaskWorkbench() {
     mountTaskTimeline(root?.querySelector('.research-gantt'));
     bindTaskFocusDepth(root);
     bindTaskFocusNavigation(root);
-    bindTaskOrbit(root);
+}
+// The global list and the study cards have historically shared the "cards" mode key.
+function taskModeSwitch(mode, scoped) {
+    const copy = taskCopy();
+    const modes = [
+        ['agenda', 'calendar', taskAgenda.label()],
+        ['cards', scoped ? 'cards' : 'list', scoped ? copy.cards : copy.list],
+        ['board', 'board', copy.board],
+    ];
+    if (!scoped)
+        modes.push(['deck', 'cards', copy.cards], ['focus', 'focus', focusText('פוקוס')]);
+    modes.push(['timeline', 'timeline', uiText('ציר זמן')]);
+    return `<div class="task-view-switch" role="group" aria-label="${copy.view}">${modes.map(([id, icon, label]) => `<button type="button" data-task-mode="${id}" aria-pressed="${mode === id}">${taskIcon(icon)}<span>${esc(label)}</span></button>`).join('')}</div>`;
+}
+function taskSummary(state, count, scoped) {
+    const copy = taskCopy();
+    const metric = (key, label) => {
+        const active = key === 'overdue' ? state.range === 'באיחור' : state.category === key;
+        return `<button type="button" class="task-stat" aria-pressed="${active}" data-task-metric="${key}">
+      <span class="task-stat-icon">${taskIcon(key)}</span>
+      <span class="task-stat-copy"><strong>${count[key]}</strong><span>${label}</span></span>
+    </button>`;
+    };
+    return `<div class="task-summary" role="group" aria-label="${esc(uiText('שורת בקרת משימות'))}">
+    ${scoped ? '' : taskLandscape()}
+    <div class="task-metrics">
+      ${metric('pending', copy.open)}${metric('overdue', copy.overdue)}
+      ${metric('high', copy.high)}${metric('completed', copy.completed)}
+    </div></div>`;
+}
+function taskFilters(state, scope, matches) {
+    const copy = taskCopy();
+    const { study, priority: selectedPriority, range, category, sort: order, query, mode } = state;
+    const sortable = mode === 'board' || mode === 'cards';
+    const filterCount = [study, selectedPriority, range !== 'הכול', category].filter(Boolean).length;
+    const filtered = filterCount || query;
+    const selected = (value) => value === order ? 'selected' : '';
+    const field = (id, label, options) => `<label><span>${label}</span><select data-task-field="${id}">${options}</select></label>`;
+    return `<div class="task-tools">
+    <label class="task-search">${taskIcon('search')}<input id="task-search" type="search" dir="auto" aria-label="${copy.search}" placeholder="${copy.search}" value="${esc(query)}" data-task-field="query"></label>
+    <button type="button" class="task-filter-toggle" data-task-action="filters" aria-expanded="${!!state.filtersOpen}" aria-controls="task-filter-options">
+      ${taskIcon('filter')}<span>${copy.filters}</span>${filterCount ? `<b>${filterCount}</b>` : ''}
+    </button>
+    ${sortable ? `<label class="task-sort" data-changed="${order !== 'updated'}">${taskIcon('sort')}
+      <span>${order === 'updated' ? copy.sort : order === 'due' ? copy.due : uiText('שם')}</span>
+      <select data-task-field="sort" aria-label="${copy.sort}"><option value="updated" ${selected('updated')}>${uiText('עדכון אחרון')}</option>
+        <option value="title" ${selected('title')}>${uiText('שם')}</option><option value="due" ${selected('due')}>${copy.due}</option></select>
+      </label>` : ''}
+  </div>
+  <div id="task-filter-options" class="task-filter-bar" ${state.filtersOpen ? '' : 'hidden'}>
+    ${field('study', copy.project, `<option value="">${copy.study}</option>` + taskStudyOptions(scope || study))}
+    ${field('range', uiText('טווח משימות'), taskOptions(taskRanges, range))}
+    ${field('priority', copy.priority, `<option value="">${uiText('כל העדיפויות')}</option>` + taskOptions(priority, selectedPriority))}
+  </div>
+  ${filtered ? `<div class="task-applied"><span role="status">${copy.match} · ${matches}</span>
+    <button type="button" data-task-action="clear">${taskIcon('close')}${copy.clear}</button></div>` : ''}`;
+}
+function taskWorkspace(scope = '') {
+    const state = taskViewState(scope);
+    const { mode, study, query, priority, range, category } = state;
+    const copy = taskCopy();
+    const timeline = mode === 'timeline';
+    const now = today();
+    if (mode === 'agenda') {
+        return `<section class="task-workspace task-workbench" data-task-scope="${esc(scope)}" data-mode="agenda" ${taskMotionPaused ? 'data-motion-paused' : ''}>
+      <div class="task-workbench-head">
+        <h2>${esc(uiText('משימות'))}</h2>
+        ${taskModeSwitch(mode, !!scope)}
+      </div>
+      ${taskAgenda.render(S.papers, S.tasks, scope, state, now)}
+    </section>`;
+    }
+    const { rows, count } = taskViewRows(S.tasks, scope, state, now);
+    const filtered = !!(study || query || priority || category || range !== 'הכול');
+    let content;
+    if (timeline)
+        content = ganttView.render(ganttWorkspaceData(scope));
+    else if (!rows.length)
+        content = `<div class="task-empty">${taskIcon(filtered ? 'search' : 'pending')}
+    <h3>${filtered ? copy.empty : copy.first}</h3>
+    <button type="button" data-task-action="${filtered ? 'clear' : 'add'}">${filtered ? copy.clear : copy.add}</button></div>`;
+    else if (mode === 'deck')
+        content = renderTaskDeck(rows);
+    else if (mode === 'focus')
+        content = renderTaskFocus(rows);
+    else if (mode === 'board')
+        content = taskBoard(rows, now);
+    else if (scope)
+        content = `<div class="task-card-grid">${rows.map(task => taskTile(task, false, now)).join('')}</div>`;
+    else
+        content = taskList(rows, now);
+    return `<section class="task-workspace task-workbench" data-task-scope="${esc(scope)}" data-mode="${mode}" ${taskMotionPaused ? 'data-motion-paused' : ''}>
+    <div class="task-workbench-head">
+      <h2>${esc(uiText('משימות'))}${timeline ? '' : `<span>${rows.length}</span>`}</h2>
+      <div class="task-workbench-actions">
+        ${mode === 'deck' ? taskMotionToggle() : ''}
+        ${timeline ? '' : `<button type="button" class="primary task-create" data-task-action="add">${taskIcon('add')}${copy.add}</button>`}
+      </div>
+    </div>
+    ${timeline ? '' : taskSummary(state, count, !!scope)}
+    <div class="task-results">
+      <div class="task-toolbar">${taskModeSwitch(mode, !!scope)}${timeline ? '' : taskFilters(state, scope, rows.length)}</div>
+      ${content}
+    </div>
+  </section>`;
+}
+// Decorative landscape shared by all workspace filters. No requests or animation.
+function taskLandscape() {
+    return `<svg class="task-landscape" viewBox="0 0 560 144" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="task-sky" x2="0" y2="1">
+        <stop stop-color="var(--sky-top)"/><stop offset=".56" stop-color="var(--sky-glow)"/><stop offset="1" stop-color="var(--sky-base)"/>
+      </linearGradient>
+      <linearGradient id="task-lake" x2=".3" y2="1">
+        <stop stop-color="var(--sky-glow)"/><stop offset="1" stop-color="var(--water)"/>
+      </linearGradient>
+      <path id="task-pine" d="M0 0l-3 11 1.7-.7-4 8.5 3.2-1.4-5.5 9.3 4.2-1.3-6.3 10 5.4-1.7-6 9.3H-1v4h2v-4h9.3l-6-9.3 5.4 1.7-6.3-10 4.2 1.3-5.5-9.3 3.2 1.4-4-8.5L3 11z"/>
+      <g id="task-forest">
+        <use href="#task-pine" transform="translate(0 8) scale(.45)"/><use href="#task-pine" transform="translate(6 1) scale(.67)"/>
+        <use href="#task-pine" transform="translate(13 13) scale(.39)"/><use href="#task-pine" transform="translate(17 8) scale(.52)"/>
+        <use href="#task-pine" transform="translate(24 4) scale(.6)"/><use href="#task-pine" transform="translate(30 14) scale(.39)"/>
+      </g>
+    </defs>
+    <path fill="url(#task-sky)" d="M0 0h560v144H0z"/>
+    <circle cx="330" cy="54" r="43" fill="var(--sun)" opacity=".17"/>
+    <circle cx="330" cy="54" r="30" fill="var(--sun)"/>
+    <path fill="var(--sun)" opacity=".62" d="M220 40q8-3 15-3 9-11 20-3 10-1 17 4l24 2zM342 46l23-3q11-8 22-1l22 4zM441 18l19-3q10-7 18-2 12-1 19 3l17 2z"/>
+    <g stroke="var(--pine)" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M277 23q5 0 8 4 1-4 7-6m-33 12q4 0 6 3 2-4 6-4m27-21q3 0 5 3 1-3 5-4"/>
+    </g>
+    <path fill="var(--ridge-back)" d="M0 73l58-6 44-21 39 9 29-15 40 9 19-3 32 13 23 9 23 3 29 10 35-16 15-1 45-26 28 8 32-21 32 7 37-12v104H0z"/>
+    <path fill="var(--ridge-mid)" d="M0 82l93-7 46-17 42 6 30-9 32 7 29 15 20 4 34 12 25-8 14-2 22-14 11 1 24-13 20-3 19-10 28 10 30-5 41-12v82H0z"/>
+    <path fill="var(--ridge-front)" d="M0 65q61-21 132 3l63 4 32 10 54 7 34 11 63-13 28-15 49-4 32-16 31 4 42-16v84H0z"/>
+    <path fill="url(#task-lake)" d="M0 99h560v45H0z"/>
+    <path fill="var(--sun)" opacity=".85" d="M302 100h65l-30 2h-27zm13 4h49l-45 2zm-12 4h41l-20 2h-17zm24 5h36l-32 1zm-34 6h45l-30 2zm29 6h18l-13 2z"/>
+    <path fill="var(--hills)" d="M0 70l103-8 56 17 39 3 35 9 32 3 38 8-115 3 78 9-123 15L0 121zm560-16-66 16-47 16-33 4-49 13 82 2-47 6 160 3z"/>
+    <g fill="var(--hills)"><use href="#task-forest" transform="translate(422 74) scale(.56)"/><use href="#task-forest" transform="translate(447 68) scale(.65)"/><use href="#task-forest" transform="translate(467 53) scale(.92)"/><use href="#task-forest" transform="translate(180 64) scale(.7)"/><use href="#task-forest" transform="translate(208 72) scale(.55)"/></g>
+    <g fill="var(--pine)">
+      <path d="M560 65q-37 4-67 21l-18 10-35 10-39 8-16 8-46 9-36 13h257zM0 144V78l112 7 57 25 44 6 26 11 58 8 33 9z"/>
+      <use href="#task-forest" transform="translate(405 97) scale(.65)"/><use href="#task-forest" transform="translate(425 84) scale(.96)"/>
+      <use href="#task-forest" transform="translate(454 70) scale(1.18)"/><use href="#task-forest" transform="translate(497 41) scale(1.36)"/>
+      <use href="#task-pine" transform="translate(544 21) scale(1.55)"/><use href="#task-pine" transform="translate(489 42) scale(1.25)"/>
+      <use href="#task-forest" transform="translate(159 79) scale(1.45)"/><use href="#task-pine" transform="translate(202 86) scale(.95)"/>
+    </g>
+    <g fill="var(--near)">
+      <path d="M560 90l-48 12-43 18-53 11-35 13h179z"/>
+      <use href="#task-pine" transform="translate(525 25) scale(2.25)"/><use href="#task-pine" transform="translate(552 50) scale(1.5)"/>
+      <use href="#task-pine" transform="translate(495 54) scale(1.75)"/><use href="#task-forest" transform="translate(439 91) scale(1.25)"/>
+    </g>
+  </svg>`;
 }
