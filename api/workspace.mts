@@ -2,6 +2,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { privateAccess, uuidPattern } from '../server/mcp-resource.mjs';
 import { SupabaseBucket } from '../server/supabase-bucket.mjs';
 import { authPage, escapeHtml } from '../server/auth-page.mjs';
+import { isRecoveryRoute, passwordRecovery } from '../server/password-recovery.mjs';
 import {
   consentUnavailable,
   handleMcpConsent,
@@ -53,6 +54,7 @@ export function createHandler({
         .filter((x) => x[0])
         .map(([k, v]) => [k, decodeURIComponent(v || '')]),
     );
+    const recoveryRoute = isRecoveryRoute(url, request, cookies);
     const setCookies: string[] = [];
     const secure = url.protocol === 'https:' ? '; Secure' : '';
     const setSession = (session: AuthData | null) => {
@@ -86,14 +88,16 @@ export function createHandler({
       const headers = new Headers(r.headers);
       headers.set('Cache-Control', 'private, no-store');
       headers.set('X-Content-Type-Options', 'nosniff');
-      headers.set('Referrer-Policy', 'same-origin');
+      headers.set('Referrer-Policy', recoveryRoute ? 'no-referrer' : 'same-origin');
       headers.set('X-Frame-Options', 'DENY');
       for (const cookie of setCookies) headers.append('Set-Cookie', cookie);
       return new Response(r.body, { status: r.status, headers });
     };
     const googleOnly = env.GOOGLE_SIGN_IN_ONLY === 'true';
+    const allowRecovery = !googleOnly && !authorizeOnly && url.protocol === 'https:' &&
+      env.APP_URL?.replace(/\/$/, '') === url.origin;
     const page = (options?: Parameters<typeof authPage>[0]) =>
-      new Response(authPage({ ...options, googleOnly }), {
+      new Response(authPage({ ...options, googleOnly, allowRecovery }), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     try {
@@ -119,6 +123,16 @@ export function createHandler({
       if (!base || !key || (configuredWorkspace ? !uuidPattern.test(configuredWorkspace)
         : !(authorizeOnly && discoverWorkspace)))
         return finish(json({ error: 'חיבור המרחב עדיין לא הוגדר' }, 503));
+      if (recoveryRoute) {
+        if (!allowRecovery) return finish(json({ error: 'service' }, 403));
+        return finish(await passwordRecovery({
+          request, url, base, key, fetcher, cookies, setCookies, page,
+          clearSession: () => {
+            takeConsentContinuation(cookies, setCookies, secure);
+            setSession(null);
+          },
+        }));
+      }
       let consentConfig, consentId;
       if (consent) {
         consentConfig = mcpConsentConfig(env, url.origin);

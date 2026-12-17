@@ -1,5 +1,11 @@
 # Project status · Research tasks and private workspaces
 
+**17 December 2026 · Email password recovery for isolated testing**
+
+The recovery branch from `481728b` adds an email request, a new password form and a clean retry path in Hebrew, Arabic and English. See [ADR-038](DECISION_REGISTER.md#adr-038). The test deployment uses its own database and domains. The [recovery guide](PASSWORD-RECOVERY.md) covers the test build, verification and remaining work. Automatic deployments are disabled for the review branch and `main`.
+
+Node 24.22.3 on Linux passed `npm run typecheck`, `node scripts/compile.cjs` and `npm run verify` (238 tests). A separate local Chromium run used a disposable PostgreSQL cluster, Supabase Auth 2.199.0, a local mail sink and fictional credentials. Recovery worked via the direct callback and the Site URL fallback. The original password failed after reset, the new password worked, and the account still needed authorization. Hosted Gmail delivery and the mailbox owner's choice of a real password remain separate checks.
+
 **15 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
 - Integrated through M04 at [PR #27](https://github.com/nadeemjabour/merhav-mahkar/pull/27), commit `9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b`. Deployment from main remains disabled in the repository configuration.
@@ -33,7 +39,8 @@
 - The [study calendar](TASKS-DESIGN.md#project-calendar-results) at `baa86a5` and `ceed786` is now the local Tasks entry. It combines the study picker and weekly due dates with a blue and lavender palette. The build and 227 tests passed on Node 22 and 24. Chromium passed 27 calendar scenarios and six separate keyboard checks. The owner approved integration with the workspace sidebar.
 - [Task motion](TASKS-DESIGN.md#local-results-for-motion) at `8680fd0` adds the existing card spread to the calendar selection and shares its pause control. All 228 tests passed locally on Node 24, with 18 Chromium motion cases and separate calendar, keyboard and positioning checks.
 - [Task navigation](TASKS-DESIGN.md#integrated-navigation-results) at `3bc85e2` keeps the study shortcut and animated calendar together. The hosted storage label leaves the sidebar controls intact. All 231 tests, the isolated database check and 75 Chromium scenarios passed locally.
-- **Next** · Review the changes against `6925131` and wait for the Windows and Ubuntu jobs on the new pull request. Check the calendar and navigation on the target devices. Review the private schema prerequisites, recovery plan and legacy ownership, then run [hosted acceptance](MCP-USER-CHECKS.md) with explicit authorization in an isolated environment. Owner review of the research workflows and separate approval for M06 remain open.
+- [PR #36](https://github.com/nadeemjabour/merhav-mahkar/pull/36) merged the calendar and navigation at `481728b`.
+- **Next** · Review the recovery changes against `481728b` and check the Windows and Ubuntu jobs on the recovery pull request. Check the calendar and navigation on the target devices. Review the private schema prerequisites, recovery plan and legacy ownership, then run [hosted acceptance](MCP-USER-CHECKS.md) with explicit authorization in an isolated environment. Owner review of the research workflows and separate approval for M06 remain open.
 
 ## Historical delivery records
 

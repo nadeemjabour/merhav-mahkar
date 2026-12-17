@@ -220,3 +220,11 @@ Following review of concepts B and C, make the combined view the local Tasks ent
 **15 December 2026 · Integrate the approved calendar with the main navigation**
 
 The owner approved the animated task calendar with the existing workspace sidebar and requested a single package for GitHub review. Keep navigation visible on wide task pages. A manual pin choice takes precedence for the rest of the page session. Preserve the compact rail on smaller screens and the mobile menu. Show the selected study in the sidebar and keep its shortcut to the full study. Keep account controls and storage status independent. See [acceptance criteria](TASKS-DESIGN.md#navigation-in-the-integrated-workspace).
+
+## ADR-038
+
+**17 December 2026 · Recover an email password on the isolated test site**
+
+Offer self-service recovery through the configured Supabase Auth project. Match the HTTPS app origin, bind the email link to a browser with PKCE, strip callback parameters before showing the new password form, and exchange the code only on explicit submission. Discard the temporary session and require normal sign-in after a change. Email ownership never creates a workspace assignment or MCP grant. Do not change database policies, existing accounts, Google-only sign-in or live site configuration.
+
+Acceptance requires a generic email response, safe rejection of mismatched, missing and reused credentials, localized forms in both directions and themes, and an isolated end-to-end check with fictional credentials. Compare staging data before and after release. The mailbox owner chooses any real new password privately.

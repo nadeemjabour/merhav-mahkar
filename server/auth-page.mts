@@ -4,6 +4,7 @@ import { fieldDiagram } from './auth-art.mjs';
 import { authStyle } from './auth-style.mjs';
 import { loginCosmos } from './login-cosmos.mjs';
 import { loginBackgroundMarkup, loginBackgroundStyle } from './login-background.mjs';
+import { forgotPath, resetPath, type RecoveryView } from './password-recovery.mjs';
 
 export const escapeHtml = (value: unknown) =>
   String(value ?? '').replace(
@@ -34,6 +35,25 @@ const copy = {
     brand: 'מרחב המחקר',
     signIn: 'כניסה',
     signUp: 'יצירת חשבון',
+    forgot: 'שכחתם את הסיסמה?',
+    recoveryTitle: 'איפוס סיסמה',
+    recoveryHint: 'הזינו את כתובת הדוא״ל של החשבון. את הקישור שתקבלו יש לפתוח בדפדפן הזה.',
+    sendReset: 'שליחת קישור לאיפוס',
+    checkInbox: 'בדקו את הדוא״ל',
+    recoverySent: 'אם קיים חשבון בכתובת הזו, יישלח אליה קישור לאיפוס. פתחו את ההודעה האחרונה בדפדפן הזה. כדאי לבדוק גם בתיקיית הספאם.',
+    newPassword: 'סיסמה חדשה',
+    confirmPassword: 'הקלידו שוב את הסיסמה',
+    recoveryHintNew: 'בחרו סיסמה חדשה עם לפחות 8 תווים. לאחר השמירה תוכלו להיכנס איתה לחשבון.',
+    savePassword: 'שמירת הסיסמה',
+    recoveryMismatch: 'הסיסמאות אינן זהות. הקלידו שוב את הסיסמה.',
+    recoveryLength: 'הסיסמה ארוכה מדי. נסו סיסמה קצרה יותר.',
+    recoveryExpired: 'הקישור לא זמין',
+    recoveryInvalid: 'ייתכן שתוקף הקישור פג או שהוא נפתח בדפדפן אחר. בקשו קישור חדש ופתחו אותו באותו דפדפן.',
+    recoveryWeak: 'בחרו סיסמה חזקה יותר ששונה מהקודמת. כדי לנסות שוב, בקשו קישור חדש.',
+    recoveryFailed: 'לא הצלחנו לאשר את השינוי. בקשו קישור חדש ונסו שוב.',
+    recoverySaved: 'הסיסמה עודכנה',
+    recoveryDone: 'אפשר להיכנס עכשיו עם הסיסמה החדשה. הרשאות המחקר נשארו כפי שהיו.',
+    requestAgain: 'בקשת קישור חדש',
     heading: 'כניסה למרחב',
     intro: 'התחברו עם כתובת הדוא״ל שאושרה למרחב המחקר שלכם.',
     email: 'כתובת דוא״ל',
@@ -79,6 +99,25 @@ const copy = {
     brand: 'Research Workspace',
     signIn: 'Sign in',
     signUp: 'Create account',
+    forgot: 'Forgot password?',
+    recoveryTitle: 'Reset password',
+    recoveryHint: 'Enter your account email. Open the link we send in this same browser.',
+    sendReset: 'Send reset link',
+    checkInbox: 'Check your email',
+    recoverySent: 'If an account exists for that address, you’ll receive a reset link. Open the newest email in this browser. Check your spam folder too.',
+    newPassword: 'New password',
+    confirmPassword: 'Confirm new password',
+    recoveryHintNew: 'Choose at least 8 characters. You’ll use this password the next time you sign in.',
+    savePassword: 'Save password',
+    recoveryMismatch: 'The passwords don’t match. Enter the same password twice.',
+    recoveryLength: 'This password is too long. Try a shorter one.',
+    recoveryExpired: 'Link unavailable',
+    recoveryInvalid: 'This link may have expired or opened in another browser. Request a new link and open it in the same browser.',
+    recoveryWeak: 'Choose a stronger password that differs from your previous one. Request a new link to try again.',
+    recoveryFailed: 'We couldn’t confirm the change. Request a new link and try again.',
+    recoverySaved: 'Password updated',
+    recoveryDone: 'You can now sign in with your new password. Your research permissions are unchanged.',
+    requestAgain: 'Request a new link',
     heading: 'Sign in',
     intro: 'Use the email address approved for your research workspace.',
     email: 'Email address',
@@ -125,6 +164,25 @@ const copy = {
     brand: 'مساحة البحث',
     signIn: 'دخول',
     signUp: 'إنشاء حساب',
+    forgot: 'نسيت كلمة المرور؟',
+    recoveryTitle: 'إعادة تعيين كلمة المرور',
+    recoveryHint: 'أدخل عنوان البريد الإلكتروني لحسابك. افتح الرابط الذي سنرسله في هذا المتصفح نفسه.',
+    sendReset: 'إرسال رابط إعادة التعيين',
+    checkInbox: 'تحقّق من بريدك الإلكتروني',
+    recoverySent: 'إذا كان لهذا العنوان حساب، فسيصلك رابط لإعادة تعيين كلمة المرور. افتح أحدث رسالة في هذا المتصفح وتحقّق أيضًا من مجلد الرسائل غير المرغوب فيها.',
+    newPassword: 'كلمة المرور الجديدة',
+    confirmPassword: 'تأكيد كلمة المرور الجديدة',
+    recoveryHintNew: 'اختر كلمة مرور من 8 أحرف على الأقل. استخدمها عند تسجيل الدخول مجددًا.',
+    savePassword: 'حفظ كلمة المرور',
+    recoveryMismatch: 'كلمتا المرور غير متطابقتين. أدخل كلمة المرور نفسها في الحقلين.',
+    recoveryLength: 'كلمة المرور طويلة جدًا. اختر كلمة مرور أقصر.',
+    recoveryExpired: 'الرابط غير متاح',
+    recoveryInvalid: 'قد تكون صلاحية الرابط قد انتهت أو فُتح في متصفح آخر. اطلب رابطًا جديدًا وافتحه في المتصفح نفسه.',
+    recoveryWeak: 'اختر كلمة مرور أقوى ومختلفة عن السابقة. اطلب رابطًا جديدًا للمحاولة مجددًا.',
+    recoveryFailed: 'تعذّر تأكيد التغيير. اطلب رابطًا جديدًا وحاول مجددًا.',
+    recoverySaved: 'تم تحديث كلمة المرور',
+    recoveryDone: 'يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة. لم تتغير صلاحيات البحث.',
+    requestAgain: 'طلب رابط جديد',
     heading: 'تسجيل الدخول',
     intro: 'سجّل الدخول باستخدام عنوان البريد الإلكتروني المعتمد لمساحة البحث.',
     email: 'البريد الإلكتروني',
@@ -201,6 +259,30 @@ function localized(key: keyof typeof copy.he) {
   return '<span data-copy="' + key + '">' + escapeHtml(copy.he[key]) + '</span>';
 }
 
+function recoveryContent(view: RecoveryView, flow: string) {
+  const reset = view === 'reset';
+  const invalid = view === 'invalid';
+  const heading = invalid ? 'recoveryExpired' : reset ? 'newPassword' : 'recoveryTitle';
+  const hint = invalid ? 'recoveryInvalid' : reset ? 'recoveryHintNew' : 'recoveryHint';
+  const repeat = (name: 'password' | 'confirmation') =>
+    `<div class="password-field"><label for="new-${name}">${localized(name === 'password' ? 'newPassword' : 'confirmPassword')}</label>
+      <span class="password-input"><input id="new-${name}" name="${name}" type="password" dir="ltr" autocomplete="new-password" required minlength="8" aria-describedby="recovery-hint">
+      <button type="button" aria-controls="new-${name}" aria-pressed="false" aria-label="${copy.he.showPassword}">${eye}</button></span></div>`;
+  return `<div class="recovery">
+    <h1 tabindex="-1"><span id="recovery-heading" data-copy="${heading}">${copy.he[heading]}</span></h1>
+    <p class="lead" id="recovery-hint" data-copy="${hint}">${copy.he[hint]}</p>
+    ${invalid ? '' : `<form id="recovery-form" method="post" action="${reset ? resetPath : forgotPath}">
+      <div class="fields">${reset
+        ? `<input type="hidden" name="flow" value="${escapeHtml(flow)}">${repeat('password')}${repeat('confirmation')}`
+        : `<label>${localized('email')}<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="name@example.com"></label>`}
+      </div>
+      <div class="actions"><button type="submit" class="action">${localized(reset ? 'savePassword' : 'sendReset')}</button></div>
+    </form>`}
+    <a id="recovery-retry" class="action" href="${forgotPath}"${invalid ? '' : ' hidden'}>${localized('requestAgain')}</a>
+    <a class="recovery-link" href="/auth/login">${localized('skipFilm')}</a>
+  </div>`;
+}
+
 export function authPage({
   pending = false,
   email = '',
@@ -208,10 +290,13 @@ export function authPage({
   entrance = true,
   notice = '',
   googleOnly = false,
+  allowRecovery = false,
+  recovery = '' as RecoveryView | '',
+  flow = '',
 } = {}) {
-  const showEntrance = entrance && !pending && !confirmed;
+  const showEntrance = entrance && !pending && !confirmed && !recovery;
   const showLoginBackground = !pending && !confirmed;
-  const content = pending
+  const content = recovery && !googleOnly ? recoveryContent(recovery, flow) : pending
     ? `<h1>${localized('pending')}</h1><p class="lead">${localized('signedIn')} <bdi class="account">${escapeHtml(email)}</bdi></p><p class="notice">${localized('pendingInfo')}</p><button class="action" id="logout" type="button">${localized('logout')}</button>`
     : `<h1>${localized('heading')}</h1><p class="lead">${localized(googleOnly ? 'googleIntro' : 'intro')}</p>
        ${confirmed ? '<p class="notice">' + localized('confirmed') + '</p>' : ''}
@@ -221,6 +306,7 @@ export function authPage({
            : `<form id="login" method="post" action="/auth/login">
          <div class="fields"><label>${localized('email')}<input name="email" type="email" required autocomplete="username" placeholder="name@example.com"></label>
          <div class="password-field"><label for="login-password">${localized('password')}</label><span class="password-input"><input id="login-password" name="password" dir="ltr" type="password" required minlength="8" autocomplete="current-password"><button id="password-toggle" type="button" aria-controls="login-password" aria-pressed="false" aria-label="${copy.he.showPassword}" title="${copy.he.showPassword}">${eye}</button></span></div></div>
+         ${allowRecovery ? `<a id="forgot-password" class="recovery-link" href="${forgotPath}">${localized('forgot')}</a>` : ''}
          <div class="actions"><button type="submit" class="action">${localized('signIn')}</button><button type="button" class="action secondary" id="signup">${localized('signUp')}</button></div>
        </form>`
        }
@@ -245,8 +331,8 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
   const themeControl = document.querySelector('#theme');
   const message = document.querySelector('#message');
   const form = document.querySelector('#login');
-  const passwordInput = document.querySelector('#login-password');
-  const passwordToggle = document.querySelector('#password-toggle');
+  const recoveryForm = document.querySelector('#recovery-form');
+  const passwordToggles = document.querySelectorAll('.password-input button[aria-controls]');
   const orbitals = document.querySelectorAll('.field-diagram, .cosmos-map');
   const sky = document.querySelector('.cosmos-map');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -279,14 +365,16 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
     try { localStorage.setItem(key, value); } catch {}
   }
   function refreshLabels() {
-    document.title = translate('title');
+    document.title = document.querySelector('#recovery-heading') ?
+      translate(document.querySelector('#recovery-heading').dataset.copy) + ' · ' + translate('brand') : translate('title');
     languageSelect.value = root.lang;
     languageSelect.setAttribute('aria-label', translate('language'));
     languageSelect.title = translate('language')+' · '+languageSelect.selectedOptions[0].text;
     const themeLabel = translate(root.dataset.theme === 'dark' ? 'light' : 'dark');
     themeControl.setAttribute('aria-label', themeLabel);
     themeControl.title = themeLabel;
-    if (passwordToggle) {
+    for (const passwordToggle of passwordToggles) {
+      const passwordInput = document.getElementById(passwordToggle.getAttribute('aria-controls'));
       const label = translate(passwordInput.type === 'password' ? 'showPassword' : 'hidePassword');
       passwordToggle.setAttribute('aria-label', label);
       passwordToggle.title = label;
@@ -300,7 +388,7 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
     root.lang = languageSelect.value;
     root.dir = root.lang === 'en' ? 'ltr' : 'rtl';
     remember('merhav-language', root.lang);
-    if (form) Array.from(form.querySelectorAll('input')).forEach(input => input.setCustomValidity(''));
+    document.querySelectorAll('form input').forEach(input => input.setCustomValidity(''));
     refreshLabels();
   });
   themeControl.addEventListener('click', () => {
@@ -336,8 +424,9 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
       buttons.forEach(button => { button.disabled = false; });
     }
   }
-  if (passwordToggle) passwordToggle.addEventListener('click', event => {
+  for (const passwordToggle of passwordToggles) passwordToggle.addEventListener('click', event => {
     event.preventDefault();
+    const passwordInput = document.getElementById(passwordToggle.getAttribute('aria-controls'));
     const start = passwordInput.selectionStart, end = passwordInput.selectionEnd;
     const visible = passwordInput.type === 'password';
     passwordInput.type = visible ? 'text' : 'password';
@@ -347,17 +436,68 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
     refreshLabels();
   });
   document.querySelector('#google-signin')?.addEventListener('click', () => action('/auth/google'));
-  if (form) {
-    for (const input of form.querySelectorAll('input')) {
+  if (form || recoveryForm) {
+    for (const input of (form || recoveryForm).querySelectorAll('input')) {
       input.addEventListener('input', () => input.setCustomValidity(''));
       input.addEventListener('invalid', () => input.setCustomValidity(translate(input.type === 'email' ? 'invalidEmail' : 'invalidPassword')));
     }
+  }
+  if (form) {
     form.addEventListener('submit', event => {
       event.preventDefault();
       action('/auth/login', Object.fromEntries(new FormData(form)));
     });
     document.querySelector('#signup').addEventListener('click', () => {
       if (form.reportValidity()) action('/auth/signup', Object.fromEntries(new FormData(form)));
+    });
+  }
+  if (recoveryForm) {
+    const submit = recoveryForm.querySelector('button[type=submit]');
+    const retry = document.querySelector('#recovery-retry');
+    function recoveryNotice(heading, detail, allowRetry) {
+      recoveryForm.reset();
+      recoveryForm.hidden = true;
+      document.querySelector('#recovery-heading').dataset.copy = heading;
+      document.querySelector('#recovery-hint').dataset.copy = detail;
+      retry.hidden = !allowRetry;
+      messageKey = '';
+      refreshLabels();
+      document.querySelector('.recovery h1').focus();
+    }
+    recoveryForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const data = Object.fromEntries(new FormData(recoveryForm));
+      if ('password' in data) {
+        if ([...data.password].length < 8) return setStatus('invalidPassword', true);
+        if (new TextEncoder().encode(data.password).length > 72)
+          return setStatus('recoveryLength', true);
+        if (data.password !== data.confirmation) {
+          recoveryForm.elements.confirmation.focus();
+          return setStatus('recoveryMismatch', true);
+        }
+      }
+      submit.disabled = true;
+      setStatus('wait');
+      try {
+        const response = await fetch(recoveryForm.action, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data), redirect: 'error', cache: 'no-store'
+        });
+        const out = await response.json();
+        if (response.ok && out.message === 'recoverySent')
+          recoveryNotice('checkInbox', out.message, true);
+        else if (response.ok && out.message === 'recoveryDone')
+          recoveryNotice('recoverySaved', out.message, false);
+        else if (['recoveryInvalid','recoveryWeak','recoveryFailed'].includes(out.error))
+          recoveryNotice('recoveryExpired', out.error, true);
+        else
+          setStatus(['recoveryMismatch','recoveryLength','invalidPassword','invalidEmail','service','tooLarge','rate'].includes(out.error) ? out.error : 'retry', true);
+      } catch {
+        setStatus('network', true);
+      } finally {
+        submit.disabled = false;
+      }
     });
   }
   document.querySelector('#logout')?.addEventListener('click', () => action('/auth/logout'));

@@ -162,6 +162,20 @@ body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
 .password-input button:hover { color:var(--primary); background:var(--notice); }
 .password-input button svg { width:21px; height:21px; }
 .password-input button:not([aria-pressed="true"]) .password-slash { display:none; }
+.recovery-link {
+  display:inline-flex; align-items:center; min-height:44px; color:var(--primary);
+  font-size:.94rem; font-weight:650; text-underline-offset:.23em; text-decoration-thickness:1px;
+}
+.recovery-link:hover { color:var(--ink); }
+.recovery a:focus-visible,.recovery-link:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+#forgot-password + .actions { margin-top:.25rem; }
+.recovery h1 { font-size:clamp(1.65rem,3.1vw,2.6rem); text-wrap:balance; overflow-wrap:anywhere; }
+.recovery .lead { margin-bottom:1.35rem; }
+.recovery .action { width:100%; text-decoration:none; }
+.recovery .recovery-link { margin-top:.5rem; }
+.recovery [hidden] { display:none; }
+.recovery .password-field { min-width:0; }
+.recovery .fields { grid-template-columns:minmax(0,1fr); }
 .social-login { margin-top:1.25rem; }
 .login-separator { display:flex; align-items:center; gap:.8rem; margin-bottom:.9rem; color:var(--muted); font-size:.9rem; }
 .login-separator::before,.login-separator::after { content:""; height:1px; flex:1; background:var(--edge); }
