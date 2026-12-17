@@ -1,5 +1,11 @@
 # Project status · Research tasks and private workspaces
 
+**17 December 2026 · Email password recovery for isolated testing**
+
+The recovery branch from `481728b` adds an email request, a new password form and a clean retry path in Hebrew, Arabic and English. See [ADR-038](DECISION_REGISTER.md#adr-038). The test deployment uses its own database and domains. GitHub integration and deployment of this change to the live service remain outside this test.
+
+Node 24.22.3 on Linux passed `npm run typecheck`, `node scripts/compile.cjs` and `npm run verify` (238 tests). A separate local Chromium run used a disposable PostgreSQL cluster, Supabase Auth 2.199.0, a local mail sink and fictional credentials. Recovery worked via the direct callback and the Site URL fallback. The original password failed after reset, the new password worked, and the account still needed authorization. Hosted Gmail delivery and the mailbox owner's choice of a real password remain separate checks.
+
 **15 December 2026 · [Master Plan v1.1](MASTER_PLAN.md)**
 
 - Integrated through M04 at [PR #27](https://github.com/nadeemjabour/merhav-mahkar/pull/27), commit `9bdcc8a7d56b983ee8fda9afe1eafb7543fda32b`. Deployment from main remains disabled in the repository configuration.

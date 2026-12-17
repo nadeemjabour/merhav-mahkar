@@ -1,5 +1,11 @@
 # Change history
 
+## 17 December 2026 · Email password recovery
+
+- Added a localized recovery link to email sign-in. Request and open the newest email in the same browser, choose a password and sign in normally.
+- The server uses a one-time code with PKCE, closes the recovery session and preserves workspace and assistant permissions. No schema changes.
+- [Verification and scope](docs/PROJECT_STATUS.md) include a local email flow, recovery safeguards and the existing authentication suite.
+
 ## 15 December 2026 · Task calendar with workspace navigation
 
 - [The task sidebar](docs/TASKS-DESIGN.md#integrated-navigation-results) opens on wide screens, respects manual pinning and follows the selected study. Narrow screens keep the existing menu.
