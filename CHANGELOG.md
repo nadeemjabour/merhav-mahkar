@@ -4,7 +4,7 @@
 
 - Added a localized recovery link to email sign-in. Request and open the newest email in the same browser, choose a password and sign in normally.
 - The server uses a one-time code with PKCE, closes the recovery session and preserves workspace and assistant permissions. No schema changes.
-- [Verification and scope](docs/PROJECT_STATUS.md) include a local email flow, recovery safeguards and the existing authentication suite.
+- [Recovery guide](docs/PASSWORD-RECOVERY.md) and [verification record](docs/PROJECT_STATUS.md) cover a local email flow, the staged forms and existing authentication safeguards. Automatic deployments remain disabled for `main` and the review branch.
 
 ## 15 December 2026 · Task calendar with workspace navigation
 
