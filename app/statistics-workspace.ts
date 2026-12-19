@@ -106,13 +106,21 @@ function statisticsPlan() {
   return findStatisticsPlan(statisticsDraft.planId);
 }
 
+const statisticsSessions = new Map<string, StatisticsDraft>();
 function setStatisticsWorkspacePlan(id: string, studyId = '') {
   const plan = findStatisticsPlan(id);
   const paperId = S.papers.find((paper) => paper.id === studyId)?.id;
   if (plan && statisticsDraft.planId === plan.id && statisticsDraft.planRevision === (plan.updated || ''))
     return;
-  if (!plan && !statisticsDraft.planId && (!paperId || paperId === statisticsDraft.paperId)) return;
-  statisticsDraft = createStatisticsDraft(plan?.paperId || paperId, plan?.approach, plan?.id, plan?.updated);
+  if (!plan && !statisticsDraft.planId && (paperId || '') === statisticsDraft.paperId) return;
+  const key = (study = '', plan = '') => JSON.stringify([study,plan]);
+  if (statisticsDraft.file || statisticsDraft.savedFileId || statisticsDraft.rows.length)
+    statisticsSessions.set(key(statisticsDraft.paperId, statisticsDraft.planId), statisticsDraft);
+  const nextKey = key(plan?.paperId || paperId, plan?.id);
+  const previous = statisticsSessions.get(nextKey);
+  statisticsSessions.delete(nextKey);
+  statisticsDraft = previous && previous.planRevision === (plan?.updated || '') ? previous :
+    createStatisticsDraft(plan?.paperId || paperId, plan?.approach, plan?.id, plan?.updated);
   statisticsStage = 'data';
   showArchivedStatisticsDatasets = false;
 }
@@ -572,10 +580,7 @@ function renderStatistics() {
   if (!root) return;
   root.querySelector<HTMLElement>('#statistics-paper')?.addEventListener('change', (event) => {
     const target = event.target as HTMLInputElement;
-    const { file, approach } = statisticsDraft;
-    statisticsDraft = createStatisticsDraft(target.value, approach);
-    if (file && target.value) previewResearchCsv(file);
-    else renderBody();
+    go('statistics', target.value);
   });
   root.querySelector<HTMLElement>('#statistics-approach')?.addEventListener('change', (event) => {
     const target = event.target as HTMLInputElement;
@@ -728,7 +733,8 @@ async function saveStatisticsAttachment() {
 
 async function openSavedResearchData(fileId: string) {
   const entry = S.analyses.find(
-    (record) => record.type === 'statistics_dataset' && record.fileId === decodeURIComponent(fileId),
+    (record) => record.type === 'statistics_dataset' && record.fileId === decodeURIComponent(fileId) &&
+      (!activeStudyId || record.paperId === activeStudyId),
   );
   if (!entry) return toast(uiText('לא נמצאה רשומת הנתונים'));
   const plan = statisticsPlan();
@@ -746,6 +752,7 @@ async function openSavedResearchData(fileId: string) {
     plan?.id,
     plan?.updated,
   );
+  if (entry.paperId && !activeStudyId) selectInlineStudy(entry.paperId);
   draft.savedFileId = entry.fileId!;
   draft.loading = true;
   statisticsDraft = draft;
@@ -781,6 +788,7 @@ function statisticsSavedSection() {
   const plan = statisticsPlan();
   const all = S.analyses.filter(
     (record) =>
+      (!statisticsDraft.paperId || record.paperId === statisticsDraft.paperId) &&
       ['statistics_dataset', 'statistics_attachment'].includes(record.type!) &&
       (!plan ||
         (record.paperId === plan.paperId &&

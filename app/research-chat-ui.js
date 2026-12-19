@@ -50,25 +50,25 @@ Object.assign(window.MerhavMessages ||= {}, {
     'הצגת פחות מקורות': ['Show fewer sources', 'عرض عدد أقل من المصادر'],
     'לא ניתן לטעון את השיחה.': ['The conversation could not be loaded.', 'تعذّر تحميل المحادثة.']
 });
+const studyChatDrafts = new Map();
 function currentChatStudy() {
-    if (view === 'chat')
-        return chatPaperId;
-    if (view === 'dashboard') {
-        const visiblePaper = document.querySelector('.research-gallery[data-gallery-current]')?.dataset.galleryCurrent;
-        if (visiblePaper)
-            return visiblePaper;
-    }
-    return paperId || document.querySelector('#workspace-project select')?.value || '';
+    return paperId || activeStudyId;
 }
 function resetChatReader() {
     chatReader = chatReaderOrigin = chatMobileOrigin = null;
     chatMobilePanel = '';
 }
 async function openResearchChat(pid = currentChatStudy()) {
+    if (!rememberWorkspaceStudy(pid))
+        return;
+    if (voiceDraft)
+        studyChatDrafts.set(chatPaperId, voiceDraft);
+    else
+        studyChatDrafts.delete(chatPaperId);
     const version = ++chatLoadVersion;
     stopVoice();
     stopSpeech(false);
-    voiceDraft = '';
+    voiceDraft = studyChatDrafts.get(pid) || '';
     chatPaperId = pid;
     chatLibraryExpanded = false;
     chatEvidenceMode = '';
@@ -498,6 +498,10 @@ async function sendResearchQuestion(event) {
     updateResearchVoicePanel();
     try {
         const conversation = await pending;
+        if (studyChatDrafts.get(pid)?.trim() === question)
+            studyChatDrafts.delete(pid);
+        if (chatPaperId === pid && voiceDraft.trim() === question)
+            voiceDraft = '';
         if (view !== 'chat' || version !== chatLoadVersion)
             return;
         chatConversation = conversation;

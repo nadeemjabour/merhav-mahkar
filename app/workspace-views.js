@@ -28,36 +28,82 @@ function workspaceIcon(key, fallback = '') {
         ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${shapes[key]}"/></svg>`
         : fallback;
 }
+// This is a navigation preference only. Keep the complete authorized snapshot for saves.
+let activeStudyId = '';
+function studySessionKey() {
+    return 'active-study:' + recordDraftPrefix();
+}
+function restoreWorkspaceStudy() {
+    let id = '';
+    try {
+        id = sessionStorage.getItem(studySessionKey()) || '';
+    }
+    catch { }
+    rememberWorkspaceStudy(S.papers.some(p => p.id === id) ? id : '');
+}
+function rememberWorkspaceStudy(id) {
+    if (id && !S.papers.some(p => p.id === id))
+        return false;
+    if (activeStudyId !== id)
+        deskLibrary.resetFilters();
+    activeStudyId = id;
+    if (id)
+        galleryPaperId = id;
+    taskViewState().study = id;
+    ganttView.setStudy(id);
+    window.activityPaper = id;
+    publicationDirectory.study = id || 'all';
+    try {
+        if (id)
+            sessionStorage.setItem(studySessionKey(), id);
+        else
+            sessionStorage.removeItem(studySessionKey());
+    }
+    catch { /* Memory-only selection when storage is disabled. */ }
+    return true;
+}
+function selectInlineStudy(id) {
+    if (rememberWorkspaceStudy(id))
+        renderWorkspaceProject();
+}
+function switchWorkspaceStudy(id) {
+    if (id === activeStudyId || (id && !S.papers.some(p => p.id === id)))
+        return renderWorkspaceProject();
+    if (paperId) {
+        if (!id)
+            return go('dashboard', '');
+        const timeline = tab === 'tasks' && taskViewState(paperId).mode === 'timeline';
+        return openPaperTab(id, timeline ? 'tasks/timeline' : tab === 'writing' ? 'chapters' : tab);
+    }
+    if (view === 'tasks') {
+        rememberWorkspaceStudy(id);
+        renderBody(); // Keep mode, date and timeline position.
+    }
+    else if (view === 'qualitative') {
+        go(view, id, { coding: qualitativeCodingOpen, categories: qualitativeCategoriesOpen,
+            themes: qualitativeThemesOpen, reports: qualitativeReportsOpen, interviews: qualitativeInterviewRoute ? {} : null });
+    }
+    else {
+        go(view, id);
+    }
+    const field = document.querySelector('#workspace-project select');
+    if (field)
+        field.value = activeStudyId; // Restore after a cancelled switch.
+}
 function renderWorkspaceProject(slot = $('#workspace-project')) {
     if (!slot)
         return;
-    if (view === 'qualitative') {
+    if (!S.papers.length) {
         slot.innerHTML = '';
         return;
     }
-    if (view === 'chat') {
-        slot.innerHTML = `<div class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select hidden onchange="openResearchChat(this.value)">
-      <option value="">${uiText('כל המאמרים')}</option>
-      ${S.papers.map((p) => `<option value="${esc(p.id)}" ${p.id === chatPaperId ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>
-      ${studyPickerButton('sidebar', S.papers.find(p => p.id === chatPaperId)?.title || uiText('כל המאמרים'))}</div>`;
-        return;
-    }
-    const active = S.papers.filter((p) => !p.archived && !p.archivedAt);
-    const tasks = view === 'tasks' && !paperId ? taskViewState() : undefined;
-    const current = tasks
-        ? S.papers.find((p) => p.id === (tasks.mode === 'timeline' ? '' : tasks.study))
-        : view === 'dashboard' && !paperId
-            ? deskLibrary.selectedPaper()
-            : S.papers.find((p) => p.id === paperId) ||
-                active.find((p) => p.id === S.chapters.find((c) => c.id === workspaceChapterId)?.paperId) ||
-                active[0];
-    const choices = current && !active.includes(current) ? [current, ...active] : active;
-    slot.innerHTML = current || (tasks && choices.length)
-        ? `<div class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select hidden onchange="openPaper(this.value)">
-      ${current ? '' : `<option value="" disabled selected>${esc(taskCopy().study)}</option>`}
-      ${choices.map((p) => `<option value="${esc(p.id)}" ${p === current ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>
-      ${studyPickerButton('sidebar', String(current?.title || current?.code || taskCopy().study))}</div>`
-        : '';
+    const current = S.papers.find(p => p.id === activeStudyId);
+    const all = uiText('כל המחקרים');
+    slot.innerHTML = `<div class="workspace-project"><span>${esc(uiText('המחקר הפעיל'))}</span>
+    <select hidden onchange="switchWorkspaceStudy(this.value)">
+      <option value="">${esc(all)}</option>
+      ${S.papers.map(p => `<option value="${esc(p.id)}" ${p === current ? 'selected' : ''}>${esc(p.title || p.code)}</option>`).join('')}
+    </select>${studyPickerButton('sidebar', String(current?.title || current?.code || all))}</div>`;
 }
 const schemas = {
     papers: [
@@ -624,6 +670,8 @@ edit = function (kind, id, initial = {}, fields) {
 };
 const originalOpenPaper = openPaper;
 openPaper = function (id, section = 'overview') {
+    if (!rememberWorkspaceStudy(id))
+        return;
     fileCabinet.hideInternal(id);
     originalOpenPaper(id, section);
     setPaperTabHash(id, section);
@@ -642,8 +690,20 @@ const workspaceRouteHashes = {
     activity: '#activity',
 };
 const originalGo = go;
-go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = null, coding = false, categories = false, themes = false, reports = false } = {}) {
+go = function (nextView, studyId = activeStudyId, { statisticsPlanId = '', interviews = null, coding = false, categories = false, themes = false, reports = false } = {}) {
     const previousView = view;
+    if (statisticsPlanId)
+        studyId = findStatisticsPlan(statisticsPlanId)?.paperId || studyId;
+    if (studyId && !S.papers.some(p => p.id === studyId))
+        return;
+    if (studyId !== activeStudyId && (analysisPlanner.saving || qualitativeSaving || exportInProgress ||
+        window.analysisWorkbench?.restorePending || statisticsDraft.loading)) {
+        const study = document.querySelector('[data-qual-study], #analysis-paper, #statistics-paper');
+        if (study)
+            study.value = activeStudyId;
+        renderWorkspaceProject();
+        return;
+    }
     const unsavedCoding = previousView === 'qualitative' && document.querySelector('[data-coding-unsaved], [data-categories-unsaved], [data-themes-unsaved], [data-reports-unsaved]');
     const leaveAnalysis = unsavedCoding && unsavedCoding.hasAttribute('data-reports-unsaved')
         ? 'לצאת בלי לשמור את השינויים בדוח?' : unsavedCoding && unsavedCoding.hasAttribute('data-themes-unsaved')
@@ -658,17 +718,27 @@ go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = nul
     }
     if (unsavedCoding)
         window.removeEventListener('beforeunload', guardUnsavedCoding);
+    if (nextView === 'chat')
+        return openResearchChat(studyId);
+    if (!rememberWorkspaceStudy(studyId))
+        return;
+    if (nextView === 'settings') {
+        archiveView.paper = studyId;
+        archiveView.scope = studyId ? 'paper' : 'full';
+        archiveView.page = 0;
+    }
+    if (nextView === 'analyses')
+        selectPlannerStudy(studyId);
     const previousScope = libraryStudyId;
     if (nextView === 'library')
         nextView = 'sources';
     const inLibrary = materialsLibrarySections.includes(nextView);
-    libraryStudyId =
-        inLibrary && S.papers.some((paper) => String(paper.id) === String(studyId)) ? String(studyId) : '';
+    libraryStudyId = inLibrary ? studyId : '';
     if (inLibrary)
         history.replaceState(null, '', materialsLibraryHash(nextView, libraryStudyId));
     if (nextView === 'statistics') {
         setStatisticsWorkspacePlan(statisticsPlanId, studyId);
-        if (!statisticsPlan() && S.papers.some((paper) => paper.id === studyId))
+        if (!statisticsPlan())
             hostedStatisticsView?.setStudy(studyId);
     }
     if (nextView === 'qualitative') {
@@ -680,7 +750,7 @@ go = function (nextView, studyId = '', { statisticsPlanId = '', interviews = nul
         qualitativeReportsOpen = reports;
     }
     const result = originalGo(nextView);
-    if (!inLibrary && nextView !== 'chat') {
+    if (!inLibrary) {
         const hash = nextView === 'statistics'
             ? statisticsWorkspaceHash()
             : nextView === 'qualitative'
@@ -704,7 +774,13 @@ edit = function (kind, id, initial = {}) {
             return openChapterWriting(chapter.paperId, id);
         return toast(uiText('הפרק לא נמצא'), true);
     }
-    if (kind === 'tasks' && !id && !paperId) {
+    if (!id && activeStudyId) {
+        if (['sources', 'opportunities', 'tools'].includes(kind))
+            initial = { paperIds: [activeStudyId], ...initial };
+        if (['tasks', 'analyses', 'chapters', 'notes', 'submissions'].includes(kind))
+            initial = { paperId: activeStudyId, ...initial };
+    }
+    if (kind === 'tasks' && !id && !paperId && !activeStudyId) {
         const tasksView = taskViewState();
         const study = view === 'tasks' ? (tasksView.mode === 'timeline' ? ganttView.selectedStudy() : tasksView.study) : '';
         if (study)

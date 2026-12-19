@@ -224,9 +224,7 @@ const qualitativeDrafts = new Map<string,{draft:QDraft;revision:number;confirmed
 const qualitativeVersionView = new Map<string,string>();
 
 function setQualitativeStudy(id: string) {
-  qualitativeStudyId = S.papers.find(paper=>paper.id===id)?.id ||
-    S.papers.find(paper=>paper.id===qualitativeStudyId)?.id ||
-    S.papers.find(paper=>!paper.archived&&!paper.archivedAt)?.id || S.papers[0]?.id || '';
+  qualitativeStudyId = S.papers.find(paper=>paper.id===id)?.id || '';
 }
 
 function qualitativeHash() {
@@ -521,17 +519,18 @@ function renderQualitativeWorkspace() {
         <button type="button" data-qual-section="themes" aria-pressed="${themes}" ${paper?'':'disabled'}>${text('פיתוח תמות')}</button>
         <button type="button" data-qual-section="reports" aria-pressed="${reports}" ${paper?'':'disabled'}>${text('פרשנות ודוח')}</button>
       </nav>
-      ${paper ? `<label>${text('מחקר משויך')}<select data-qual-study>
+      <label>${text('מחקר משויך')}<select data-qual-study>
+        <option value="">${text('כל המחקרים')}</option>
         ${S.papers.map(item=>`<option value="${esc(item.id)}" ${item===paper?'selected':''}>${esc(item.title)}</option>`).join('')}
-      </select></label>` : ''}</div>
+      </select></label></div>
     <h3 class="qualitative-stage-title">${text(reports ? 'שלב 5 · פרשנות, התאמה ודוח מחקר' : themes ? 'שלב 4 · פיתוח ובדיקת תמות' : categories ? 'שלב 3 · בניית קטגוריות' : coding ? 'שלב 2 · קידוד איכותני' : interviews ? 'שלב 1 · ראיונות ותמלול' : 'שלב 0 · הגדרת המחקר')}</h3>
     ${paper ? (reports ? '<div data-qual-reports aria-busy="true"></div>' : themes ? '<div data-qual-themes aria-busy="true"></div>' : categories ? '<div data-qual-categories aria-busy="true"></div>' : coding ? '<div data-qual-coding aria-busy="true"></div>' : interviews ? '<div data-qual-interviews aria-busy="true"></div>' : qualitativeSetupContent(paper))
       : empty('בחרו מחקר כדי להגדיר ניתוח איכותני.')}
   </section>`;
-  if (!paper) return;
   const root = $('#body').querySelector<HTMLElement>('.qualitative-workspace')!;
   root.querySelector<HTMLElement>('[data-qual-study]')!.addEventListener('change',event=>
     go('qualitative',(event.target as HTMLInputElement).value,{reports,themes,categories,coding,interviews:interviews ? {} : null}));
+  if (!paper) return;
   for (const button of root.querySelectorAll<HTMLElement>('[data-qual-section]')) {
     button.addEventListener('click',()=>{
       const nextInterviews = button.dataset.qualSection === 'interviews';

@@ -330,6 +330,7 @@ function bindPublicationOpportunities(root: HTMLElement) {
     const control = (event.target as HTMLElement).dataset.publicationControl as keyof typeof publicationDirectory;
     if (!control) return;
     publicationDirectory[control] = (event.target as HTMLInputElement).value;
+    if (control === 'study') selectInlineStudy(publicationDirectory.study === 'all' ? '' : publicationDirectory.study);
     const rows = visiblePublicationOpportunities();
     const selected = selectedPublicationOpportunity(rows);
     results.innerHTML = renderPublicationRows(rows, selected);

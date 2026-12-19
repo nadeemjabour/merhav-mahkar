@@ -62,7 +62,10 @@ export = async function instrumentMatch({ input, tools, apiKey }:MatchInput) {
     error.status = 400;
     throw error;
   }
-  const candidates = questionnaireCandidates(tools);
+  // Optional view filter can only narrow the tools already authorized for this account.
+  const ids = input?.toolIds;
+  const selected = new Set(Array.isArray(ids) ? ids : []);
+  const candidates = questionnaireCandidates(ids === undefined ? tools : tools.filter(tool => selected.has(tool.id)));
   if (!candidates.length) {
     const error:ServiceError = new Error('לא נמצאו שאלונים במאגר שאפשר להשוות למחקר.');
     error.status = 400;

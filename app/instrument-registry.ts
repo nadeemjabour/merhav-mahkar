@@ -581,7 +581,17 @@ function instrumentMatchResultsHtml(result: InstrumentMatchResponse) {
       '',
     )}</div>${result.cautions?.length ? `<div class="instrument-match-caveat"><b>${uiText('הערות לבדיקה:')}</b> ${result.cautions.map(esc).join(' · ')}</div>` : ''}<p class="instrument-match-caveat">${uiText('אחוז ההתאמה הוא אומדן השוואתי של המודל, לא הסתברות ולא מדד תוקף. בדקו את השאלון, המקור, האוכלוסייה, התוקף, המהימנות והרשאות השימוש לפני בחירה.')}</p>`;
 }
+const matchDrafts = new Map<string, Map<string,string>>();
 function bindInstrumentMatcher() {
+  const study = activeStudyId;
+  const draft = matchDrafts.get(study) || new Map<string,string>();
+  for (const field of document.querySelectorAll<HTMLTextAreaElement>('#instrument-match-disclosure textarea')) {
+    field.value = draft.get(field.id) || '';
+    field.addEventListener('input', () => {
+      draft.set(field.id, field.value);
+      matchDrafts.set(study, draft);
+    });
+  }
   const run = document.querySelector<HTMLButtonElement>('#instrument-match-run');
   if (!run) return;
   run.onclick = async () => {
@@ -608,7 +618,7 @@ function bindInstrumentMatcher() {
       const data = await workspaceRequest<InstrumentMatchResponse>('/api/instrument-match', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(study ? {...payload, toolIds:instrumentScopedTools(study).map(t => t.id)} : payload),
       }, 'ניתוח ההתאמה נכשל.');
       target.innerHTML = instrumentMatchResultsHtml(data);
     } catch (error) {

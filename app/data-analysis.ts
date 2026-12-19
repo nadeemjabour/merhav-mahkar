@@ -77,6 +77,8 @@ function renderDataAnalysisSurface(content:string, {phase, studyId, onStage, bus
 }
 
 function openDataAnalysisPlan(plan?:WorkspaceAnalysis | null, studyId = '') {
+  const targetStudy = plan?.paperId || studyId || activeStudyId;
+  selectPlannerStudy(targetStudy);
   analysisPlanner.surface = 'builder';
   if (plan?.type === 'analysis_plan') {
     analysisPlanner.selectedPlanId = plan.id;
@@ -90,7 +92,7 @@ function openDataAnalysisPlan(plan?:WorkspaceAnalysis | null, studyId = '') {
     analysisPlanner.baseline = null;
     analysisPlanner.step = 'variables';
   }
-  go('analyses');
+  go('analyses', targetStudy);
   if (plan?.type === 'analysis_plan') {
     history.replaceState(null, '', '#analyses/plan/' + encodeURIComponent(plan.id));
   }

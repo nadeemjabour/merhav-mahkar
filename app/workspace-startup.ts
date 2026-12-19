@@ -17,6 +17,7 @@ function applyWorkspaceDeepRoute() {
   const qualitativeRoute = hash.match(/^#analyses\/qualitative(?:\/([^/]+)(?:\/(interviews)(?:\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?)?)?)?$/);
   if (qualitativeRoute) {
     const study = S.papers.find(paper => encodeURIComponent(paper.id) === qualitativeRoute[1]);
+    if (qualitativeRoute[1] && !study) return '';
     const interviews = study && qualitativeRoute[2] ?
       {interviewId:qualitativeRoute[3],versionId:qualitativeRoute[4],segmentId:qualitativeRoute[5]} : null;
     go('qualitative',study?.id,{interviews});
@@ -43,7 +44,8 @@ function applyWorkspaceDeepRoute() {
   const chatDeep = hash.match(/^#chat(?:\/([^/]+))?$/);
   if (chatDeep) {
     const study = chatDeep[1] ? S.papers.find(paper => encodeURIComponent(paper.id) === chatDeep[1]) : null;
-    openResearchChat(study?.id || '');
+    if (chatDeep[1] && !study) return '';
+    go('chat', study?.id);
     return 'chat';
   }
   const paperDeep = hash.match(/^#paper\/([^/]+)(?:\/(tasks\/timeline|files|chapters|overview|tasks|gantt|notes|submissions)(?:\/([^/]+))?)?\/?$/);
@@ -75,7 +77,7 @@ load().then(() => {
   });
   const route = applyWorkspaceDeepRoute();
   if (route === 'settings' || route === 'chat') return;
-  const reminders = S.opportunities.filter(o => o.reminder && o.reminder <= today() && !['נסגר','נדחה'].includes(o.status!));
+  const reminders = S.opportunities.filter(o => (!activeStudyId || o.paperId === activeStudyId || o.paperIds?.includes(activeStudyId)) && o.reminder && o.reminder <= today() && !['נסגר','נדחה'].includes(o.status!));
   if (reminders.length) toast(uiText('תזכורות להזדמנויות: ') + reminders.map(o => o.title).join(', '));
 });
 bindAuroraControls();

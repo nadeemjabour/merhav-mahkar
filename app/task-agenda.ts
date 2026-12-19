@@ -223,6 +223,7 @@ const taskAgenda = (() => {
     }
     const chooseStudy = (id: string) => {
       state.study = id;
+      if (state === taskViewState()) selectInlineStudy(id);
       if (root.querySelector('.agenda-panel[data-period=day]')) state.agendaPeriod = 'day';
     };
     function redraw(selector: string, revealDeck = false) {
