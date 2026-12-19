@@ -32,6 +32,7 @@ export async function checkTabContrast(page: Page, label: string) {
     const buttons = document.querySelectorAll<HTMLButtonElement>([
       ...groups.map(group => group+' > button'), '#nav button', '.spectral-step',
       '.source-status-filters button', '.agenda-periods [data-agenda-period]',
+      '#study-picker .study-results button', '#app .study-trigger',
     ].join(','));
     let count = 0, min = 21;
     for (const button of buttons) {
@@ -47,10 +48,15 @@ export async function checkTabContrast(page: Page, label: string) {
         if (!(ratio >= 4.5)) problems.push(name+' text '+color+' on '+bg);
         min = Math.min(min,ratio);
       }
+      if (!group.matches('.login-methods') && group.matches(groups.join(',')) && !button.matches(active)) {
+        if (contrast(fill, surface(group.parentElement)) < 1.5) problems.push(name+' inactive tab '+fill+' blends into '+surface(group.parentElement));
+      }
       if (button.matches(active)) {
         const panel = surface(group);
         if (!(contrast(fill,panel) >= 3)) problems.push(name+' selection '+fill+' on '+panel);
-        if (!button.matches('.spectral-step')) {
+        if (button.closest('.study-results')) {
+          if (!button.querySelector(':scope > svg')) problems.push('Missing current study mark');
+        } else if (!button.matches('.spectral-step')) {
           const style = getComputedStyle(button);
           // The first layer may have a responsive width such as min(38%, 37.6px).
           const dimension = button.closest('#nav') ? /^([\d.]+)px / : / ([\d.]+)px(?:,|$)/;

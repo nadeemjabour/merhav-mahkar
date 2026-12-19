@@ -1,12 +1,12 @@
 /* Companion to the date agenda. The signed-in test page supplies this sheet for screen media only. */
 html[data-theme] {
-  --aurora-canvas:#f4f6fd;
+  --aurora-canvas:#edf0fb;
   --aurora-surface:#fff;
   --aurora-ink:#252e49;
   --aurora-muted:#555f7c;
   --aurora-low:#f3f5ff;
   --aurora-high:#e3e8fc;
-  --aurora-border:#d9deef;
+  --aurora-border:#c6cdea;
   --aurora-controlBorder:#8b93b3;
   --aurora-accent:#5753ab;
   --aurora-accentDeep:#46428f;
@@ -15,13 +15,17 @@ html[data-theme] {
   --aurora-rail:#fff;
   --calendar-fill:linear-gradient(112deg,#3346b0,#5731ba) #3346b0;
   --calendar-mark:#9cf0ff;
-  --calendar-tab-rail:#d5ddfa;
-  --calendar-tab-face:#edf0ff;
+  --calendar-tab-rail:#232b55;
+  --calendar-tab-face:#37416e;
+  --calendar-tab-active:linear-gradient(#41399c,#41399c) center bottom 3px / min(38%,2.35rem) 3px no-repeat,
+    linear-gradient(112deg,#c6d1ff,#b7effa) #c6d1ff;
+  --calendar-card:linear-gradient(140deg,#f8faff,#eceeff) #f1f4ff;
+  --calendar-line:#adb9e2;
   --calendar-selected:linear-gradient(var(--calendar-mark),var(--calendar-mark)) center bottom 3px / min(38%,2.35rem) 3px no-repeat,var(--calendar-fill);
   --calendar-active-row:inset -4px 0 var(--aurora-accent),var(--calendar-depth);
   --aurora-tint:#e9e8fc;
-  --aurora-shadow:0 9px 26px -13px #34378036,0 2px 4px #35466f0a;
-  --calendar-shelf:linear-gradient(155deg,#eef3ff,#eae8fc);
+  --aurora-shadow:0 9px 24px -14px #3437805e,0 2px 5px #35466f0c;
+  --calendar-shelf:linear-gradient(155deg,#e1ebff,#e3dffa) #e1e7fc;
   --calendar-edge:#7977b4;
   --calendar-ribbon:linear-gradient(115deg,#193365,#41337f);
   --calendar-accent:#6d66bd;
@@ -53,10 +57,12 @@ html[data-theme=dark] {
   --calendar-fill:linear-gradient(112deg,#bcb5ff,#acdfff) #bcb5ff;
   --calendar-mark:#2a2073;
   --calendar-tab-rail:#171e36;
-  --calendar-tab-face:#343c5a;
+  --calendar-tab-face:#465482;
+  --calendar-card:linear-gradient(140deg,#293250,#242742) #242742;
+  --calendar-line:#555f89;
   --aurora-tint:#3b3b63;
   --aurora-shadow:0 6px 22px -12px #06091885;
-  --calendar-shelf:linear-gradient(158deg,#242d49,#302947);
+  --calendar-shelf:linear-gradient(158deg,#242d49,#302947) #282944;
   --calendar-edge:#aba6ed;
   --calendar-ribbon:linear-gradient(115deg,#293c63,#403d73);
   --calendar-accent:#ada6f5;
@@ -102,6 +108,12 @@ body[data-calendar-design] #app :is(.panel,.card,.chapter-card,.task-workspace[d
   .writing-workbench,.archive-card,.research-overview-panel,.qualitative-section,.spectral-surface,
   .conversation-main,.chat-evidence,.agenda-panel,.analysis-planner .support) {
   border-color:var(--aurora-border); border-radius:var(--calendar-radius); box-shadow:var(--aurora-shadow);
+}
+/* Keep writing fields plain and give the surrounding cards an edge. */
+html[data-theme] body[data-calendar-design] #app :is(.panel,.chapter-card,.archive-card,.research-progress-card,
+  .metric-tile,.interview-card,.qualitative-item,.statistics-studio,.analysis-saved,.analysis-planner .controls,
+  .task-card,.agenda-panel,.conversation-main,.qualitative-section) {
+  border-color:var(--calendar-line); box-shadow:var(--aurora-shadow);
 }
 html[data-theme] body[data-calendar-design] dialog {
   border:1px solid var(--aurora-border);
@@ -185,8 +197,16 @@ html[data-theme] body #workspace-sidebar :is(#workspace-rail-pin,#workspace-logo
 html[data-theme] body #workspace-sidebar #workspace-rail-pin[aria-pressed=true] {
   color:var(--rail-ink); background:var(--rail-panel);
 }
+html[data-theme] body #workspace-sidebar .workspace-sidebar-tools {
+  padding-block:1rem .3rem;
+  border-color:#909ae1;
+}
+html[data-theme] body #workspace-sidebar .workspace-header-actions .studio-icon {
+  border-radius:.72rem; background:#39447e; border-color:#919cd6;
+  box-shadow:0 3px 7px #080e343d;
+}
 html[data-theme] body #workspace-sidebar .workspace-header-actions #quickAdd.studio-icon {
-  background:#c8caff; color:#201d5a; border-color:transparent;
+  background:#abe8fe; color:#201d5a; border-color:transparent;
 }
 html[data-theme] body #workspace-sidebar :is(#nav button,#workspace-project button,#workspace-rail-pin,#workspace-logout,.studio-icon,#workspace-nav-toggle):focus-visible {
   outline:3px solid var(--rail-ring); outline-offset:1px;

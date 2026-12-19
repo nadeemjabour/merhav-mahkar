@@ -83,6 +83,7 @@ const taskAgenda = (() => {
     function studyPicker(papers, data) {
         const t = words();
         const selected = data.study;
+        const current = papers.find(paper => paper.id === selected);
         return `<div class="agenda-library" role="group" aria-label="${t.studies}">
       <div class="agenda-library-head">
         <h3>${t.studies}</h3>
@@ -90,7 +91,7 @@ const taskAgenda = (() => {
       </div>
       ${papers.length > 3 ? `<div class="agenda-jump">
         <select hidden data-agenda-jump><option value="">${t.total}</option>${taskStudyOptions(selected)}</select>
-        ${studyPickerButton('agenda', t.jump)}
+        ${studyPickerButton('agenda', String(current?.title || current?.code || t.jump))}
       </div>` : ''}
       <button type="button" data-agenda-study="" aria-pressed="${!selected}">${taskIcon('list')}${t.total}</button>
       <div class="agenda-books">

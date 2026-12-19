@@ -224,6 +224,7 @@ test('calendar styling keeps every workspace usable in both directions and theme
         const library = page.locator('[data-study-trigger=library]');
         await library.click();
         const query = page.locator('#study-picker input');
+        await checkTabContrast(page, [width,lang,theme,'study chooser'].join(' '));
         await query.fill('no such title');
         assert.ok(await page.locator('#study-picker [role=status]').isVisible());
         await query.fill('cOLLaBorAtive');
@@ -326,6 +327,12 @@ test('calendar styling keeps every workspace usable in both directions and theme
   }));
   await page.keyboard.press('Enter');
   assert.equal(await page.locator('[data-agenda-jump]').inputValue(),'long');
+  assert.equal(await jump.locator('bdi').textContent(),longName);
+  assert.equal(await jump.getAttribute('title'),longName);
+  assert.ok(await jump.evaluate(n => {
+    const r = n.getBoundingClientRect();
+    return r.left >= 0 && r.right <= innerWidth && n.scrollWidth <= n.clientWidth+1;
+  }), 'long selection fits narrow agenda trigger');
   assert.equal(await page.locator('[data-agenda-day][aria-pressed=true]').getAttribute('data-agenda-day'),selected);
   assert.ok(await jump.evaluate(n=>n===document.activeElement));
   await page.locator('[data-task-mode=cards]').click();

@@ -28,11 +28,12 @@ body #body :is(.evidence-columns,.instrument-library,.cab-columns) { gap:var(--c
   body #body .instrument-list { grid-area:1 / 1; }
 }
 body #body :is(.source-library-workspace,.instrument-studio,.file-cabinet) :is(.evidence-list,.instrument-list,.cab-index) {
-  background:var(--calendar-shelf); box-shadow:none; border-radius:var(--calendar-radius);
-  border:1px solid var(--aurora-border);
+  background:var(--calendar-shelf); box-shadow:var(--aurora-shadow); border-radius:var(--calendar-radius);
+  border:1px solid var(--calendar-line);
 }
 body #body :is(.source-library-workspace,.instrument-studio,.file-cabinet) :is(.source-list-head,.instrument-list-head,.cab-index-header) {
-  padding:1.22rem 1rem .75rem; background:transparent; color:var(--aurora-ink); border:0;
+  padding:1.22rem 1rem .75rem; background:var(--calendar-card); color:var(--aurora-ink);
+  border:0; border-block-end:1px solid var(--calendar-line);
 }
 body #body .source-list-title { align-items:center; margin-block-end:.9rem; }
 body #body :is(#evidence-library-title,#cab-index-title,#instrument-list-heading) {
@@ -66,7 +67,7 @@ html[dir=rtl] body #body .evidence-list [data-source-query]:placeholder-shown { 
 body #body .source-status-filters { gap:.15rem; margin-block-start:.6rem; }
 body #body .source-status-filters button {
   font-size:.8rem; font-weight:600; padding:.3rem .35rem; color:var(--aurora-accentDeep);
-  border-radius:.65rem; min-height:2.15rem;
+  border-radius:.65rem; min-height:2.15rem; background:var(--aurora-high);
 }
 body #body .source-status-filters button:is([aria-pressed=true],:hover) {
   border-color:transparent; background:var(--calendar-mist);
@@ -75,7 +76,7 @@ body #body .source-status-filters button[aria-pressed=true] {
   color:var(--aurora-onAccent); background:var(--aurora-accent); box-shadow:var(--calendar-depth);
 }
 body #body :is([data-source-results],.instrument-results,.cab-file-list) {
-  padding:.2rem .7rem .9rem; scrollbar-gutter:auto; scrollbar-width:thin;
+  padding:.65rem .7rem .9rem; scrollbar-gutter:auto; scrollbar-width:thin;
   scrollbar-color:var(--calendar-edge) transparent;
 }
 body #body .cab-file-list li { border:0; }
@@ -165,7 +166,7 @@ body #body .source-preview-notes dt::before {
   content:""; inline-size:.24rem; block-size:.94rem; background:var(--calendar-accent); border-radius:.15rem;
 }
 body #body .source-preview-notes dd { font-size:1rem; line-height:1.7; }
-body #body .source-association { background:var(--aurora-low); border:0; padding:1rem; border-radius:1rem; }
+body #body .source-association { background:var(--calendar-shelf); border:1px solid var(--calendar-line); padding:1rem; border-radius:1rem; }
 @media (max-width:700px) {
   body #app .materials-navigation nav button { flex:1; font-size:.84rem; padding-inline:.35rem; }
   body #app .materials-navigation nav { gap:.1rem; }
