@@ -29,7 +29,7 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
         const versionCheck = path === '/api/state-version';
         const expectedVersion = path === '/api/state' ? request.headers.get('X-Research-If-Version') : null;
         const backgroundRead = versionCheck || expectedVersion !== null;
-        const versionEnabled = !authorizeOnly && onTestSite(env, url.origin);
+        const testWorkspace = !authorizeOnly && onTestSite(env, url.origin);
         const cookies = new Map((request.headers.get('cookie') || '')
             .split(';')
             .map((s) => s.trim().split(/=(.*)/s))
@@ -76,12 +76,12 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
         const allowRecovery = !googleOnly && !authorizeOnly && url.protocol === 'https:' &&
             env.APP_URL?.replace(/\/$/, '') === url.origin;
         const allowEmailLink = allowRecovery && onTestSite(env, url.origin);
-        const page = (options) => new Response(authPage({ ...options, googleOnly, allowRecovery, allowEmailLink }), {
+        const page = (options) => new Response(authPage({ ...options, googleOnly, allowRecovery, allowEmailLink, calendarDesign: testWorkspace }), {
             headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
         try {
             if (backgroundRead) {
-                if (!versionEnabled)
+                if (!testWorkspace)
                     return finish(json({ error: 'Not found' }, 404));
                 if (request.method !== 'GET')
                     return finish(new Response(null, { status: 405, headers: { Allow: 'GET' } }));
@@ -342,12 +342,13 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
             const stateReady = path === '/' ? await bucket.hasWorkspaceState() : Boolean(initialState);
             if (!stateReady)
                 return finish(json({ error: 'נתוני המרחב טרם הוכנו. אין צורך להעלות את הקבצים מחדש.' }, 503));
-            const snapshotVersion = versionEnabled && path === '/api/state' && request.method === 'GET' && pageScope
+            const snapshotVersion = testWorkspace && path === '/api/state' && request.method === 'GET' && pageScope
                 ? stateVersion(writingDraftScope, access.role, initialState?.etag) : null;
             // Another save or role change between the two reads invalidates the probe.
             if (expectedVersion !== null && snapshotVersion !== expectedVersion)
                 return finish(json({ error: 'version_changed' }, 412));
-            const worker = (await loadWorker()).default;
+            const bundle = await loadWorker();
+            const worker = bundle.default;
             let response = await worker.fetch(request, {
                 BUCKET: bucket,
                 OPENAI_API_KEY: env.OPENAI_API_KEY,
@@ -358,7 +359,10 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                 response.headers.set('X-Research-State-Version', snapshotVersion);
             if (path === '/' && response.ok) {
                 const account = `<details class="studio-account" data-private-workspace data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
-                const html = (await response.text()).replace('<!-- signed-in-account -->', () => account);
+                let html = (await response.text()).replace('<!-- signed-in-account -->', () => account);
+                if (testWorkspace && 'agendaStyle' in bundle && typeof bundle.agendaStyle === 'string') {
+                    html = html.replace('<body>', () => `<style id="agenda-studio" media="screen">${bundle.agendaStyle}</style><body data-calendar-design>`);
+                }
                 response = new Response(html, { headers: response.headers });
             }
             return finish(response);

@@ -118,22 +118,26 @@ async function load() {
         storage = r.storage;
         delete r.storage;
         S = r;
+        unsavedWorkspace = false;
         render();
         workspaceMonitor?.stop();
         if (version)
-            workspaceMonitor = startWorkspaceMonitor(version, () => S.rev);
+            workspaceMonitor = startWorkspaceMonitor(version, () => S.rev, presentWorkspaceChange);
     }
     catch (e) {
         toast(e.message, true);
     }
 }
 let saving = false;
+let unsavedWorkspace = false;
 async function persist() {
     if (saving)
         throw Error(uiText('שמירה קודמת עדיין מתבצעת'));
     saving = true;
+    unsavedWorkspace = true;
     try {
         S = await api('/api/state', { state: S, rev: S.rev });
+        unsavedWorkspace = false;
         $('#saved').textContent = uiText('נשמר במחשב · ') + new Date().toLocaleTimeString(uiLocale());
         return true;
     }
@@ -386,6 +390,9 @@ function renderBody() {
         return;
     }
     content.innerHTML = topLevel ? renderView() : paper();
+    bindWorkspaceBody(content, topLevel);
+}
+function bindWorkspaceBody(content, topLevel) {
     if (topLevel && view === 'chat')
         bindResearchVoicePanel(content);
     if (topLevel && view === 'sources') {

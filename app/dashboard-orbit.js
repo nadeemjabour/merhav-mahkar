@@ -98,7 +98,7 @@ const deskLibrary = (() => {
       ${deskPaperOrder()}
     </section>`;
     }
-    function bind(library) {
+    function bind(library, loadProgress = true) {
         if (!library)
             return;
         const results = library.querySelector('.desk-library-results');
@@ -183,7 +183,8 @@ const deskLibrary = (() => {
                 returnToRows(room);
         };
         window.addEventListener('popstate', navigateReading);
-        loadVisibleProgress(results);
+        if (loadProgress)
+            loadVisibleProgress(results);
     }
     function loadVisibleProgress(root) {
         if (!narrow.matches || reading) {

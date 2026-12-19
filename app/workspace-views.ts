@@ -30,8 +30,7 @@ function workspaceIcon(key: string, fallback = '') {
     : fallback;
 }
 
-function renderWorkspaceProject() {
-  const slot = $('#workspace-project');
+function renderWorkspaceProject(slot: HTMLElement | null = $('#workspace-project')) {
   if (!slot) return;
   if (view === 'qualitative') {
     slot.innerHTML = '';

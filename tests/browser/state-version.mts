@@ -24,7 +24,7 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
   t.after(() => browser.close());
   const initial = randomUUID();
 
-  async function open(automatic = false) {
+  async function open(automatic = false, studies = false) {
     const user = randomUUID(),
       workspace = randomUUID(),
       session = randomUUID();
@@ -32,7 +32,32 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
       fullReads = 0,
       probes = 0;
     const errors: string[] = [];
-    let description = 'Original';
+    let description = 'Original',
+      rev = 4,
+      abstract = description;
+    const studyData = () =>
+      studies
+        ? {
+            papers: [
+              { id: 'first', code: 'A', title: 'Alpha' },
+              { id: 'second', code: 'B', title: 'Beta ' + description, abstract, questions: 'Question' },
+            ],
+            sources: [
+              { id: 'visible', paperIds: ['second'], title: 'Visible source' },
+              { id: 'filtered', paperIds: ['second'], title: 'Other ' + description },
+            ],
+            chapters: [{ id: 'chapter', paperId: 'second', title: 'Chapter', content: 'Body', order: 1 }],
+            tasks: [
+              {
+                id: 'check',
+                paperId: 'second',
+                title: 'Task ' + description,
+                due: '2026-12-19',
+                status: 'לביצוע',
+              },
+            ],
+          }
+        : { papers: [] };
     const metrics: { path: string; bytes: number; ms: number }[] = [];
     let conditional = 0;
     const handle = createHandler({
@@ -59,7 +84,7 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
         assert.equal(url.searchParams.get('select'), 'data,version');
         fullReads++;
         return Response.json([
-          { version, data: { rev: 4, papers: [], notes: [{ id: 'note', text: description }] } },
+          { version, data: { rev, ...studyData(), notes: [{ id: 'note', text: description }] } },
         ]);
       },
     });
@@ -77,6 +102,13 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
     await context.route('**/*', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
+      if (
+        studies &&
+        url.origin === site &&
+        url.pathname === '/api/qualitative-interviews' &&
+        request.method() === 'GET'
+      )
+        return route.fulfill({ json: { interviews: [] } });
       if (url.origin !== site || !['/', '/api/state', '/api/state-version'].includes(url.pathname))
         return route.abort();
       if (request.method() !== 'GET') {
@@ -113,9 +145,14 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
       metrics,
       errors,
       counts: () => ({ probes, fullReads, conditional }),
-      change: () => {
+      change: (text = 'Remote update', revision = rev) => {
         version = randomUUID();
-        description = 'Remote update';
+        description = abstract = text;
+        rev = revision;
+      },
+      changeAbstract: (text: string) => {
+        version = randomUUID();
+        abstract = text;
       },
       // Tests issue each probe explicitly through the existing page fetch wrapper.
       check: () =>
@@ -131,6 +168,44 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
       },
     };
   }
+
+  async function advance(client: Awaited<ReturnType<typeof open>>, ms: number, path = '/api/state-version') {
+    const done = client.page.waitForResponse(site + path, { timeout: 6000 });
+    await client.page.clock.fastForward(ms);
+    const response = await done;
+    assert.equal(response.status(), 200);
+    await response.finished();
+    await client.page.waitForFunction('!workspaceMonitor.busy', undefined, { timeout: 5000 });
+  }
+
+  await t.test('an unreachable state read preserves the open agenda until a fresh check succeeds', async () => {
+    const a = await open(true, true);
+    const { page } = a;
+    await page.goto(site + '/#tasks');
+    await page.locator('[data-agenda-study=second]').click();
+    await page.locator('[data-agenda-day="2026-12-19"]').click();
+    const rail = await page.locator('#nav').elementHandle();
+    a.change('Interrupted', 5);
+    await page.route(site + '/api/state', (route) => route.abort('addressunreachable'), { times: 1 });
+    const failure = page.waitForEvent('requestfailed', (request) => request.url() === site + '/api/state');
+    await page.clock.fastForward(30000);
+    assert.match((await failure).failure()?.errorText ?? '', /ERR_ADDRESS_UNREACHABLE/);
+    await page.waitForFunction('!workspaceMonitor.busy', undefined, { timeout: 5000 });
+    assert.match(await page.locator('.task-workspace').innerText(), /Task Original/);
+    assert.equal(await page.evaluate('S.rev'), 4);
+    a.change('Recovered', 6);
+    await advance(a, 5000, '/api/state');
+    assert.deepEqual(await page.evaluate('[S.rev,taskViewState().study,taskViewState().agendaDay]'), [
+      6,
+      'second',
+      '2026-12-19',
+    ]);
+    assert.match(await page.locator('.task-workspace').innerText(), /Task Recovered/);
+    assert.equal(await rail.evaluate((el) => el.isConnected), true);
+    assert.deepEqual(a.counts(), { probes: 2, fullReads: 2, conditional: 1 });
+    assert.deepEqual(a.errors, []);
+    await page.context().close();
+  });
 
   await t.test('compare the initial page version without fetching another snapshot', async () => {
     const [a, b] = await Promise.all([open(), open()]);
@@ -155,14 +230,6 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
       field.focus();
       return field;
     });
-    async function advance(client: typeof a, ms: number, path = '/api/state-version') {
-      const done = client.page.waitForResponse(site + path, { timeout: 6000 });
-      await client.page.clock.fastForward(ms);
-      const response = await done;
-      assert.equal(response.status(), 200);
-      await response.finished();
-      await client.page.waitForFunction('!workspaceMonitor.busy', undefined, { timeout: 5000 });
-    }
     await a.page.clock.fastForward(29999);
     assert.equal(a.counts().probes, 0);
     await advance(a, 1);
@@ -207,4 +274,264 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
     await advance(b, 1);
     assert.equal(b.counts().probes, 4);
   });
+  await t.test(
+    'an idle overview updates in place across languages, while another account stays unchanged',
+    async () => {
+      const [a, b] = await Promise.all([open(true, true), open(true, true)]);
+      const page = a.page;
+      await b.page.evaluate("openPaper('second')");
+      for (const [i, lang] of ['he', 'ar', 'en'].entries()) {
+        const theme = i === 1 ? 'dark' : 'light';
+        await page.setViewportSize({ width: i === 1 ? 390 : 1250, height: 640 });
+        await page.evaluate(
+          `window.MerhavUI.setLanguage('${lang}'); window.MerhavUI.setTheme('${theme}');openPaper('second')`,
+        );
+        const mark = await page.evaluateHandle(`(() => {
+        const button=document.querySelector('[data-paper-tab=overview]');
+        button.focus({preventScroll:true});
+        window.scrollTo({top:160,behavior:'instant'});
+        return {button, rail:document.querySelector('#nav'), top:scrollY,
+          previous: document.querySelector('.research-overview-continue'), hash:location.hash};
+      })()`);
+        const changed = 'Revised ' + lang;
+        a.change(changed, 5 + i);
+        await advance(a, 30000, '/api/state');
+        assert.equal(await page.evaluate('S.rev'), 5 + i);
+        assert.equal(await page.locator('.workspace-project-heading h2').textContent(), 'Beta ' + changed);
+        assert.match(await page.locator('.workspace-research-summary').innerText(), new RegExp(changed));
+        assert.deepEqual(
+          await page.evaluate(
+            '[view,paperId,tab,document.documentElement.lang,document.documentElement.dir,document.documentElement.dataset.theme]',
+          ),
+          ['papers', 'second', 'overview', lang, lang === 'en' ? 'ltr' : 'rtl', theme],
+        );
+        assert.equal(
+          await mark.evaluate(
+            (m: any) =>
+              m.button === document.activeElement &&
+              m.rail.isConnected &&
+              m.previous.isConnected &&
+              m.hash === location.hash &&
+              m.top === scrollY &&
+              m.top > 0,
+          ),
+          true,
+        );
+        await mark.dispose();
+      }
+      await advance(b, 30000);
+      assert.equal(b.counts().conditional, 0);
+      assert.equal(await b.page.locator('.workspace-project-heading h2').textContent(), 'Beta Original');
+      assert.deepEqual([...a.errors, ...b.errors], []);
+      await Promise.all([page.context().close(), b.page.context().close()]);
+    },
+  );
+
+  await t.test(
+    'dashboard selection, date-filtered tasks, and the study tab survive external changes',
+    async () => {
+      const a = await open(true, true);
+      const { page } = a;
+      await page.evaluate(
+        "document.querySelector('[data-desk-row=second]').click(); document.querySelector('[data-desk-row=second]').focus()",
+      );
+      a.change('Desk');
+      await advance(a, 30000, '/api/state');
+      assert.equal(await page.locator('#desk-reading-title').textContent(), 'Beta Desk');
+      assert.equal(await page.evaluate('document.activeElement.dataset.deskRow'), 'second');
+      assert.equal(
+        await page.evaluate("document.querySelector('#workspace-project select').value"),
+        'second',
+      );
+      await page.evaluate("openPaper('second','tasks')");
+      a.change('Study', 5);
+      await advance(a, 30000, '/api/state');
+      assert.match(await page.locator('.task-workspace').innerText(), /Task Study/);
+      assert.deepEqual(await page.evaluate('[paperId,tab]'), ['second', 'tasks']);
+      await page.evaluate(`go('tasks');document.querySelector('[data-agenda-study=second]').click();
+      document.querySelector('[data-agenda-day="2026-12-19"]').click()`);
+      a.change('Agenda', 6);
+      await advance(a, 30000, '/api/state');
+      assert.match(await page.locator('.task-workspace').innerText(), /Task Agenda/);
+      assert.deepEqual(await page.evaluate('[taskViewState().study,taskViewState().agendaDay]'), [
+        'second',
+        '2026-12-19',
+      ]);
+      await page.evaluate("document.querySelector('[data-agenda-study=first]').click()");
+      assert.equal(await page.evaluate('taskViewState().study'), 'first');
+      assert.deepEqual(a.errors, []);
+      await page.context().close();
+    },
+  );
+
+  await t.test(
+    'a scoped probe after editing displays the newest copy and leaves the chapter editor alone',
+    async () => {
+      const a = await open(true, true);
+      const { page } = a;
+      await page.evaluate("openPaper('second');document.querySelector('#modal').showModal()");
+      a.change('Deferred', 5);
+      await advance(a, 30000, '/api/state');
+      assert.deepEqual(await page.evaluate('[S.rev,workspaceMonitor.pending.state.rev]'), [4, 5]);
+      await page.evaluate("document.querySelector('#modal').close()");
+      assert.equal(await page.evaluate('S.rev'), 4);
+      a.change('Latest', 6);
+      await advance(a, 30000, '/api/state');
+      assert.deepEqual(await page.evaluate('[S.rev,S.papers[1].abstract]'), [6, 'Latest']);
+      await page.evaluate("openChapterWriting('second','chapter')");
+      const field = await page.evaluateHandle(`(() => {
+      const el=document.querySelector('#body textarea');
+      el.value='My unsaved text';
+      el.focus();
+      return el;
+    })()`);
+      a.change('During writing', 7);
+      await advance(a, 30000, '/api/state');
+      assert.equal(await field.evaluate((el: any) => el.isConnected && el.value), 'My unsaved text');
+      assert.deepEqual(await page.evaluate('[S.rev,workspaceMonitor.pending.state.rev,tab]'), [
+        6,
+        7,
+        'writing',
+      ]);
+      assert.deepEqual(a.errors, []);
+      await page.context().close();
+    },
+  );
+  await t.test(
+    'an abstract-only change uses one region, respects a pending save and preserves the local editor',
+    async () => {
+      const a = await open(true, true);
+      const { page } = a;
+      await page.evaluate("openPaper('second')");
+      const stable = await page.evaluateHandle(`['#nav','.workspace-project-hero','.research-overview-task',
+       '.research-overview-manuscript','.workspace-project-tabs'].map(s=>document.querySelector(s))`);
+      const original = await page.evaluateHandle("document.querySelector('.workspace-research-summary')");
+      // Hold only the synthetic POST response body. No provider or application route receives this request.
+      await page.route(site + '/api/draft', (route) => route.fulfill({ json: { ok: true } }));
+      await page.evaluate(`(() => {
+      const read = Response.prototype.json;
+      Response.prototype.json = async function () {
+        if (this.url.endsWith('/api/draft')) {
+          Response.prototype.json = read;
+          await new Promise(resolve=>window.releaseTestBody=resolve);
+        }
+        return read.call(this);
+      };
+      window.testSave=workspaceRequest('/api/draft', {method:'POST',body:'{}'},'fixture');
+    })()`);
+      await page.waitForFunction('!!window.releaseTestBody');
+      a.changeAbstract('ملخص חדש <em>text</em>');
+      await page.clock.fastForward(90000);
+      assert.equal(a.counts().probes, 0);
+      await page.evaluate('window.releaseTestBody();window.testSave');
+      await advance(a, 30000, '/api/state');
+      assert.equal(
+        await page.locator('.workspace-research-summary p').first().textContent(),
+        'ملخص חדש <em>text</em>',
+      );
+      assert.equal(await page.locator('.workspace-research-summary em').count(), 0);
+      assert.equal(await stable.evaluate((nodes: any) => nodes.every((el: Element) => el.isConnected)), true);
+      assert.equal(await original.evaluate((el: any) => el.isConnected), false);
+      await advance(a, 30000);
+      assert.equal(a.counts().conditional, 1);
+      await page.evaluate("edit('papers','second')");
+      const editor = await page.evaluateHandle(`(() => {
+      const field=document.querySelector('#editor textarea[name=abstract]');
+      field.value='Unsubmitted';
+      field.focus();
+      field.setSelectionRange(2,6);
+      return field;
+    })()`);
+      a.changeAbstract('Newer');
+      await advance(a, 30000, '/api/state');
+      assert.deepEqual(
+        await editor.evaluate((field: any) => [
+          field === document.activeElement,
+          field.value,
+          field.selectionStart,
+          field.selectionEnd,
+        ]),
+        [true, 'Unsubmitted', 2, 6],
+      );
+      assert.deepEqual(
+        await page.evaluate('[S.papers[1].abstract,workspaceMonitor.pending.state.papers[1].abstract]'),
+        ['ملخص חדש <em>text</em>', 'Newer'],
+      );
+      assert.deepEqual(a.errors, []);
+      await page.context().close();
+    },
+  );
+
+  await t.test(
+    'read-only lists keep their selected study and update without remounting the application',
+    async () => {
+      const a = await open(true, true);
+      const { page } = a;
+      for (const section of [
+        'chapters',
+        'notes',
+        'submissions',
+        'files',
+        'sources',
+        'tools',
+        'activity',
+        'opportunities',
+      ]) {
+        const project = ['chapters', 'notes', 'submissions'].includes(section);
+        await page.evaluate(project ? `openPaper('second','${section}')` : `go('${section}','second')`);
+        const frame = await page.evaluateHandle("document.querySelector('#app')");
+        a.change(section);
+        await advance(a, 30000, '/api/state');
+        assert.equal(await page.evaluate('S.papers[1].title'), 'Beta ' + section, section);
+        assert.equal(await frame.evaluate((el: any) => el.isConnected), true);
+        if (project) assert.deepEqual(await page.evaluate('[tab,paperId]'), [section, 'second']);
+        else if (['sources', 'tools', 'files'].includes(section)) {
+          assert.equal(await page.locator('[data-library-study]').inputValue(), 'second');
+          assert.equal(
+            await page.locator('[data-library-study] option:checked').textContent(),
+            'Beta ' + section,
+          );
+        }
+        await frame.dispose();
+      }
+      assert.deepEqual(a.errors, []);
+      await page.context().close();
+    },
+  );
+  await t.test(
+    'a hidden source is current after clearing a study filter and closing a dirty tool panel defers adoption',
+    async () => {
+      const a = await open(true, true);
+      const { page } = a;
+      await page.evaluate("go('sources','second')");
+      await page.evaluate(`(() => {
+      const search=document.querySelector('[data-source-query]');
+      search.value='Visible';
+      search.dispatchEvent(new Event('input'));
+    })()`);
+      assert.equal(await page.locator('[data-source-id=filtered]').count(), 0);
+      a.change('Updated', 5);
+      await advance(a, 30000, '/api/state');
+      assert.equal(await page.locator('[data-source-query]').inputValue(), 'Visible');
+      await page.evaluate(`(() => {
+      const search=document.querySelector('[data-source-query]');
+      search.value='';
+      search.dispatchEvent(new Event('input'));
+    })()`);
+      assert.match(await page.locator('[data-source-id=filtered]').innerText(), /Other Updated/);
+      await page.evaluate(
+        "go('tools','second'); document.querySelector('#instrument-match-goal').value='Pending edit'",
+      );
+      a.change('Hidden', 6);
+      await advance(a, 30000, '/api/state');
+      assert.equal(await page.locator('#instrument-match-goal').inputValue(), 'Pending edit');
+      assert.deepEqual(await page.evaluate('[S.rev,workspaceMonitor.pending.state.rev]'), [5, 6]);
+      await page.evaluate("document.querySelector('#instrument-match-goal').value=''");
+      await advance(a, 30000);
+      assert.equal(await page.evaluate('S.rev'), 6);
+      assert.equal(a.counts().conditional, 2);
+      assert.deepEqual(a.errors, []);
+      await page.context().close();
+    },
+  );
 });

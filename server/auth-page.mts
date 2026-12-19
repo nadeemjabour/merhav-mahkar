@@ -317,6 +317,7 @@ export function authPage({
   googleOnly = false,
   allowRecovery = false,
   allowEmailLink = false,
+  calendarDesign = false,
   recovery = '' as RecoveryView | '',
   flow = '',
 } = {}) {
@@ -353,7 +354,13 @@ export function authPage({
 .login-methods button:focus-visible { outline:3px solid var(--focus); outline-offset:1px; }
 .by-email .password-field,.by-email #forgot-password,.by-email #signup { display:none; }
 #login.by-email .actions { margin-top:1rem; }
-#message { line-height:1.5; overflow-wrap:anywhere; }
+#message { line-height:1.5; overflow-wrap:anywhere; }${calendarDesign ? `
+@media screen {
+  :root { --ink:#252e49; --primary:#5753ab; --focus:#46428f; --notice:#edf0ff; --notice-ink:#46428f; --edge:#c7cce2; --entry:#f5f7ff; }
+  :root[data-theme=dark] { --ink:#f2f2ff; --primary:#c4bffe; --on-primary:#252443; --focus:#d4ceff; --notice:#343657; --notice-ink:#e5e4ff; --edge:#606489; --entry:#272d46; }
+  .login-methods button[aria-pressed=true] { color:var(--notice-ink); background:var(--notice); border-color:var(--primary); }
+  .actions .action,.login-methods,.login-methods button { border-radius:.85rem; }
+}` : ''}
 </style></head>
 <body${showLoginBackground ? ' class="login-photo-page"' : ''}>${showLoginBackground ? loginBackgroundMarkup : loginCosmos}<div class="shell">
 <header><div class="brand">${mark}${localized('brand')}</div><div class="preferences">

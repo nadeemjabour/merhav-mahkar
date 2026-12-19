@@ -365,6 +365,9 @@ function disposeTaskOrbit() {
 }
 function renderTaskWorkbench() {
     $('#body').innerHTML = taskWorkspace();
+    bindTaskWorkbench();
+}
+function bindTaskWorkbench() {
     const root = document.querySelector('.task-workbench');
     bindTaskWorkspace(root);
     mountTaskTimeline(root?.querySelector('.research-gantt'));

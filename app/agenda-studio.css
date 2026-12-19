@@ -1,0 +1,136 @@
+/* Companion to the date agenda. The signed-in test page supplies this sheet for screen media only. */
+html[data-theme] {
+  --aurora-canvas:#f4f6fd;
+  --aurora-surface:#fff;
+  --aurora-ink:#252e49;
+  --aurora-muted:#555f7c;
+  --aurora-low:#f3f5ff;
+  --aurora-high:#e3e8fc;
+  --aurora-border:#d9deef;
+  --aurora-controlBorder:#8b93b3;
+  --aurora-accent:#5753ab;
+  --aurora-accentDeep:#46428f;
+  --aurora-onAccent:white;
+  --aurora-focus:#534ac6;
+  --aurora-rail:#fff;
+  --aurora-tint:#e9e8fc;
+  --aurora-shadow:0 5px 18px -10px #35466f26,0 1px 2px #35466f06;
+  --calendar-shelf:linear-gradient(155deg,#eef3ff,#eae8fc);
+  --calendar-edge:#7977b4;
+  --calendar-ribbon:linear-gradient(115deg,#364873,#474784);
+  --calendar-accent:#6d66bd;
+  --calendar-mist:#ffffffbd;
+  --calendar-depth:0 4px 10px -5px #3c427c38;
+  --calendar-radius:1.35rem;
+  --calendar-gap:clamp(.9rem,1.45vw,1.45rem);
+  --calendar-inset:clamp(1rem,2.1vw,2rem);
+  --calendar-heading:clamp(1.6rem,2.45vw,2.3rem);
+  --calendar-lines:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 840 300' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23e2deff' stroke-opacity='.15' stroke-width='.95'%3E%3Cpath d='M-50 155 Q82 327 299 245 T930 260 M-50 170 Q82 337 299 250 T930 264 M-50 185 Q82 347 299 255 T930 268 M-50 200 Q82 357 299 260 T930 272 M-50 215 Q82 367 299 265 T930 276 M-50 230 Q82 377 299 270 T930 280 M-50 245 Q82 387 299 275 T930 284'/%3E%3C/g%3E%3C/svg%3E");
+  --calendar-night:var(--calendar-lines) center / 100% 100% no-repeat,
+    radial-gradient(ellipse at 9% 13%,#97c9ff30,transparent 52%),
+    radial-gradient(ellipse at 95% 107%,#8d77ff29,transparent 42%), var(--calendar-ribbon);
+}
+html[data-theme=dark] {
+  --aurora-canvas:#141829;
+  --aurora-surface:#1e2439;
+  --aurora-ink:#f0f2ff;
+  --aurora-muted:#c2c9e4;
+  --aurora-low:#272e48;
+  --aurora-high:#353d5c;
+  --aurora-border:#3e4666;
+  --aurora-controlBorder:#858eb8;
+  --aurora-accent:#c4bffe;
+  --aurora-accentDeep:#d4ceff;
+  --aurora-onAccent:#252443;
+  --aurora-focus:#d3caff;
+  --aurora-rail:#1d2238;
+  --aurora-tint:#3b3b63;
+  --aurora-shadow:0 6px 22px -12px #06091885;
+  --calendar-shelf:linear-gradient(158deg,#242d49,#302947);
+  --calendar-edge:#aba6ed;
+  --calendar-ribbon:linear-gradient(115deg,#293c63,#403d73);
+  --calendar-accent:#ada6f5;
+  --calendar-mist:#272e48cf;
+  --calendar-depth:0 4px 11px -4px #1011246e;
+}
+html[data-theme] body[data-calendar-design] {
+  background:radial-gradient(ellipse at 5% 2%,color-mix(in srgb,var(--aurora-tint) 60%,transparent),transparent 54rem),
+    var(--aurora-canvas);
+  color:var(--aurora-ink);
+}
+body[data-calendar-design] #app {
+  padding-block:clamp(1rem,1.65vw,1.75rem) 2.4rem;
+}
+body[data-calendar-design].dashboard-view #app { padding-block-start:.4rem; }
+body[data-calendar-design] #app :where(h1,h2,h3,h4) { text-wrap:pretty; }
+html[lang=ar] body[data-calendar-design] #app :is(h1,h2,h3,h4,button,strong) { letter-spacing:normal; }
+body[data-calendar-design] #app :is(.source-library-heading h2,.cab-topline :is(h1,h2,h3),.instrument-hero-copy h2,
+  #desk-library-title,.task-workbench-head h2,.workspace-page-name,.conversation-title h2,
+  #publication-page-title,#activity-log-title,.spectral-title h2,.spectral-title h1,.qualitative-title h2) {
+  font-size:var(--calendar-heading); font-weight:710; line-height:1.24;
+  letter-spacing:-.024em; color:var(--aurora-ink); margin:0; overflow-wrap:anywhere;
+}
+html[data-theme] body[data-calendar-design] #app :is(button.primary,.cab-primary,.instrument-hero-controls .primary,
+  .agenda-heading .agenda-add,.archive-button.primary,.task-workbench .task-add):not(.danger) {
+  background:var(--aurora-accent); border-color:transparent; color:var(--aurora-onAccent);
+  border-radius:.88rem; font-weight:650; box-shadow:var(--calendar-depth);
+}
+html[data-theme] body[data-calendar-design] #app :is(.source-library-heading,.cab-topline,.instrument-hero-controls,.gallery-tools,.activity-actions,.publication-tools) :is(.primary,.cab-primary) {
+  min-block-size:2.8rem; padding:.62rem 1.1rem; font-size:.96rem;
+}
+html[data-theme] body[data-calendar-design] :is(#app,dialog) :is(select,input:is([type=search],[type=text],[type=date],[type=email],[type=number]),textarea) {
+  border-color:color-mix(in srgb,var(--aurora-controlBorder) 60%,var(--aurora-border));
+}
+html[data-theme] body[data-calendar-design] :is(#app,dialog) :is(input,select,textarea):focus-visible {
+  border-color:var(--aurora-accent);
+}
+body[data-calendar-design] #app :is(.panel,.card,.chapter-card,.task-workspace[data-mode=agenda] .agenda-panel,
+  .writing-workbench,.archive-card,.research-overview-panel,.qualitative-section,.spectral-surface,
+  .conversation-main,.chat-evidence,.agenda-panel,.analysis-planner .support) {
+  border-color:var(--aurora-border); border-radius:var(--calendar-radius); box-shadow:var(--aurora-shadow);
+}
+html[data-theme] body[data-calendar-design] dialog {
+  border:1px solid var(--aurora-border);
+  box-shadow:0 22px 90px -18px #131b4a59;
+}
+html[data-theme] body[data-calendar-design] dialog::backdrop { background:#141c42a1; }
+html[data-theme] body[data-calendar-design] dialog :is(.workspace-editor-outline,.modalfoot) {
+  background:var(--calendar-shelf); border-color:var(--aurora-border);
+}
+html[data-theme] body[data-calendar-design] dialog .workspace-editor-context {
+  background:var(--aurora-tint); color:var(--aurora-accentDeep);
+}
+
+/* Preserve the pin, collapsed rail, drawer, keyboard loop and pointer hit areas. */
+html[data-theme] body #workspace-sidebar.spectral-rail {
+  background:linear-gradient(180deg,var(--aurora-rail) 60%,var(--aurora-low));
+  border-color:var(--aurora-border); box-shadow:var(--aurora-shadow);
+}
+html[data-theme] #workspace-sidebar .sidebar-brandmark {
+  background:var(--aurora-tint); box-shadow:none;
+}
+#workspace-sidebar .sidebar-brandmark svg ellipse:nth-child(2) { fill:var(--calendar-accent); }
+#workspace-sidebar .sidebar-brand h2 { font-size:1.18rem; }
+html[data-theme] #workspace-sidebar #nav { gap:.35rem; }
+html[data-theme] body #workspace-sidebar :is(#nav,#workspace-secondary-nav) button {
+  border-radius:.85rem; color:var(--aurora-muted);
+}
+html[data-theme] body #workspace-sidebar :is(#nav,#workspace-secondary-nav) button[aria-current=page] {
+  background:var(--aurora-accent); color:var(--aurora-onAccent);
+  border-color:transparent; box-shadow:var(--calendar-depth);
+}
+html[data-theme] body #workspace-sidebar :is(#nav,#workspace-secondary-nav) button[aria-current=page] .nav-category-icon {
+  color:inherit;
+}
+html[data-theme] body #workspace-sidebar #workspace-project:not(:empty) {
+  background:var(--calendar-shelf); border-color:var(--aurora-border); border-radius:.9rem;
+}
+#workspace-sidebar #workspace-project select { border-color:var(--aurora-border); }
+#workspace-sidebar :is(.workspace-sidebar-tools,.workspace-sidebar-footer) { border-color:var(--aurora-border); }
+@media (max-width:850px) {
+  body[data-calendar-design] #app { padding-block-start:.8rem; }
+}
+@media (forced-colors: active) {
+  body[data-calendar-design] #app :is([aria-pressed=true],[aria-current=true],[aria-current=page]),
+  #workspace-sidebar #nav button[aria-current=page] { outline:2px solid Highlight; outline-offset:-3px; }
+}

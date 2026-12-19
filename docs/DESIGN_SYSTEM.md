@@ -1,5 +1,9 @@
 # Aurora design system — v1.0 governance baseline
 
+### 19 December 2026 · Calendar design review
+
+[The local test implementation](AGENDA-STUDIO.md) uses the existing task calendar as the design reference. Shared tokens in [agenda-studio.css](../app/agenda-studio.css) pair indigo actions with white surfaces in light mode and lavender actions with navy surfaces in dark mode. [Library rules](../app/agenda-library.css) distinguish list selection, reading status and full record detail. [Research rules](../app/agenda-research.css) apply the same hierarchy to writing, analysis and supporting workflows. Preserve content direction, the mobile back action, keyboard focus, status labels, motion controls and the existing print path.
+
 Status: approved identity and behavior requirements; detailed token reconciliation belongs to M03.
 Sources: E00/E02, current main preferences/styles and local Aurora implementation (E07/E08).
 

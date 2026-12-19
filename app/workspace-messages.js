@@ -238,6 +238,9 @@ function workspaceError(message) {
 async function workspaceRequest(url, options, fallback, onRead) {
     let response;
     let data;
+    // The fetch wrapper handles headers. Keep the pause through response body parsing too.
+    const release = options.method === 'POST' && typeof workspaceMonitor !== 'undefined'
+        ? workspaceMonitor?.holdWrite() : undefined;
     try {
         response = await fetch(url, options);
         data = await response.json();
@@ -248,6 +251,9 @@ async function workspaceRequest(url, options, fallback, onRead) {
         throw Error(response
             ? uiText('התקבלה תשובה לא תקינה מהשרת. נסו שוב.')
             : uiText('לא ניתן להתחבר לשרת. בדקו את החיבור ונסו שוב.'));
+    }
+    finally {
+        release?.();
     }
     if (!response.ok)
         throw Error(workspaceError(typeof data?.error === 'string' && data.error ? data.error : fallback));

@@ -429,3 +429,36 @@ test('conditional reads cannot change accounts, renew credentials, write, or run
     assert.equal((await visit(alice, '/api/state', { origin: 'https://another.example.invalid', headers })).status, 404);
     assert.deepEqual(calls, []);
 });
+test('calendar design is limited to the designated test pages and never sent with the snapshot', async () => {
+    const other = 'https://example.invalid';
+    for (const [origin, settings, enabled] of [
+        [app, {}, true],
+        [other, {}, false],
+        [app, { APP_URL: other }, false],
+        [app, { VERCEL_PROJECT_ID: 'another-project' }, false],
+    ]) {
+        const { visit, calls } = fixture({ settings });
+        const login = await (await visit(undefined, '/', { origin, cookie: '', scope: null })).text();
+        assert.equal(login.includes('--primary:#5753ab'), enabled);
+        assert.doesNotMatch(login, /id="agenda-studio"|<body data-calendar-design>/);
+        const home = await visit(undefined, '/', { origin, scope: null });
+        const html = await home.text();
+        assert.equal(home.status, 200);
+        assert.ok(html.includes('data-private-workspace'));
+        const style = html.match(/<style id="agenda-studio" media="screen">([\s\S]+?)<\/style>/)?.[1];
+        assert.equal(Boolean(style), enabled);
+        assert.equal(html.includes('<body data-calendar-design>'), enabled);
+        if (style) {
+            for (const selector of ['.evidence-item', '.chapter-writing-', '.spectral-analysis', '#workspace-sidebar'])
+                assert.ok(style.includes(selector), selector);
+            assert.doesNotMatch(style, /@import|url\(\s*["']?(?!data:)[a-z]+:|url\(\s*["']?\/\//i);
+        }
+        assert.ok(!calls.includes('full'));
+        const state = await visit(undefined, '/api/state', { origin });
+        assert.equal(state.status, 200);
+        assert.doesNotMatch(await state.text(), /agenda-studio|calendar-design/);
+    }
+    const { visit } = fixture({ settings: { SUPABASE_URL: other } });
+    const login = await visit(undefined, '/', { cookie: '', scope: null });
+    assert.ok(!(await login.text()).includes('--primary:#5753ab'));
+});

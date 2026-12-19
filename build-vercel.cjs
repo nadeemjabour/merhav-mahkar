@@ -4,6 +4,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const fs = require('node:fs');
 require('./build.cjs');
 fs.copyFileSync('dist/server/index.js', 'dist/server/workspace.mjs');
+// Keep the test design out of the general HTML and desktop renderer.
+const agendaStyle = ['agenda-studio', 'agenda-library', 'agenda-research']
+    .map((sheet) => fs.readFileSync('app/' + sheet + '.css', 'utf8'))
+    .join('\n');
+if (/<\/style/i.test(agendaStyle))
+    throw Error('Invalid workspace stylesheet');
+fs.appendFileSync('dist/server/workspace.mjs', '\nexport const agendaStyle = ' + JSON.stringify(agendaStyle) + ';\n');
 fs.mkdirSync('public', { recursive: true });
 fs.mkdirSync('public/media', { recursive: true });
 for (const name of [
