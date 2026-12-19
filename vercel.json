@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/aurora-surface-review": false,
       "codex/sidebar-task-picker": false,
       "codex/primary-aurora-rt3": false,
       "codex/rt3-aurora-workspace": false,
