@@ -6,6 +6,7 @@ function uiText(source) {
 function uiLocale() {
     return { he: 'he-IL', ar: 'ar', en: 'en' }[window.MerhavUI?.language] || 'he-IL';
 }
+let workspaceMonitor;
 // A tab keeps the account that rendered it, even after another tab changes the session cookie.
 const privateSessionChannel = (() => {
     if (typeof document === 'undefined')
@@ -14,16 +15,29 @@ const privateSessionChannel = (() => {
     if (!scope)
         return;
     const request = window.fetch.bind(window);
+    const resetAccount = () => {
+        workspaceMonitor?.stop();
+        location.replace('/');
+    };
     window.fetch = async (input, options) => {
         const url = new URL(input instanceof Request ? input.url : input, location.href);
+        if (url.origin === location.origin && url.pathname === '/auth/logout')
+            workspaceMonitor?.stop();
         if (url.origin !== location.origin || !url.pathname.startsWith('/api/'))
             return request(input, options);
         const headers = new Headers(options?.headers ?? (input instanceof Request ? input.headers : undefined));
         headers.set('X-Research-Scope', scope);
-        const response = await request(input, { ...options, headers, redirect: 'error' });
-        if (response.headers.get('X-Research-Account-Changed') === '1')
-            location.replace('/');
-        return response;
+        const method = options?.method ?? (input instanceof Request ? input.method : 'GET');
+        const release = method.toUpperCase() === 'POST' ? workspaceMonitor?.holdWrite() : undefined;
+        try {
+            const response = await request(input, { ...options, headers, redirect: 'error' });
+            if (!options?.signal?.aborted && response.headers.get('X-Research-Account-Changed') === '1')
+                resetAccount();
+            return response;
+        }
+        finally {
+            release?.();
+        }
     };
     window.addEventListener('pageshow', event => { if (event.persisted)
         location.replace('/'); });
@@ -32,7 +46,7 @@ const privateSessionChannel = (() => {
     const channel = new BroadcastChannel('research-workspace-session');
     channel.onmessage = event => {
         if (event.data !== scope)
-            location.replace('/');
+            resetAccount();
     };
     channel.postMessage(scope);
     return channel;
@@ -99,11 +113,15 @@ function toast(s, error = false) {
 }
 async function load() {
     try {
-        let r = await api('/api/state');
+        let version = null;
+        const r = await workspaceRequest('/api/state', { signal: AbortSignal.timeout(30000) }, 'השמירה נכשלה', response => { version = response.headers.get('X-Research-State-Version'); });
         storage = r.storage;
         delete r.storage;
         S = r;
         render();
+        workspaceMonitor?.stop();
+        if (version)
+            workspaceMonitor = startWorkspaceMonitor(version, () => S.rev);
     }
     catch (e) {
         toast(e.message, true);

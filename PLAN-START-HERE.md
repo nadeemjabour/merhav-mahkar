@@ -2,7 +2,7 @@
 
 [Master Plan v1.2](docs/MASTER_PLAN.md) defines the frozen feature scope, M00–M08 sequence, acceptance criteria and progressive TypeScript approach. The [approval record](APPROVALS.md) identifies the milestones authorized so far.
 
-**19 December 2026** · [RT0 local preservation](docs/RT0.md) brings together the test login and both MCP integrations. [RT1](docs/RT1.md) adds a local read-only check for changes. [RT2 and later work](docs/MASTER_PLAN.md#synchronization) await approval.
+**19 December 2026** · [PR #38](https://github.com/nadeemjabour/merhav-mahkar/pull/38) integrated [RT0 preservation](docs/RT0.md) and [RT1 detection](docs/RT1.md) on main. [RT2 background checks](docs/RT2.md) are local to the test configuration. No deployment. [RT3 and later work](docs/MASTER_PLAN.md#synchronization) await approval.
 
 [Researcher guide and examples](docs/RESEARCHER-GUIDE.md) · [ChatGPT and Claude access checks](docs/MCP-USER-CHECKS.md)
 

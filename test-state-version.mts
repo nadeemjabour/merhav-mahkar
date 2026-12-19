@@ -266,7 +266,9 @@ test('a new private workspace for the same user invalidates the old page before 
   assert.equal(stale.status, 409);
   assert.equal(stale.headers.get('X-Research-Account-Changed'), '1');
   assert.deepEqual(calls, ['identity', 'membership']);
-  alice.scope = createHash('sha256').update(alice.workspace + ':' + alice.id).digest('base64url');
+  alice.scope = createHash('sha256')
+    .update(alice.workspace + ':' + alice.id)
+    .digest('base64url');
   assert.notEqual(await versionOf(visit()), before);
 });
 
@@ -408,7 +410,75 @@ test('ChatGPT and Claude saves invalidate only their own workspace and replays l
     const body = await snapshot.json();
     assert.equal(body.papers[0].abstract, description);
     assert.ok(!JSON.stringify(body).includes('Synthetic private text'));
+    const headers = { 'X-Research-If-Version': next };
+    const background = await visit(alice, '/api/state', { headers });
+    assert.equal(background.status, 200);
+    assert.deepEqual(await background.json(), body);
+    const differentUser = await visit(bob, '/api/state', { headers });
+    assert.equal(differentUser.status, 412);
+    assert.deepEqual(await differentUser.json(), { error: 'version_changed' });
     previous = next;
   }
   assert.equal(writes, 2);
+});
+
+test('background reads require a current test session, scope and the version of the exact returned row', async () => {
+  const { alice, visit, calls } = fixture();
+  const first = await versionOf(visit());
+  const read = (token: string) => visit(alice, '/api/state', { headers: { 'X-Research-If-Version': token } });
+  calls.length = 0;
+  const snapshot = await read(first);
+  assert.equal(snapshot.status, 200);
+  assert.equal(snapshot.headers.get(header), first);
+  assert.equal((await snapshot.json()).rev, 4);
+  assert.deepEqual(calls, ['identity', 'membership', 'full', 'worker']);
+  for (const change of [
+    () => {
+      alice.etag = randomUUID();
+    },
+    () => {
+      alice.role = 'viewer';
+    },
+  ]) {
+    const current = await versionOf(visit());
+    change();
+    calls.length = 0;
+    const stale = await read(current);
+    assert.equal(stale.status, 412);
+    assert.deepEqual(await stale.json(), { error: 'version_changed' });
+    assert.ok(!stale.headers.has(header));
+    assert.deepEqual(calls, ['identity', 'membership', 'full']);
+  }
+});
+
+test('conditional reads cannot change accounts, renew credentials, write, or run on another site', async () => {
+  const { alice, bob, visit, calls } = fixture();
+  const headers = { 'X-Research-If-Version': await versionOf(visit()) };
+  calls.length = 0;
+  for (const scope of [null, bob.scope]) {
+    const r = await visit(alice, '/api/state', { headers, scope });
+    assert.equal(r.status, 409);
+    assert.equal(r.headers.get('X-Research-Account-Changed'), '1');
+  }
+  const expired = await visit(alice, '/api/state', {
+    headers,
+    cookie: 'rw-access=expired; rw-refresh=refresh-fixture',
+  });
+  assert.equal(expired.status, 401);
+  assert.ok(!expired.headers.has('set-cookie'));
+  assert.ok(calls.every((c) => c === 'identity' || c === 'membership'));
+  calls.length = 0;
+  assert.equal((await visit(alice, '/api/state', { headers, method: 'POST' })).status, 405);
+  assert.equal((await visit(alice, '/api/state?other=1', { headers })).status, 400);
+  assert.equal(
+    (await visit(alice, '/api/state', { headers: { ...headers, Origin: 'https://another.example.invalid' } }))
+      .status,
+    403,
+  );
+  assert.equal((await visit(alice, '/api/state', { headers: { 'X-Research-If-Version': '' } })).status, 400);
+  assert.equal(
+    (await visit(alice, '/api/state', { origin: 'https://another.example.invalid', headers })).status,
+    404,
+  );
+  assert.deepEqual(calls, []);
 });

@@ -56,6 +56,8 @@ export function createHandler({
     const path = url.pathname;
     const consent = path === '/oauth/consent';
     const versionCheck = path === '/api/state-version';
+    const expectedVersion = path === '/api/state' ? request.headers.get('X-Research-If-Version') : null;
+    const backgroundRead = versionCheck || expectedVersion !== null;
     const versionEnabled = !authorizeOnly && onTestSite(env, url.origin);
     const cookies = new Map(
       (request.headers.get('cookie') || '')
@@ -113,11 +115,12 @@ export function createHandler({
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     try {
-      if (versionCheck) {
+      if (backgroundRead) {
         if (!versionEnabled) return finish(json({ error: 'Not found' }, 404));
         if (request.method !== 'GET')
           return finish(new Response(null, { status: 405, headers: { Allow: 'GET' } }));
-        if (url.search) return finish(json({ error: 'Invalid request' }, 400));
+        if (url.search || (expectedVersion !== null && !/^[\w-]{43}$/.test(expectedVersion)))
+          return finish(json({ error: 'Invalid request' }, 400));
         const origin = request.headers.get('Origin');
         const source = request.headers.get('Sec-Fetch-Site');
         if ((origin !== null && origin !== url.origin) || (source !== null && source !== 'same-origin'))
@@ -293,7 +296,7 @@ export function createHandler({
       let token = cookies.get('rw-access'),
         identity = token ? await auth('user', null, token) : null;
       // A background version read must never rotate cookies in another tab's session.
-      if (!versionCheck && !identity?.ok && cookies.get('rw-refresh')) {
+      if (!backgroundRead && !identity?.ok && cookies.get('rw-refresh')) {
         const refreshed = await auth('token?grant_type=refresh_token', {
           refresh_token: cookies.get('rw-refresh'),
         });
@@ -358,7 +361,7 @@ export function createHandler({
       const workspace = access.workspaceId;
       const writingDraftScope = createHash('sha256').update(workspace + ':' + userId).digest('base64url');
       const pageScope = request.headers.get('X-Research-Scope');
-      const requireScope = versionCheck || pageScope !== null || request.method === 'POST';
+      const requireScope = backgroundRead || pageScope !== null || request.method === 'POST';
       if (!authorizeOnly && requireScope && pageScope !== writingDraftScope) {
         const response = json({ error: 'החשבון השתנה. יש לפתוח את המרחב מחדש.' }, 409);
         response.headers.set('X-Research-Account-Changed', '1');
@@ -387,6 +390,11 @@ export function createHandler({
       const stateReady = path === '/' ? await bucket.hasWorkspaceState() : Boolean(initialState);
       if (!stateReady)
         return finish(json({ error: 'נתוני המרחב טרם הוכנו. אין צורך להעלות את הקבצים מחדש.' }, 503));
+      const snapshotVersion = versionEnabled && path === '/api/state' && request.method === 'GET' && pageScope
+        ? stateVersion(writingDraftScope, access.role, initialState?.etag) : null;
+      // Another save or role change between the two reads invalidates the probe.
+      if (expectedVersion !== null && snapshotVersion !== expectedVersion)
+        return finish(json({ error: 'version_changed' }, 412));
       const worker = (await loadWorker()).default;
       let response = await worker.fetch(request, {
         BUCKET: bucket,
@@ -394,11 +402,7 @@ export function createHandler({
         INITIAL_WORKSPACE_STATE: initialState ?? undefined,
         Q0_ACCOUNT_REF: approvalAccount,
       });
-      if (versionEnabled && path === '/api/state' && request.method === 'GET' && pageScope && response.ok) {
-        // A second query could pair this snapshot with a later write.
-        const version = stateVersion(writingDraftScope, access.role, initialState?.etag);
-        if (version) response.headers.set('X-Research-State-Version', version);
-      }
+      if (snapshotVersion && response.ok) response.headers.set('X-Research-State-Version', snapshotVersion);
       if (path === '/' && response.ok) {
         const account = `<details class="studio-account" data-private-workspace data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
         const html = (await response.text()).replace('<!-- signed-in-account -->', () => account);

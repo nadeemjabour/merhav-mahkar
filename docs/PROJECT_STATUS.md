@@ -1,14 +1,22 @@
 # Project status · Research Workspace
 
+**19 December 2026 · [PR #38](https://github.com/nadeemjabour/merhav-mahkar/pull/38) merged, [RT2](RT2.md) local only**
+
+[main at 58f335c](https://github.com/nadeemjabour/merhav-mahkar/commit/58f335c50e6ffe32171008efcd1e4494637942b8) has the same tree as the tested PR head. The designated Vercel test project retained the same deployment and all 48 inputs. No deployment was found for the merge commit. The hosted site still requires manual refresh.
+
+Under [ADR-043](DECISION_REGISTER.md#adr-043), the [test browser monitor](../app/workspace-monitor.ts) checks a scoped version while visible and online. The [handler](../api/workspace.mts) rechecks access and the requested version before returning a changed snapshot. A pending copy stays in memory. Displayed state and drafts stay untouched during checks. See [test results, limits and recovery](RT2.md#verification).
+
+RT2 has no remote publication, hosted data access, migration or deployment. The next decision concerns RT3, which would refresh affected views when safe. Any publication or deployment needs separate authorization.
+
+## Earlier checkpoints
+
 **19 December 2026 · [RT1 read-only change detection](RT1.md)**
 
-Implemented locally on the verified RT0 tree for Nadeem's test environment under [ADR-042](DECISION_REGISTER.md#adr-042). The [web handler](../api/workspace.mts) pairs an authorized snapshot with a version and checks for changes through a [single-column read](../server/supabase-bucket.mts). Open tabs still need a manual refresh. RT1 is absent from the hosted build and GitHub main.
+Implemented locally on the verified RT0 tree for Nadeem's test environment under [ADR-042](DECISION_REGISTER.md#adr-042). The [web handler](../api/workspace.mts) pairs an authorized snapshot with a version and checks for changes through a [single-column read](../server/supabase-bucket.mts). Open tabs still need a manual refresh. At that checkpoint RT1 was absent from the hosted build and GitHub main.
 
 On Linux, Node 22.17.0 and 24.22.3 each passed 263 tests, including 11 new [server checks](../test-state-version.mts), and 13 separate intercepted Chromium tests. Both MCP client identities and two browser sessions were exercised with synthetic storage. Hosted checks covered the designated test deployment manifest, Supabase metadata and the authenticated query plan only. No research data was accessed there. No migration, merge, publication or deployment. See [commands, limits and recovery](RT1.md#verification).
 
-The next decision is whether to authorize [RT2](MASTER_PLAN.md#synchronization). A deployment requires its own approval. Older next steps below are historical.
-
-## Earlier checkpoints
+RT2 was authorized separately after this checkpoint.
 
 **19 December 2026 · [RT0 local consolidation](RT0.md)**
 

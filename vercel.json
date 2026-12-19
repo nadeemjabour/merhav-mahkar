@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/rt2-background-checks": false,
       "codex/rt1-change-detection": false,
       "codex/stage-password-recovery": false,
       "codex/task-design": false,
