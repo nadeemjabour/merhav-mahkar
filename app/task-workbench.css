@@ -144,7 +144,7 @@ html[dir=ltr] #body .task-workspace .task-tools .task-search input {
   display:grid; grid-column:1/-1; grid-template-columns:2fr 1fr 1fr; gap:.8rem;
   border-block-start:1px solid var(--line); padding-block:.95rem;
 }
-.task-filter-bar label { display:grid; gap:.28rem; margin:0; min-width:0; color:var(--secondary); font-size:.86rem; font-weight:600 }
+.task-filter-bar :is(label,.task-study-filter) { display:grid; gap:.28rem; margin:0; min-width:0; color:var(--secondary); font-size:.86rem; font-weight:600 }
 #body .task-filter-bar select {
   min-width:0; width:100%; min-height:2.55rem; background:var(--paper); color:var(--text);
   font-size:.925rem; border:1px solid var(--aurora-border); padding-inline:.72rem; border-radius:.7rem;
@@ -633,7 +633,7 @@ html body .task-workbench:where(.task-workspace) .task-orbit .task-focus-card:is
   .task-assignee > span { width:1.7rem; height:1.7rem }
   .task-assignee,.task-priority-mark,.task-when { font-size:.85rem }
   .task-toolbar .task-filter-bar:not([hidden]) { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .task-filter-bar label:first-child { grid-column:1/-1 }
+  .task-filter-bar .task-study-filter { grid-column:1/-1 }
 }
 @container tasks (max-width:43rem) {
   #body .task-workbench-head h2 { gap:.4rem; font-size:1.55rem }

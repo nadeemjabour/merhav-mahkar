@@ -1,5 +1,12 @@
 # Change history
 
+## 19 December 2026 · Aurora navigation, study selection and contrast · local
+
+- Made publication, activity and backup direct links in [the sidebar](app/workspace-core.ts). Placed utilities at the bottom, with their panels opening above them. Retained pinning and mobile keyboard navigation.
+- Added [search by study name or code](app/study-picker.ts) to the sidebar, library, task views, timeline and task form. Reused the existing scoped choices, selection handlers and draft recovery.
+- Aligned [library indexes and search fields](app/agenda-library.css). Added a shared selection mark and stronger contrast across [view controls](app/agenda-research.css) and [sign-in methods](server/auth-page.mts). Preserved animation controls and reduced motion.
+- Extended the offline [design](tests/browser/agenda-design.mts) and [login](tests/browser/email-link.mts) checks. See [project status](docs/PROJECT_STATUS.md) for coverage and release boundaries.
+
 ## 19 December 2026 · Primary Aurora and RT3 compatibility
 
 - Preserved primary login, email-link, consent, scoped membership and assistant checks in [the hosted handler](api/workspace.mts), [email flow](server/email-link.mts), [primary profile](server/primary-profile.mts) and [MCP adapter](server/mcp-database.mts). Allowed the [version monitor](app/workspace-monitor.ts) on the designated primary origin.

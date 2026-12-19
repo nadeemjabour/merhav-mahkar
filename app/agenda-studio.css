@@ -112,20 +112,27 @@ html[data-theme] #workspace-sidebar .sidebar-brandmark {
 #workspace-sidebar .sidebar-brandmark svg ellipse:nth-child(2) { fill:var(--calendar-accent); }
 #workspace-sidebar .sidebar-brand h2 { font-size:1.18rem; }
 html[data-theme] #workspace-sidebar #nav { gap:.35rem; }
-html[data-theme] body #workspace-sidebar :is(#nav,#workspace-secondary-nav) button {
+html[data-theme] body #workspace-sidebar #nav button {
   border-radius:.85rem; color:var(--aurora-muted);
 }
-html[data-theme] body #workspace-sidebar :is(#nav,#workspace-secondary-nav) button[aria-current=page] {
+html[data-theme] body #workspace-sidebar #nav button[aria-current=page] {
   background:var(--aurora-accent); color:var(--aurora-onAccent);
   border-color:transparent; box-shadow:var(--calendar-depth);
+  background-image:linear-gradient(currentColor,currentColor);
+  background-repeat:no-repeat; background-size:3px 1.1rem; background-position:right 4px center;
 }
-html[data-theme] body #workspace-sidebar :is(#nav,#workspace-secondary-nav) button[aria-current=page] .nav-category-icon {
+html[data-theme][dir=ltr] body #workspace-sidebar #nav button[aria-current=page] {
+  background-position:left 4px center;
+}
+html[data-theme] body #workspace-sidebar #nav button[aria-current=page] .nav-category-icon {
   color:inherit;
 }
 html[data-theme] body #workspace-sidebar #workspace-project:not(:empty) {
   background:var(--calendar-shelf); border-color:var(--aurora-border); border-radius:.9rem;
 }
-#workspace-sidebar #workspace-project select { border-color:var(--aurora-border); }
+html[data-theme] body #workspace-sidebar #nav button:focus-visible {
+  outline:3px solid var(--aurora-focus); outline-offset:1px;
+}
 #workspace-sidebar :is(.workspace-sidebar-tools,.workspace-sidebar-footer) { border-color:var(--aurora-border); }
 @media (max-width:850px) {
   body[data-calendar-design] #app { padding-block-start:.8rem; }

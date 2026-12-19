@@ -14,6 +14,8 @@ test('local renderer preserves M04 composition and includes the agenda, dashboar
     const readAsset = (name) => fs.readFileSync(path.join(app, name), 'utf8');
     const scalableType = require('../app/scalable-type.cjs');
     const addedAssets = [
+        readAsset('study-picker.js') + '\n',
+        '<style id="study-picker">\n' + scalableType(readAsset('study-picker.css')) + '\n</style>\n',
         readAsset('task-agenda.js') + '\n',
         '<style id="task-agenda">\n' + scalableType(readAsset('task-agenda.css')) + '\n</style>\n',
         readAsset('qualitative-categories.js') + '\n',

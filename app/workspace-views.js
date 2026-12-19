@@ -35,9 +35,10 @@ function renderWorkspaceProject(slot = $('#workspace-project')) {
         return;
     }
     if (view === 'chat') {
-        slot.innerHTML = `<label class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select onchange="openResearchChat(this.value)">
+        slot.innerHTML = `<div class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select hidden onchange="openResearchChat(this.value)">
       <option value="">${uiText('כל המאמרים')}</option>
-      ${S.papers.map((p) => `<option value="${esc(p.id)}" ${p.id === chatPaperId ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>`;
+      ${S.papers.map((p) => `<option value="${esc(p.id)}" ${p.id === chatPaperId ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>
+      ${studyPickerButton('sidebar', S.papers.find(p => p.id === chatPaperId)?.title || uiText('כל המאמרים'))}</div>`;
         return;
     }
     const active = S.papers.filter((p) => !p.archived && !p.archivedAt);
@@ -51,9 +52,10 @@ function renderWorkspaceProject(slot = $('#workspace-project')) {
                 active[0];
     const choices = current && !active.includes(current) ? [current, ...active] : active;
     slot.innerHTML = current || (tasks && choices.length)
-        ? `<label class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select onchange="openPaper(this.value)">
+        ? `<div class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select hidden onchange="openPaper(this.value)">
       ${current ? '' : `<option value="" disabled selected>${esc(taskCopy().study)}</option>`}
-      ${choices.map((p) => `<option value="${esc(p.id)}" ${p === current ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>`
+      ${choices.map((p) => `<option value="${esc(p.id)}" ${p === current ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>
+      ${studyPickerButton('sidebar', String(current?.title || current?.code || taskCopy().study))}</div>`
         : '';
 }
 const schemas = {
@@ -496,6 +498,9 @@ edit = function (kind, id, initial = {}, fields) {
         help.className = 'muted';
         help.textContent = uiText('עיצוב Word: כותרת משנה מתחילה ב־## ורווח; הדגשה נכתבת בין **כוכביות כפולות**; לטבלה כתבו כל שורה כך: | עמודה ראשונה | עמודה שנייה |. כיתובים, ציטוטים ומקורות נשמרים כפי שהוזנו, ללא השלמת מידע.');
         form.append(help);
+    }
+    if (kind === 'tasks' && form.elements.paperId?.tagName === 'SELECT') {
+        attachTaskStudyPicker(form.elements.paperId);
     }
     if (form.elements.paperId) {
         form.elements.paperId.addEventListener('change', () => {

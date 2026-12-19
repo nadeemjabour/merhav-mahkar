@@ -74,6 +74,7 @@ const browser = [
     'views/dashboard',
     'task-priority',
     'views/sources',
+    'study-picker',
     'materials-library',
     'activity-calendar',
     'workspace-page',

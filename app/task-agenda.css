@@ -43,12 +43,10 @@ html[data-theme=dark] #body .agenda-panel {
 }
 .agenda-library-head { padding-inline:.4rem }
 #body .agenda-library h3 { font-size:1.45rem; font-weight:650 }
-.agenda-jump,.agenda-picker label { position:relative; flex:none; display:grid; place-items:center; margin:0 }
-#body .agenda-library .agenda-jump {
-  width:2.25rem; height:2.25rem; border-radius:50%; background:var(--shelf-item); color:var(--accent);
-}
-#body .agenda-jump select {
-  position:absolute; inset:0; width:100%; min-width:0; max-width:100%; height:100%; opacity:0; margin:0; cursor:pointer;
+.agenda-picker label { position:relative; flex:none; display:grid; place-items:center; margin:0 }
+.agenda-study-count {
+  color:var(--accent); background:var(--shelf-item); border-radius:2rem; padding:.18rem .64rem;
+  font-size:.84rem; font-weight:650; font-variant-numeric:tabular-nums;
 }
 .agenda-books {
   display:grid; gap:.55rem; min-width:0; max-height:clamp(23rem,59vh,45rem);
@@ -207,6 +205,7 @@ html[data-theme=dark] .agenda-card { background:color-mix(in srgb,var(--indicato
   #body .task-workspace[data-mode=agenda] .task-view-switch { flex:1 0 100%; gap:.15rem }
   #body .task-workspace[data-mode=agenda] .task-view-switch button { flex:1; padding:.62rem .1rem; font-size:.84rem }
   .agenda-library { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.74rem .56rem; padding:1rem }
+  .agenda-jump { grid-row:2; grid-column:1 / -1 }
   .agenda-library-head { justify-content:flex-start; gap:.5rem; padding-inline:.27rem 0 }
   #body .agenda-library h3 { font-size:1.2rem }
   #body .agenda-library button[data-agenda-study=""] { font-size:.88rem; padding:.5rem .7rem; gap:.46rem }
@@ -238,20 +237,20 @@ html[data-theme=dark] .agenda-card { background:color-mix(in srgb,var(--indicato
   #body .agenda-library button[data-agenda-study=""] { padding:.48rem .58rem; font-size:.82rem }
 }
 @container tasks (max-width:25rem) {
-  #body .task-workspace .task-view-switch { flex-wrap:wrap; gap:.18rem }
-  #body .task-workspace .task-view-switch button { min-width:0; font-size:.73rem; padding-inline:0 }
-  #body .task-workspace[data-mode=agenda] .task-view-switch button { font-size:.74rem }
-  .agenda-library-head { flex-wrap:wrap }
-  #body .agenda-library .agenda-jump { width:1.85rem; height:1.85rem }
-}
-@container tasks (max-width:22rem) {
   #body .task-workspace .task-view-switch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
   #body .task-workspace:not([data-task-scope=""]) .task-view-switch { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #body .task-workspace .task-view-switch button { min-width:0; font-size:.84rem; padding-inline:.1rem; min-height:2.75rem }
+  #body .task-workspace[data-mode=agenda] .task-view-switch button { font-size:.85rem; min-height:2.75rem }
+  .agenda-library-head { flex-wrap:wrap }
+  .agenda-study-count { display:none }
+}
+@container tasks (max-width:22rem) {
   #body .agenda-books button[data-agenda-study] { flex-basis:5rem }
   .agenda-main { padding:1.1rem .7rem }
 }
 @container tasks (max-width:16rem) {
   .agenda-library { grid-template-columns:minmax(0,1fr) }
+  .agenda-jump { grid-row:auto }
   #body .task-workspace .task-view-switch { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 @container agenda (max-width:37rem) {

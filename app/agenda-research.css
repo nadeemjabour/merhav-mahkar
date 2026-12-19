@@ -27,8 +27,7 @@ html body.dashboard-view #body .desk-reading-rows button::before {
 html body.dashboard-view #body .desk-reading-rows button [dir=auto] { font-size:.94rem; font-weight:620; }
 html body.dashboard-view #body .desk-reading-rows button:hover { background:var(--calendar-mist); }
 html body.dashboard-view #body .desk-reading-rows button[aria-current=true],
-body #body .chapter-writing-outline .chapter-writing-select[aria-current=true],
-body #body .spectral-steps .spectral-step[aria-current=step] {
+body #body .chapter-writing-outline .chapter-writing-select[aria-current=true] {
   background:var(--aurora-surface); color:var(--aurora-accentDeep);
   box-shadow:var(--calendar-depth); border-color:var(--calendar-edge);
 }
@@ -65,18 +64,38 @@ body #body .workspace-project-hero :is(.workspace-back,.workspace-project-action
   color:var(--aurora-accentDeep); border-color:var(--aurora-border);
 }
 body #body .workspace-project-actions button:not(.primary) { background:var(--calendar-mist); border-radius:.8rem; }
-body #body :is(.workspace-project-tabs,.analysis-track-switch,.activity-view-switch,.task-view-switch) {
-  border:1px solid var(--aurora-border); border-radius:1.04rem; box-shadow:var(--aurora-shadow);
-  background:var(--aurora-surface); padding:.3rem; gap:.22rem;
+/* Use the same selection mark on navigation, view switches and reading tabs. */
+html[data-theme] body[data-calendar-design] #app :is(
+  .workspace-project-tabs,.analysis-track-switch,.activity-view-switch,.task-view-switch,
+  .materials-navigation nav,.source-reading-tabs,.gantt-mode,.chat-rail-modes,
+  .gallery-switch,.analysis-result-tabs,.statistics-studio-steps,.analysis-planner .steps
+) {
+  background:var(--aurora-high); padding:.3rem; gap:.24rem;
+  border:1px solid var(--aurora-controlBorder); border-radius:1.04rem; box-shadow:none;
+  & > button {
+    background:transparent; color:var(--aurora-ink); border:1px solid transparent;
+    border-radius:.74rem; font-weight:620; box-shadow:none;
+  }
+  & > button:where(:not(:disabled)):hover { background:var(--aurora-surface); color:var(--aurora-accentDeep); }
+  & > button:is(.active,[aria-pressed=true],[aria-current=page],[aria-current=step]) {
+    background:linear-gradient(currentColor,currentColor) center bottom 3px / 1.1rem 2px no-repeat var(--aurora-accent);
+    color:var(--aurora-onAccent); border-color:transparent;
+    box-shadow:none; font-weight:700;
+  }
+  & > button :is(svg,small) { color:inherit; }
+  & > button:focus-visible { outline:3px solid var(--aurora-focus); outline-offset:1px; }
 }
-body #body :is(.workspace-project-tabs,.analysis-track-switch,.activity-view-switch,.task-view-switch) button {
-  border-radius:.76rem; border:1px solid transparent; color:var(--aurora-muted); font-weight:610;
+html[data-theme] body #app .agenda-periods [data-agenda-period] {
+  background:var(--aurora-low); color:var(--aurora-accentDeep); border-color:var(--aurora-controlBorder);
 }
-body #body :is(.workspace-project-tabs,.analysis-track-switch,.activity-view-switch,.task-view-switch) button:hover {
-  background:var(--aurora-low);
+html[data-theme] body #app .agenda-periods [data-agenda-period]:hover { background:var(--aurora-high); }
+html[data-theme] body #app :is(.source-status-filters button,.agenda-periods [data-agenda-period])[aria-pressed=true] {
+  background:linear-gradient(currentColor,currentColor) center bottom 3px / 1.1rem 2px no-repeat var(--aurora-accent);
+  color:var(--aurora-onAccent); border-color:transparent;
 }
-body #body :is(.workspace-project-tabs,.analysis-track-switch,.activity-view-switch,.task-view-switch) button:is(.active,[aria-pressed=true],[aria-current=page]) {
-  background:var(--aurora-tint); color:var(--aurora-accentDeep); border-color:transparent; box-shadow:none;
+@media (forced-colors:active) {
+  html body #app button:is(.active,[aria-pressed=true],[aria-current=page],[aria-current=step]),
+  html body #workspace-sidebar #nav [aria-current=page] { text-decoration:underline; }
 }
 body #body .research-overview-continue {
   background:var(--calendar-night); border-radius:var(--calendar-radius); box-shadow:var(--aurora-shadow);
@@ -107,6 +126,13 @@ body #body .spectral-analysis .spectral-journey {
   padding:1.1rem; border:1px solid var(--aurora-border);
 }
 body #body .spectral-analysis .spectral-step { border:1px solid transparent; border-radius:.85rem; }
+body #body .spectral-analysis .spectral-step[aria-current=step] {
+  background:var(--aurora-accent); color:var(--aurora-onAccent); border-inline-start:4px solid currentColor;
+}
+body #body .spectral-step[aria-current=step] small { color:inherit; }
+body #body .spectral-step[aria-current=step] .spectral-step-marker {
+  background:var(--aurora-onAccent); color:var(--aurora-accent); border-color:transparent;
+}
 body #body .spectral-analysis .spectral-specimen { border:0; border-radius:var(--calendar-radius); }
 body #body .spectral-analysis .prism-scene { background:var(--calendar-night); }
 body #body :is(.qualitative-summary,.qualitative-original,.analysis-planner .heading,.interview-source) {

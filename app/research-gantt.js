@@ -188,7 +188,12 @@ const ganttView = (() => {
         }).join('');
         return `
       <div class="gantt-toolbar"><div class="gantt-controls">
-        ${!scope ? `<label class="gantt-study-filter"><span class="task-sr">${ganttText('כל המחקרים')}</span><select aria-label="${ganttText('כל המחקרים')}" data-gantt-study><option value="">${ganttText('כל המחקרים')}</option>${papers.map(p => `<option value="${esc(p.id)}" ${p.id === selected ? 'selected' : ''}>${esc([p.code, p.title].filter(Boolean).join(' — '))}</option>`).join('')}</select></label>` : ''}
+        ${!scope ? `<div class="gantt-study-filter">
+          <select hidden data-gantt-study><option value="">${ganttText('כל המחקרים')}</option>
+            ${papers.map(p => `<option value="${esc(p.id)}" ${p.id === selected ? 'selected' : ''}>${esc([p.code, p.title].filter(Boolean).join(' — '))}</option>`).join('')}
+          </select>
+          ${studyPickerButton('timeline', papers.find(p => p.id === selected)?.title || ganttText('כל המחקרים'))}
+        </div>` : ''}
         <div class="gantt-mode" role="group" aria-label="${ganttText('תצוגת ציר הזמן')}">${['week', 'month'].map(choice => `<button type="button" data-gantt-mode="${choice}" aria-pressed="${mode === choice}">${ganttText(choice === 'week' ? 'שבועי' : 'חודשי')}</button>`).join('')}</div>
       </div>
       <div class="gantt-period"><div class="gantt-period-navigation">
@@ -242,7 +247,7 @@ const ganttView = (() => {
                 return;
             }
             state.study = target.value;
-            redraw('[data-gantt-study]');
+            redraw('[data-study-trigger=timeline]');
         });
         root.addEventListener('click', event => {
             const button = event.target.closest('button');

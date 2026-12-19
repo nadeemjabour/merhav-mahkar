@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createHandler } from '../../api/workspace.mjs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { checkTabContrast } from './tab-contrast.mts';
 const { chromium }: typeof import('playwright') = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_TEST_MODULE || 'playwright',
 );
@@ -134,8 +135,14 @@ test('calendar styling keeps every workspace usable in both directions and theme
   const screens: [string, string][] = [
     ["go('dashboard')", '.desk-reading-rows'],
     ["go('tasks')", '.agenda-panel'],
+    ...['cards','board','deck','focus','timeline'].map((mode): [string,string] => [
+      "document.querySelector('[data-task-mode="+mode+"]').click()",
+      '.task-workspace[data-mode='+mode+']',
+    ]),
     ["openPaper('p0')", '.research-overview-header'],
-    ["openPaper('p0','chapters')", '.workspace-project-hero'],
+    ...['chapters','tasks','notes','files','submissions'].map((tab): [string,string] => [
+      "openPaper('p0','"+tab+"')", '[data-paper-tab='+tab+'][aria-current=page]',
+    ]),
     ["openChapterWriting('p0','c0')", '.chapter-writing-workspace'],
     ["go('files')", '.file-cabinet'],
     ["go('tools')", '.instrument-studio'],
@@ -147,12 +154,13 @@ test('calendar styling keeps every workspace usable in both directions and theme
       '[data-qual-' + step + ']',
     ]),
     ["go('opportunities')", '.publication-workspace'],
-    ["go('activity')", '.activity-log'],
+    ["go('activity');changeActivityView('timeline')", '.activity-log'],
+    ["changeActivityView('calendar')", '.activity-calendar-workspace'],
     ['openResearchChat()', '.conversation-workspace'],
     ["go('settings')", '.archive-center'],
     ["go('sources')", '.evidence-library'],
   ];
-  let inspected = 0;
+  let inspected = 0, controls = 0, minimum = 21;
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const lang of ['he', 'ar', 'en'])
@@ -181,6 +189,9 @@ test('calendar styling keeps every workspace usable in both directions and theme
           );
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
           assert.ok(overflow <= 1, label + ' overflows by ' + overflow);
+          const contrast = await checkTabContrast(page,label);
+          controls += contrast.count;
+          minimum = Math.min(contrast.min,minimum);
           inspected++;
         }
         const rail = page.locator('#workspace-sidebar');
@@ -189,9 +200,41 @@ test('calendar styling keeps every workspace usable in both directions and theme
           const menu = page.locator('#workspace-nav-toggle');
           await menu.click();
           assert.equal(await menu.getAttribute('aria-expanded'), 'true');
-          await page.keyboard.press('Escape');
-          assert.equal(await menu.getAttribute('aria-expanded'), 'false');
         }
+        assert.equal(await rail.locator('#nav button:visible').count(),8);
+        const shortcuts = rail.locator('.workspace-sidebar-footer .studio-icon:visible');
+        assert.equal(await shortcuts.count(),6);
+        const positions = await shortcuts.evaluateAll(items => items.map(item=>item.getBoundingClientRect().top));
+        assert.ok(Math.max(...positions)-Math.min(...positions) < 2, 'one bottom row of shortcuts');
+        const launcher = rail.locator('[data-study-trigger=sidebar]');
+        await launcher.click();
+        await page.keyboard.press('Escape');
+        assert.ok(await launcher.evaluate(n=>n===document.activeElement));
+        const type = rail.locator('.studio-font summary');
+        await type.click();
+        const typePanel = await rail.locator('.studio-type').boundingBox();
+        assert.ok(typePanel && typePanel.x >= 0 && typePanel.x + typePanel.width <= width+1 &&
+          typePanel.y >= 0 && typePanel.y + typePanel.height <= (await type.boundingBox())!.y);
+        await type.click();
+        if (width === 390) {
+          await page.keyboard.press('Escape');
+          assert.equal(await page.locator('#workspace-nav-toggle').getAttribute('aria-expanded'), 'false');
+        }
+        const library = page.locator('[data-study-trigger=library]');
+        await library.click();
+        const query = page.locator('#study-picker input');
+        await query.fill('no such title');
+        assert.ok(await page.locator('#study-picker [role=status]').isVisible());
+        await query.fill('cOLLaBorAtive');
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+        assert.equal(await page.locator('[data-library-study]').inputValue(),'p4');
+        await page.locator('[data-library-tab=files]').click();
+        assert.equal(await page.locator('[data-library-study]').inputValue(),'p4');
+        await page.locator('[data-library-tab=sources]').click();
+        await library.click();
+        await page.locator('#study-picker .study-results button').first().click();
+        assert.equal(await page.locator('[data-library-study]').inputValue(),'');
         const search = page.locator('[data-source-query]');
         await search.fill('Together');
         assert.equal(await page.locator('[data-source-id]').count(), 1);
@@ -222,11 +265,17 @@ test('calendar styling keeps every workspace usable in both directions and theme
         assert.deepEqual(issues, []);
       }
   }
-  t.diagnostic(inspected + ' view checks with local fixtures');
+  t.diagnostic(inspected + ' views, '+controls+' controls, minimum text ratio '+minimum.toFixed(2));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('#workspace-rail-pin').click();
   assert.equal(await page.locator('#workspace-sidebar').getAttribute('data-pinned'), null);
   await page.locator('#workspace-rail-pin').click();
+  await page.setViewportSize({width:1031,height:768});
+  assert.ok(await page.locator('#workspace-sidebar').evaluate(rail =>
+    rail.scrollWidth <= rail.clientWidth + 1 && Array.from(rail.querySelectorAll('h2,.nav-category-label'))
+      .every(el => el.scrollWidth <= el.clientWidth + 1)
+  ), 'English sidebar labels fit at a narrow desktop width');
+  await page.setViewportSize({width:1440,height:900});
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate("go('sources')");
   const motion = page.locator('[data-source-motion]');
@@ -246,6 +295,60 @@ test('calendar styling keeps every workspace usable in both directions and theme
     await page.locator('[data-agenda-day][aria-pressed=true]').getAttribute('data-agenda-day'),
     selected,
   );
+  const longName = 'مشروع بحث · מחקר משותף · <example> ' + 'a'.repeat(110);
+  await page.evaluate("S.papers.push({id:'long',code:'TEST-574',title:"+JSON.stringify(longName)+"});renderBody()");
+  await page.setViewportSize({width:360,height:640});
+  const jump = page.locator('[data-study-trigger=agenda]');
+  await jump.click();
+  assert.equal(await page.evaluate('workspaceCanRefresh()'),false);
+  const query = page.locator('#study-picker input');
+  await query.fill('test-574');
+  const result = page.locator('#study-picker .study-results button:visible');
+  assert.equal(await result.count(),1);
+  assert.equal(await result.locator('span > bdi').innerText(),longName);
+  assert.ok(await result.evaluate(n => {
+    const r = n.getBoundingClientRect();
+    return r.left >= 0 && r.right <= innerWidth && n.scrollWidth <= n.clientWidth+1;
+  }));
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-agenda-jump]').inputValue(),'long');
+  assert.equal(await page.locator('[data-agenda-day][aria-pressed=true]').getAttribute('data-agenda-day'),selected);
+  assert.ok(await jump.evaluate(n=>n===document.activeElement));
+  await page.locator('[data-task-mode=cards]').click();
+  await page.locator('[data-task-action=filters]').click();
+  for (const location of ['filters','timeline']) {
+    if (location === 'timeline') await page.locator('[data-task-mode=timeline]').click();
+    const trigger = page.locator('[data-study-trigger='+location+']');
+    await trigger.click();
+    await query.fill('מאמר02');
+    await page.keyboard.press('Enter');
+    assert.equal(await trigger.locator('bdi').innerText(),titles[1]);
+  }
+  await page.evaluate("edit('tasks',null,{paperId:'p1'})");
+  const editorStudy = page.locator('[data-study-trigger=editor]');
+  await editorStudy.click();
+  await query.fill('TEST-574');
+  await page.keyboard.press('Escape');
+  assert.ok(await editorStudy.evaluate(n=>n===document.activeElement));
+  assert.equal(await page.locator('#editor [name=paperId]').inputValue(),'p1');
+  // Closing the editor flushes its normal local draft. Capture only this synthetic
+  // request and keep the guard against record saves and all other POSTs.
+  const drafts: string[] = [];
+  await page.route(origin+'/api/draft', route => {
+    drafts.push(route.request().postDataJSON().draft.data.paperId);
+    return route.fulfill({json:data});
+  });
+  await editorStudy.click();
+  await query.fill('TEST-574');
+  await page.keyboard.press('Enter');
+  assert.equal(await editorStudy.locator('bdi').textContent(),longName);
+  assert.equal(await page.locator('#editor [name=paperId]').inputValue(),'long');
+  const flushed = page.waitForResponse(origin+'/api/draft');
+  await page.evaluate("document.querySelector('#modal').close()");
+  await flushed;
+  assert.deepEqual(drafts,['long']);
+  await page.unroute(origin+'/api/draft');
+  await page.setViewportSize({width:1440,height:900});
   await page.evaluate("edit('papers','p0')");
   const draft = page.locator('#editor textarea[name=abstract]');
   await draft.fill('Unsaved example');

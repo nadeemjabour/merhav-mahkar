@@ -296,3 +296,9 @@ Acceptance requires local Chromium checks with synthetic records in HE, AR and E
 The primary project still uses its original, single approved workspace. It lacks the private workspace resolution RPCs used by the test environment. Keep the deployed, explicit primary access path. Require a prebound verified account, one current RLS membership and a matching site. The MCP path and OAuth consent also require the existing restricted membership function. Never claim a site on login or retry a failed assignment through another lookup. Use the existing separate RPC path on the test site.
 
 The public repository must omit owner and workspace identifiers, their binding digests, private Vercel configuration, application data and recovery archives. For public source, supply the four server constants from private configuration. Reject incomplete primary settings before a Vercel build can replace the existing release. Verify the public copy against the private package in isolation. Keep the site, database and GitHub main unchanged during publication.
+
+## ADR-047 · Direct navigation and study selection
+
+The requested local refinement exposes publication, activity and backup as direct destinations. Keep the utility icons below the navigation, with the existing pin and mobile drawer. Use the same searchable study chooser in Tasks, the library and the sidebar. Keep the options, scope and change handlers owned by each view. Search runs in memory and the open dialog defers RT3 updates. Use Aurora surfaces and a distinct selection mark on tabs across the site.
+
+Acceptance requires synthetic data, three languages, both themes, desktop and phone widths, long mixed-direction names, keyboard selection and cancellation, stable dates, and checks for tab contrast and overflow. Keep animations and reduced motion. No publishing, deployment, migration or data changes.

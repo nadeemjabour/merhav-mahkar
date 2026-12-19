@@ -311,8 +311,10 @@ function sorted<T extends { title?: string; name?: string; due?: string; date?: 
     );
 }
 menus.library = '▧  ספריית המחקר';
-const workspaceNavigation = ['dashboard', 'tasks', 'library', 'statistics', 'chat'];
-const workspaceSecondaryNavigation = ['opportunities', 'activity', 'settings'];
+const workspaceNavigation = [
+  'dashboard', 'tasks', 'library', 'statistics', 'chat',
+  'opportunities', 'activity', 'settings',
+];
 let hostedStatisticsView: HostedStatistics | undefined;
 
 function selectWorkspaceArea(key: string) {
@@ -353,13 +355,6 @@ function render() {
     .filter((key) => menus[key])
     .map((key) => workspaceNavigationButton(key, inLibrary))
     .join('');
-  const secondary = $('#workspace-secondary-nav');
-  if (secondary) {
-    secondary.innerHTML = workspaceSecondaryNavigation
-      .map((key) => workspaceNavigationButton(key, false))
-      .join('');
-    $('#workspace-more').open = false;
-  }
   $('#title').textContent = paperId
     ? S.papers.find((paper) => paper.id === paperId)?.title!
     : uiText(menus[view].slice(3));

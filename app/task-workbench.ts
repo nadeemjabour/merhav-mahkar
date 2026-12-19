@@ -415,7 +415,10 @@ function taskFilters(state: TaskViewState, scope: string, matches: number) {
       </label>` : ''}
   </div>
   <div id="task-filter-options" class="task-filter-bar" ${state.filtersOpen ? '' : 'hidden'}>
-    ${field('study',copy.project,`<option value="">${copy.study}</option>`+taskStudyOptions(scope || study))}
+    <div class="task-study-filter"><span>${copy.project}</span>
+      <select hidden data-task-field="study"><option value="">${copy.study}</option>${taskStudyOptions(scope || study)}</select>
+      ${studyPickerButton('filters', S.papers.find(p => p.id === (scope || study))?.title || copy.study)}
+    </div>
     ${field('range',uiText('טווח משימות'),taskOptions(taskRanges,range))}
     ${field('priority',copy.priority,`<option value="">${uiText('כל העדיפויות')}</option>`+taskOptions(priority,selectedPriority))}
   </div>

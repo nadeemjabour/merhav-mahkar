@@ -11,7 +11,7 @@ function materialsLibraryHash(section: string, study = '') {
 
 function openMaterialsLibrary(studyId = '') {
   go('sources', studyId);
-  document.querySelector<HTMLElement>('[data-library-study]')?.focus({preventScroll:true});
+  document.querySelector<HTMLElement>('[data-study-trigger=library]')?.focus({preventScroll:true});
 }
 
 function openMaterialsSection(section: string) {
@@ -23,7 +23,7 @@ function openMaterialsSection(section: string) {
 function selectMaterialsStudy(id: string) {
   if (id === libraryStudyId || !materialsLibrarySections.includes(view)) return;
   go(view, id);
-  document.querySelector<HTMLElement>('[data-library-study]')?.focus({preventScroll:true});
+  document.querySelector<HTMLElement>('[data-study-trigger=library]')?.focus({preventScroll:true});
 }
 
 function renderMaterialsNavigation(section: string) {
@@ -32,13 +32,13 @@ function renderMaterialsNavigation(section: string) {
       ${materialsLibrarySections.map(key => `<button type="button" data-library-tab="${key}" ${key === section ? 'aria-current="page"' : ''}
         onclick="openMaterialsSection(this.dataset.libraryTab)">${workspaceIcon(key)} <span>${esc(uiText(menus[key].slice(3)))}</span></button>`).join('')}
     </nav>
-    <label>
-      <span>${esc(uiText('מחקר'))}</span>
-      <select data-library-study onchange="selectMaterialsStudy(this.value)">
+    <div class="library-study">
+      <select hidden data-library-study onchange="selectMaterialsStudy(this.value)">
         <option value="">${esc(uiText('כל המחקרים'))}</option>
         ${S.papers.map(paper => `<option value="${esc(paper.id)}" ${String(paper.id) === libraryStudyId ? 'selected' : ''}>${esc(paper.title)}</option>`).join('')}
       </select>
-    </label>
+      ${studyPickerButton('library', S.papers.find(p => p.id === libraryStudyId)?.title || uiText('כל המחקרים'))}
+    </div>
   </div>`;
 }
 
