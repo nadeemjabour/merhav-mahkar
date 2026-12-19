@@ -308,3 +308,9 @@ Acceptance requires synthetic data, three languages, both themes, desktop and ph
 The owner requested more visual emphasis after the local ADR-047 review. Distinguish the navigation from the document with an indigo rail, use a larger contrasting marker and a raised active tab, and pair study and reading sections with icons where space allows. Preserve the existing page structure, typography preferences, form behavior, motion preferences and the quiet reading surface.
 
 Review against the previous local revision `d925479` using identical synthetic content. Check inactive, active, hover and keyboard states, both themes, Hebrew, Arabic, English and narrow layouts. Require at least 4.5 to 1 for tab text and 3 to 1 for the selected surface against its group. Keep the work local.
+
+## ADR-049 · Study context and surface contrast
+
+The owner requested a complete follow-up on navigation, study selection, tasks, library and workspace contrast. Start from main a80838e. Retain eight direct destinations and six bottom shortcuts, existing artwork, motion and pause behavior. Name the current study in the agenda switcher. Keep the full title in the searchable dialog and use a distinct selection mark. Share higher-contrast view controls and tinted card boundaries across the signed-in workspace. Preserve the existing form, research, permission and synchronization contracts.
+
+Check the local build with synthetic fixtures only. Require keyboard selection and cancellation, date retention, no horizontal clipping in either direction, 4.5 to 1 text contrast and 3 to 1 selected surface contrast for view controls. Check light and dark, HE/AR/EN, desktop and mobile. Compare the resulting screens to the same main fixtures before publication. No release, migration or live-data changes.

@@ -49,7 +49,8 @@ html body.dashboard-view #body :is(.research-progress-overall,.research-progress
   border-radius:1.1rem; border:1px solid var(--aurora-border); box-shadow:none;
 }
 html body.dashboard-view #body .research-progress-overall { background:var(--calendar-shelf); }
-html body.dashboard-view #body .research-progress-card { background:var(--aurora-surface); }
+html body.dashboard-view #body :is(.research-progress-card,.metric-tile) { background:var(--calendar-card); }
+html body.dashboard-view #body .research-progress-card h3 { color:var(--aurora-accentDeep); }
 html body.dashboard-view #body .research-progress-bar { border-radius:1rem; overflow:hidden; }
 html body.dashboard-view #body .research-progress .research-progress-action { border-radius:.78rem; }
 
@@ -64,6 +65,13 @@ body #body .workspace-project-hero :is(.workspace-back,.workspace-project-action
   color:var(--aurora-accentDeep); border-color:var(--aurora-border);
 }
 body #body .workspace-project-actions button:not(.primary) { background:var(--calendar-mist); border-radius:.8rem; }
+body #body .agenda-panel {
+  --shelf:var(--calendar-shelf);
+  --night:var(--calendar-ribbon);
+}
+body #body .agenda-card {
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--indicator) 42%,transparent),0 5px 12px -9px #1a23694d;
+}
 body #body .agenda-library button[data-agenda-study][aria-pressed=true] {
   border-color:var(--calendar-edge); box-shadow:var(--calendar-active-row);
 }
@@ -81,23 +89,23 @@ html[data-theme] body[data-calendar-design] #app :is(
   .materials-navigation nav,.source-reading-tabs,.gantt-mode,.chat-rail-modes,
   .gallery-switch,.analysis-result-tabs,.statistics-studio-steps,.analysis-planner .steps
 ) {
-  background:var(--calendar-tab-rail); padding:.32rem; gap:.3rem;
-  border:1px solid var(--calendar-edge); border-radius:1.08rem; box-shadow:inset 0 1px 3px #16276610;
+  background:var(--calendar-tab-rail); padding:.32rem; gap:.3rem; color:#f3f6ff;
+  border:1px solid #515e94; border-radius:1.08rem; box-shadow:var(--calendar-depth);
   & > button {
-    background:var(--calendar-tab-face); color:var(--aurora-ink); border:1px solid transparent;
+    background:var(--calendar-tab-face); color:#f3f6ff; border:1px solid transparent;
     border-radius:.75rem; font-weight:660; box-shadow:none;
   }
   & > button:where(:not(:disabled)):hover {
-    background:var(--aurora-surface); color:var(--aurora-accentDeep); border-color:var(--calendar-edge);
+    background:#4c5892; color:white; border-color:#b6c8ff;
   }
   & > button:is(.active,[aria-pressed=true],[aria-current=page],[aria-current=step]) {
-    background:var(--calendar-selected);
-    color:var(--aurora-onAccent); border-color:transparent;
+    background:var(--calendar-tab-active);
+    color:#191f55; border-color:transparent;
     box-shadow:var(--calendar-depth); font-weight:760;
   }
   & > button :is(svg,small) { color:inherit; }
   & > button svg { flex:none; stroke-width:1.9; }
-  & > button:focus-visible { outline:3px solid var(--aurora-focus); outline-offset:1px; }
+  & > button:focus-visible { outline:3px solid #fff; outline-offset:1px; }
 }
 html[data-theme] body #app .agenda-periods [data-agenda-period] {
   background:var(--aurora-low); color:var(--aurora-accentDeep); border-color:var(--aurora-controlBorder);
@@ -118,8 +126,8 @@ body #body .research-overview-continue .research-overview-cta {
   color:#323969; background:#f5f5ff; border:1px solid white; border-radius:.8rem; box-shadow:none;
 }
 body #body .research-overview-continue :is(.research-overview-excerpt,.research-overview-kicker) { color:#eceeff; }
+body #body :is(.research-overview-context .panel,.research-overview-layout .panel,.archive-card,.chapter-card) { background:var(--calendar-card); }
 body #body .research-overview-context .panel:first-child { background:var(--calendar-shelf); }
-body #body .chapter-card { background:linear-gradient(165deg,var(--aurora-low),var(--aurora-surface) 57%); }
 body #body .chapter-card .chapter-number { color:var(--aurora-accentDeep); }
 body #body :is(.chapter-writing-grid,.chapter-grid,.research-overview-layout) { gap:var(--calendar-gap); }
 body #body :is(.chapter-writing-surface,.chapter-writing-workspace .chapter-writing-heading) {
@@ -154,7 +162,7 @@ body #body :is(.qualitative-summary,.qualitative-original,.analysis-planner .hea
 }
 body #body .spectral-analysis :is(.qualitative-section,.interview-card,.qualitative-item,.analysis-planner .controls,
   .statistics-studio,.analysis-saved,.analysis-planner .orbit) {
-  border-color:var(--aurora-border); background-color:var(--aurora-surface);
+  border-color:var(--aurora-border); background:var(--calendar-card);
   border-radius:1.12rem; box-shadow:var(--aurora-shadow);
 }
 body #body .spectral-analysis :is(.qualitative-section h3,.spectral-journey h3,.interview-source summary) {
@@ -196,7 +204,6 @@ body #body .archive-center .archive-primary {
   border-radius:.84rem; box-shadow:var(--calendar-depth);
 }
 body #body :is(.chat-library-list,.archive-inventory) { border-radius:1rem; }
-body #body .archive-card { background-color:var(--aurora-surface); }
 body #body .archive-center .archive-inventory > * { background:var(--aurora-low); border-color:var(--aurora-border); }
 body #app .workspace-page-banner { border-color:var(--aurora-border); border-radius:var(--calendar-radius); }
 

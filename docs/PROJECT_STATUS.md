@@ -1,5 +1,13 @@
 # Project status · Research Workspace
 
+**19 December 2026 · Local Aurora surface review**
+
+[ADR-049](DECISION_REGISTER.md#adr-049--study-context-and-surface-contrast) is implemented in `bb9c977` on `codex/aurora-surface-review` from GitHub main `a80838e`. The [task agenda](../app/task-agenda.ts) shows the current study. The [chooser](../app/study-picker.css) retains full result titles. The compact trigger uses up to two lines. The [navigation and cards](../app/agenda-studio.css), [library](../app/agenda-library.css) and [view switches](../app/agenda-research.css) share higher contrast surfaces. The existing eight destinations, six footer shortcuts, animation settings and form handlers remain in place.
+
+Linux with Node 24.22.3 passed `npm run compile`, `npm run build`, `npm run typecheck` and `npm run verify` (284 passed). Headless Chromium with local synthetic data passed 23 tests across `tests/browser/agenda-design.mts`, `email-link.mts` and `state-version.mts` using Node's test runner and type stripping. The first run found low separation of dark inactive tabs in the task cards view. After lightening them the [contrast checks](../tests/browser/tab-contrast.mts) passed across 360 views and 3,522 controls. The minimum measured text ratio was 5.14 to 1 using base colors for gradients. Separate local checks exercised long titles and reset at 360, 1031 and 1440 px in HE/AR/EN and both themes. A local gallery compares 15 fixture views against a fresh build of main.
+
+Review the local gallery before publication. No Windows runner, physical device or signed-in remote session was used. No push, merge, deployment, migration or live data access.
+
 **19 December 2026 · Local Aurora emphasis review**
 
 [ADR-048](DECISION_REGISTER.md#adr-048--stronger-aurora-selection-and-navigation) builds on local revision `d925479` on `codex/sidebar-task-picker`. The [rail and palette](../app/agenda-studio.css), [library](../app/agenda-library.css), [view switches](../app/agenda-research.css) and [login selector](../server/auth-page.mts) distinguish current selections by fill and shape. Study and reading tabs include decorative icons at wider sizes. The first run identified two checks that depend on the original Aurora login color. The final build retains that color and enlarges the active marker. Authentication, data access and release gates are unchanged.
