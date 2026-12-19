@@ -1,0 +1,89 @@
+/* Keep each view's original field as the source of options and change events. */
+html body :is(#app,#workspace-sidebar,#editor) select[hidden]:has(+ .study-trigger),
+#study-picker [hidden] { display:none !important; }
+html body :is(#app,#workspace-sidebar,#editor) button.study-trigger {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.6rem;
+  min-inline-size:0; inline-size:100%; min-block-size:2.8rem; padding:.54rem .75rem; margin:0;
+  background:var(--aurora-surface); color:var(--aurora-accentDeep);
+  border:1px solid var(--aurora-controlBorder); border-radius:.82rem; box-shadow:none;
+  font-size:.93rem; font-weight:620; line-height:1.35; text-align:start; white-space:normal;
+}
+html body :is(#app,#workspace-sidebar,#editor) button.study-trigger:hover {
+  background:var(--aurora-tint); border-color:var(--aurora-accent);
+}
+html body #workspace-project .workspace-project {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:.35rem;
+}
+html body #workspace-sidebar #workspace-project button.study-trigger {
+  gap:.36rem; padding:.44rem .5rem; font-size:.88rem;
+}
+.study-trigger bdi {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  overflow:hidden; overflow-wrap:anywhere;
+}
+html body :is(#app,#workspace-sidebar,#editor) button.study-trigger svg,
+#study-picker svg { inline-size:1.12rem; block-size:1.12rem; flex:none; color:inherit; }
+html body :is(#app,#workspace-sidebar,#editor) button.study-trigger:focus-visible,
+html body #study-picker :is(button:focus-visible,label:focus-within) {
+  outline:3px solid var(--aurora-focus); outline-offset:2px;
+}
+html body dialog#study-picker[open] {
+  display:grid; grid-template-rows:auto minmax(0,1fr);
+  inset:0; margin:auto; padding:0; box-sizing:border-box; overflow:hidden;
+  inline-size:min(35rem,94vw); min-inline-size:0; max-inline-size:94vw;
+  block-size:auto; max-block-size:min(39rem,90dvh); border-radius:1.28rem;
+  background:var(--aurora-surface); color:var(--aurora-ink);
+  border:1px solid var(--aurora-border); box-shadow:0 22px 90px -18px #131b4a59;
+}
+#study-picker::backdrop { background:#141c42a1; }
+#study-picker .study-picker-head {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.72rem;
+  padding:1rem 1.2rem; background:var(--aurora-low); border-block-end:1px solid var(--aurora-border);
+}
+#study-picker .study-picker-head h2 { margin:0; font-size:1.28rem; color:inherit; }
+#study-picker .study-picker-head button {
+  display:grid; place-items:center; min-width:0; width:2.5rem; height:2.5rem; margin:0; padding:0;
+  color:var(--aurora-accentDeep); background:var(--aurora-surface); border:1px solid var(--aurora-border);
+  border-radius:50%; box-shadow:none;
+}
+#study-picker .study-picker-head label {
+  display:flex; grid-column:1/-1; gap:.6rem; align-items:center; margin:0; padding:0 .8rem;
+  border:1px solid var(--aurora-controlBorder); border-radius:.85rem;
+  color:var(--aurora-muted); background:var(--aurora-surface);
+}
+html[data-theme] body #study-picker .study-picker-head input[type=search] {
+  min-width:0; flex:1; min-height:2.8rem; margin:0; padding:0;
+  color:var(--aurora-ink); background:transparent; font-size:1rem;
+  border:0; outline:none; box-shadow:none;
+}
+/* The visible focus ring belongs on the compound search field. */
+html[data-theme] body #study-picker input:focus-visible { outline:none !important; }
+#study-picker input:placeholder-shown { direction:inherit; }
+#study-picker input::placeholder { color:var(--aurora-muted); opacity:1; }
+#study-picker .study-results {
+  display:grid; align-content:start; gap:.26rem; padding:.7rem;
+  min-block-size:0; overflow:auto; overscroll-behavior:contain; scroll-padding:.7rem;
+}
+#study-picker .study-results button {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.82rem; align-items:center;
+  min-inline-size:0; padding:.75rem; text-align:start; white-space:normal; margin:0;
+  background:transparent; color:inherit; border:1px solid transparent; box-shadow:none;
+  border-radius:.92rem; font-size:1rem; font-weight:600; line-height:1.45; overflow-wrap:anywhere;
+}
+#study-picker .study-results small {
+  display:block; color:var(--aurora-muted); font-size:.83rem; margin-block-end:.16rem;
+}
+#study-picker .study-picker-head button:hover,
+#study-picker .study-results button:hover { background:var(--aurora-low); border-color:var(--aurora-controlBorder); }
+#study-picker .study-results button[aria-pressed=true] {
+  background:var(--aurora-tint); border-color:var(--aurora-accent); color:var(--aurora-accentDeep);
+}
+#study-picker .study-cover {
+  display:grid; place-items:center; inline-size:2.25rem; block-size:2.85rem;
+  background:linear-gradient(90deg,#16163a42 8%,#ffffff40 9%,transparent 14%),
+    repeating-radial-gradient(circle at 100% 100%,transparent 0 6px,#ffffff22 7px 8px),var(--cover,#5753ab);
+  border-radius:.18rem .42rem .42rem .18rem; color:white; box-shadow:0 2px 3px #22244532;
+}
+#study-picker button:nth-child(3n+2) .study-cover { --cover:#346a8d; }
+#study-picker button:nth-child(3n) .study-cover { --cover:#905072; }
+#study-picker p { margin:0; padding:1rem 1.25rem 2rem; text-align:center; color:var(--aurora-muted); }

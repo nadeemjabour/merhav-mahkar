@@ -30,26 +30,25 @@
     color:var(--aurora-ink); background:var(--aurora-rail);
     border-color:var(--aurora-border); box-shadow:var(--aurora-shadow);
   }
-  html[data-theme] body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button[aria-current="page"] {
+  html[data-theme] body > aside.spectral-rail #nav button[aria-current="page"] {
     color:var(--aurora-accentDeep); background:var(--aurora-tint);
     border-color:var(--aurora-controlBorder); box-shadow:inset 3px 0 var(--aurora-accent);
   }
-  html[data-theme][dir="ltr"] body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button[aria-current="page"] {
+  html[data-theme][dir="ltr"] body > aside.spectral-rail #nav button[aria-current="page"] {
     box-shadow:inset -3px 0 var(--aurora-accent);
   }
-  html[data-theme] body > aside.spectral-rail :is(#nav,#workspace-secondary-nav) button:not([aria-current]):hover,
-  html[data-theme] body > aside.spectral-rail :is(#workspace-more > summary,#workspace-rail-pin,#workspace-logout):hover,
-  html[data-theme] body > aside.spectral-rail :is(#workspace-more[open] > summary,#workspace-rail-pin[aria-pressed="true"]) {
+  html[data-theme] body > aside.spectral-rail #nav button:not([aria-current]):hover,
+  html[data-theme] body > aside.spectral-rail :is(#workspace-rail-pin,#workspace-logout):hover,
+  html[data-theme] body > aside.spectral-rail #workspace-rail-pin[aria-pressed="true"] {
     color:var(--aurora-accentDeep); background:var(--aurora-tint);
   }
   html[data-theme] body > aside.spectral-rail #quickAdd.studio-icon {
     color:var(--aurora-onAccent); background:var(--aurora-accent); border-color:var(--aurora-accent);
   }
-  html[data-theme] body > aside.spectral-rail .workspace-project,
-  html[data-theme] body > aside.spectral-rail .workspace-project select {
+  html[data-theme] body > aside.spectral-rail .workspace-project {
     color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-controlBorder);
   }
-  html[data-theme] body > aside.spectral-rail .workspace-project label { color:var(--aurora-muted); }
+  html[data-theme] body > aside.spectral-rail .workspace-project > span { color:var(--aurora-muted); font-size:.84rem; }
   html[data-theme] body .workspace-header-actions :is(.studio-icon,.studio-type button),
   html[data-theme] body .workspace-header-actions details > :not(summary) {
     color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-controlBorder);

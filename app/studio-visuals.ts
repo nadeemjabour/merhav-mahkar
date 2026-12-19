@@ -55,7 +55,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!rail || !toggle || !main) return;
 
   const pin = document.querySelector('#workspace-rail-pin');
-  const more = document.querySelector<HTMLDetailsElement>('#workspace-more');
   const mobile = window.matchMedia('(max-width:850px)');
   const wide = window.matchMedia('(min-width:1031px)');
   const calendarRail = document.body?.dataset?.calendarDesign !== undefined
@@ -77,7 +76,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       rail.removeAttribute('role');
       rail.removeAttribute('aria-modal');
-      if (mobile.matches && more) more.open = false;
     }
     const label = labels[document.documentElement.lang.split('-')[0]] || labels.he;
     toggle.setAttribute('aria-label', label[Number(open)]);
@@ -114,9 +112,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (toggle.getAttribute('aria-expanded') === 'true') toggleWorkspaceMenu(toggle);
     toggle.focus({preventScroll:true});
   });
-  document.addEventListener('pointerdown', event => {
-    if (more?.open && !rail.contains(event.target as Node)) more.open = false;
-  });
   rail.addEventListener('click', event => {
     const destination = (event.target as Element).closest('[data-workspace-section],[data-statistics]');
     if (destination && (mobile.matches || event.detail === 0)) {
@@ -129,13 +124,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
   rail.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && more?.open) {
-      more.open = false;
-      more.querySelector('summary')!.focus();
-      event.stopPropagation();
-      event.preventDefault();
-      return;
-    }
     if (event.key !== 'Tab' || !mobile.matches || toggle.getAttribute('aria-expanded') !== 'true') return;
     const items = Array.from(rail.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],select:not([disabled]),summary'))
       .filter(item=>item.getClientRects().length);

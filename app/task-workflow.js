@@ -192,7 +192,7 @@ function bindTaskWorkspace(root) {
         }
         state[field] = target.value;
         renderBody();
-        refocus('[data-task-field="' + field + '"]');
+        refocus(field === 'study' ? '[data-study-trigger=filters]' : '[data-task-field="' + field + '"]');
     });
     root.addEventListener('click', event => {
         const control = event.target.closest('[data-task-mode],[data-task-action],[data-task-metric]');

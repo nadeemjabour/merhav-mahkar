@@ -88,7 +88,6 @@ interface Window {
   activityLimit?: number;
 }
 interface WorkspaceControls {
-  '#workspace-more': HTMLDetailsElement;
   '#fileform': HTMLFormElement & {elements: {file:HTMLInputElement; paperId: {value:string; onchange():void}; chapterId: HTMLSelectElement; category: HTMLSelectElement}};
   '#activity-form': HTMLFormElement;
   '#research-question': HTMLTextAreaElement;
@@ -159,7 +158,6 @@ type PlanningForm = HTMLFormElement & {elements: {
   question: HTMLTextAreaElement;
 }};
 interface WorkspaceControls {
-  '#workspace-more': HTMLDetailsElement;
   '#questionnaire-query': PlanningForm;
   '#analysis-wizard': PlanningForm;
 }

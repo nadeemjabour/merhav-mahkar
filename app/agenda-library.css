@@ -2,32 +2,30 @@
 body #app .materials-navigation {
   background:transparent; padding:0; border:0; box-shadow:none; gap:.8rem; margin-block-end:1.3rem;
 }
-body #app .materials-navigation nav {
-  background:var(--aurora-surface); border:1px solid var(--aurora-border); padding:.25rem;
-  border-radius:1.05rem; box-shadow:var(--aurora-shadow);
+body #app .materials-navigation nav button { padding:.52rem .95rem; font-size:.95rem; }
+@media (min-width:1100px) {
+  body #app .materials-navigation nav button { min-block-size:3rem; font-size:1rem; gap:.56rem; }
+  body #app .materials-navigation nav button svg {
+    inline-size:1.65rem; block-size:1.65rem; padding:.22rem; border-radius:.48rem;
+    background:color-mix(in srgb,currentColor 11%,transparent);
+  }
 }
-body #app .materials-navigation nav button {
-  padding:.52rem .95rem; border-radius:.78rem; font-size:.95rem; font-weight:600;
-  color:var(--aurora-muted);
-}
-body #app .materials-navigation nav button[aria-current=page] {
-  color:var(--aurora-accentDeep); background:var(--aurora-tint); border-color:transparent;
-}
-body #app .materials-navigation nav button:not([aria-current]):hover { background:var(--aurora-low); }
-body #app .materials-navigation label { gap:.75rem; font-weight:600; }
-body #app .materials-navigation label select {
-  border-color:var(--aurora-border); box-shadow:var(--aurora-shadow); border-radius:.9rem;
-  background-color:var(--aurora-surface); padding-inline:.9rem;
-}
+body #app .materials-navigation .study-trigger { box-shadow:var(--aurora-shadow); }
 body #body :is(.source-library-heading,.instrument-hero,.cab-topline) {
   background:transparent; border:0; box-shadow:none;
   padding:0; margin-block:0 1.25rem; min-block-size:0;
 }
 body #body :is(.evidence-columns,.instrument-library,.cab-columns) { gap:var(--calendar-gap); }
+/* Keep the index at the reading start, beside the research navigation. */
 @container orbital-library (min-width:49rem) {
-  body #body .evidence-columns,body #body .cab-columns {
-    grid-template-columns:minmax(0,1fr) clamp(20rem,33cqi,26rem);
+  body #body :is(.evidence-columns,.cab-columns) {
+    grid-template-columns:clamp(20rem,33cqi,26rem) minmax(0,1fr);
   }
+  body #body :is(.evidence-list,.cab-index) { grid-area:1 / 1; }
+}
+@container instrument-desk (min-width:49rem) {
+  body #body .instrument-library { grid-template-columns:clamp(20rem,33cqi,26rem) minmax(0,1fr); }
+  body #body .instrument-list { grid-area:1 / 1; }
 }
 body #body :is(.source-library-workspace,.instrument-studio,.file-cabinet) :is(.evidence-list,.instrument-list,.cab-index) {
   background:var(--calendar-shelf); box-shadow:none; border-radius:var(--calendar-radius);
@@ -48,6 +46,16 @@ body #body :is(.evidence-list,.cab-index,.instrument-list) :is(input,select) {
   background-color:var(--aurora-surface); border:1px solid var(--aurora-border);
   padding-inline:.8rem; min-block-size:2.7rem; border-radius:.8rem;
 }
+body #body .cab-index .cab-query input { padding-inline:2.45rem .8rem; }
+body #body .cab-index .cab-query:has(input:dir(ltr):not(:placeholder-shown)) { direction:ltr; }
+body #body .cab-index .cab-query:has(input:dir(rtl):not(:placeholder-shown)) { direction:rtl; }
+body #body .instrument-list .instrument-search {
+  border:1px solid var(--aurora-controlBorder); background:var(--aurora-surface); border-radius:.8rem;
+}
+html[data-theme] body #app #body .instrument-list .instrument-search input[type=search] {
+  min-block-size:2.6rem; padding:0; border:none; outline:none; box-shadow:none; background:transparent;
+}
+body #body .instrument-list .instrument-search:focus-within { outline:3px solid var(--aurora-focus); }
 body #body .evidence-list [data-source-query] {
   background-image:url("data:image/svg+xml,%3Csvg width='18' height='18' viewBox='0 0 24 24' stroke='%237779a5' stroke-width='1.9' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E");
   background-repeat:no-repeat; background-position:left .78rem center; padding-inline-start:2.45rem;
@@ -80,7 +88,7 @@ body #body :is(.source-library-workspace .evidence-item,.cab-index .cab-file,.in
 }
 body #body :is(.source-library-workspace .evidence-item,.cab-index .cab-file,.instrument-list .instrument-row):is([aria-current=true],[aria-pressed=true]) {
   border:1px solid var(--calendar-edge); background:var(--aurora-surface); color:var(--aurora-accentDeep);
-  box-shadow:var(--calendar-depth);
+  box-shadow:var(--calendar-active-row);
 }
 body #body .instrument-row[aria-current=true]::before { display:none; }
 body #body .source-library-workspace .evidence-item {
@@ -143,15 +151,9 @@ body #body :is(.source-preview-actions,.instrument-preview-actions) button {
 body #body :is(.source-preview-actions,.instrument-preview-actions) button:hover { background:#ffffff2a; }
 body #body :is(.source-art,.cab-art,.instrument-art) { background:transparent; box-shadow:none; border:0; }
 body #body .source-orbit-stage { background:radial-gradient(#c2d7fc4a .7px,transparent 1px) center / 12px 12px; }
-body #body .source-reading-tabs {
-  background:var(--aurora-surface); border:0; border-block-end:1px solid var(--aurora-border);
-  padding-inline:var(--calendar-inset); gap:1.35rem;
-}
+body #body .source-reading-tabs { margin:1rem var(--calendar-inset) 0; }
 body #body .source-reading-tabs button {
-  min-block-size:3.2rem; font-size:.96rem; font-weight:620; padding-inline:.48rem;
-}
-body #body .source-reading-tabs [aria-pressed=true] {
-  color:var(--aurora-accentDeep); border-block-end:3px solid var(--aurora-accent);
+  flex:1; min-block-size:2.75rem; font-size:.96rem; padding-inline:.45rem;
 }
 body #body .source-preview-notes { padding:1.35rem var(--calendar-inset) var(--calendar-inset); gap:1.15rem; }
 body #body .source-preview-notes dl { gap:1.05rem; }
@@ -167,9 +169,8 @@ body #body .source-association { background:var(--aurora-low); border:0; padding
 @media (max-width:700px) {
   body #app .materials-navigation nav button { flex:1; font-size:.84rem; padding-inline:.35rem; }
   body #app .materials-navigation nav { gap:.1rem; }
-  body #app .materials-navigation label select { flex:1; }
   body #body :is(.source-preview-head h3,.instrument-preview-head h3,.cab-detail-head .cab-name) { font-size:1.32rem; }
-  body #body .source-reading-tabs { gap:.5rem; }
+  body #body .source-reading-tabs { margin-inline:.65rem; }
   body #body .source-library-workspace .evidence-item { gap:.5rem; padding-inline:.5rem; }
   body #body .source-status-filters button { min-block-size:2.75rem; }
 }

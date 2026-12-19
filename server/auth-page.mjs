@@ -324,7 +324,9 @@ export function authPage({ pending = false, email = '', confirmed = false, entra
 @media screen {
   :root { --ink:#252e49; --primary:#5753ab; --focus:#46428f; --notice:#edf0ff; --notice-ink:#46428f; --edge:#c7cce2; --entry:#f5f7ff; }
   :root[data-theme=dark] { --ink:#f2f2ff; --primary:#c4bffe; --on-primary:#252443; --focus:#d4ceff; --notice:#343657; --notice-ink:#e5e4ff; --edge:#606489; --entry:#272d46; }
-  .login-methods button[aria-pressed=true] { color:var(--notice-ink); background:var(--notice); border-color:var(--primary); }
+  .login-methods { background:var(--notice); }
+  .login-methods button { color:var(--ink); }
+  .login-methods button[aria-pressed=true] { color:var(--on-primary); background:linear-gradient(currentColor,currentColor) center bottom 3px / 2rem 3px no-repeat var(--primary); border-color:transparent; box-shadow:0 3px 8px #221c642b; font-weight:750; }
   .actions .action,.login-methods,.login-methods button { border-radius:.85rem; }
 }` : ''}
 </style></head>

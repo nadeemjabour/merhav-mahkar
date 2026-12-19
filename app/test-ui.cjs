@@ -373,7 +373,10 @@ assert.equal(run('statisticsPlan().statisticsTest'), 'welch');
 run("setStatisticsWorkspacePlan('', 'p1'); view='analyses'; paperId=''; render()");
 assert.equal(run('statisticsDraft.paperId'), 'p1');
 const analysisNav = node('#nav').innerHTML;
-assert.equal((analysisNav.match(/<button /g) || []).length, 5);
+assert.equal((analysisNav.match(/<button /g) || []).length, 8);
+for (const area of ['opportunities', 'activity', 'settings']) {
+    assert.ok(analysisNav.includes('data-workspace-section="' + area + '"'));
+}
 assert.match(analysisNav, /data-statistics="true"[^>]*aria-current="page"/);
 assert.match(node('#body').innerHTML, /data-stage="plan"[\s\S]*data-spectral-stage="results"/);
 console.log('PASS: the unified analysis entry preserves files only for the same unchanged plan.');

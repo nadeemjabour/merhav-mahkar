@@ -1,5 +1,21 @@
 # Project status · Research Workspace
 
+**19 December 2026 · Local Aurora emphasis review**
+
+[ADR-048](DECISION_REGISTER.md#adr-048--stronger-aurora-selection-and-navigation) builds on local revision `d925479` on `codex/sidebar-task-picker`. The [rail and palette](../app/agenda-studio.css), [library](../app/agenda-library.css), [view switches](../app/agenda-research.css) and [login selector](../server/auth-page.mts) distinguish current selections by fill and shape. Study and reading tabs include decorative icons at wider sizes. The first run identified two checks that depend on the original Aurora login color. The final build retains that color and enlarges the active marker. Authentication, data access and release gates are unchanged.
+
+Local Linux with Node 24.22.3 and synthetic fixtures passed `npm run compile`, `npm run build`, `npm run typecheck` and `npm run verify` (284 tests). Headless Chromium passed [agenda design](../tests/browser/agenda-design.mts), [email link](../tests/browser/email-link.mts) and [state version](../tests/browser/state-version.mts). The matrix covered 30 views in three languages, two themes and two widths (390 and 1440 px). The minimum computed text contrast was 5.87 to 1 across the matrix of 3,462 enabled controls and visible rail utilities. Checks cover marker thickness, hover, icon activation and keyboard focus. Computed base colors approximate gradients. Physical devices, Windows and live sessions remain unverified.
+
+Review the local side-by-side examples before deciding on publication. No push, merge, deployment, migration or live data access.
+
+**19 December 2026 · Local Aurora navigation review**
+
+[ADR-047](DECISION_REGISTER.md#adr-047--direct-navigation-and-study-selection) covers the local changes on `codex/sidebar-task-picker` based on [6056033](https://github.com/nadeemjabour/merhav-mahkar/commit/6056033ad83192869ec1825e9c1c89f56231c7d6). The sidebar exposes eight destinations and groups the utility icons below them. [Study selection](../app/study-picker.ts) searches the options of the current view. The [library](../app/agenda-library.css) aligns its three indexes at the reading start. View switches, login methods and analysis stages use contrasting fills and selection marks. The existing screen-style gates, authorization, research calculations and storage remain unchanged.
+
+Local Linux checks used Node 24.22.3, headless Chromium and isolated synthetic data. Compilation, build, type checking and `npm run verify` passed, including 284 tests. The [browser design checks](../tests/browser/agenda-design.mts) covered 30 views at 390 and 1440 pixels in Hebrew, Arabic and English across both themes. The [contrast checks](../tests/browser/tab-contrast.mts) measure text and background colors on enabled controls and the selection mark. Extra checks cover long names, keyboard return, preserving dates, the task draft and a 1031-pixel English sidebar. The 12 email-link cases and nine RT3 scenarios also passed offline.
+
+These measurements use computed colors and base surfaces behind gradients. They do not certify every pixel or assistive technology. No physical phone, Windows, live user session or external MCP call was tested here. Review the local design before publishing. No push, merge, migration or deployment was performed.
+
 **19 December 2026 · [Primary release checkpoint](PRIMARY-RELEASE.md)**
 
 [PR #40](https://github.com/nadeemjabour/merhav-mahkar/pull/40) brought RT3 and the Aurora web styles to main at `a8540a3`. The primary site runs a separate build with the existing single-workspace authorization model. This branch preserves that code with private configuration externalized. The multi-user test environment retains its separate RPCs. The active deployment and GitHub main stay unchanged during this checkpoint.

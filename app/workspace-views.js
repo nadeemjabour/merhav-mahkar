@@ -9,6 +9,7 @@ function toggleWorkspaceMenu(button) {
 function workspaceIcon(key, fallback = '') {
     const shapes = {
         dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+        citation: 'M3 5h7v7q0 5-6 7l-1-3q4-1 4-4H3z M14 5h7v7q0 5-6 7l-1-3q4-1 4-4h-4z',
         papers: 'M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6',
         tasks: 'M5 3h14v18H5z M8 12l3 3 5-6',
         gantt: 'M5 4v16h15 M8 8h5 M11 12h8 M8 16h6',
@@ -35,9 +36,10 @@ function renderWorkspaceProject(slot = $('#workspace-project')) {
         return;
     }
     if (view === 'chat') {
-        slot.innerHTML = `<label class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select onchange="openResearchChat(this.value)">
+        slot.innerHTML = `<div class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select hidden onchange="openResearchChat(this.value)">
       <option value="">${uiText('כל המאמרים')}</option>
-      ${S.papers.map((p) => `<option value="${esc(p.id)}" ${p.id === chatPaperId ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>`;
+      ${S.papers.map((p) => `<option value="${esc(p.id)}" ${p.id === chatPaperId ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>
+      ${studyPickerButton('sidebar', S.papers.find(p => p.id === chatPaperId)?.title || uiText('כל המאמרים'))}</div>`;
         return;
     }
     const active = S.papers.filter((p) => !p.archived && !p.archivedAt);
@@ -51,9 +53,10 @@ function renderWorkspaceProject(slot = $('#workspace-project')) {
                 active[0];
     const choices = current && !active.includes(current) ? [current, ...active] : active;
     slot.innerHTML = current || (tasks && choices.length)
-        ? `<label class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select onchange="openPaper(this.value)">
+        ? `<div class="workspace-project"><span>${uiText('המחקר הפעיל')}</span><select hidden onchange="openPaper(this.value)">
       ${current ? '' : `<option value="" disabled selected>${esc(taskCopy().study)}</option>`}
-      ${choices.map((p) => `<option value="${esc(p.id)}" ${p === current ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>`
+      ${choices.map((p) => `<option value="${esc(p.id)}" ${p === current ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>
+      ${studyPickerButton('sidebar', String(current?.title || current?.code || taskCopy().study))}</div>`
         : '';
 }
 const schemas = {
@@ -496,6 +499,9 @@ edit = function (kind, id, initial = {}, fields) {
         help.className = 'muted';
         help.textContent = uiText('עיצוב Word: כותרת משנה מתחילה ב־## ורווח; הדגשה נכתבת בין **כוכביות כפולות**; לטבלה כתבו כל שורה כך: | עמודה ראשונה | עמודה שנייה |. כיתובים, ציטוטים ומקורות נשמרים כפי שהוזנו, ללא השלמת מידע.');
         form.append(help);
+    }
+    if (kind === 'tasks' && form.elements.paperId?.tagName === 'SELECT') {
+        attachTaskStudyPicker(form.elements.paperId);
     }
     if (form.elements.paperId) {
         form.elements.paperId.addEventListener('change', () => {

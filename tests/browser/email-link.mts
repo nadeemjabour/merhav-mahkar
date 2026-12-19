@@ -1,5 +1,6 @@
 // Optional offline suite. Run with Node 22.17+ and a local Playwright installation.
 import test from 'node:test';
+import { checkTabContrast } from './tab-contrast.mts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
@@ -67,7 +68,9 @@ for (const [lang, title] of Object.entries({
         assert.equal((await button.innerText()).trim(), title);
         for (const el of [pwd, forgot, signup]) assert.equal(await el.isVisible(), false);
         assert.equal(await pwd.isDisabled(), true);
+        assert.equal((await checkTabContrast(p, lang+' email link')).count, 2);
         await p.click('[data-method=password]');
+        assert.equal((await checkTabContrast(p, lang+' password')).count, 2);
         for (const el of [pwd, forgot, signup]) assert.equal(await el.isVisible(), true);
         await pwd.fill('synthetic-input');
         await p.click('[data-method=link]');

@@ -1,5 +1,18 @@
 # Change history
 
+## 19 December 2026 · Stronger Aurora selections · local
+
+- Separated navigation from page content with an [indigo rail](app/agenda-studio.css) and a light current page. Marked the selected study and library record at the reading start.
+- Gave [view switches](app/agenda-research.css) individually tinted tabs, a contrasting active bar and a keyboard outline. Added icons to [study](app/views/papers.ts) and [reading](app/views/sources.ts) tabs when space allows.
+- Extended [browser checks](tests/browser/tab-contrast.mts) for the active mark, sidebar caption and utility controls. [Project status](docs/PROJECT_STATUS.md) records coverage, limits and the local review step.
+
+## 19 December 2026 · Aurora navigation, study selection and contrast · local
+
+- Made publication, activity and backup direct links in [the sidebar](app/workspace-core.ts). Placed utilities at the bottom, with their panels opening above them. Retained pinning and mobile keyboard navigation.
+- Added [search by study name or code](app/study-picker.ts) to the sidebar, library, task views, timeline and task form. Reused the existing scoped choices, selection handlers and draft recovery.
+- Aligned [library indexes and search fields](app/agenda-library.css). Added a shared selection mark and stronger contrast across [view controls](app/agenda-research.css) and [sign-in methods](server/auth-page.mts). Preserved animation controls and reduced motion.
+- Extended the offline [design](tests/browser/agenda-design.mts) and [login](tests/browser/email-link.mts) checks. See [project status](docs/PROJECT_STATUS.md) for coverage and release boundaries.
+
 ## 19 December 2026 · Primary Aurora and RT3 compatibility
 
 - Preserved primary login, email-link, consent, scoped membership and assistant checks in [the hosted handler](api/workspace.mts), [email flow](server/email-link.mts), [primary profile](server/primary-profile.mts) and [MCP adapter](server/mcp-database.mts). Allowed the [version monitor](app/workspace-monitor.ts) on the designated primary origin.

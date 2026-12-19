@@ -87,10 +87,12 @@ const taskAgenda = (() => {
     return `<div class="agenda-library" role="group" aria-label="${t.studies}">
       <div class="agenda-library-head">
         <h3>${t.studies}</h3>
-        ${papers.length > 3 ? `<label class="agenda-jump">${taskIcon('down')}
-          <select aria-label="${t.jump}" data-agenda-jump><option value="">${t.total}</option>${taskStudyOptions(selected)}</select>
-        </label>` : ''}
+        <span class="agenda-study-count">${papers.length}</span>
       </div>
+      ${papers.length > 3 ? `<div class="agenda-jump">
+        <select hidden data-agenda-jump><option value="">${t.total}</option>${taskStudyOptions(selected)}</select>
+        ${studyPickerButton('agenda',t.jump)}
+      </div>` : ''}
       <button type="button" data-agenda-study="" aria-pressed="${!selected}">${taskIcon('list')}${t.total}</button>
       <div class="agenda-books">
         ${papers.map((paper,i)=>`<button type="button" data-agenda-study="${esc(paper.id)}" aria-pressed="${selected === paper.id}">
@@ -232,14 +234,14 @@ const taskAgenda = (() => {
       spread?.setAttribute('data-dealing','');
       active?.querySelector('.agenda-main')?.setAttribute('data-arriving','');
       const rail = active?.querySelector<HTMLElement>('.agenda-books');
-      if (scroll && rail && selector !== '[data-agenda-jump]') rail.scrollTop = scroll;
+      if (scroll && rail && selector !== '[data-study-trigger=agenda]') rail.scrollTop = scroll;
       active?.querySelector<HTMLElement>(selector)?.focus({preventScroll:true});
     }
     root.addEventListener('change',event=>{
       const target = event.target as HTMLInputElement;
       if (target.hasAttribute('data-agenda-jump')) {
         chooseStudy(target.value);
-        redraw('[data-agenda-jump]');
+        redraw('[data-study-trigger=agenda]');
       } else if (target.hasAttribute('data-agenda-jump-day') && validDay(target.value)) {
         state.agendaDay = target.value;
         state.agendaPeriod = 'day';
