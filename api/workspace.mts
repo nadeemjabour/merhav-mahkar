@@ -1,3 +1,5 @@
+import { primaryOrigin, primaryTarget, isPrimary, primaryMembership } from '../server/primary-profile.mjs';
+import { createMcpDatabase } from '../server/mcp-database.mjs';
 import { randomBytes, createHash } from 'node:crypto';
 import { privateAccess, uuidPattern } from '../server/mcp-resource.mjs';
 import { SupabaseBucket } from '../server/supabase-bucket.mjs';
@@ -14,6 +16,8 @@ import {
 } from '../server/mcp-consent.mjs';
 
 interface AuthData {
+  email_confirmed_at?: string;
+  is_anonymous?: boolean;
   access_token?: string;
   refresh_token?: string;
   expires_in?: number;
@@ -41,6 +45,7 @@ export function createHandler({
   authorizeOnly = false,
   discoverWorkspace = false,
 } = {}) {
+  let consentDatabase: ReturnType<typeof createMcpDatabase> | undefined;
   return async function handle(request: Request) {
     const url = new URL(request.url);
     // A Vercel document rewrite can pass the function destination as the request URL.
@@ -58,7 +63,12 @@ export function createHandler({
     const versionCheck = path === '/api/state-version';
     const expectedVersion = path === '/api/state' ? request.headers.get('X-Research-If-Version') : null;
     const backgroundRead = versionCheck || expectedVersion !== null;
-    const testWorkspace = !authorizeOnly && onTestSite(env, url.origin);
+    const primary = !authorizeOnly && isPrimary(env, url.origin);
+    const enhanced = primary || (!authorizeOnly && onTestSite(env, url.origin));
+    if (!authorizeOnly && (primaryTarget(env) || url.origin === primaryOrigin) && !primary) {
+      // Never forward a query string, recovery material or authorization to an alias.
+      return new Response(null, { status: 404, headers: { 'Cache-Control':'private, no-store' } });
+    }
     const cookies = new Map(
       (request.headers.get('cookie') || '')
         .split(';')
@@ -109,14 +119,14 @@ export function createHandler({
     const googleOnly = env.GOOGLE_SIGN_IN_ONLY === 'true';
     const allowRecovery = !googleOnly && !authorizeOnly && url.protocol === 'https:' &&
       env.APP_URL?.replace(/\/$/, '') === url.origin;
-    const allowEmailLink = allowRecovery && onTestSite(env, url.origin);
+    const allowEmailLink = allowRecovery && enhanced;
     const page = (options?: Parameters<typeof authPage>[0]) =>
-      new Response(authPage({ ...options, googleOnly, allowRecovery, allowEmailLink, calendarDesign: testWorkspace }), {
+      new Response(authPage({ ...options, googleOnly, allowRecovery, allowEmailLink, calendarDesign: enhanced }), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     try {
       if (backgroundRead) {
-        if (!testWorkspace) return finish(json({ error: 'Not found' }, 404));
+        if (!enhanced) return finish(json({ error: 'Not found' }, 404));
         if (request.method !== 'GET')
           return finish(new Response(null, { status: 405, headers: { Allow: 'GET' } }));
         if (url.search || (expectedVersion !== null && !/^[\w-]{43}$/.test(expectedVersion)))
@@ -151,7 +161,7 @@ export function createHandler({
       if (emailRoute) {
         if (!allowEmailLink) return finish(json({ error: 'service' }, 404));
         return finish(await signInByEmail({
-          request, url, key, fetcher, cookies, setCookies, setSession,
+          request, url, key, env, fetcher, cookies, setCookies, setSession,
           resume: () => takeConsentContinuation(cookies, setCookies, secure),
         }));
       }
@@ -321,13 +331,25 @@ export function createHandler({
         return finish(path === '/' ? page({ pending: true, email: identity.data.email })
           : json({ error: 'אין לחשבון זה הרשאה למרחב' }, 403));
       const client = new SupabaseBucket({ url: base, key, token: token!, fetcher });
-      const result = await client.request('/rest/v1/rpc/current_private_workspace', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_site: configuredWorkspace || null }),
-      });
-      if (!result.ok) return finish(json({ error: 'בדיקת ההרשאה נכשלה' }, 503));
-      const rows: unknown = await result.json();
+      let rows: unknown;
+      if (primary) {
+        const membership = await primaryMembership(client, env, configuredWorkspace!, identity.data);
+        rows = membership;
+        if (consent && membership.length === 1) {
+          consentDatabase ??= createMcpDatabase(env);
+          const allowed = await consentDatabase.resolveWorkspace(configuredWorkspace!, userId);
+          const verified = privateAccess(allowed, configuredWorkspace, userId, true);
+          rows = verified?.role === membership[0].role && verified?.workspaceId === configuredWorkspace
+            ? allowed : [];
+        }
+      } else {
+        const result = await client.request('/rest/v1/rpc/current_private_workspace', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_site: configuredWorkspace || null }),
+        });
+        if (!result.ok) return finish(json({ error: 'בדיקת ההרשאה נכשלה' }, 503));
+        rows = await result.json();
+      }
       if (!Array.isArray(rows) || rows.length > 1)
         return finish(json({ error: 'בדיקת ההרשאה נכשלה' }, 503));
       const access = privateAccess(rows, configuredWorkspace || undefined, userId, consent);
@@ -390,7 +412,7 @@ export function createHandler({
       const stateReady = path === '/' ? await bucket.hasWorkspaceState() : Boolean(initialState);
       if (!stateReady)
         return finish(json({ error: 'נתוני המרחב טרם הוכנו. אין צורך להעלות את הקבצים מחדש.' }, 503));
-      const snapshotVersion = testWorkspace && path === '/api/state' && request.method === 'GET' && pageScope
+      const snapshotVersion = enhanced && path === '/api/state' && request.method === 'GET' && pageScope
         ? stateVersion(writingDraftScope, access.role, initialState?.etag) : null;
       // Another save or role change between the two reads invalidates the probe.
       if (expectedVersion !== null && snapshotVersion !== expectedVersion)
@@ -407,7 +429,7 @@ export function createHandler({
       if (path === '/' && response.ok) {
         const account = `<details class="studio-account" data-private-workspace data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
         let html = (await response.text()).replace('<!-- signed-in-account -->', () => account);
-        if (testWorkspace && 'agendaStyle' in bundle && typeof bundle.agendaStyle === 'string') {
+        if (enhanced && 'agendaStyle' in bundle && typeof bundle.agendaStyle === 'string') {
           html = html.replace('<body>', () =>
             `<style id="agenda-studio" media="screen">${bundle.agendaStyle}</style><body data-calendar-design>`);
         }

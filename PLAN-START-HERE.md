@@ -1,5 +1,9 @@
 # Research Workspace plan and delivery
 
+**19 December 2026 · [Primary release and recovery](docs/PRIMARY-RELEASE.md)**. Read this checkpoint before deploying or resuming development. It supersedes the earlier review status below.
+
+## Earlier review
+
 **19 December 2026 · [Review the redesigned workspace](docs/AGENDA-STUDIO.md)**. The review branch `codex/rt3-aurora-workspace` includes RT3 and the calendar styling throughout the web interface. The main branch reference remains [PR #39](https://github.com/nadeemjabour/merhav-mahkar/pull/39). No release was made.
 
 [Master Plan v1.2](docs/MASTER_PLAN.md) defines the frozen feature scope, M00–M08 sequence, acceptance criteria and progressive TypeScript approach. The [approval record](APPROVALS.md) identifies the milestones authorized so far.

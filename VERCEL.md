@@ -4,16 +4,18 @@ Production: https://merhav-mahkar-wine.vercel.app/
 
 Automatic Vercel deployments from `main` are disabled until the project owner re-enables them in [vercel.json](vercel.json).
 
-The Vercel project must build with `node build-vercel.cjs`. The public output
+**Primary release** · Read [the compatibility and rollback instructions](docs/PRIMARY-RELEASE.md) first. The live primary package uses a private release wrapper. A fresh checkout lacks the four private profile values. The general enrollment instructions below apply to the separate multi-user model.
+
+A normal repository build uses `node build-vercel.cjs`. The public output
 directory is `public`; all application routes are handled by
 `api/workspace.mjs`. A successful upload of this repository without that build
 and route configuration produces a 404, because the original build targeted
 Cloudflare Workers.
 
-**Private access rollout** · Review [the enrollment, backup and release procedure](docs/PRIVATE-WORKSPACES.md) before any deployment. The private routes require the new database functions and a reviewed assignment. Unassigned accounts remain pending.
+**Multi-user private access rollout** · Review [the enrollment, backup and release procedure](docs/PRIVATE-WORKSPACES.md) before any deployment. The private routes require the new database functions and a reviewed assignment. Unassigned accounts remain pending.
 
 Configure the values in `.env.example` in Vercel. No service-role key is used.
-All Supabase database and Storage requests carry the signed-in user's token.
+Web requests to Supabase and Storage carry the signed-in user's token. MCP uses a dedicated restricted database role after OAuth verification.
 Supabase validates the user on every request; database policies additionally
 require a workspace membership. Session cookies are HttpOnly, Secure on HTTPS,
 SameSite=Lax, and responses are never cached. POST requests require the same
@@ -28,7 +30,7 @@ The app's active state is this runtime document, not the import snapshot tables.
 Private file bytes remain in `research-files`, scoped under the workspace ID.
 Seed the runtime state privately from the source backup; never commit it here.
 
-An administrator verifies the Supabase user UUID and enrolls a separate workspace.
+For multi-user sites, an administrator verifies the Supabase user UUID and enrolls a separate workspace.
 The legacy email claim is disabled. MCP also requires a workspace allowlist entry.
 Creating an account alone never grants access. Configure Supabase's Site URL and
 allowed redirect URL to the production host and `/auth/confirmed`, respectively.

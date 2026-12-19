@@ -1,5 +1,11 @@
 # Change history
 
+## 19 December 2026 · Primary Aurora and RT3 compatibility
+
+- Preserved primary login, email-link, consent, scoped membership and assistant checks in [the hosted handler](api/workspace.mts), [email flow](server/email-link.mts), [primary profile](server/primary-profile.mts) and [MCP adapter](server/mcp-database.mts). Allowed the [version monitor](app/workspace-monitor.ts) on the designated primary origin.
+- Separated private settings from public source and added [offline preflight](scripts/primary-preflight.cts) and [synthetic tests](test-primary-profile.mts). Registered generated JS, retained the existing test path and excluded this branch from Git deployments.
+- See [verification and outstanding checks](docs/PRIMARY-RELEASE.md). This publication contains no database change.
+
 ## 19 December 2026 · RT3 and Aurora review branch
 
 - Prepared `codex/rt3-aurora-workspace` from `21917f2` with the [RT3](docs/RT3.md) and [design](docs/AGENDA-STUDIO.md) changes. [Vercel configuration](vercel.json) disables Git deployments for the exact branch. The private backup and local gallery are excluded.

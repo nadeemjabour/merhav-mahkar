@@ -1,8 +1,9 @@
+import { isPrimary } from './primary-profile.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 
 const site = 'https://merhav-mahkar-nadeem-test.vercel.app';
 const providerOrigin = 'https://yfbtzjdpnmsiazrvdsqx.supabase.co';
-const issuer = providerOrigin + '/auth/v1';
+
 const project = 'prj_zcSVbwcYM7TAQV5fTt7P9DNysXjE';
 const bindingName = '__Host-rw-email-link';
 const path = '/auth/email-link';
@@ -38,6 +39,7 @@ export function isEmailLink(url: URL, method: string, cookies: Map<string, strin
 
 interface Session { id: string; access_token: string; refresh_token: string; expires_in: number }
 interface Context {
+  env: NodeJS.ProcessEnv;
   request: Request; url: URL; key: string; fetcher: typeof fetch;
   cookies: Map<string, string>; setCookies: string[];
   setSession: (session: Session) => void; resume: () => string;
@@ -45,6 +47,9 @@ interface Context {
 
 export async function signInByEmail(ctx: Context) {
   const {request, url, key, fetcher, cookies, setCookies} = ctx;
+  if (!onTestSite(ctx.env, url.origin) && !isPrimary(ctx.env, url.origin)) return fail('service', 404);
+  const site = url.origin;
+  const issuer = ctx.env.SUPABASE_URL + '/auth/v1';
   const binding = cookies.get(bindingName) || '';
   const provider = (route: string, body: object) => fetcher(issuer + '/' + route, {
     method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },

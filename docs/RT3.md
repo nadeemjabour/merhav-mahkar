@@ -2,7 +2,7 @@
 
 19 December 2026 · [Master plan](MASTER_PLAN.md#synchronization) · [Approval](../APPROVALS.md) · [ADR-044](DECISION_REGISTER.md#adr-044)
 
-**Review branch `codex/rt3-aurora-workspace`** · The designated Nadeem test configuration uses [RT2](RT2.md) to check for an external change. A researcher reading an overview can see an updated abstract without a page reload. Someone editing a chapter keeps the editor and its text. The hosted build has no RT3 code.
+**Historical review branch `codex/rt3-aurora-workspace`** · The designated Nadeem test configuration uses [RT2](RT2.md) to check for an external change. A researcher reading an overview can see an updated abstract without a page reload. Someone editing a chapter keeps the editor and its text. At the time of review the hosted build had no RT3 code. See the later [primary release](PRIMARY-RELEASE.md).
 
 ## Source and deployment
 

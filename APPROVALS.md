@@ -25,6 +25,7 @@ The owner approved the plan and requested implementation in stages. These decisi
 | RT3 | 19 December 2026 · The owner approved publication of RT2 to a branch without deployment and then RT3 only for Nadeem’s test configuration. Preserve existing data. No hosted changes, migration, merge or deployment. [Decision](docs/DECISION_REGISTER.md#adr-044) |
 | Aurora · calendar design | 19 December 2026 · The owner approved extending the task calendar style to the existing system, including the library. Local work for the Nadeem test configuration only. [Decision](docs/DECISION_REGISTER.md#adr-045) |
 | RT3 and Aurora review branch | 19 December 2026 · The owner approved uploading the two changes to a separate GitHub branch. No merge, deployment, migration or changes to existing research data. |
+| Primary Aurora and RT3 | 19 December 2026 · PR #40 was merged and the primary release was separately authorized with compatibility and rollback checks. Preserve that release on a separate GitHub branch. No further deployment, migration, merge, access expansion or RT4 work is included. |
 | Remaining M05 and M06–M08 | Planned. Each stage requires its own scope and approval. |
 
 See the [milestone index](PLAN-START-HERE.md) for the implementation records and the [project status](docs/PROJECT_STATUS.md) for outstanding checks.
