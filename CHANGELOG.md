@@ -1,5 +1,22 @@
 # Change history
 
+## 19 December 2026 · RT1 read-only change detection
+
+- Added a test-only version check and a matching response header on scoped snapshots. The check uses current account permissions and reads just one storage column.
+- Added [server checks](test-state-version.mts) for two accounts and both MCP clients, plus an [intercepted Chromium test](tests/browser/state-version.mts).
+- Recorded [verification and limits](docs/RT1.md) and updated the [master plan](docs/MASTER_PLAN.md#synchronization). No automatic polling, UI changes, migration or deployment.
+
+## 19 December 2026 · RT0 local checkpoint
+
+- Preserved the test site's email sign-in, existing password flow and recovery, both ChatGPT registration paths and Claude consent on the GitHub password-recovery baseline.
+- Registered the new TypeScript module and the email tests in the build. Kept browser checks separate so ordinary verification needs no browser installation.
+- Documented [how the local code matches the isolated test deployment](docs/RT0.md). [Master Plan v1.2](docs/MASTER_PLAN.md) records the proposed synchronization steps. This checkpoint includes no automatic refresh, database change or release.
+
+## 18 December 2026 · ChatGPT test connector transition
+
+- Added an optional second callback for one existing ChatGPT OAuth client. Each approval follows the exact callback that opened the form.
+- Covered approval, denial, previous consent, wrong destinations, account checks and Claude separation. See [test status](docs/PROJECT_STATUS.md).
+
 ## 17 December 2026 · Email password recovery
 
 - Added a localized recovery link to email sign-in. Request and open the newest email in the same browser, choose a password and sign in normally.

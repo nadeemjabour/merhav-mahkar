@@ -1,4 +1,6 @@
-# Decision register — v1.1
+# Decision register — v1.2
+
+[RT0](RT0.md) preserves [the additional callback](#adr-039) and [email sign-in](#adr-040) under the [local consolidation decision](#adr-041). [RT1](RT1.md) adds the [read-only version check](#adr-042).
 
 M00–M04 integrated in `9bdcc8a`. M04.1 was integrated through PRs #28 and #29. The [M04.2 follow-up](milestones/M04.2/README.md#follow-up-results) awaits review. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
 Sources: E00 current request; E01 conversation; E02 recovered governance; E03 original Prompt 3.1. See [evidence](EVIDENCE_REGISTER.md).
@@ -228,3 +230,35 @@ The owner approved the animated task calendar with the existing workspace sideba
 Offer self-service recovery through the configured Supabase Auth project. Match the HTTPS app origin, bind the email link to a browser with PKCE, strip callback parameters before showing the new password form, and exchange the code only on explicit submission. Discard the temporary session and require normal sign-in after a change. Email ownership never creates a workspace assignment or MCP grant. Do not change database policies, existing accounts, Google-only sign-in or live site configuration.
 
 Acceptance requires a generic email response, safe rejection of mismatched, missing and reused credentials, localized forms in both directions and themes, and an isolated end-to-end check with fictional credentials. Compare staging data before and after release. The mailbox owner chooses any real new password privately.
+
+## ADR-039
+
+**18 December 2026 · Preserve the previous ChatGPT registration during a test connector change**
+
+The replacement ChatGPT connection uses a different callback on the same provider. Keep the original URI. Support one optional, exact second URI on the same public ChatGPT client during the transition. Require an exact provider and callback match on the consent form and its result. The resource, issuer, per-user checks, token permissions, and Claude registration stay unchanged.
+
+Accept only after isolated tests cover both callbacks, denial, previous approval, one-character mismatches, and switching targets during consent. Check the separate test host and compare research and access records before and after. The hosted change is limited to the test project. A real authenticated read requires the researcher's private connection.
+
+## ADR-040
+
+**19 December 2026 · Retain passwordless sign-in on the designated test host**
+
+Preserve the existing email link implementation alongside password recovery. The request origin and configured application must match the test site, the authentication provider must match its issuer, and any supplied project ID must match the test project. Disable this option in Google-only and local authorization modes. Keep existing-user-only requests, a 15-minute HttpOnly browser binding, PKCE, a clean redirect, private workspace verification and explicit MCP consent. Preserve the three languages and both reading directions.
+
+## ADR-041
+
+**19 December 2026 · RT0 local consolidation only**
+
+Start from verified GitHub main at `c9a1c645414ddb17e24e270faec376fa4603d6a0`. Preserve the test deployment's two OAuth modules and three sign-in modules together with their TypeScript sources and tests. Keep deployment-specific packaging separate from the normal build. Do not change deployment controls, storage, research data or provider configuration.
+
+Acceptance requires accounting for all 48 test deployment inputs, checking the Worker and public assets against the local build, reviewing any compiler differences, passing the repository checks and intercepted browser tests, and rehearsing offline restoration. Record the plan and evidence. This decision authorizes local preservation only. Automatic refresh, remote publication, migrations, merges and deployments require separate approval.
+
+## ADR-042
+
+**19 December 2026 · RT1 read-only change detection for the designated test environment**
+
+Build locally on the verified RT0 tree. Use the existing test-host and provider guard. Require a verified browser session, current private membership and the scope of the page that issued the request. Query only the version of the authenticated workspace's state object with the user's RLS-bound client. Never accept a workspace selector or send research data with this check.
+
+Expose a stable comparison value bound to the page scope, current role and storage version. Pair each successful scoped test snapshot with the value from the same read to avoid missing a concurrent save. The snapshot revision is embedded in JSON and some writes leave it unchanged. Omit it from this inexpensive check. Keep existing conditional writes unchanged.
+
+Acceptance requires stable and changing versions, separation of simultaneous users, detection of an intervening write, membership revalidation, fail-closed errors and proof that checks avoid the full state and Worker. Exercise the MCP handler with both client identities and isolated synthetic storage. Do not rotate the session on a probe. Verify only metadata and query planning on the designated test project. No polling, UI changes, provider changes, migrations, publication, merges or deployments.

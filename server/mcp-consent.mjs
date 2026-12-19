@@ -1,7 +1,7 @@
 // Generated from server/mcp-consent.mts by npm run compile.
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { escapeHtml } from './auth-page.mjs';
-import { isMcpScope, mcpConfig } from './mcp-resource.mjs';
+import { chatgptCallbackPattern, isMcpScope, mcpConfig } from './mcp-resource.mjs';
 const consentPath = '/oauth/consent';
 const loginCookie = 'rw-mcp-login';
 const noncePattern = /^[a-f0-9]{64}$/;
@@ -11,6 +11,13 @@ export function mcpConsentConfig(env, origin) {
     const config = mcpConfig(env);
     if (!config?.configured || config.origin !== origin)
         return null;
+    // An additional ChatGPT connection can share the registered client. Only
+    // consent needs a second callback. Token validation keeps one client ID.
+    const extra = env.MCP_OAUTH_ADDITIONAL_REDIRECT_URI;
+    const chat = config.clients.find((client) => client.name === 'ChatGPT');
+    if (chat && extra && extra !== chat.callback.href && chatgptCallbackPattern.test(extra)) {
+        config.clients.push({ ...chat, callback: new URL(extra) });
+    }
     return config;
 }
 const continuation = (id) => consentPath + '?authorization_id=' + encodeURIComponent(id);
@@ -80,10 +87,10 @@ function validateCallback(value, expected, action) {
         return null;
     }
 }
-function confirmedNonce(cookie, userId, nonce) {
-    if (!noncePattern.test(nonce || '') || !cookie || !cookie.startsWith(userId + ':'))
+function confirmedNonce(cookie, subject, nonce) {
+    if (!noncePattern.test(nonce || '') || !cookie || !cookie.startsWith(subject + ':'))
         return false;
-    const stored = cookie.slice(userId.length + 1);
+    const stored = cookie.slice(subject.length + 1);
     return noncePattern.test(stored) && timingSafeEqual(Buffer.from(stored), Buffer.from(nonce));
 }
 export async function handleMcpConsent({ request, id, config, user, role, token, auth, cookies, setCookies, secure, }) {
@@ -92,6 +99,11 @@ export async function handleMcpConsent({ request, id, config, user, role, token,
     const decision = request.method === 'POST';
     if (!decision && request.method !== 'GET')
         return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
+    // Bind a form to its exact destination when one client has two registrations.
+    const subject = (client) => config.clients.some((other) => other.id === client.id && other !== client)
+        ? user.id + ':' + client.callback.href
+        : user.id;
+    let submittedClients;
     let action;
     if (decision) {
         if (request.headers.get('content-type')?.split(';', 1)[0] !== 'application/x-www-form-urlencoded') {
@@ -102,10 +114,11 @@ export async function handleMcpConsent({ request, id, config, user, role, token,
             return consentUnavailable('הבקשה גדולה מדי.', 413);
         const fields = new URLSearchParams(body);
         action = fields.get('action');
+        submittedClients = config.clients.filter((client) => confirmedNonce(cookies.get(nonceCookie(id)), subject(client), fields.get('nonce')));
         if (!['approve', 'deny'].includes(action) ||
             fields.getAll('action').length !== 1 ||
             fields.getAll('nonce').length !== 1 ||
-            !confirmedNonce(cookies.get(nonceCookie(id)), user.id, fields.get('nonce'))) {
+            !submittedClients.length) {
             return consentUnavailable('פתחו שוב את בקשת החיבור מתוך העוזר.', 403);
         }
     }
@@ -122,17 +135,17 @@ export async function handleMcpConsent({ request, id, config, user, role, token,
                 return redirect(priorConsent);
         }
     }
-    const client = config.clients.find((entry) => entry.id === data.client?.id);
+    const client = config.clients.find((entry) => entry.id === data.client?.id && entry.callback.href === data.redirect_uri);
     if (!client ||
+        (submittedClients && !submittedClients.includes(client)) ||
         data.authorization_id !== id ||
-        data.redirect_uri !== client.callback.href ||
         data.user?.id !== user.id ||
         !isMcpScope(data.scope)) {
         return consentUnavailable('בקשת החיבור אינה תואמת להגדרות המרחב.', 403);
     }
     if (!decision) {
         const nonce = randomBytes(32).toString('hex');
-        setCookie(setCookies, nonceCookie(id), user.id + ':' + nonce, consentPath, secure, 600);
+        setCookie(setCookies, nonceCookie(id), subject(client) + ':' + nonce, consentPath, secure, 600);
         const message = role === 'viewer'
             ? client.name +
                 ' מבקש גישת קריאה לפי הרשאת הצפייה שלך במרחב המחקר. הגישה כוללת מחקרים, משימות, פרקים, מקורות, הערות, כלי מחקר, הזדמנויות לפרסום, אבני דרך, פרטי גרסאות קבצים, תוכניות ניתוח ותוצאות שמורות.'

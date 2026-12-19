@@ -2,7 +2,8 @@ import { randomBytes, createHash } from 'node:crypto';
 import { privateAccess, uuidPattern } from '../server/mcp-resource.mjs';
 import { SupabaseBucket } from '../server/supabase-bucket.mjs';
 import { authPage, escapeHtml } from '../server/auth-page.mjs';
-import { isRecoveryRoute, passwordRecovery } from '../server/password-recovery.mjs';
+import { clearEmailLink, isEmailLink, onTestSite, signInByEmail } from '../server/email-link.mjs';
+import { forgotPath, isRecoveryRoute, passwordRecovery } from '../server/password-recovery.mjs';
 import {
   consentUnavailable,
   handleMcpConsent,
@@ -26,6 +27,13 @@ interface AuthData {
   scope?: string;
 }
 const json = (data: unknown, status = 200) => Response.json(data, { status });
+
+// Only compare for equality. A role change also invalidates the browser's view.
+function stateVersion(scope: string, role: string, etag: unknown) {
+  if (typeof etag !== 'string' || !uuidPattern.test(etag)) return null;
+  return createHash('sha256').update(JSON.stringify(['state-version', scope, role, etag])).digest('base64url');
+}
+
 export function createHandler({
   env = process.env,
   fetcher = fetch,
@@ -47,6 +55,8 @@ export function createHandler({
     }
     const path = url.pathname;
     const consent = path === '/oauth/consent';
+    const versionCheck = path === '/api/state-version';
+    const versionEnabled = !authorizeOnly && onTestSite(env, url.origin);
     const cookies = new Map(
       (request.headers.get('cookie') || '')
         .split(';')
@@ -54,6 +64,7 @@ export function createHandler({
         .filter((x) => x[0])
         .map(([k, v]) => [k, decodeURIComponent(v || '')]),
     );
+    const emailRoute = isEmailLink(url, request.method, cookies);
     const recoveryRoute = isRecoveryRoute(url, request, cookies);
     const setCookies: string[] = [];
     const secure = url.protocol === 'https:' ? '; Secure' : '';
@@ -88,7 +99,7 @@ export function createHandler({
       const headers = new Headers(r.headers);
       headers.set('Cache-Control', 'private, no-store');
       headers.set('X-Content-Type-Options', 'nosniff');
-      headers.set('Referrer-Policy', recoveryRoute ? 'no-referrer' : 'same-origin');
+      headers.set('Referrer-Policy', recoveryRoute || emailRoute ? 'no-referrer' : 'same-origin');
       headers.set('X-Frame-Options', 'DENY');
       for (const cookie of setCookies) headers.append('Set-Cookie', cookie);
       return new Response(r.body, { status: r.status, headers });
@@ -96,18 +107,29 @@ export function createHandler({
     const googleOnly = env.GOOGLE_SIGN_IN_ONLY === 'true';
     const allowRecovery = !googleOnly && !authorizeOnly && url.protocol === 'https:' &&
       env.APP_URL?.replace(/\/$/, '') === url.origin;
+    const allowEmailLink = allowRecovery && onTestSite(env, url.origin);
     const page = (options?: Parameters<typeof authPage>[0]) =>
-      new Response(authPage({ ...options, googleOnly, allowRecovery }), {
+      new Response(authPage({ ...options, googleOnly, allowRecovery, allowEmailLink }), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     try {
+      if (versionCheck) {
+        if (!versionEnabled) return finish(json({ error: 'Not found' }, 404));
+        if (request.method !== 'GET')
+          return finish(new Response(null, { status: 405, headers: { Allow: 'GET' } }));
+        if (url.search) return finish(json({ error: 'Invalid request' }, 400));
+        const origin = request.headers.get('Origin');
+        const source = request.headers.get('Sec-Fetch-Site');
+        if ((origin !== null && origin !== url.origin) || (source !== null && source !== 'same-origin'))
+          return finish(json({ error: 'מקור בקשה לא מורשה' }, 403));
+      }
       if (!['GET', 'HEAD', 'POST'].includes(request.method))
         return finish(json({ error: 'Method not allowed' }, 405));
       if (request.method === 'POST' && request.headers.get('origin') !== url.origin)
         return finish(json({ error: 'מקור בקשה לא מורשה' }, 403));
       if ((path === '/auth/login' || path === '/auth/signup') && request.method !== 'POST') {
         const outcome = url.searchParams.get('auth');
-        const notice =
+        const notice = allowEmailLink && outcome === 'link-invalid' ? 'linkInvalid' :
           outcome === 'google-failed'
             ? 'googleFailed'
             : outcome === 'google-cancelled'
@@ -123,15 +145,25 @@ export function createHandler({
       if (!base || !key || (configuredWorkspace ? !uuidPattern.test(configuredWorkspace)
         : !(authorizeOnly && discoverWorkspace)))
         return finish(json({ error: 'חיבור המרחב עדיין לא הוגדר' }, 503));
+      if (emailRoute) {
+        if (!allowEmailLink) return finish(json({ error: 'service' }, 404));
+        return finish(await signInByEmail({
+          request, url, key, fetcher, cookies, setCookies, setSession,
+          resume: () => takeConsentContinuation(cookies, setCookies, secure),
+        }));
+      }
       if (recoveryRoute) {
         if (!allowRecovery) return finish(json({ error: 'service' }, 403));
-        return finish(await passwordRecovery({
+        const result = await passwordRecovery({
           request, url, base, key, fetcher, cookies, setCookies, page,
           clearSession: () => {
             takeConsentContinuation(cookies, setCookies, secure);
             setSession(null);
           },
-        }));
+        });
+        if (allowEmailLink && path === forgotPath && request.method === 'POST' && result.ok)
+          clearEmailLink(cookies, setCookies);
+        return finish(result);
       }
       let consentConfig, consentId;
       if (consent) {
@@ -260,7 +292,8 @@ export function createHandler({
       }
       let token = cookies.get('rw-access'),
         identity = token ? await auth('user', null, token) : null;
-      if (!identity?.ok && cookies.get('rw-refresh')) {
+      // A background version read must never rotate cookies in another tab's session.
+      if (!versionCheck && !identity?.ok && cookies.get('rw-refresh')) {
         const refreshed = await auth('token?grant_type=refresh_token', {
           refresh_token: cookies.get('rw-refresh'),
         });
@@ -325,7 +358,8 @@ export function createHandler({
       const workspace = access.workspaceId;
       const writingDraftScope = createHash('sha256').update(workspace + ':' + userId).digest('base64url');
       const pageScope = request.headers.get('X-Research-Scope');
-      if (!authorizeOnly && (pageScope !== null || request.method === 'POST') && pageScope !== writingDraftScope) {
+      const requireScope = versionCheck || pageScope !== null || request.method === 'POST';
+      if (!authorizeOnly && requireScope && pageScope !== writingDraftScope) {
         const response = json({ error: 'החשבון השתנה. יש לפתוח את המרחב מחדש.' }, 409);
         response.headers.set('X-Research-Account-Changed', '1');
         return finish(response);
@@ -342,6 +376,12 @@ export function createHandler({
         return finish(response);
       }
       const bucket = new SupabaseBucket({ url: base, key, token: token!, workspace, fetcher });
+      if (versionCheck) {
+        // This path must never fall through to the full state loader, even on failure.
+        const etag = await bucket.workspaceStateVersion().catch(() => null);
+        const version = stateVersion(writingDraftScope, access.role, etag);
+        return finish(version ? json({ version }) : json({ error: 'version_unavailable' }, 503));
+      }
       // Prevent a failed initialization from silently presenting an empty workspace.
       const initialState = path === '/' ? undefined : await bucket.get('state.json');
       const stateReady = path === '/' ? await bucket.hasWorkspaceState() : Boolean(initialState);
@@ -354,6 +394,11 @@ export function createHandler({
         INITIAL_WORKSPACE_STATE: initialState ?? undefined,
         Q0_ACCOUNT_REF: approvalAccount,
       });
+      if (versionEnabled && path === '/api/state' && request.method === 'GET' && pageScope && response.ok) {
+        // A second query could pair this snapshot with a later write.
+        const version = stateVersion(writingDraftScope, access.role, initialState?.etag);
+        if (version) response.headers.set('X-Research-State-Version', version);
+      }
       if (path === '/' && response.ok) {
         const account = `<details class="studio-account" data-private-workspace data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
         const html = (await response.text()).replace('<!-- signed-in-account -->', () => account);

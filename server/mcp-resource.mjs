@@ -4,6 +4,7 @@ export const oauthScope = 'email';
 export const oauthRole = 'research_mcp_oauth';
 export const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const claudeCallback = 'https://claude.ai/api/mcp/auth_callback';
+export const chatgptCallbackPattern = /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{1,200}$/;
 export function isMcpScope(scope) {
     if (scope === oauthScope)
         return true;
@@ -36,8 +37,7 @@ export function mcpConfig(env) {
     const clients = [];
     const chatgptId = (env.MCP_OAUTH_CLIENT_ID || '').toLowerCase();
     const chatgptCallback = env.MCP_OAUTH_REDIRECT_URI || '';
-    if (uuidPattern.test(chatgptId) &&
-        /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{1,200}$/.test(chatgptCallback)) {
+    if (uuidPattern.test(chatgptId) && chatgptCallbackPattern.test(chatgptCallback)) {
         clients.push({ id: chatgptId, name: 'ChatGPT', callback: new URL(chatgptCallback) });
     }
     const claudeId = (env.MCP_CLAUDE_OAUTH_CLIENT_ID || '').toLowerCase();

@@ -23,6 +23,14 @@ The production MCP address is `https://merhav-mahkar-wine.vercel.app/mcp`. Once 
 
 For an administrator using APIs, the Supabase Management API updates OAuth settings through `PATCH /v1/projects/{ref}/config/auth` with `oauth_server_enabled`, `oauth_server_allow_dynamic_registration`, and `oauth_server_authorization_path`. Configure the hook in the same endpoint using `hook_custom_access_token_enabled` and `hook_custom_access_token_uri`. Register the confidential client in the project's Auth API through `POST /auth/v1/admin/oauth/clients` with `client_name`, `client_type`, `redirect_uris`, and `token_endpoint_auth_method`. Use administrative credentials only with their respective Supabase APIs. [Management API reference](https://supabase.com/docs/reference/api/v1-update-auth-service-config) · [Auth client registration API](https://supabase.com/docs/guides/self-hosting/self-hosted-oauth-server#register-an-oauth-client)
 
+## Isolated test connector transition
+
+When a second ChatGPT plugin uses the same registered OAuth client, keep its primary URI and add the exact second ChatGPT callback to that client's redirect list. Configure the same extra URI as `MCP_OAUTH_ADDITIONAL_REDIRECT_URI` on the isolated test project. Keep both incoming connections on the same canonical MCP resource. An absent setting preserves the existing behavior. The extra URI must have the standard ChatGPT callback form and a valid primary registration. Wildcards, other domains and arbitrary query strings are rejected.
+
+The test project uses a public PKCE client with token endpoint authentication method `none` and no secret. Follow the registered client's settings per environment. Each person must sign in to their own approved account. Connections sharing a client ID may reuse a previous grant from that user. A new plugin does not create a new identity or change the user's role.
+
+For recovery, remove only the extra callback from the test OAuth client after checking that both entries still match. Restore the previous test deployment and unset the extra variable. Check sign-in and private access again without changing any workspace data or user grants.
+
 ## Verification
 
 Use a dedicated test workspace and synthetic research and task records for writes. Keep production research reads limited to the authorized verification account.

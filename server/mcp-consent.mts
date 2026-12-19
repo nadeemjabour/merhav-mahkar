@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { escapeHtml } from './auth-page.mjs';
-import { isMcpScope, mcpConfig } from './mcp-resource.mjs';
+import { chatgptCallbackPattern, isMcpScope, mcpConfig } from './mcp-resource.mjs';
 
 const consentPath = '/oauth/consent';
 const loginCookie = 'rw-mcp-login';
@@ -13,6 +13,13 @@ export const validAuthorizationId = (id: unknown): id is string =>
 export function mcpConsentConfig(env: NodeJS.ProcessEnv, origin: string) {
   const config = mcpConfig(env);
   if (!config?.configured || config.origin !== origin) return null;
+  // An additional ChatGPT connection can share the registered client. Only
+  // consent needs a second callback. Token validation keeps one client ID.
+  const extra = env.MCP_OAUTH_ADDITIONAL_REDIRECT_URI;
+  const chat = config.clients.find((client) => client.name === 'ChatGPT');
+  if (chat && extra && extra !== chat.callback.href && chatgptCallbackPattern.test(extra)) {
+    config.clients.push({ ...chat, callback: new URL(extra) });
+  }
   return config;
 }
 
@@ -115,9 +122,9 @@ function validateCallback(value: unknown, expected: URL, action?: string | null)
   }
 }
 
-function confirmedNonce(cookie: string | undefined, userId: string, nonce: string | null) {
-  if (!noncePattern.test(nonce || '') || !cookie || !cookie.startsWith(userId + ':')) return false;
-  const stored = cookie.slice(userId.length + 1);
+function confirmedNonce(cookie: string | undefined, subject: string, nonce: string | null) {
+  if (!noncePattern.test(nonce || '') || !cookie || !cookie.startsWith(subject + ':')) return false;
+  const stored = cookie.slice(subject.length + 1);
   return noncePattern.test(stored) && timingSafeEqual(Buffer.from(stored), Buffer.from(nonce!));
 }
 
@@ -162,6 +169,13 @@ export async function handleMcpConsent({
   const decision = request.method === 'POST';
   if (!decision && request.method !== 'GET')
     return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
+  type Client = (typeof config.clients)[number];
+  // Bind a form to its exact destination when one client has two registrations.
+  const subject = (client: Client) =>
+    config.clients.some((other) => other.id === client.id && other !== client)
+      ? user.id + ':' + client.callback.href
+      : user.id;
+  let submittedClients: Client[] | undefined;
   let action;
   if (decision) {
     if (request.headers.get('content-type')?.split(';', 1)[0] !== 'application/x-www-form-urlencoded') {
@@ -171,11 +185,14 @@ export async function handleMcpConsent({
     if (body.length > 2048) return consentUnavailable('הבקשה גדולה מדי.', 413);
     const fields = new URLSearchParams(body);
     action = fields.get('action');
+    submittedClients = config.clients.filter((client) =>
+      confirmedNonce(cookies.get(nonceCookie(id)), subject(client), fields.get('nonce')),
+    );
     if (
       !['approve', 'deny'].includes(action!) ||
       fields.getAll('action').length !== 1 ||
       fields.getAll('nonce').length !== 1 ||
-      !confirmedNonce(cookies.get(nonceCookie(id)), user.id, fields.get('nonce'))
+      !submittedClients.length
     ) {
       return consentUnavailable('פתחו שוב את בקשת החיבור מתוך העוזר.', 403);
     }
@@ -192,11 +209,13 @@ export async function handleMcpConsent({
       if (priorConsent) return redirect(priorConsent);
     }
   }
-  const client = config.clients.find((entry) => entry.id === data.client?.id);
+  const client = config.clients.find(
+    (entry) => entry.id === data.client?.id && entry.callback.href === data.redirect_uri,
+  );
   if (
     !client ||
+    (submittedClients && !submittedClients.includes(client)) ||
     data.authorization_id !== id ||
-    data.redirect_uri !== client.callback.href ||
     data.user?.id !== user.id ||
     !isMcpScope(data.scope)
   ) {
@@ -205,7 +224,7 @@ export async function handleMcpConsent({
 
   if (!decision) {
     const nonce = randomBytes(32).toString('hex');
-    setCookie(setCookies, nonceCookie(id), user.id + ':' + nonce, consentPath, secure, 600);
+    setCookie(setCookies, nonceCookie(id), subject(client) + ':' + nonce, consentPath, secure, 600);
     const message =
       role === 'viewer'
         ? client.name +

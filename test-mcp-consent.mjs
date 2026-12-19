@@ -95,6 +95,85 @@ const submit = ({ cookie, nonce }, action = 'approve', from = origin) => request
     body: new URLSearchParams({ action, nonce }),
 });
 const consentWrites = (calls) => calls.filter((c) => c.url.endsWith('/consent') && c.method === 'POST');
+const additional = 'https://chatgpt.com/connector/oauth/Second-Connection_2';
+const both = { MCP_OAUTH_ADDITIONAL_REDIRECT_URI: additional, MCP_CLAUDE_OAUTH_CLIENT_ID: claudeId };
+test('each approved ChatGPT callback handles approval, cancellation and prior consent independently', async () => {
+    for (const destination of [callback, additional]) {
+        const providerDetails = { ...details, redirect_uri: destination, scope: 'openid email offline_access' };
+        for (const action of ['approve', 'deny']) {
+            const providerCallback = destination + (action === 'approve' ? '?code=issued&state=xyz' : '?error=access_denied&state=xyz');
+            const { handle, calls } = fixture({ setup: both, providerDetails, providerCallback });
+            const result = await handle(submit(await openConsent(handle), action));
+            assert.equal(result.status, 303);
+            assert.equal(result.headers.get('location'), providerCallback);
+            assert.equal(consentWrites(calls).length, 1);
+        }
+        const redirect_url = destination + '?code=prior&state=xyz';
+        const prior = fixture({ setup: both, providerDetails: { redirect_url } });
+        const result = await prior.handle(request(consent, { headers: browser }));
+        assert.equal(result.status, 303);
+        assert.equal(result.headers.get('location'), redirect_url);
+        assert.equal(consentWrites(prior.calls).length, 0);
+    }
+});
+test('an alternate callback requires an explicit exact registration for the approved client', async () => {
+    for (const [setup, redirect_uri] of [
+        [{}, additional],
+        [{ ...both, MCP_OAUTH_REDIRECT_URI: '' }, additional],
+        [both, additional.slice(0, -1) + '3'],
+        [both, additional.toLowerCase()],
+        [both, additional + '/other'],
+        [both, additional + '?next=other'],
+        [both, additional + '#fragment'],
+        [{ ...both, MCP_OAUTH_ADDITIONAL_REDIRECT_URI: 'https://other.example/return' }, 'https://other.example/return'],
+        [{ ...both, MCP_OAUTH_ADDITIONAL_REDIRECT_URI: additional + '*' }, additional + '*'],
+    ]) {
+        const attempt = fixture({ setup, providerDetails: { ...details, redirect_uri } });
+        const result = await attempt.handle(request(consent, { headers: browser }));
+        assert.equal(result.status, 403);
+        assert.equal(result.headers.get('location'), null);
+        assert.equal(consentWrites(attempt.calls).length, 0);
+    }
+    const wrong = fixture({ setup: both, providerDetails: { redirect_url: additional + 'x?code=invalid' } });
+    assert.equal((await wrong.handle(request(consent, { headers: browser }))).status, 403);
+});
+test('the ChatGPT destination cannot change during a single authorization', async () => {
+    for (const [first, second] of [[callback, additional], [additional, callback]]) {
+        let redirect_uri = first;
+        const providerDetails = () => ({ ...details, redirect_uri });
+        const attempt = fixture({ setup: both, providerDetails });
+        const form = await openConsent(attempt.handle);
+        redirect_uri = second;
+        assert.equal((await attempt.handle(submit(form))).status, 403);
+        assert.equal(consentWrites(attempt.calls).length, 0);
+        const swapped = fixture({ setup: both, providerDetails, providerCallback: first + '?code=wrong' });
+        const result = await swapped.handle(submit(await openConsent(swapped.handle)));
+        assert.equal(result.status, 400);
+        assert.equal(result.headers.get('location'), null);
+    }
+});
+test('additional ChatGPT callback leaves Claude and private access gates intact', async () => {
+    for (const setup of [both, { MCP_CLAUDE_OAUTH_CLIENT_ID: claudeId }]) {
+        const active = fixture({ setup, providerDetails: claudeDetails, providerCallback: claudeCallback + '?code=issued' });
+        const result = await active.handle(submit(await openConsent(active.handle, 'https://claude.ai')));
+        assert.equal(result.status, 303);
+        assert.equal(result.headers.get('location'), claudeCallback + '?code=issued');
+    }
+    for (const providerDetails of [
+        { ...claudeDetails, redirect_uri: additional },
+        { ...details, redirect_uri: claudeCallback },
+        { ...details, redirect_uri: additional, user: { id: 'someone-else' } },
+    ]) {
+        const attempt = fixture({ setup: both, providerDetails });
+        assert.equal((await attempt.handle(request(consent, { headers: browser }))).status, 403);
+        assert.equal(consentWrites(attempt.calls).length, 0);
+    }
+    for (const blocked of [{ enabled: false }, { role: null }]) {
+        const denied = fixture({ setup: both, providerDetails: { ...details, redirect_uri: additional }, ...blocked });
+        assert.equal((await denied.handle(request(consent, { headers: browser }))).status, 403);
+        assert.ok(!denied.calls.some((call) => call.url.includes('/oauth/authorizations/')));
+    }
+});
 test('anonymous OAuth request returns to consent after normal login', async () => {
     const { handle, calls } = fixture();
     const first = await handle(request(consent));
