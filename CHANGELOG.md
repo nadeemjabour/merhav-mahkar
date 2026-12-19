@@ -1,5 +1,11 @@
 # Change history
 
+## 19 December 2026 · Aurora study selection and contrast · local
+
+- Show the selected study on the [agenda switcher](app/task-agenda.ts) and distinguish the current result in the [search dialog](app/study-picker.css).
+- Give [workspace tabs](app/agenda-research.css) a dark background and an underlined pale selection. Separate [library filters](app/agenda-library.css), task cards and [sidebar utilities](app/agenda-studio.css) from surrounding content.
+- Added [browser coverage](tests/browser/agenda-design.mts) for long selections and [contrast checks](tests/browser/tab-contrast.mts) for inactive tabs and the picker. See [project status](docs/PROJECT_STATUS.md) for evidence and review scope.
+
 ## 19 December 2026 · Stronger Aurora selections · local
 
 - Separated navigation from page content with an [indigo rail](app/agenda-studio.css) and a light current page. Marked the selected study and library record at the reading start.
