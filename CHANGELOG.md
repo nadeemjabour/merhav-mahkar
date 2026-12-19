@@ -1,5 +1,11 @@
 # Change history
 
+## 19 December 2026 · Stronger Aurora selections · local
+
+- Separated navigation from page content with an [indigo rail](app/agenda-studio.css) and a light current page. Marked the selected study and library record at the reading start.
+- Gave [view switches](app/agenda-research.css) individually tinted tabs, a contrasting active bar and a keyboard outline. Added icons to [study](app/views/papers.ts) and [reading](app/views/sources.ts) tabs when space allows.
+- Extended [browser checks](tests/browser/tab-contrast.mts) for the active mark, sidebar caption and utility controls. [Project status](docs/PROJECT_STATUS.md) records coverage, limits and the local review step.
+
 ## 19 December 2026 · Aurora navigation, study selection and contrast · local
 
 - Made publication, activity and backup direct links in [the sidebar](app/workspace-core.ts). Placed utilities at the bottom, with their panels opening above them. Retained pinning and mobile keyboard navigation.

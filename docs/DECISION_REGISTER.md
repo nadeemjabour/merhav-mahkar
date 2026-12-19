@@ -302,3 +302,9 @@ The public repository must omit owner and workspace identifiers, their binding d
 The requested local refinement exposes publication, activity and backup as direct destinations. Keep the utility icons below the navigation, with the existing pin and mobile drawer. Use the same searchable study chooser in Tasks, the library and the sidebar. Keep the options, scope and change handlers owned by each view. Search runs in memory and the open dialog defers RT3 updates. Use Aurora surfaces and a distinct selection mark on tabs across the site.
 
 Acceptance requires synthetic data, three languages, both themes, desktop and phone widths, long mixed-direction names, keyboard selection and cancellation, stable dates, and checks for tab contrast and overflow. Keep animations and reduced motion. No publishing, deployment, migration or data changes.
+
+## ADR-048 · Stronger Aurora selection and navigation
+
+The owner requested more visual emphasis after the local ADR-047 review. Distinguish the navigation from the document with an indigo rail, use a larger contrasting marker and a raised active tab, and pair study and reading sections with icons where space allows. Preserve the existing page structure, typography preferences, form behavior, motion preferences and the quiet reading surface.
+
+Review against the previous local revision `d925479` using identical synthetic content. Check inactive, active, hover and keyboard states, both themes, Hebrew, Arabic, English and narrow layouts. Require at least 4.5 to 1 for tab text and 3 to 1 for the selected surface against its group. Keep the work local.

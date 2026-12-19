@@ -106,6 +106,9 @@ function paper() {
     files: 'קבצים',
     submissions: 'הגשות ושופטים',
   };
+  const tabIcon: Record<string, string> = {
+    overview: 'dashboard', chapters: 'writing', notes: 'papers', submissions: 'opportunities',
+  };
   const onOverview = tab === 'overview';
   const current = preferredWritingChapter(p.id);
   const meta = (
@@ -128,7 +131,7 @@ function paper() {
   )
     .map(
       ([key, label]) =>
-        `<button type="button" data-paper-tab="${key}" class="${tab === key ? 'active' : ''}" ${tab === key ? 'aria-current="page"' : ''} onclick="switchPaperTab(this)">${esc(uiText(label))}</button>`,
+        `<button type="button" data-paper-tab="${key}" class="${tab === key ? 'active' : ''}" ${tab === key ? 'aria-current="page"' : ''} onclick="switchPaperTab(this)">${workspaceIcon(tabIcon[key] || key)}${esc(uiText(label))}</button>`,
     )
     .join('')}</nav>
   <div class="aurora-tab-content">${onOverview ? researchOverview(p, current) : tab === 'chapters' ? chapters() : tab === 'tasks' ? tasks(p.id) : tab === 'gantt' ? ganttView.render(ganttWorkspaceData(p.id)) : tab === 'files' ? files(paperId) : records(tab)}</div>`;

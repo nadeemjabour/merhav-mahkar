@@ -13,14 +13,20 @@ html[data-theme] {
   --aurora-onAccent:white;
   --aurora-focus:#534ac6;
   --aurora-rail:#fff;
+  --calendar-fill:linear-gradient(112deg,#3346b0,#5731ba) #3346b0;
+  --calendar-mark:#9cf0ff;
+  --calendar-tab-rail:#d5ddfa;
+  --calendar-tab-face:#edf0ff;
+  --calendar-selected:linear-gradient(var(--calendar-mark),var(--calendar-mark)) center bottom 3px / min(38%,2.35rem) 3px no-repeat,var(--calendar-fill);
+  --calendar-active-row:inset -4px 0 var(--aurora-accent),var(--calendar-depth);
   --aurora-tint:#e9e8fc;
-  --aurora-shadow:0 5px 18px -10px #35466f26,0 1px 2px #35466f06;
+  --aurora-shadow:0 9px 26px -13px #34378036,0 2px 4px #35466f0a;
   --calendar-shelf:linear-gradient(155deg,#eef3ff,#eae8fc);
   --calendar-edge:#7977b4;
-  --calendar-ribbon:linear-gradient(115deg,#364873,#474784);
+  --calendar-ribbon:linear-gradient(115deg,#193365,#41337f);
   --calendar-accent:#6d66bd;
   --calendar-mist:#ffffffbd;
-  --calendar-depth:0 4px 10px -5px #3c427c38;
+  --calendar-depth:0 5px 12px -5px #32267558;
   --calendar-radius:1.35rem;
   --calendar-gap:clamp(.9rem,1.45vw,1.45rem);
   --calendar-inset:clamp(1rem,2.1vw,2rem);
@@ -44,6 +50,10 @@ html[data-theme=dark] {
   --aurora-onAccent:#252443;
   --aurora-focus:#d3caff;
   --aurora-rail:#1d2238;
+  --calendar-fill:linear-gradient(112deg,#bcb5ff,#acdfff) #bcb5ff;
+  --calendar-mark:#2a2073;
+  --calendar-tab-rail:#171e36;
+  --calendar-tab-face:#343c5a;
   --aurora-tint:#3b3b63;
   --aurora-shadow:0 6px 22px -12px #06091885;
   --calendar-shelf:linear-gradient(158deg,#242d49,#302947);
@@ -52,6 +62,9 @@ html[data-theme=dark] {
   --calendar-accent:#ada6f5;
   --calendar-mist:#272e48cf;
   --calendar-depth:0 4px 11px -4px #1011246e;
+}
+html[data-theme][dir=ltr] {
+  --calendar-active-row:inset 4px 0 var(--aurora-accent),var(--calendar-depth);
 }
 html[data-theme] body[data-calendar-design] {
   background:radial-gradient(ellipse at 5% 2%,color-mix(in srgb,var(--aurora-tint) 60%,transparent),transparent 54rem),
@@ -67,12 +80,13 @@ html[lang=ar] body[data-calendar-design] #app :is(h1,h2,h3,h4,button,strong) { l
 body[data-calendar-design] #app :is(.source-library-heading h2,.cab-topline :is(h1,h2,h3),.instrument-hero-copy h2,
   #desk-library-title,.task-workbench-head h2,.workspace-page-name,.conversation-title h2,
   #publication-page-title,#activity-log-title,.spectral-title h2,.spectral-title h1,.qualitative-title h2) {
-  font-size:var(--calendar-heading); font-weight:710; line-height:1.24;
+  font-size:var(--calendar-heading); font-weight:770; line-height:1.24;
+  border-inline-start:.18em solid var(--aurora-accent); padding-inline-start:.38em;
   letter-spacing:-.024em; color:var(--aurora-ink); margin:0; overflow-wrap:anywhere;
 }
 html[data-theme] body[data-calendar-design] #app :is(button.primary,.cab-primary,.instrument-hero-controls .primary,
   .agenda-heading .agenda-add,.archive-button.primary,.task-workbench .task-add):not(.danger) {
-  background:var(--aurora-accent); border-color:transparent; color:var(--aurora-onAccent);
+  background:var(--calendar-fill); border-color:transparent; color:var(--aurora-onAccent);
   border-radius:.88rem; font-weight:650; box-shadow:var(--calendar-depth);
 }
 html[data-theme] body[data-calendar-design] #app :is(.source-library-heading,.cab-topline,.instrument-hero-controls,.gallery-tools,.activity-actions,.publication-tools) :is(.primary,.cab-primary) {
@@ -101,39 +115,82 @@ html[data-theme] body[data-calendar-design] dialog .workspace-editor-context {
   background:var(--aurora-tint); color:var(--aurora-accentDeep);
 }
 
-/* Preserve the pin, collapsed rail, drawer, keyboard loop and pointer hit areas. */
+/* An indigo rail separates the navigation from the reading surface in both themes. */
 html[data-theme] body #workspace-sidebar.spectral-rail {
-  background:linear-gradient(180deg,var(--aurora-rail) 60%,var(--aurora-low));
-  border-color:var(--aurora-border); box-shadow:var(--aurora-shadow);
+  --rail-ink:#fff;
+  --rail-muted:#e7ebff;
+  --rail-edge:#c9d5ff38;
+  --rail-panel:#2c3567;
+  --rail-border:#8089bf;
+  --rail-hover:#434e92;
+  --rail-ring:#a5e9ff;
+  background:var(--calendar-lines) center bottom / 100% 9rem no-repeat,
+    radial-gradient(ellipse at 95% 0%,#6259ca66,transparent 23rem),
+    linear-gradient(16deg,#292464,transparent 17rem) #171f48;
+  border-color:#565791; box-shadow:0 12px 34px -10px #13184952,inset 0 1px #ffffff26;
 }
-html[data-theme] #workspace-sidebar .sidebar-brandmark {
-  background:var(--aurora-tint); box-shadow:none;
+html[data-theme] body #workspace-sidebar .sidebar-brandmark { background:#e4e6ff; box-shadow:none; }
+#workspace-sidebar .sidebar-brandmark svg ellipse { fill:#8885ce; }
+#workspace-sidebar .sidebar-brandmark svg ellipse:nth-child(2) { fill:#5346b2; }
+html[data-theme] body #workspace-sidebar .sidebar-brand h2 { font-size:1.18rem; color:var(--rail-ink); }
+html[data-theme] body #workspace-sidebar :is(.sidebar-brand,.workspace-sidebar-tools,.workspace-sidebar-footer) {
+  border-color:var(--rail-edge);
 }
-#workspace-sidebar .sidebar-brandmark svg ellipse:nth-child(2) { fill:var(--calendar-accent); }
-#workspace-sidebar .sidebar-brand h2 { font-size:1.18rem; }
 html[data-theme] #workspace-sidebar #nav { gap:.35rem; }
 html[data-theme] body #workspace-sidebar #nav button {
-  border-radius:.85rem; color:var(--aurora-muted);
+  border-radius:.85rem; color:var(--rail-muted); background:transparent; padding-inline-start:12px;
+}
+html[data-theme] body #workspace-sidebar #nav .nav-category-label { font-size:.93rem; font-weight:660; }
+html[data-theme] body #workspace-sidebar #nav .nav-category-icon {
+  flex-basis:28px; inline-size:28px; block-size:28px; border-radius:.55rem;
+  background:#394277; color:#e4ecff;
+}
+html[data-theme] body #workspace-sidebar #nav button:not([aria-current]):hover {
+  background:var(--rail-hover); color:var(--rail-ink);
 }
 html[data-theme] body #workspace-sidebar #nav button[aria-current=page] {
-  background:var(--aurora-accent); color:var(--aurora-onAccent);
-  border-color:transparent; box-shadow:var(--calendar-depth);
-  background-image:linear-gradient(currentColor,currentColor);
-  background-repeat:no-repeat; background-size:3px 1.1rem; background-position:right 4px center;
+  background:linear-gradient(currentColor,currentColor) right 4px center / 4px 1.45rem no-repeat,
+    linear-gradient(110deg,#c4c5ff,#e0e9ff) #c4c5ff;
+  color:#211d5a; border-color:transparent; box-shadow:0 3px 11px #060e373d;
 }
 html[data-theme][dir=ltr] body #workspace-sidebar #nav button[aria-current=page] {
-  background-position:left 4px center;
+  background-position:left 4px center,center;
 }
 html[data-theme] body #workspace-sidebar #nav button[aria-current=page] .nav-category-icon {
-  color:inherit;
+  background:#4335a6; color:white;
 }
+html[data-theme] body #workspace-sidebar #nav button[aria-current=page] .nav-category-label { font-weight:780; }
 html[data-theme] body #workspace-sidebar #workspace-project:not(:empty) {
-  background:var(--calendar-shelf); border-color:var(--aurora-border); border-radius:.9rem;
+  background:#121a3d; border:1px solid var(--rail-edge); border-radius:.9rem;
 }
-html[data-theme] body #workspace-sidebar #nav button:focus-visible {
-  outline:3px solid var(--aurora-focus); outline-offset:1px;
+html[data-theme] body #workspace-sidebar #workspace-project .workspace-project {
+  background:transparent; color:var(--rail-muted); border:0;
 }
-#workspace-sidebar :is(.workspace-sidebar-tools,.workspace-sidebar-footer) { border-color:var(--aurora-border); }
+html[data-theme] body #workspace-sidebar #workspace-project .workspace-project > span {
+  color:#d2d9ff; font-weight:650;
+}
+html[data-theme] body #workspace-sidebar #workspace-project button.study-trigger,
+html[data-theme] body #workspace-sidebar .workspace-header-actions .studio-icon,
+html[data-theme] body #workspace-sidebar #workspace-nav-toggle {
+  color:var(--rail-ink); background:var(--rail-panel); border-color:var(--rail-border);
+}
+html[data-theme] body #workspace-sidebar #workspace-project button.study-trigger:hover,
+html[data-theme] body #workspace-sidebar .workspace-header-actions .studio-icon:hover,
+html[data-theme] body #workspace-sidebar :is(#workspace-rail-pin,#workspace-logout):hover {
+  background:var(--rail-hover); color:white;
+}
+html[data-theme] body #workspace-sidebar :is(#workspace-rail-pin,#workspace-logout) {
+  color:var(--rail-muted); background:transparent;
+}
+html[data-theme] body #workspace-sidebar #workspace-rail-pin[aria-pressed=true] {
+  color:var(--rail-ink); background:var(--rail-panel);
+}
+html[data-theme] body #workspace-sidebar .workspace-header-actions #quickAdd.studio-icon {
+  background:#c8caff; color:#201d5a; border-color:transparent;
+}
+html[data-theme] body #workspace-sidebar :is(#nav button,#workspace-project button,#workspace-rail-pin,#workspace-logout,.studio-icon,#workspace-nav-toggle):focus-visible {
+  outline:3px solid var(--rail-ring); outline-offset:1px;
+}
 @media (max-width:850px) {
   body[data-calendar-design] #app { padding-block-start:.8rem; }
 }

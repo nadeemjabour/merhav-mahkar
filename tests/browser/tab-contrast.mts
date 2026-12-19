@@ -50,10 +50,26 @@ export async function checkTabContrast(page: Page, label: string) {
       if (button.matches(active)) {
         const panel = surface(group);
         if (!(contrast(fill,panel) >= 3)) problems.push(name+' selection '+fill+' on '+panel);
-        if (!button.matches('.spectral-step') && getComputedStyle(button).backgroundImage === 'none')
-          problems.push(name+' missing mark');
+        if (!button.matches('.spectral-step')) {
+          const style = getComputedStyle(button);
+          // The first layer may have a responsive width such as min(38%, 37.6px).
+          const dimension = button.closest('#nav') ? /^([\d.]+)px / : / ([\d.]+)px(?:,|$)/;
+          const thickness = Number(style.backgroundSize.match(dimension)?.[1]);
+          if (style.backgroundImage === 'none' || !(thickness >= 3)) problems.push(name+' missing or thin mark');
+        }
       }
       count++;
+    }
+    // Check the small active-study caption and utility glyphs on the indigo rail as well.
+    const utilities = document.querySelectorAll(
+      '#workspace-sidebar :is(.workspace-project > span,.study-trigger,.studio-icon,.sidebar-brand h2,#workspace-logout,#workspace-rail-pin,#workspace-nav-toggle)',
+    );
+    for (const control of utilities) {
+      const style = getComputedStyle(control);
+      if (!control.getClientRects().length || style.visibility !== 'visible') continue;
+      const ratio = contrast(style.color,surface(control));
+      if (!(ratio >= 4.5)) problems.push('sidebar '+(control.id || control.className)+' '+style.color+' on '+surface(control));
+      min = Math.min(min,ratio);
     }
     return {problems, count, min};
   });

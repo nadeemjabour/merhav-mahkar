@@ -202,6 +202,7 @@ test('calendar styling keeps every workspace usable in both directions and theme
           assert.equal(await menu.getAttribute('aria-expanded'), 'true');
         }
         assert.equal(await rail.locator('#nav button:visible').count(),8);
+        await checkTabContrast(page, [width,lang,theme,'expanded rail'].join(' '));
         const shortcuts = rail.locator('.workspace-sidebar-footer .studio-icon:visible');
         assert.equal(await shortcuts.count(),6);
         const positions = await shortcuts.evaluateAll(items => items.map(item=>item.getBoundingClientRect().top));
@@ -278,6 +279,19 @@ test('calendar styling keeps every workspace usable in both directions and theme
   await page.setViewportSize({width:1440,height:900});
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate("go('sources')");
+  const notes = page.locator('[data-source-section=notes]');
+  assert.equal(await page.locator('.source-reading-tabs svg[aria-hidden=true]:visible').count(),3);
+  await notes.hover();
+  await checkTabContrast(page,'notes hover');
+  await notes.locator('svg').click();
+  assert.equal(await notes.getAttribute('aria-pressed'),'true');
+  await checkTabContrast(page,'selected notes hover');
+  await page.keyboard.press('Tab');
+  assert.ok(await page.locator('[data-source-section=citation]').evaluate(node =>
+    node.matches(':focus-visible') && parseFloat(getComputedStyle(node).outlineWidth) >= 3
+  ),'keyboard focus is distinct from the selected tab');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-source-section=citation]').getAttribute('aria-pressed'),'true');
   const motion = page.locator('[data-source-motion]');
   const book = page.locator('.source-book');
   assert.notEqual(await book.evaluate((n) => getComputedStyle(n).animationName), 'none');

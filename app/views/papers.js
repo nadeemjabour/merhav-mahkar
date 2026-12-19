@@ -99,6 +99,9 @@ function paper() {
         files: 'קבצים',
         submissions: 'הגשות ושופטים',
     };
+    const tabIcon = {
+        overview: 'dashboard', chapters: 'writing', notes: 'papers', submissions: 'opportunities',
+    };
     const onOverview = tab === 'overview';
     const current = preferredWritingChapter(p.id);
     const meta = [
@@ -115,7 +118,7 @@ function paper() {
     ${onOverview && meta.length ? `<dl class="workspace-project-meta">${meta.map(([label, value]) => `<div><dt>${esc(uiText(label))}</dt><dd dir="auto">${esc(value)}</dd></div>`).join('')}</dl>` : ''}
   </section>
   <nav class="tabs workspace-project-tabs ${onOverview ? 'research-overview-tabs' : ''}" aria-label="${esc(uiText('אזורי המחקר'))}">${Object.entries(tabs)
-        .map(([key, label]) => `<button type="button" data-paper-tab="${key}" class="${tab === key ? 'active' : ''}" ${tab === key ? 'aria-current="page"' : ''} onclick="switchPaperTab(this)">${esc(uiText(label))}</button>`)
+        .map(([key, label]) => `<button type="button" data-paper-tab="${key}" class="${tab === key ? 'active' : ''}" ${tab === key ? 'aria-current="page"' : ''} onclick="switchPaperTab(this)">${workspaceIcon(tabIcon[key] || key)}${esc(uiText(label))}</button>`)
         .join('')}</nav>
   <div class="aurora-tab-content">${onOverview ? researchOverview(p, current) : tab === 'chapters' ? chapters() : tab === 'tasks' ? tasks(p.id) : tab === 'gantt' ? ganttView.render(ganttWorkspaceData(p.id)) : tab === 'files' ? files(paperId) : records(tab)}</div>`;
 }

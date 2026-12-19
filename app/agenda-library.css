@@ -3,6 +3,13 @@ body #app .materials-navigation {
   background:transparent; padding:0; border:0; box-shadow:none; gap:.8rem; margin-block-end:1.3rem;
 }
 body #app .materials-navigation nav button { padding:.52rem .95rem; font-size:.95rem; }
+@media (min-width:1100px) {
+  body #app .materials-navigation nav button { min-block-size:3rem; font-size:1rem; gap:.56rem; }
+  body #app .materials-navigation nav button svg {
+    inline-size:1.65rem; block-size:1.65rem; padding:.22rem; border-radius:.48rem;
+    background:color-mix(in srgb,currentColor 11%,transparent);
+  }
+}
 body #app .materials-navigation .study-trigger { box-shadow:var(--aurora-shadow); }
 body #body :is(.source-library-heading,.instrument-hero,.cab-topline) {
   background:transparent; border:0; box-shadow:none;
@@ -81,7 +88,7 @@ body #body :is(.source-library-workspace .evidence-item,.cab-index .cab-file,.in
 }
 body #body :is(.source-library-workspace .evidence-item,.cab-index .cab-file,.instrument-list .instrument-row):is([aria-current=true],[aria-pressed=true]) {
   border:1px solid var(--calendar-edge); background:var(--aurora-surface); color:var(--aurora-accentDeep);
-  box-shadow:var(--calendar-depth);
+  box-shadow:var(--calendar-active-row);
 }
 body #body .instrument-row[aria-current=true]::before { display:none; }
 body #body .source-library-workspace .evidence-item {

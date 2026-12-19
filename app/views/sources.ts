@@ -196,7 +196,7 @@ const sourceLibrary = (() => {
         ${sourceArt()}
       </header>
       <div class="source-reading-tabs" role="group" aria-label="${esc(uiText('פרטי המקור'))}">
-        ${[...sections].map(([key, [label]]) => `<button type="button" data-source-section="${key}" aria-pressed="${key === section}" aria-controls="source-reading-content">${uiText(label)}</button>`).join('')}
+        ${[...sections].map(([key, [label]]) => `<button type="button" data-source-section="${key}" aria-pressed="${key === section}" aria-controls="source-reading-content">${workspaceIcon(key === 'summary' ? 'papers' : key === 'notes' ? 'writing' : 'citation')}${uiText(label)}</button>`).join('')}
       </div>
       <div class="source-preview-notes" id="source-reading-content">${readingBody(current, files)}</div>
     </article></div>`;

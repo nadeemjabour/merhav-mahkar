@@ -29,7 +29,7 @@ html body.dashboard-view #body .desk-reading-rows button:hover { background:var(
 html body.dashboard-view #body .desk-reading-rows button[aria-current=true],
 body #body .chapter-writing-outline .chapter-writing-select[aria-current=true] {
   background:var(--aurora-surface); color:var(--aurora-accentDeep);
-  box-shadow:var(--calendar-depth); border-color:var(--calendar-edge);
+  box-shadow:var(--calendar-active-row); border-color:var(--calendar-edge);
 }
 html body.dashboard-view #body #desk-reading-file { border-radius:var(--calendar-radius); }
 html body.dashboard-view #body #desk-reading-file .desk-reading-heading {
@@ -64,25 +64,39 @@ body #body .workspace-project-hero :is(.workspace-back,.workspace-project-action
   color:var(--aurora-accentDeep); border-color:var(--aurora-border);
 }
 body #body .workspace-project-actions button:not(.primary) { background:var(--calendar-mist); border-radius:.8rem; }
+body #body .agenda-library button[data-agenda-study][aria-pressed=true] {
+  border-color:var(--calendar-edge); box-shadow:var(--calendar-active-row);
+}
+body #body :is(.source-reading-tabs,.workspace-project-tabs) button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.45rem;
+}
+body #body .workspace-project-tabs button { flex:1 1 auto; }
+body #body .task-view-switch [aria-pressed=true]::after { display:none; }
+@media (max-width:640px) {
+  body #body :is(.source-reading-tabs,.workspace-project-tabs) button svg { display:none; }
+}
 /* Use the same selection mark on navigation, view switches and reading tabs. */
 html[data-theme] body[data-calendar-design] #app :is(
   .workspace-project-tabs,.analysis-track-switch,.activity-view-switch,.task-view-switch,
   .materials-navigation nav,.source-reading-tabs,.gantt-mode,.chat-rail-modes,
   .gallery-switch,.analysis-result-tabs,.statistics-studio-steps,.analysis-planner .steps
 ) {
-  background:var(--aurora-high); padding:.3rem; gap:.24rem;
-  border:1px solid var(--aurora-controlBorder); border-radius:1.04rem; box-shadow:none;
+  background:var(--calendar-tab-rail); padding:.32rem; gap:.3rem;
+  border:1px solid var(--calendar-edge); border-radius:1.08rem; box-shadow:inset 0 1px 3px #16276610;
   & > button {
-    background:transparent; color:var(--aurora-ink); border:1px solid transparent;
-    border-radius:.74rem; font-weight:620; box-shadow:none;
+    background:var(--calendar-tab-face); color:var(--aurora-ink); border:1px solid transparent;
+    border-radius:.75rem; font-weight:660; box-shadow:none;
   }
-  & > button:where(:not(:disabled)):hover { background:var(--aurora-surface); color:var(--aurora-accentDeep); }
+  & > button:where(:not(:disabled)):hover {
+    background:var(--aurora-surface); color:var(--aurora-accentDeep); border-color:var(--calendar-edge);
+  }
   & > button:is(.active,[aria-pressed=true],[aria-current=page],[aria-current=step]) {
-    background:linear-gradient(currentColor,currentColor) center bottom 3px / 1.1rem 2px no-repeat var(--aurora-accent);
+    background:var(--calendar-selected);
     color:var(--aurora-onAccent); border-color:transparent;
-    box-shadow:none; font-weight:700;
+    box-shadow:var(--calendar-depth); font-weight:760;
   }
   & > button :is(svg,small) { color:inherit; }
+  & > button svg { flex:none; stroke-width:1.9; }
   & > button:focus-visible { outline:3px solid var(--aurora-focus); outline-offset:1px; }
 }
 html[data-theme] body #app .agenda-periods [data-agenda-period] {
@@ -90,7 +104,7 @@ html[data-theme] body #app .agenda-periods [data-agenda-period] {
 }
 html[data-theme] body #app .agenda-periods [data-agenda-period]:hover { background:var(--aurora-high); }
 html[data-theme] body #app :is(.source-status-filters button,.agenda-periods [data-agenda-period])[aria-pressed=true] {
-  background:linear-gradient(currentColor,currentColor) center bottom 3px / 1.1rem 2px no-repeat var(--aurora-accent);
+  background:var(--calendar-selected);
   color:var(--aurora-onAccent); border-color:transparent;
 }
 @media (forced-colors:active) {
@@ -127,7 +141,7 @@ body #body .spectral-analysis .spectral-journey {
 }
 body #body .spectral-analysis .spectral-step { border:1px solid transparent; border-radius:.85rem; }
 body #body .spectral-analysis .spectral-step[aria-current=step] {
-  background:var(--aurora-accent); color:var(--aurora-onAccent); border-inline-start:4px solid currentColor;
+  background:var(--calendar-fill); color:var(--aurora-onAccent); border-inline-start:4px solid currentColor;
 }
 body #body .spectral-step[aria-current=step] small { color:inherit; }
 body #body .spectral-step[aria-current=step] .spectral-step-marker {

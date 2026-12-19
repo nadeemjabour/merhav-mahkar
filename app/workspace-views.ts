@@ -11,6 +11,7 @@ function toggleWorkspaceMenu(button: HTMLElement) {
 function workspaceIcon(key: string, fallback = '') {
   const shapes: Record<string, string> = {
     dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+    citation: 'M3 5h7v7q0 5-6 7l-1-3q4-1 4-4H3z M14 5h7v7q0 5-6 7l-1-3q4-1 4-4h-4z',
     papers: 'M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6',
     tasks: 'M5 3h14v18H5z M8 12l3 3 5-6',
     gantt: 'M5 4v16h15 M8 8h5 M11 12h8 M8 16h6',

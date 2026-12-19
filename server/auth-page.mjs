@@ -326,7 +326,7 @@ export function authPage({ pending = false, email = '', confirmed = false, entra
   :root[data-theme=dark] { --ink:#f2f2ff; --primary:#c4bffe; --on-primary:#252443; --focus:#d4ceff; --notice:#343657; --notice-ink:#e5e4ff; --edge:#606489; --entry:#272d46; }
   .login-methods { background:var(--notice); }
   .login-methods button { color:var(--ink); }
-  .login-methods button[aria-pressed=true] { color:var(--on-primary); background:linear-gradient(currentColor,currentColor) center bottom 3px / 1.1rem 2px no-repeat var(--primary); border-color:transparent; }
+  .login-methods button[aria-pressed=true] { color:var(--on-primary); background:linear-gradient(currentColor,currentColor) center bottom 3px / 2rem 3px no-repeat var(--primary); border-color:transparent; box-shadow:0 3px 8px #221c642b; font-weight:750; }
   .actions .action,.login-methods,.login-methods button { border-radius:.85rem; }
 }` : ''}
 </style></head>
