@@ -1,5 +1,11 @@
 # Change history
 
+## 19 December 2026 · PR #38 and local RT2
+
+- Merged [PR #38](https://github.com/nadeemjabour/merhav-mahkar/pull/38) into [main at 58f335c](https://github.com/nadeemjabour/merhav-mahkar/commit/58f335c50e6ffe32171008efcd1e4494637942b8) without deployment. The test alias and deployment inputs stayed unchanged.
+- Added [background version checks](app/workspace-monitor.ts) and [conditional snapshot reads](api/workspace.mts) for the designated test site. The client stops on loss of access, pauses during saves and stages changes separately from displayed data.
+- Added [timing and recovery tests](tests/workspace-monitor.test.cts) and extended the [handler](test-state-version.mts) and [intercepted browser](tests/browser/state-version.mts) coverage. [RT2 results](docs/RT2.md#verification) are local. Automatic display awaits RT3.
+
 ## 19 December 2026 · RT1 read-only change detection
 
 - Added a test-only version check and a matching response header on scoped snapshots. The check uses current account permissions and reads just one storage column.

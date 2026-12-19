@@ -235,7 +235,7 @@ function workspaceError(message) {
     }
     return uiText(message);
 }
-async function workspaceRequest(url, options, fallback) {
+async function workspaceRequest(url, options, fallback, onRead) {
     let response;
     let data;
     try {
@@ -251,5 +251,6 @@ async function workspaceRequest(url, options, fallback) {
     }
     if (!response.ok)
         throw Error(workspaceError(typeof data?.error === 'string' && data.error ? data.error : fallback));
+    onRead?.(response);
     return data;
 }

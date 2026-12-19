@@ -50,4 +50,4 @@ No research record was queried or changed on the hosted service. No password cha
 
 Keep the private archive outside the public repository. Extract to a new folder and verify its checksums. The source already contains RT0 and RT1. For an isolated reconstruction use either the combined patch on the exact GitHub base or the incremental patch on the exact RT0 tree. The incremental patch also reverses cleanly to that tree. Keep deployment inputs and the research backup separate from the code.
 
-RT2 needs separate authorization. Its proposed client checks must respect visibility, network availability, account changes, unsaved edits and out-of-order responses. A test deployment also requires separate approval.
+Later update · [PR #38](https://github.com/nadeemjabour/merhav-mahkar/pull/38) integrated RT0 and RT1 without deployment. See the separately authorized [RT2 local work](RT2.md). A test deployment requires separate approval.

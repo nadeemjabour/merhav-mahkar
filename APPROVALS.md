@@ -20,7 +20,8 @@ The owner approved the plan and requested implementation in stages. These decisi
 | M05 · Q5 | 15 December 2026 · Continue locally from Q4 with [interpretation, alignment and reporting](docs/Q5-REPORTS.md). The researcher approves study content and publication copy. Owner acceptance, integration, deployment and M06 remain separate. |
 | Researcher isolation | 15 December 2026 · Implement private access per researcher locally and verify the web, ChatGPT and Claude paths with isolated fixtures. Hosted enrollment, data moves, sharing, release and deployment are separate decisions. |
 | RT0 | 19 December 2026 · The owner authorized local consolidation of GitHub main, the designated test release and the email backup, local verification and the plan update. No hosted changes, publication, migration, merge or deployment. [Record](docs/RT0.md) |
-| RT1 | 19 December 2026 · The owner authorized implementation and testing of change detection only for Nadeem’s test environment. Preserve existing data and exclude production, publication, migrations, merges and deployments. [Record](docs/RT1.md). RT2 and later steps await separate approval. |
+| RT1 | 19 December 2026 · The owner authorized implementation and testing of change detection only for Nadeem’s test environment. Preserve existing data and exclude production, publication, migrations, merges and deployments. [Record](docs/RT1.md). The next approval covers the later merge and RT2. |
+| RT2 | 19 December 2026 · The owner approved merging #38 without deployment, followed by RT2 only for Nadeem's test environment. Local implementation and synthetic tests only. No changes to hosted data, migration, deployment or RT3. [Decision](docs/DECISION_REGISTER.md#adr-043) |
 | Remaining M05 and M06–M08 | Planned. Each stage requires its own scope and approval. |
 
 See the [milestone index](PLAN-START-HERE.md) for the implementation records and the [project status](docs/PROJECT_STATUS.md) for outstanding checks.

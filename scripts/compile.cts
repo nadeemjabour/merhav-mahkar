@@ -105,6 +105,7 @@ const browser = [
   'research-voice-playback',
   'research-chat-ui',
   'workspace-workflows',
+  'workspace-monitor',
   'workspace-core',
   'workspace-messages',
   'workspace-views',
@@ -131,6 +132,7 @@ const browser = [
 const platform = [
   'test-vercel.mts',
   'test-state-version.mts',
+  'tests/workspace-monitor.test.cts',
   'test-password-recovery.mts',
   'test-email-link.mts',
   'test-vercel-mcp.mts',

@@ -244,7 +244,9 @@ function workspaceError(message: string) {
   return uiText(message);
 }
 
-async function workspaceRequest<T>(url: string, options: RequestInit, fallback: string): Promise<T> {
+async function workspaceRequest<T>(
+  url: string, options: RequestInit, fallback: string, onRead?: (response: Response) => void,
+): Promise<T> {
   let response: Response | undefined;
   let data;
   try {
@@ -259,5 +261,6 @@ async function workspaceRequest<T>(url: string, options: RequestInit, fallback: 
   }
   if (!response.ok)
     throw Error(workspaceError(typeof data?.error === 'string' && data.error ? data.error : fallback));
+  onRead?.(response);
   return data;
 }

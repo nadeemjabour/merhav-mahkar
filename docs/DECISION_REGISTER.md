@@ -1,6 +1,6 @@
 # Decision register — v1.2
 
-[RT0](RT0.md) preserves [the additional callback](#adr-039) and [email sign-in](#adr-040) under the [local consolidation decision](#adr-041). [RT1](RT1.md) adds the [read-only version check](#adr-042).
+[RT0](RT0.md) preserves [the additional callback](#adr-039) and [email sign-in](#adr-040) under the [local consolidation decision](#adr-041). [RT1](RT1.md) adds the [read-only version check](#adr-042). [RT2](RT2.md) schedules [background checks](#adr-043) for the designated test site.
 
 M00–M04 integrated in `9bdcc8a`. M04.1 was integrated through PRs #28 and #29. The [M04.2 follow-up](milestones/M04.2/README.md#follow-up-results) awaits review. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
 Sources: E00 current request; E01 conversation; E02 recovered governance; E03 original Prompt 3.1. See [evidence](EVIDENCE_REGISTER.md).
@@ -262,3 +262,13 @@ Build locally on the verified RT0 tree. Use the existing test-host and provider 
 Expose a stable comparison value bound to the page scope, current role and storage version. Pair each successful scoped test snapshot with the value from the same read to avoid missing a concurrent save. The snapshot revision is embedded in JSON and some writes leave it unchanged. Omit it from this inexpensive check. Keep existing conditional writes unchanged.
 
 Acceptance requires stable and changing versions, separation of simultaneous users, detection of an intervening write, membership revalidation, fail-closed errors and proof that checks avoid the full state and Worker. Exercise the MCP handler with both client identities and isolated synthetic storage. Do not rotate the session on a probe. Verify only metadata and query planning on the designated test project. No polling, UI changes, provider changes, migrations, publication, merges or deployments.
+
+## ADR-043
+
+**19 December 2026 · RT2 background checks for the designated test site**
+
+PR #38 was merged with owner approval. The owner authorized RT2 only, without release. Use the test host and RT1's authorized snapshot header to opt in. One visible online tab may run one read sequence at a time, initially after 30 seconds, also on focus, return to visibility and reconnection. Suspend during writes, hide and disconnection. Cancel obsolete work, limit request duration and back off after failures. Never renew a session in the background.
+
+Fetch the authorized snapshot only when the version differs. Match it to the probe on both server and client. Keep at most one pending snapshot in page memory, separate from displayed state. Guard against late replies, role and account changes, local writes and older revisions. No rendering, draft management, persistence, tab coordination, subscriptions, deployment, schema change or additional provider. RT3 requires its own approval.
+
+Acceptance requires deterministic tests for timing, race conditions, traffic bounds, revocation and failures, plus two isolated synthetic browser sessions with intercepted requests. Measure count, response body bytes and elapsed time. Preserve existing sign-in, MCP and language checks. No hosted data access.

@@ -27,6 +27,7 @@ export = function renderWorkspace({
     '\nreturn module.exports;\n})();';
   const featureScripts = [
     'research-progress.js',
+    'workspace-monitor.js',
     'workspace-core.js',
     'workspace-messages.js',
     'materials-library.js',
