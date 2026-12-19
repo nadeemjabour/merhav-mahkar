@@ -2,7 +2,7 @@
 // A staged copy can be presented only within a successful scoped check.
 function startWorkspaceMonitor(baseline, currentRevision, present) {
     const valid = (value) => typeof value === 'string' && /^[\w-]{43}$/.test(value);
-    if (!valid(baseline) || location.origin !== 'https://merhav-mahkar-nadeem-test.vercel.app')
+    if (!valid(baseline) || !['https://merhav-mahkar-nadeem-test.vercel.app', 'https://merhav-mahkar-wine.vercel.app'].includes(location.origin))
         return;
     const account = () => document.querySelector('[data-private-workspace]')?.dataset.writingDraftScope;
     const scope = account();

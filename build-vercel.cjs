@@ -4,7 +4,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const fs = require('node:fs');
 require('./build.cjs');
 fs.copyFileSync('dist/server/index.js', 'dist/server/workspace.mjs');
-// Keep the test design out of the general HTML and desktop renderer.
+// Keep hosted design styles out of the general HTML and desktop renderer.
 const agendaStyle = ['agenda-studio', 'agenda-library', 'agenda-research']
     .map((sheet) => fs.readFileSync('app/' + sheet + '.css', 'utf8'))
     .join('\n');
@@ -22,4 +22,10 @@ for (const name of [
     fs.copyFileSync('app/media/' + name, 'public/media/' + name);
 }
 fs.writeFileSync('public/robots.txt', 'User-agent: *\nDisallow: /\n');
-console.log('Vercel application and private API ready.');
+if (process.env.VERCEL === '1') {
+    const preflight = require('./scripts/primary-preflight.cjs');
+    preflight(process.env).catch(() => {
+        console.error('Primary release checks failed. Review the private configuration before promotion.');
+        process.exitCode = 1;
+    });
+}

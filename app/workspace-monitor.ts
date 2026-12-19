@@ -5,7 +5,7 @@ function startWorkspaceMonitor(
   present?: (state: WorkspaceState) => boolean,
 ) {
   const valid = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{43}$/.test(value);
-  if (!valid(baseline) || location.origin !== 'https://merhav-mahkar-nadeem-test.vercel.app') return;
+  if (!valid(baseline) || !['https://merhav-mahkar-nadeem-test.vercel.app', 'https://merhav-mahkar-wine.vercel.app'].includes(location.origin)) return;
   const account = () =>
     document.querySelector<HTMLElement>('[data-private-workspace]')?.dataset.writingDraftScope;
   const scope = account();

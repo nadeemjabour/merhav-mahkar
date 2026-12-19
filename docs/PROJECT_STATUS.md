@@ -1,5 +1,13 @@
 # Project status · Research Workspace
 
+**19 December 2026 · [Primary release checkpoint](PRIMARY-RELEASE.md)**
+
+[PR #40](https://github.com/nadeemjabour/merhav-mahkar/pull/40) brought RT3 and the Aurora web styles to main at `a8540a3`. The primary site runs a separate build with the existing single-workspace authorization model. This branch preserves that code with private configuration externalized. The multi-user test environment retains its separate RPCs. The active deployment and GitHub main stay unchanged during this checkpoint.
+
+Real web sign-in, email delivery and authenticated Claude access remain to be verified. Test edits use synthetic records. See the [release checks and rollback boundaries](PRIMARY-RELEASE.md#verification). RT4 is pending.
+
+### Prior review
+
 **19 December 2026 · [Aurora across the workspace](AGENDA-STUDIO.md) on the review branch**
 
 The local design includes RT3 and builds on the RT2 tree at `21917f2`. Existing workflows now share the calendar palette and navigation. The source list keeps two title lines and opens the complete title in the reading pane. [Verification and recovery](AGENDA-STUDIO.md#verification) cover 20 views, the environment boundary, synthetic accounts, keyboard navigation and motion. The screenshots show a local build with synthetic content. The review branch `codex/rt3-aurora-workspace` excludes automatic Vercel deployment. The hosted environments remain unchanged. Visual acceptance is pending. RT4 remains on hold.

@@ -25,6 +25,7 @@ const vercel = [
     'test-state-version.mjs',
     'test-password-recovery.mjs',
     'test-email-link.mjs',
+    'test-primary-profile.mjs',
     'test-mcp-consent.mjs',
     'test-vercel-mcp.mjs',
     'test-project-actions.cjs',

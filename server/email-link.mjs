@@ -1,8 +1,8 @@
 // Generated from server/email-link.mts by npm run compile.
+import { isPrimary } from './primary-profile.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 const site = 'https://merhav-mahkar-nadeem-test.vercel.app';
 const providerOrigin = 'https://yfbtzjdpnmsiazrvdsqx.supabase.co';
-const issuer = providerOrigin + '/auth/v1';
 const project = 'prj_zcSVbwcYM7TAQV5fTt7P9DNysXjE';
 const bindingName = '__Host-rw-email-link';
 const path = '/auth/email-link';
@@ -36,6 +36,10 @@ export function isEmailLink(url, method, cookies) {
 }
 export async function signInByEmail(ctx) {
     const { request, url, key, fetcher, cookies, setCookies } = ctx;
+    if (!onTestSite(ctx.env, url.origin) && !isPrimary(ctx.env, url.origin))
+        return fail('service', 404);
+    const site = url.origin;
+    const issuer = ctx.env.SUPABASE_URL + '/auth/v1';
     const binding = cookies.get(bindingName) || '';
     const provider = (route, body) => fetcher(issuer + '/' + route, {
         method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },

@@ -1,5 +1,6 @@
 // Generated from server/mcp-database.mts by npm run compile.
 import pg from 'pg';
+import { assigned, primaryTarget } from './primary-profile.mjs';
 export function createMcpDatabase(env) {
     const url = new URL(env.MCP_DATABASE_URL);
     const user = decodeURIComponent(url.username);
@@ -24,13 +25,25 @@ export function createMcpDatabase(env) {
         allowExitOnIdle: true,
     });
     pool.on('error', () => { });
-    return mcpQueries(pool);
+    return mcpQueries(pool, env);
 }
-export function mcpQueries(pool) {
+export function mcpQueries(pool, env = {}) {
     const value = async (query, params) => (await pool.query(query, params)).rows[0]?.value ?? null;
     return {
-        resolveWorkspace: async (siteId, userId) => (await pool.query('select * from research_mcp.resolve_workspace($1::uuid,$2::uuid)', [siteId, userId])).rows,
-        readState: (workspaceId, userId) => value('select research_mcp.read_state($1::uuid,$2::uuid) as value', [workspaceId, userId]),
-        writeState: (workspaceId, userId, etag, state) => value('select research_mcp.write_state($1::uuid,$2::uuid,$3::uuid,$4::jsonb) as value', [workspaceId, userId, etag, JSON.stringify(state)]),
+        resolveWorkspace: async (siteId, userId) => {
+            if (primaryTarget(env)) {
+                if (!assigned(env, siteId, userId))
+                    return [];
+                const role = await value('select research_mcp.membership($1::uuid,$2::uuid) as value', [siteId, userId]);
+                return role && ['owner', 'editor', 'viewer'].includes(role) ? [
+                    { site_id: siteId, workspace_id: siteId, user_id: userId, role, mcp_enabled: true },
+                ] : [];
+            }
+            return (await pool.query('select * from research_mcp.resolve_workspace($1::uuid,$2::uuid)', [siteId, userId])).rows;
+        },
+        readState: (workspaceId, userId) => primaryTarget(env) && !assigned(env, workspaceId, userId) ? Promise.resolve(null) :
+            value('select research_mcp.read_state($1::uuid,$2::uuid) as value', [workspaceId, userId]),
+        writeState: (workspaceId, userId, etag, state) => primaryTarget(env) && !assigned(env, workspaceId, userId) ? Promise.resolve(null) :
+            value('select research_mcp.write_state($1::uuid,$2::uuid,$3::uuid,$4::jsonb) as value', [workspaceId, userId, etag, JSON.stringify(state)]),
     };
 }

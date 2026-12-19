@@ -1,0 +1,36 @@
+# Primary release · Aurora and RT3
+
+19 December 2026 · Based on [PR #40](https://github.com/nadeemjabour/merhav-mahkar/pull/40) at [a8540a3](https://github.com/nadeemjabour/merhav-mahkar/commit/a8540a333fda5a50908439f6adeb45d330534838). See [ADR-046](DECISION_REGISTER.md#adr-046--preserve-the-primary-compatibility-release-on-a-separate-branch).
+
+## What runs where
+
+- The primary site uses the immediate login form, optional intro, password and email link, Aurora web layout and [RT3](RT3.md) background refresh. It retains the existing single-workspace access model. While the tab is visible and online, supported idle views check for changes every 30 seconds. The monitor defers adoption during edits and saves. Conflict resolution and multi-tab coordination remain separate work.
+- The primary database lacks the private assignment functions used on the test site. The [web adapter](../api/workspace.mts) requires a verified identity, a preapproved binding and a matching membership under RLS. The [assistant adapter](../server/mcp-database.mts) also checks the current restricted membership. Consent requires the two access decisions to agree. A successful email login alone gives no access to a research workspace.
+- The test site keeps its independent assignment RPCs. Follow [private workspace enrollment](PRIVATE-WORKSPACES.md) for that model. Introducing extra accounts on the primary site requires a separate decision and verification.
+
+## Before any later release
+
+The current private deployment has its profile bound into the server module. The branch stores the same logic using private server configuration. No settings were added to Vercel by this publication. A clean GitHub checkout alone cannot replace the active deployment. Never publish the recovery archive.
+
+| Server setting | Trusted source in the private release profile |
+| --- | --- |
+| `RW_PRIMARY_PROJECT_ID` | The approved project ID in `project` |
+| `RW_PRIMARY_PROVIDER` | The approved provider origin in `provider` |
+| `RW_PRIMARY_WORKSPACE_SHA256` | The approved site digest in `workspaceDigest` |
+| `RW_PRIMARY_BINDING_SHA256` | The approved site and owner digest in `bindingDigest` |
+
+Use only independently verified values from the original server profile. Do not infer a new binding from a request, email address or initial login. Keep the configuration on the server and out of the repository, build logs and browser code. Preserve the existing application URL, workspace setting, Supabase settings, OAuth clients and restricted MCP connection.
+
+A Vercel repository build runs [offline checks](../scripts/primary-preflight.cts) before it can succeed. They validate configuration consistency, local routes and the expected database target. They cannot prove the owner binding, remote grants, email delivery or live API access. Before a separately authorized deployment, compare the binding against the approved assignment in place. Verify the provider, callbacks and restricted role over TLS with read-only checks. Confirm the rollback target. Exclude duplicate TypeScript routes when packaging. Retain the private deployment manifest and its build checks.
+
+## Verification
+
+The earlier primary deployment passed read-only database checks, anonymous access denials, discovery for both assistant origins and a read-only no-match search through the connected ChatGPT client. No live research edits were used. Direct Google login was disabled at the provider. An authenticated Claude request and browser sign-in through a delivered email are still pending.
+
+The branch was tested locally on Linux with Node 24.22.3. The commands were `node scripts/compile.cjs`, `npm run build`, `npm run typecheck`, `npm run verify` (284 passed) and `npm run test:vercel` (118 passed, a subset). [Profile tests](../test-primary-profile.mts) exercise synthetic membership, denial, revocation, origin and client settings. Twelve further offline checks passed with synthetic accounts and intercepted traffic, including 240 layout checks and simulated ChatGPT and Claude changes on two active screens. A separate build rehearsal with missing private configuration stopped as expected. These local checks provide no native Windows result.
+
+All 46 previous deployment inputs matched the private archive manifest. Replacing the four public configuration expressions with the archived private constants in memory reproduced all 27 runtime inputs. The generated Worker, five static files and routing rules matched. The public build guard and exclusion for this branch are separate from the private deployment wrapper.
+
+## Recovery
+
+For a primary incident, preserve drafts and pause edits. Confirm the active and prior deployment IDs against the private recovery record in the correct Vercel project. Use Instant Rollback to the previous ready deployment only if the active version is the affected release. Recheck the primary domain, sign-in, anonymous denials, assistant discovery and read-only data integrity. Rolling back the application leaves stored data in place. Database recovery requires a separate verified backup and explicit authorization.
