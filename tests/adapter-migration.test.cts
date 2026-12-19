@@ -74,7 +74,13 @@ test('authentication controls stay intact and serialized browser functions still
   ]) {
     const page = authPage(options),
       original = before(options);
-    assert.equal(markup(page), markup(original));
+    // The email/password toggle addresses this one submit button by ID.
+    // Require that precise addition and keep every other control identical.
+    const expected = markup(original).replace(
+      '<button type="submit" class="action"><span data-copy="signIn">',
+      '<button type="submit" class="action" id="login-submit"><span data-copy="signIn">',
+    );
+    assert.equal(markup(page), expected);
     assert.equal(scripts(page).length, scripts(original).length);
     for (const js of scripts(page)) new vm.Script(js);
   }

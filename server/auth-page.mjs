@@ -15,6 +15,14 @@ export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c)
 })[c]);
 const copy = {
     he: {
+        linkMethod: 'דרך הכניסה',
+        linkMode: 'קישור למייל',
+        passwordMode: 'סיסמה',
+        linkSend: 'שלחו לי קישור כניסה',
+        linkSent: 'אם יש חשבון בכתובת הזו, יישלח אליה קישור חד־פעמי. פתחו אותו בדפדפן הזה בתוך 15 דקות.',
+        linkRate: 'מגבלת שליחת המיילים הושגה. אם כבר קיבלתם קישור כניסה, פתחו אותו באותו דפדפן. אחרת נסו שוב מאוחר יותר.',
+        linkService: 'לא ניתן לשלוח קישור כרגע. נסו שוב מאוחר יותר.',
+        linkInvalid: 'הקישור אינו זמין. בקשו קישור חדש ופתחו אותו באותו דפדפן ובאותו פרופיל.',
         googleIntro: 'המשיכו עם חשבון Google שאושר לגישה למרחב המחקר שלכם.',
         google: 'כניסה עם Google',
         or: 'או',
@@ -79,6 +87,14 @@ const copy = {
         retry: 'הפעולה לא הושלמה. נסו שוב.',
     },
     en: {
+        linkMethod: 'Sign-in method',
+        linkMode: 'Email link',
+        passwordMode: 'Password',
+        linkSend: 'Email me a sign-in link',
+        linkSent: 'If an account exists, a one-time link will arrive by email. Open it in this browser within 15 minutes.',
+        linkRate: 'The email limit has been reached. Use the last sign-in link in this browser, or try again later.',
+        linkService: 'We could not send a link. Please try again later.',
+        linkInvalid: 'This link is unavailable. Request a new link and open it in the same browser profile.',
         googleIntro: 'Continue with the Google account approved for your research workspace.',
         google: 'Continue with Google',
         or: 'or',
@@ -143,6 +159,14 @@ const copy = {
         retry: 'The request could not be completed. Please try again.',
     },
     ar: {
+        linkMethod: 'طريقة الدخول',
+        linkMode: 'رابط بالبريد',
+        passwordMode: 'كلمة المرور',
+        linkSend: 'أرسلوا لي رابط الدخول',
+        linkSent: 'إذا كان هذا البريد مسجّلًا، فسيصلك رابط لمرة واحدة. افتحه في هذا المتصفح خلال 15 دقيقة.',
+        linkRate: 'بلغنا حد إرسال الرسائل. إذا وصلك رابط دخول، فافتحه في المتصفح نفسه، وإلا فحاول لاحقًا.',
+        linkService: 'تعذّر إرسال رابط الدخول الآن. حاول لاحقًا.',
+        linkInvalid: 'الرابط غير متاح. اطلب رابطًا جديدًا وافتحه في المتصفح نفسه وبالملف الشخصي نفسه.',
         googleIntro: 'تابع باستخدام حساب Google المعتمد للوصول إلى مساحة البحث.',
         google: 'المتابعة باستخدام Google',
         or: 'أو',
@@ -208,6 +232,7 @@ const copy = {
     },
 };
 const apiMessages = {
+    linkService: 'linkService', linkRate: 'linkRate', linkSent: 'linkSent', invalidEmail: 'invalidEmail',
     'בדקו את הדוא״ל, אשרו את הכתובת, ואז חזרו לכאן לכניסה.': 'welcomeMail',
     'יש להזין דוא״ל וסיסמה באורך 8 תווים לפחות': 'credentials',
     'בוצעו ניסיונות רבים. נסו שוב בעוד מספר דקות.': 'rate',
@@ -264,25 +289,39 @@ function recoveryContent(view, flow) {
     <a class="recovery-link" href="/auth/login">${localized('skipFilm')}</a>
   </div>`;
 }
-export function authPage({ pending = false, email = '', confirmed = false, entrance = true, notice = '', googleOnly = false, allowRecovery = false, recovery = '', flow = '', } = {}) {
+export function authPage({ pending = false, email = '', confirmed = false, entrance = true, notice = '', googleOnly = false, allowRecovery = false, allowEmailLink = false, recovery = '', flow = '', } = {}) {
     const showEntrance = entrance && !pending && !confirmed && !recovery;
     const showLoginBackground = !pending && !confirmed;
+    const methods = allowEmailLink && !googleOnly ? `
+    <div class="login-methods" role="group" aria-label="${copy.he.linkMethod}">
+      <button type="button" data-method="link" aria-pressed="true">${localized('linkMode')}</button>
+      <button type="button" data-method="password" aria-pressed="false">${localized('passwordMode')}</button>
+    </div>` : '';
     const content = recovery && !googleOnly ? recoveryContent(recovery, flow) : pending
         ? `<h1>${localized('pending')}</h1><p class="lead">${localized('signedIn')} <bdi class="account">${escapeHtml(email)}</bdi></p><p class="notice">${localized('pendingInfo')}</p><button class="action" id="logout" type="button">${localized('logout')}</button>`
         : `<h1>${localized('heading')}</h1><p class="lead">${localized(googleOnly ? 'googleIntro' : 'intro')}</p>
        ${confirmed ? '<p class="notice">' + localized('confirmed') + '</p>' : ''}
        ${googleOnly
             ? ''
-            : `<form id="login" method="post" action="/auth/login">
+            : `<form id="login" method="post" action="/auth/login"${methods ? ' class="by-email"' : ''}>
+         ${methods}
          <div class="fields"><label>${localized('email')}<input name="email" type="email" required autocomplete="username" placeholder="name@example.com"></label>
-         <div class="password-field"><label for="login-password">${localized('password')}</label><span class="password-input"><input id="login-password" name="password" dir="ltr" type="password" required minlength="8" autocomplete="current-password"><button id="password-toggle" type="button" aria-controls="login-password" aria-pressed="false" aria-label="${copy.he.showPassword}" title="${copy.he.showPassword}">${eye}</button></span></div></div>
+         <div class="password-field"><label for="login-password">${localized('password')}</label><span class="password-input"><input id="login-password" name="password"${methods ? ' disabled' : ''} dir="ltr" type="password" required minlength="8" autocomplete="current-password"><button id="password-toggle" type="button" aria-controls="login-password" aria-pressed="false" aria-label="${copy.he.showPassword}" title="${copy.he.showPassword}">${eye}</button></span></div></div>
          ${allowRecovery ? `<a id="forgot-password" class="recovery-link" href="${forgotPath}">${localized('forgot')}</a>` : ''}
-         <div class="actions"><button type="submit" class="action">${localized('signIn')}</button><button type="button" class="action secondary" id="signup">${localized('signUp')}</button></div>
+         <div class="actions"><button type="submit" class="action" id="login-submit">${localized(methods ? 'linkSend' : 'signIn')}</button><button type="button" class="action secondary" id="signup">${localized('signUp')}</button></div>
        </form>`}
        <div class="social-login${googleOnly ? ' google-only' : ''}">${googleOnly ? '' : '<div class="login-separator">' + localized('or') + '</div>'}<button type="button" class="action google-action" id="google-signin">${googleMark}${localized('google')}</button></div><p class="note">${localized('access')}</p>`;
     return `<!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.he.title}</title>
-<script>${initialize}</script><style>${authStyle}${showLoginBackground ? loginBackgroundStyle : ''}</style></head>
+<script>${initialize}</script><style>${authStyle}${showLoginBackground ? loginBackgroundStyle : ''}
+.login-methods { display:flex; gap:.28rem; background:color-mix(in srgb,var(--ink) 7%,transparent); border:1px solid var(--edge); padding:.25rem; border-radius:2rem; margin-bottom:1.1rem; }
+.login-methods button { flex:1; min-height:44px; color:var(--muted); background:none; border:1px solid transparent; border-radius:2rem; font:inherit; font-size:.94rem; font-weight:650; cursor:pointer; }
+.login-methods button[aria-pressed=true] { color:var(--ink); background:var(--surface); border-color:var(--edge); box-shadow:0 2px 5px #07172b16; }
+.login-methods button:focus-visible { outline:3px solid var(--focus); outline-offset:1px; }
+.by-email .password-field,.by-email #forgot-password,.by-email #signup { display:none; }
+#login.by-email .actions { margin-top:1rem; }
+#message { line-height:1.5; overflow-wrap:anywhere; }
+</style></head>
 <body${showLoginBackground ? ' class="login-photo-page"' : ''}>${showLoginBackground ? loginBackgroundMarkup : loginCosmos}<div class="shell">
 <header><div class="brand">${mark}${localized('brand')}</div><div class="preferences">
 <label class="control">${globe}<select id="language" aria-label="${copy.he.language}"><option value="he" lang="he">עברית</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select></label>
@@ -338,6 +377,8 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
     languageSelect.value = root.lang;
     languageSelect.setAttribute('aria-label', translate('language'));
     languageSelect.title = translate('language')+' · '+languageSelect.selectedOptions[0].text;
+    const methods = document.querySelector('.login-methods');
+    if (methods) methods.setAttribute('aria-label', translate('linkMethod'));
     const themeLabel = translate(root.dataset.theme === 'dark' ? 'light' : 'dark');
     themeControl.setAttribute('aria-label', themeLabel);
     themeControl.title = themeLabel;
@@ -370,7 +411,7 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
     message.textContent = translate(key);
   }
   async function action(path, data) {
-    const buttons = document.querySelectorAll('.action');
+    const buttons = document.querySelectorAll('.action, .login-methods button');
     buttons.forEach(button => { button.disabled = true; });
     setStatus('wait');
     try {
@@ -413,9 +454,25 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
   if (form) {
     form.addEventListener('submit', event => {
       event.preventDefault();
-      action('/auth/login', Object.fromEntries(new FormData(form)));
+      if (form.querySelector('[type=submit]').disabled) return;
+      if (form.classList.contains('by-email')) {
+        action('/auth/email-link', {email:form.elements.email.value});
+      } else action('/auth/login', Object.fromEntries(new FormData(form)));
     });
+    for (const button of form.querySelectorAll('[data-method]')) {
+      button.addEventListener('click', () => {
+        const useLink = button.dataset.method === 'link';
+        form.classList.toggle('by-email', useLink);
+        form.elements.password.disabled = useLink;
+        if (useLink) form.elements.password.value = '';
+        form.querySelector('#login-submit span').dataset.copy = useLink ? 'linkSend' : 'signIn';
+        form.querySelectorAll('[data-method]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+        messageKey = '';
+        refreshLabels();
+      });
+    }
     document.querySelector('#signup').addEventListener('click', () => {
+      if (form.classList.contains('by-email')) return;
       if (form.reportValidity()) action('/auth/signup', Object.fromEntries(new FormData(form)));
     });
   }

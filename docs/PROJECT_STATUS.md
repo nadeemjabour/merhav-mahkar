@@ -1,4 +1,28 @@
-# Project status · Research tasks and private workspaces
+# Project status · Research Workspace
+
+**19 December 2026 · [RT1 read-only change detection](RT1.md)**
+
+Implemented locally on the verified RT0 tree for Nadeem's test environment under [ADR-042](DECISION_REGISTER.md#adr-042). The [web handler](../api/workspace.mts) pairs an authorized snapshot with a version and checks for changes through a [single-column read](../server/supabase-bucket.mts). Open tabs still need a manual refresh. RT1 is absent from the hosted build and GitHub main.
+
+On Linux, Node 22.17.0 and 24.22.3 each passed 263 tests, including 11 new [server checks](../test-state-version.mts), and 13 separate intercepted Chromium tests. Both MCP client identities and two browser sessions were exercised with synthetic storage. Hosted checks covered the designated test deployment manifest, Supabase metadata and the authenticated query plan only. No research data was accessed there. No migration, merge, publication or deployment. See [commands, limits and recovery](RT1.md#verification).
+
+The next decision is whether to authorize [RT2](MASTER_PLAN.md#synchronization). A deployment requires its own approval. Older next steps below are historical.
+
+## Earlier checkpoints
+
+**19 December 2026 · [RT0 local consolidation](RT0.md)**
+
+The local checkpoint combines GitHub main at `c9a1c645414ddb17e24e270faec376fa4603d6a0`, the isolated test OAuth update and the test email-link backup. All 48 source inputs were accounted for. The LF build matches the five changed runtime files, Worker and public assets. No GitHub publication, deployment, migration, account change or research data change.
+
+Linux passed all 252 tests on Node 22.17.0 and 24.22.3, plus 12 intercepted Chromium checks on each version. See [verification and limits](RT0.md#local-checks) and [ADR-041](DECISION_REGISTER.md#adr-041). The owner reported successful cross-client updates. An open browser tab may still require a manual refresh. The next decision is whether to authorize RT1, the read-only version check in [Master Plan v1.2](MASTER_PLAN.md#synchronization). All earlier “next” items below reflect their own dates.
+
+**18 December 2026 · Additional ChatGPT test callback**
+
+Test-only change from `c9a1c64` under [ADR-039](DECISION_REGISTER.md#adr-039). The existing public ChatGPT client has an optional second callback. The current research access policy, Claude client and original callback remain in place. No GitHub or live deployment change.
+
+Linux and Node 24.22.3 passed `npm run typecheck`, `node scripts/compile.cjs`, `node --test test-mcp-consent.mjs` (15 cases), `npm run verify` (242 tests) and `node scripts/check-private-workspaces.cjs` against disposable PostgreSQL. A separate local Supabase Auth exercise checked authorization starts for each exact URI, rejection of a different one, and rollback to a single URI.
+
+The test deployment verified callback selection and restricted TLS access during build. Both ChatGPT registrations and Claude returned the sign-in page on anonymous PKCE starts and refused anonymous tool discovery. Enabled test identities could read only their own state in a read-only database check. Eight data and access table fingerprints remained unchanged. Auth configuration and ordinary sign-in activity fall outside those fingerprints. Signed-in tests through the new plugin and a separate Claude connection remain pending.
 
 **17 December 2026 · Email password recovery for isolated testing**
 

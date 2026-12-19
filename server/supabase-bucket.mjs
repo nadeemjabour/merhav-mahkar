@@ -20,6 +20,16 @@ export class SupabaseBucket {
         return this.workspace + '/' + (id ? id[1] : key);
     }
     async hasWorkspaceState() {
+        const [row] = await this.workspaceStateMetadata();
+        return Boolean(row);
+    }
+    async workspaceStateVersion() {
+        const rows = await this.workspaceStateMetadata();
+        if (rows.length !== 1 || typeof rows[0]?.version !== 'string')
+            return null;
+        return rows[0].version;
+    }
+    async workspaceStateMetadata() {
         const query = new URLSearchParams({
             workspace_id: 'eq.' + this.workspace,
             key: 'eq.state.json',
@@ -29,8 +39,10 @@ export class SupabaseBucket {
         const response = await this.request('/rest/v1/workspace_runtime_objects?' + query);
         if (!response.ok)
             throw Error('לא ניתן לקרוא את נתוני המרחב');
-        const [row] = (await response.json());
-        return Boolean(row);
+        const rows = await response.json();
+        if (!Array.isArray(rows))
+            throw Error('לא ניתן לקרוא את נתוני המרחב');
+        return rows;
     }
     async get(key) {
         if (this.isDocument(key)) {

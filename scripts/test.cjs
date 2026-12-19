@@ -22,7 +22,9 @@ function run(args) {
 run(['build-vercel.cjs']);
 const vercel = [
     'test-vercel.mjs',
+    'test-state-version.mjs',
     'test-password-recovery.mjs',
+    'test-email-link.mjs',
     'test-mcp-consent.mjs',
     'test-vercel-mcp.mjs',
     'test-project-actions.cjs',

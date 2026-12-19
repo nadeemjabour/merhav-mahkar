@@ -1,0 +1,369 @@
+// Generated from test-state-version.mts by npm run compile.
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { createHandler } from './api/workspace.mjs';
+import { createVercelMcpHandler } from './api/mcp.mjs';
+// Test origin checks use the real test host names. Both transports and the database are in memory.
+const app = 'https://merhav-mahkar-nadeem-test.vercel.app';
+const provider = 'https://yfbtzjdpnmsiazrvdsqx.supabase.co';
+const check = '/api/state-version';
+const header = 'X-Research-State-Version';
+const scopeHeader = 'X-Research-Scope';
+const env = {
+    APP_URL: app,
+    SUPABASE_URL: provider,
+    VERCEL_PROJECT_ID: 'prj_zcSVbwcYM7TAQV5fTt7P9DNysXjE',
+    SUPABASE_PUBLISHABLE_KEY: 'fixture',
+    RESEARCH_WORKSPACE_ID: randomUUID(),
+    MCP_OAUTH_CLIENT_ID: randomUUID(),
+    MCP_OAUTH_REDIRECT_URI: 'https://chatgpt.com/connector/oauth/fixture',
+    MCP_CLAUDE_OAUTH_CLIENT_ID: randomUUID(),
+    MCP_DATABASE_URL: 'fixture',
+};
+function account() {
+    const workspace = randomUUID(), id = randomUUID();
+    const state = {
+        rev: 4,
+        papers: [{ id: 'study', title: 'Synthetic study', abstract: 'Original' }],
+        tasks: [],
+        chapters: [],
+        activity: [],
+        qualitativeInterviews: [{ id: 'private', sourceText: 'Synthetic private text' }],
+    };
+    return {
+        workspace,
+        id,
+        state,
+        token: randomUUID(),
+        role: 'editor',
+        etag: randomUUID(),
+        scope: createHash('sha256')
+            .update(workspace + ':' + id)
+            .digest('base64url'),
+    };
+}
+const assignment = (a) => ({
+    user_id: a.id,
+    site_id: env.RESEARCH_WORKSPACE_ID,
+    workspace_id: a.workspace,
+    role: a.role,
+    mcp_enabled: true,
+});
+function fixture(options = {}) {
+    const alice = account(), bob = account();
+    const calls = [];
+    const fetcher = async (input, init) => {
+        const url = new URL(String(input));
+        assert.equal(url.origin, provider);
+        assert.equal(init?.cache, 'no-store');
+        assert.equal(init?.redirect, 'error');
+        const headers = new Headers(init?.headers);
+        assert.equal(headers.get('apikey'), env.SUPABASE_PUBLISHABLE_KEY);
+        const user = [alice, bob].find((a) => headers.get('authorization') === 'Bearer ' + a.token);
+        if (url.pathname === '/auth/v1/user') {
+            calls.push('identity');
+            return user
+                ? Response.json({ id: user.id, email_confirmed_at: '2026-01-01T00:00:00Z' })
+                : Response.json({}, { status: 401 });
+        }
+        if (url.pathname === '/auth/v1/token') {
+            calls.push('refresh');
+            assert.equal(url.searchParams.get('grant_type'), 'refresh_token');
+            assert.deepEqual(JSON.parse(String(init?.body)), { refresh_token: 'refresh-fixture' });
+            return Response.json({ access_token: bob.token, refresh_token: 'new-fixture', expires_in: 3600 });
+        }
+        assert.ok(user);
+        if (url.pathname === '/rest/v1/rpc/current_private_workspace') {
+            calls.push('membership');
+            assert.equal(init?.method, 'POST');
+            assert.deepEqual(JSON.parse(String(init.body)), { p_site: env.RESEARCH_WORKSPACE_ID });
+            return options.membership?.(user) ?? Response.json([assignment(user)]);
+        }
+        assert.equal(url.pathname, '/rest/v1/workspace_runtime_objects');
+        assert.equal(init?.method ?? 'GET', 'GET');
+        assert.equal(init?.body, undefined);
+        const select = url.searchParams.get('select');
+        const keys = { workspace_id: 'eq.' + user.workspace, key: 'eq.state.json' };
+        if (select === 'version') {
+            calls.push('version');
+            assert.deepEqual([...url.searchParams].sort(), Object.entries({ ...keys, select, limit: '1' }).sort());
+            return options.metadata?.(user) ?? Response.json([{ version: user.etag }]);
+        }
+        calls.push('full');
+        assert.deepEqual([...url.searchParams].sort(), Object.entries({ ...keys, select: 'data,version' }).sort());
+        const response = Response.json([{ version: user.etag, data: user.state }]);
+        options.afterSnapshot?.(user);
+        return response;
+    };
+    const handle = createHandler({
+        env: { ...env, ...options.settings },
+        fetcher,
+        authorizeOnly: options.authorizeOnly,
+        loadWorker: async () => {
+            calls.push('worker');
+            return import('./dist/server/workspace.mjs');
+        },
+    });
+    function visit(a = alice, path = check, opts = {}) {
+        const headers = new Headers(opts.headers);
+        headers.set('cookie', opts.cookie ?? 'rw-access=' + a.token);
+        if (opts.scope !== null)
+            headers.set(scopeHeader, opts.scope ?? a.scope);
+        return handle(new Request((opts.origin ?? app) + path, { headers, method: opts.method }));
+    }
+    return { alice, bob, visit, calls };
+}
+async function versionOf(pending) {
+    const r = await pending;
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('cache-control'), 'private, no-store');
+    assert.equal(r.headers.has('access-control-allow-origin'), false);
+    assert.equal(r.headers.has('set-cookie'), false);
+    const text = await r.text();
+    assert.match(text, /^\{"version":"[A-Za-z0-9_-]{43}"\}$/);
+    return JSON.parse(text).version;
+}
+test('a scoped snapshot and unchanged checks share one value without a second state read', async () => {
+    const { alice, visit, calls } = fixture();
+    const home = await visit(alice, '/', { scope: null });
+    const scope = (await home.text()).match(/data-writing-draft-scope="([\w-]+)"/)?.[1];
+    assert.equal(scope, alice.scope);
+    calls.length = 0;
+    const snapshot = await visit(alice, '/api/state', { scope });
+    assert.equal(snapshot.status, 200);
+    assert.equal((await snapshot.json()).rev, 4);
+    assert.deepEqual(calls, ['identity', 'membership', 'full', 'worker']);
+    calls.length = 0;
+    const first = await versionOf(visit(alice, check, { headers: { 'Sec-Fetch-Site': 'same-origin', Origin: app } }));
+    assert.equal(snapshot.headers.get(header), first);
+    assert.equal(await versionOf(visit()), first);
+    assert.deepEqual(calls, ['identity', 'membership', 'version', 'identity', 'membership', 'version']);
+});
+test('a save during the initial read is detected even when the snapshot revision stays fixed', async () => {
+    const { alice, visit, calls } = fixture({
+        afterSnapshot: (user) => {
+            user.etag = randomUUID();
+        },
+    });
+    const before = await versionOf(visit());
+    const snapshot = await visit(alice, '/api/state');
+    assert.equal(snapshot.headers.get(header), before);
+    assert.equal((await snapshot.json()).rev, alice.state.rev);
+    assert.notEqual(await versionOf(visit()), before);
+    assert.equal(calls.filter((item) => item === 'full').length, 1);
+});
+test('concurrent users, viewer and owner scopes stay distinct even for identical storage versions', async () => {
+    const { alice, bob, visit, calls } = fixture();
+    alice.role = bob.role = 'viewer';
+    bob.etag = alice.etag;
+    const [a, b] = await Promise.all([versionOf(visit(alice)), versionOf(visit(bob))]);
+    assert.notEqual(a, b);
+    bob.etag = randomUUID();
+    assert.equal(await versionOf(visit(alice)), a);
+    assert.notEqual(await versionOf(visit(bob)), b);
+    alice.role = 'owner';
+    assert.notEqual(await versionOf(visit(alice)), a);
+    assert.equal(calls.includes('full'), false);
+    assert.equal(calls.includes('worker'), false);
+});
+test('the route is disabled outside the test deployment and never selects a workspace from input', async () => {
+    const other = 'https://another.example.invalid';
+    for (const [settings, origin] of [
+        [{ APP_URL: other }, other],
+        [{ APP_URL: other }, app],
+        [{}, other],
+        [{ SUPABASE_URL: 'https://another.supabase.invalid' }, app],
+        [{ VERCEL_PROJECT_ID: 'other' }, app],
+    ]) {
+        const { visit, alice, calls } = fixture({ settings });
+        assert.equal((await visit(alice, check, { origin })).status, 404);
+        assert.deepEqual(calls, []);
+    }
+    const local = fixture({ authorizeOnly: true });
+    assert.equal((await local.visit()).status, 404);
+    assert.deepEqual(local.calls, []);
+    const { visit, alice, bob, calls } = fixture();
+    for (const method of ['POST', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']) {
+        const r = await visit(alice, check, { method });
+        assert.equal(r.status, 405);
+        assert.equal(r.headers.get('allow'), 'GET');
+    }
+    assert.equal((await visit(alice, check + '?workspace_id=' + bob.workspace)).status, 400);
+    const foreign = [{ Origin: other }, { 'Sec-Fetch-Site': 'cross-site' }];
+    for (const headers of foreign) {
+        assert.equal((await visit(alice, check, { headers })).status, 403);
+    }
+    assert.deepEqual(calls, []);
+});
+test('anonymous, expired, stale and absent page scopes cannot read the version', async () => {
+    const { visit, alice, bob, calls } = fixture();
+    for (const cookie of ['', 'rw-access=expired']) {
+        assert.equal((await visit(alice, check, { cookie })).status, 401);
+    }
+    for (const scope of [null, '', bob.scope]) {
+        const r = await visit(alice, check, { scope });
+        assert.equal(r.status, 409);
+        assert.equal(r.headers.get('X-Research-Account-Changed'), '1');
+    }
+    assert.ok(calls.every((x) => ['identity', 'membership'].includes(x)));
+});
+test('a probe cannot rotate a session and a foreground refresh still detects a switched account', async () => {
+    const { visit, alice, calls } = fixture();
+    const cookie = 'rw-access=expired; rw-refresh=refresh-fixture';
+    const probe = await visit(alice, check, { cookie });
+    assert.equal(probe.status, 401);
+    assert.equal(probe.headers.has('set-cookie'), false);
+    assert.deepEqual(calls, ['identity']);
+    const refreshed = await visit(alice, '/api/state', { cookie });
+    assert.equal(refreshed.status, 409);
+    assert.equal(refreshed.headers.get('X-Research-Account-Changed'), '1');
+    assert.ok(calls.includes('refresh'));
+    assert.ok(calls.every((x) => ['identity', 'membership', 'refresh'].includes(x)));
+});
+test('a new private workspace for the same user invalidates the old page before storage', async () => {
+    const { visit, alice, calls } = fixture();
+    const before = await versionOf(visit());
+    alice.workspace = randomUUID();
+    calls.length = 0;
+    const stale = await visit();
+    assert.equal(stale.status, 409);
+    assert.equal(stale.headers.get('X-Research-Account-Changed'), '1');
+    assert.deepEqual(calls, ['identity', 'membership']);
+    alice.scope = createHash('sha256').update(alice.workspace + ':' + alice.id).digest('base64url');
+    assert.notEqual(await versionOf(visit()), before);
+});
+test('a revoked or inconsistent assignment fails before storage, including after success', async () => {
+    let approved = true;
+    const f = fixture({ membership: (a) => Response.json(approved ? [assignment(a)] : []) });
+    await versionOf(f.visit());
+    approved = false;
+    assert.equal((await f.visit()).status, 403);
+    assert.equal(f.calls.filter((x) => x === 'version').length, 1);
+    for (const change of [
+        { site_id: randomUUID() },
+        { user_id: randomUUID() },
+        { role: 'unknown' },
+        { workspace_id: 'bad' },
+    ]) {
+        const { visit, calls } = fixture({ membership: (a) => Response.json([{ ...assignment(a), ...change }]) });
+        assert.equal((await visit()).status, 403);
+        assert.deepEqual(calls, ['identity', 'membership']);
+    }
+    const duplicate = fixture({ membership: (a) => Response.json([assignment(a), assignment(a)]) });
+    assert.equal((await duplicate.visit()).status, 503);
+    assert.deepEqual(duplicate.calls, ['identity', 'membership']);
+});
+test('unavailable state, malformed replies and RLS failures never trigger a fallback or reveal details', async () => {
+    const data = { private: 'synthetic-only' };
+    for (const metadata of [
+        () => Response.json([]),
+        () => Response.json([{}]),
+        () => Response.json([{ version: 42 }]),
+        () => Response.json([{ version: 'bad', data }]),
+        () => Response.json([{ version: randomUUID() }, { version: randomUUID() }]),
+        () => Response.json(data, { status: 403 }),
+        () => new Response('non-JSON'),
+        () => {
+            throw Error('offline');
+        },
+    ]) {
+        const { visit, calls } = fixture({ metadata });
+        const r = await visit();
+        assert.equal(r.status, 503);
+        assert.equal(r.headers.get('cache-control'), 'private, no-store');
+        assert.deepEqual(await r.json(), { error: 'version_unavailable' });
+        assert.deepEqual(calls, ['identity', 'membership', 'version']);
+    }
+});
+test('no version header on other sites, unscoped snapshots, rejected requests or other endpoints', async () => {
+    const off = fixture({ settings: { VERCEL_PROJECT_ID: 'different' } });
+    const other = await off.visit(off.alice, '/api/state');
+    assert.equal(other.status, 200);
+    assert.equal(other.headers.has(header), false);
+    const { visit, alice, bob } = fixture();
+    for (const response of [
+        await visit(alice, '/api/state', { scope: null }),
+        await visit(alice, '/api/health'),
+        await visit(alice, '/api/state', { scope: bob.scope }),
+    ])
+        assert.equal(response.headers.has(header), false);
+});
+test('ChatGPT and Claude saves invalidate only their own workspace and replays leave the version intact', async () => {
+    const { alice, bob, visit, calls } = fixture();
+    let writes = 0;
+    const resource = app + '/mcp', issuer = provider + '/auth/v1';
+    const database = {
+        resolveWorkspace: async (site, id) => site === env.RESEARCH_WORKSPACE_ID && id === alice.id ? [assignment(alice)] : [],
+        readState: async (workspace, id) => workspace === alice.workspace && id === alice.id
+            ? { etag: alice.etag, state: structuredClone(alice.state) }
+            : null,
+        writeState: async (workspace, id, etag, state) => {
+            if (workspace !== alice.workspace || id !== alice.id || etag !== alice.etag || alice.role !== 'editor')
+                return null;
+            alice.state = structuredClone(state);
+            alice.etag = randomUUID();
+            writes++;
+            return { etag: alice.etag };
+        },
+    };
+    let previous = await versionOf(visit());
+    const other = await versionOf(visit(bob));
+    for (const [client, origin, scope, description] of [
+        [env.MCP_OAUTH_CLIENT_ID, 'https://chatgpt.com', 'openid email offline_access', 'First synthetic edit'],
+        [env.MCP_CLAUDE_OAUTH_CLIENT_ID, 'https://claude.ai', 'email offline_access', 'Second synthetic edit'],
+    ]) {
+        const claims = {
+            iss: issuer,
+            aud: ['authenticated', resource],
+            client_id: client,
+            scope,
+            role: 'research_mcp_oauth',
+            is_anonymous: false,
+            sub: alice.id,
+            exp: Math.floor(Date.now() / 1000) + 600,
+        };
+        const bearer = 'fixture.' + Buffer.from(JSON.stringify(claims)).toString('base64url') + '.fixture';
+        const handle = createVercelMcpHandler({
+            env,
+            database,
+            fetcher: async (input, init) => {
+                assert.equal(String(input), issuer + '/user');
+                assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer ' + bearer);
+                return Response.json({ id: alice.id, email_confirmed_at: '2026-01-01T00:00:00Z' });
+            },
+        });
+        const update = async () => {
+            const r = await handle(new Request(resource, {
+                method: 'POST',
+                headers: { Authorization: 'Bearer ' + bearer, Origin: origin },
+                body: JSON.stringify({
+                    jsonrpc: '2.0',
+                    id: 1,
+                    method: 'tools/call',
+                    params: {
+                        name: 'update_research_project',
+                        arguments: { research_project_id: 'study', description, idempotency_key: 'rt1-test-' + client },
+                    },
+                }),
+            }));
+            assert.equal(r.status, 200);
+            return (await r.json()).result.structuredContent;
+        };
+        calls.length = 0;
+        assert.equal((await update()).saved, true);
+        const next = await versionOf(visit());
+        assert.notEqual(next, previous);
+        assert.equal((await update()).replayed, true);
+        assert.equal(await versionOf(visit()), next);
+        assert.equal(await versionOf(visit(bob)), other);
+        assert.ok(!calls.includes('full') && !calls.includes('worker'));
+        const snapshot = await visit(alice, '/api/state');
+        assert.equal(snapshot.headers.get(header), next);
+        const body = await snapshot.json();
+        assert.equal(body.papers[0].abstract, description);
+        assert.ok(!JSON.stringify(body).includes('Synthetic private text'));
+        previous = next;
+    }
+    assert.equal(writes, 2);
+});

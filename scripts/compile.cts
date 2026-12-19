@@ -130,7 +130,9 @@ const browser = [
 
 const platform = [
   'test-vercel.mts',
+  'test-state-version.mts',
   'test-password-recovery.mts',
+  'test-email-link.mts',
   'test-vercel-mcp.mts',
   'test-mcp-consent.mts',
   'test-mcp-expanded.cts',
@@ -178,6 +180,7 @@ const platform = [
   'server/research-entrance.mts',
   'server/auth-page.mts',
   'server/password-recovery.mts',
+  'server/email-link.mts',
   'server/mcp-consent.mts',
   'server/supabase-bucket.mts',
   'server/mcp-database.mts',
