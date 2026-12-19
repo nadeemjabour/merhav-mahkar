@@ -1,5 +1,11 @@
 # Change history
 
+## 19 December 2026 · One active study across workspace screens · local
+
+- Keep the [active study](app/workspace-views.ts) across navigation and reloads within the same tab and account. Offer all studies explicitly. Scope the desk, agenda, library, analysis, chat, publication opportunities, activity and backup defaults. Retain the full workspace export option.
+- Keep unsent chat text and analysis drafts separate during study changes. Discard late CSV results from a previous selection. Limit instrument matching to the intersection of the chosen candidates and the authorized collection.
+- Add [browser scenarios](tests/browser/agenda-design.mts) for empty studies, selection, navigation, interrupted edits and delayed file loading. See [project status](docs/PROJECT_STATUS.md) for limitations.
+
 ## 19 December 2026 · Aurora study selection and contrast · local
 
 - Show the selected study on the [agenda switcher](app/task-agenda.ts) and distinguish the current result in the [search dialog](app/study-picker.css).
