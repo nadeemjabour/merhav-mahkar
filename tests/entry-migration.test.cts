@@ -32,6 +32,7 @@ test('local renderer preserves M04 composition and includes the agenda, dashboar
       readAsset('transcript-review.cjs')+'\nreturn module.exports;\n})();\n',
     readAsset('workspace-messages.js') + '\n',
     readAsset('workspace-monitor.js') + '\n',
+    readAsset('workspace-refresh.js') + '\n',
     '<style id="research-progress">\n' + scalableType(readAsset('research-progress.css')) + '\n</style>\n',
     readAsset('research-progress.js') + '\n',
     readAsset('research-progress-view.js') + '\n',

@@ -1,6 +1,6 @@
 # Decision register — v1.2
 
-[RT0](RT0.md) preserves [the additional callback](#adr-039) and [email sign-in](#adr-040) under the [local consolidation decision](#adr-041). [RT1](RT1.md) adds the [read-only version check](#adr-042). [RT2](RT2.md) schedules [background checks](#adr-043) for the designated test site.
+[RT0](RT0.md) preserves [the additional callback](#adr-039) and [email sign-in](#adr-040) under the [local consolidation decision](#adr-041). [RT1](RT1.md) adds the [read-only version check](#adr-042). [RT2](RT2.md) schedules [background checks](#adr-043) for the designated test site. [RT3](RT3.md) uses those checks for [idle view updates](#adr-044).
 
 M00–M04 integrated in `9bdcc8a`. M04.1 was integrated through PRs #28 and #29. The [M04.2 follow-up](milestones/M04.2/README.md#follow-up-results) awaits review. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
 Sources: E00 current request; E01 conversation; E02 recovered governance; E03 original Prompt 3.1. See [evidence](EVIDENCE_REGISTER.md).
@@ -272,3 +272,21 @@ PR #38 was merged with owner approval. The owner authorized RT2 only, without re
 Fetch the authorized snapshot only when the version differs. Match it to the probe on both server and client. Keep at most one pending snapshot in page memory, separate from displayed state. Guard against late replies, role and account changes, local writes and older revisions. No rendering, draft management, persistence, tab coordination, subscriptions, deployment, schema change or additional provider. RT3 requires its own approval.
 
 Acceptance requires deterministic tests for timing, race conditions, traffic bounds, revocation and failures, plus two isolated synthetic browser sessions with intercepted requests. Measure count, response body bytes and elapsed time. Preserve existing sign-in, MCP and language checks. No hosted data access.
+
+## ADR-044
+
+**19 December 2026 · RT3 updates to idle views in the designated test configuration**
+
+The owner authorized publishing RT2 to a branch without deployment, followed by RT3 only. The RT2 branch is `codex/rt2-background-checks` at `cab922f8cbf6882dbfb6f084f55b68939a6abd2f`. At publication main was `58f335c`. No RT3 publication, migration, merge or deployment was authorized. GitHub later recorded an independent user merge of RT2 in [PR #39](https://github.com/nadeemjabour/merhav-mahkar/pull/39). Main at [21917f2](https://github.com/nadeemjabour/merhav-mahkar/commit/21917f22eb4407b2fa8f74275e24e1ef0bba42ce) has the same tree as the tested branch.
+
+Use RT2's existing authorization and polling interval. Offer a snapshot to the current read-only view synchronously after a matching conditional read or a fresh matching probe. Defer when editing, saving, offline, hidden or switching accounts. Do not adopt from a timer or an editor close event alone. Reuse the existing views and replace only changed regions. Leave routing, navigation, language, theme, selection, focus and scroll in place. Defer when a selected project or focused control cannot be preserved. No automatic save, merge of draft fields, tab coordination or provider changes.
+
+Acceptance requires synthetic two-account checks, changed and unchanged revisions, delayed and discarded changes, a real editor, an in-flight save, a changed project summary, tasks and dashboard results. Check HE/AR/EN, RTL/LTR, dark and light modes, desktop and narrow layouts, request counts and retained browser state. Recovery uses the verified RT2 commit in a clean folder. RT4 requires separate authorization.
+
+## ADR-045
+
+**19 December 2026 · Apply the task calendar design throughout Research Workspace**
+
+The owner approved the design of the existing task calendar for the rest of the system, including Sources and reading. Start from the verified local RT3 tree, keep the exact Nadeem test gate and preserve the navigation rail, motion controls, writing surfaces, selected study, statuses and record actions. Use the calendar's soft blue and lavender shelf, indigo actions and dark reading ribbon. Keep the current routes, content, authentication, storage, MCP and scientific behavior. No new service, font download or product feature.
+
+Acceptance requires local Chromium checks with synthetic records in HE, AR and EN, light and dark themes, desktop and narrow layouts, long mixed-direction titles, keyboard navigation and reduced motion. Exercise filtering, reading, study and date selection, edits without saving and RT3 refresh. Check the style boundary for a mismatched origin, account configuration and project. No publication, deployment, merge, migration or RT4.

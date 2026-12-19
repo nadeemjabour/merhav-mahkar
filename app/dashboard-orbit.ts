@@ -106,7 +106,7 @@ const deskLibrary = (() => {
     </section>`;
   }
 
-  function bind(library: HTMLElement | null) {
+  function bind(library: HTMLElement | null, loadProgress = true) {
     if (!library) return;
     const results = library.querySelector<HTMLElement>('.desk-library-results')!;
     const redraw = () => {
@@ -182,7 +182,7 @@ const deskLibrary = (() => {
       else returnToRows(room);
     };
     window.addEventListener('popstate', navigateReading);
-    loadVisibleProgress(results);
+    if (loadProgress) loadVisibleProgress(results);
   }
 
   function loadVisibleProgress(root: ParentNode) {

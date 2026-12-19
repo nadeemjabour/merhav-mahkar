@@ -1,0 +1,169 @@
+/* Study picker, progress and chapter workspace */
+html body.dashboard-view #body .desk-reading-room { gap:var(--calendar-gap); }
+html body.dashboard-view #body .desk-reading-index {
+  border-radius:var(--calendar-radius); background:var(--calendar-shelf);
+  box-shadow:none; border-color:var(--aurora-border);
+}
+html body.dashboard-view #body .desk-reading-index h2 { border:0; padding:1.4rem 1.3rem .6rem; font-size:1.2rem; }
+html body.dashboard-view #body .desk-reading-rows {
+  scrollbar-gutter:auto; scrollbar-width:thin; padding:.6rem;
+}
+html body.dashboard-view #body .desk-reading-rows button {
+  grid-template-columns:auto minmax(0,1fr); gap:.25rem .78rem; align-items:center;
+  padding:.8rem; margin:0 0 .35rem; border:1px solid transparent; border-radius:.9rem;
+}
+html body.dashboard-view #body .desk-reading-rows button::before {
+  content:""; grid-row:span 2; width:2.4rem; height:3.1rem;
+  border-radius:.2rem .4rem .4rem .25rem; border-block-end:3px solid #f8f4ff;
+  background:linear-gradient(90deg,#16163a42 8%,#ffffff40 9%,transparent 14%),
+    radial-gradient(ellipse at 76% 85%,#fffc 0 12%,transparent 13%),
+    repeating-radial-gradient(circle at 100% 100%,transparent 0 5px,#ffffff46 6px 7px),
+    var(--cover,#5b62ad);
+  box-shadow:1px 2px 3px #22244543;
+}
+.desk-reading-rows button:nth-child(4n+2) { --cover:#4385a6; }
+.desk-reading-rows button:nth-child(4n+3) { --cover:#9a5279; }
+.desk-reading-rows button:nth-child(4n) { --cover:#347c80; }
+html body.dashboard-view #body .desk-reading-rows button [dir=auto] { font-size:.94rem; font-weight:620; }
+html body.dashboard-view #body .desk-reading-rows button:hover { background:var(--calendar-mist); }
+html body.dashboard-view #body .desk-reading-rows button[aria-current=true],
+body #body .chapter-writing-outline .chapter-writing-select[aria-current=true],
+body #body .spectral-steps .spectral-step[aria-current=step] {
+  background:var(--aurora-surface); color:var(--aurora-accentDeep);
+  box-shadow:var(--calendar-depth); border-color:var(--calendar-edge);
+}
+html body.dashboard-view #body #desk-reading-file { border-radius:var(--calendar-radius); }
+html body.dashboard-view #body #desk-reading-file .desk-reading-heading {
+  background:var(--calendar-night); padding:var(--calendar-inset);
+  border-radius:1.1rem; color:white; border:0;
+}
+html body.dashboard-view #body #desk-reading-file .desk-reading-heading :is(h2,bdi,.desk-reading-meta span) { color:white; }
+html body.dashboard-view #body #desk-reading-file .desk-reading-id .tag.gray {
+  background:#ffffff22; color:white; border:1px solid #ffffff42;
+}
+html body.dashboard-view #body .desk-reading-actions button:not(.primary) {
+  border-color:var(--aurora-border); background:var(--aurora-low); color:var(--aurora-accentDeep);
+  border-radius:.8rem; padding-inline:.8rem;
+}
+html body.dashboard-view #body .desk-reading-actions button:not(.primary):hover { background:var(--aurora-tint); }
+html body.dashboard-view #body :is(.research-progress-overall,.research-progress-card,.metric-tile) {
+  border-radius:1.1rem; border:1px solid var(--aurora-border); box-shadow:none;
+}
+html body.dashboard-view #body .research-progress-overall { background:var(--calendar-shelf); }
+html body.dashboard-view #body .research-progress-card { background:var(--aurora-surface); }
+html body.dashboard-view #body .research-progress-bar { border-radius:1rem; overflow:hidden; }
+html body.dashboard-view #body .research-progress .research-progress-action { border-radius:.78rem; }
+
+body #body .workspace-project-hero {
+  padding:clamp(1rem,2vw,1.6rem) var(--calendar-inset); border:1px solid var(--aurora-border);
+  background:var(--calendar-shelf); box-shadow:var(--aurora-shadow); border-radius:var(--calendar-radius);
+}
+body #body .workspace-project-heading h2 {
+  font-size:clamp(1.48rem,2.3vw,2.1rem); line-height:1.3; letter-spacing:-.018em; color:var(--aurora-ink);
+}
+body #body .workspace-project-hero :is(.workspace-back,.workspace-project-actions button:not(.primary)) {
+  color:var(--aurora-accentDeep); border-color:var(--aurora-border);
+}
+body #body .workspace-project-actions button:not(.primary) { background:var(--calendar-mist); border-radius:.8rem; }
+body #body :is(.workspace-project-tabs,.analysis-track-switch,.activity-view-switch,.task-view-switch) {
+  border:1px solid var(--aurora-border); border-radius:1.04rem; box-shadow:var(--aurora-shadow);
+  background:var(--aurora-surface); padding:.3rem; gap:.22rem;
+}
+body #body :is(.workspace-project-tabs,.analysis-track-switch,.activity-view-switch,.task-view-switch) button {
+  border-radius:.76rem; border:1px solid transparent; color:var(--aurora-muted); font-weight:610;
+}
+body #body :is(.workspace-project-tabs,.analysis-track-switch,.activity-view-switch,.task-view-switch) button:hover {
+  background:var(--aurora-low);
+}
+body #body :is(.workspace-project-tabs,.analysis-track-switch,.activity-view-switch,.task-view-switch) button:is(.active,[aria-pressed=true],[aria-current=page]) {
+  background:var(--aurora-tint); color:var(--aurora-accentDeep); border-color:transparent; box-shadow:none;
+}
+body #body .research-overview-continue {
+  background:var(--calendar-night); border-radius:var(--calendar-radius); box-shadow:var(--aurora-shadow);
+}
+body #body .research-overview-continue .research-overview-cta {
+  color:#323969; background:#f5f5ff; border:1px solid white; border-radius:.8rem; box-shadow:none;
+}
+body #body .research-overview-continue :is(.research-overview-excerpt,.research-overview-kicker) { color:#eceeff; }
+body #body .research-overview-context .panel:first-child { background:var(--calendar-shelf); }
+body #body .chapter-card { background:linear-gradient(165deg,var(--aurora-low),var(--aurora-surface) 57%); }
+body #body .chapter-card .chapter-number { color:var(--aurora-accentDeep); }
+body #body :is(.chapter-writing-grid,.chapter-grid,.research-overview-layout) { gap:var(--calendar-gap); }
+body #body :is(.chapter-writing-surface,.chapter-writing-workspace .chapter-writing-heading) {
+  border:1px solid var(--aurora-border); border-radius:var(--calendar-radius); box-shadow:var(--aurora-shadow);
+  background:var(--aurora-surface);
+}
+body #body :is(#chapter-writing-outline,#chapter-writing-sources) { background:var(--calendar-shelf); }
+body #body .chapter-writing-outline button { border:1px solid transparent; border-radius:.78rem; }
+body #body .chapter-writing-document #chapter-draft { border:0; padding:var(--calendar-inset); border-radius:1.1rem; }
+
+/* Qualitative stages and quantitative analysis keep all status and evidence encodings. */
+html body #body .spectral-analysis {
+  --analysis-line:var(--aurora-border); --planner-line:var(--aurora-border);
+  background:transparent; border:0; box-shadow:none;
+}
+body #body .spectral-analysis .spectral-journey {
+  border-radius:var(--calendar-radius); background:var(--calendar-shelf);
+  padding:1.1rem; border:1px solid var(--aurora-border);
+}
+body #body .spectral-analysis .spectral-step { border:1px solid transparent; border-radius:.85rem; }
+body #body .spectral-analysis .spectral-specimen { border:0; border-radius:var(--calendar-radius); }
+body #body .spectral-analysis .prism-scene { background:var(--calendar-night); }
+body #body :is(.qualitative-summary,.qualitative-original,.analysis-planner .heading,.interview-source) {
+  border-color:var(--aurora-border); background:var(--calendar-shelf); border-radius:.95rem;
+}
+body #body .spectral-analysis :is(.qualitative-section,.interview-card,.qualitative-item,.analysis-planner .controls,
+  .statistics-studio,.analysis-saved,.analysis-planner .orbit) {
+  border-color:var(--aurora-border); background-color:var(--aurora-surface);
+  border-radius:1.12rem; box-shadow:var(--aurora-shadow);
+}
+body #body .spectral-analysis :is(.qualitative-section h3,.spectral-journey h3,.interview-source summary) {
+  color:var(--aurora-accentDeep);
+}
+body #body .spectral-analysis :is(.qualitative-section,.qualitative-summary) { padding:clamp(.85rem,1.5vw,1.5rem); }
+body #body .spectral-analysis :is(.analysis-track-switch,.spectral-header,.qualitative-heading) {
+  border-color:var(--aurora-border);
+}
+
+/* Conversation, publication, activity timeline and backup. */
+body #body :is(.publication-workspace .queue,.activity-log .ledger,.chat-evidence,.conversation-study,
+  .archive-inventory,.activity-log .filters,.activity-calendar-workspace .filters) {
+  background:var(--calendar-shelf); color:var(--aurora-ink);
+  box-shadow:none; border-color:var(--aurora-border); border-radius:var(--calendar-radius);
+}
+body #body :is(.publication-workspace .queue-head,.activity-log .ledger-head,.chat-evidence-head) {
+  background:transparent; color:var(--aurora-ink); border-color:var(--aurora-border);
+}
+body #body :is(.publication-workspace .feature,.activity-log .entry,.research-voice-panel) {
+  border:0; border-radius:var(--calendar-radius); box-shadow:var(--aurora-shadow);
+  background:var(--calendar-night); color:white;
+}
+body #body .conversation-workspace .research-voice-panel {
+  --voice-paper:#fff; --voice-muted:#e3e7ff; --voice-talk:#d2caff; --voice-ink:#272959;
+  --voice-edge:#8895d1; --voice-lilac:#ddd6ff; --voice-dim:#383e70;
+}
+body #body .research-voice-panel :is(.research-voice-status b,.research-voice-actions button:disabled) {
+  color:#e5eaff; background:#1f28564f; border-color:#a3a9d2;
+}
+body #body .research-voice-panel .research-voice-read:not(:disabled) {
+  color:#303466; background:#f3f2ff; border-color:#eeeefe;
+}
+body #body .research-voice-controls { background:#232e5cad; }
+body #body .conversation-study :is(select,#chat-study-assistant) { border-radius:.82rem; }
+body #body .conversation-study #chat-study-assistant,
+body #body .archive-center .archive-primary {
+  color:var(--aurora-onAccent); background:var(--aurora-accent); border-color:transparent;
+  border-radius:.84rem; box-shadow:var(--calendar-depth);
+}
+body #body :is(.chat-library-list,.archive-inventory) { border-radius:1rem; }
+body #body .archive-card { background-color:var(--aurora-surface); }
+body #body .archive-center .archive-inventory > * { background:var(--aurora-low); border-color:var(--aurora-border); }
+body #app .workspace-page-banner { border-color:var(--aurora-border); border-radius:var(--calendar-radius); }
+
+/* Reading space takes priority when the navigation switches to the mobile drawer. */
+@media (max-width:700px) {
+  body #body .spectral-analysis .spectral-journey { padding:.7rem; }
+  body #body :is(.analysis-track-switch,.activity-view-switch,.workspace-project-tabs) button { font-size:.88rem; }
+  body #body .chapter-writing-document #chapter-draft { padding:.78rem; }
+  html body.dashboard-view #body .desk-reading-rows button { padding:.7rem; }
+}

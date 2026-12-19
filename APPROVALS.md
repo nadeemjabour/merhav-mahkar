@@ -22,6 +22,9 @@ The owner approved the plan and requested implementation in stages. These decisi
 | RT0 | 19 December 2026 · The owner authorized local consolidation of GitHub main, the designated test release and the email backup, local verification and the plan update. No hosted changes, publication, migration, merge or deployment. [Record](docs/RT0.md) |
 | RT1 | 19 December 2026 · The owner authorized implementation and testing of change detection only for Nadeem’s test environment. Preserve existing data and exclude production, publication, migrations, merges and deployments. [Record](docs/RT1.md). The next approval covers the later merge and RT2. |
 | RT2 | 19 December 2026 · The owner approved merging #38 without deployment, followed by RT2 only for Nadeem's test environment. Local implementation and synthetic tests only. No changes to hosted data, migration, deployment or RT3. [Decision](docs/DECISION_REGISTER.md#adr-043) |
+| RT3 | 19 December 2026 · The owner approved publication of RT2 to a branch without deployment and then RT3 only for Nadeem’s test configuration. Preserve existing data. No hosted changes, migration, merge or deployment. [Decision](docs/DECISION_REGISTER.md#adr-044) |
+| Aurora · calendar design | 19 December 2026 · The owner approved extending the task calendar style to the existing system, including the library. Local work for the Nadeem test configuration only. [Decision](docs/DECISION_REGISTER.md#adr-045) |
+| RT3 and Aurora review branch | 19 December 2026 · The owner approved uploading the two changes to a separate GitHub branch. No merge, deployment, migration or changes to existing research data. |
 | Remaining M05 and M06–M08 | Planned. Each stage requires its own scope and approval. |
 
 See the [milestone index](PLAN-START-HERE.md) for the implementation records and the [project status](docs/PROJECT_STATUS.md) for outstanding checks.

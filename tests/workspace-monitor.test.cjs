@@ -40,6 +40,7 @@ function fixture(options = {}) {
         AbortController,
         performance: { now: () => now },
         displayed,
+        present: options.present,
         baseline: options.baseline ?? a,
         fetch: async (url, opts) => {
             requests.push({ at: now, url, options: opts });
@@ -49,7 +50,7 @@ function fixture(options = {}) {
             return reply(opts);
         },
     });
-    const monitor = vm.runInContext(script + '\nstartWorkspaceMonitor(baseline,()=>displayed.rev)', ctx);
+    const monitor = vm.runInContext(script + '\nstartWorkspaceMonitor(baseline,()=>displayed.rev,present)', ctx);
     const flush = () => new Promise((resolve) => setImmediate(resolve));
     async function advance(ms) {
         const end = now + ms;
@@ -276,4 +277,85 @@ test('lost authorization at either step discards staged state and stops all back
             assert.equal(f.requests.length, duringRead ? 4 : 3);
             assert.equal(f.timers.size, 0);
         }
+});
+test('presentation waits for another authorized check and advances the baseline once', async () => {
+    let editing = true;
+    const shown = [];
+    const f = fixture({
+        present(state) {
+            if (editing)
+                return false;
+            shown.push(state.rev);
+            return true;
+        },
+    });
+    f.reply(mark(b), snapshot(b), mark(b), mark(b));
+    await f.advance(30000);
+    assert.equal(f.monitor?.pending?.version, b);
+    editing = false;
+    await f.advance(29999);
+    assert.deepEqual(shown, []);
+    await f.advance(30001);
+    assert.deepEqual(shown, [4]);
+    assert.equal(f.monitor?.pending, undefined);
+    assert.deepEqual(f.urls(), [versionUrl, stateUrl, versionUrl, versionUrl]);
+});
+test('a newer version supersedes deferred work and revoked access discards it', async () => {
+    for (const revoked of [false, true]) {
+        const shown = [];
+        let editing = true;
+        const f = fixture({
+            present(state) {
+                if (editing)
+                    return false;
+                shown.push(state.rev);
+                return true;
+            },
+        });
+        f.reply(mark(b), snapshot(b, 5), revoked ? new Response(null, { status: 403 }) : mark(c), snapshot(c, 6));
+        await f.advance(30000);
+        editing = false;
+        await f.advance(30000);
+        assert.deepEqual(shown, revoked ? [] : [6]);
+        assert.equal(f.monitor?.pending, undefined);
+    }
+});
+test('pending changes never replace a newer local revision or a write in progress', async () => {
+    let editing = true;
+    const shown = [];
+    const f = fixture({
+        present(state) {
+            if (editing)
+                return false;
+            shown.push(state.rev);
+            return true;
+        },
+    });
+    f.reply(mark(b), snapshot(b, 5), mark(b), mark(c), snapshot(c, 7));
+    await f.advance(30000);
+    editing = false;
+    f.displayed.rev = 6;
+    await f.advance(30000);
+    assert.deepEqual(shown, []);
+    assert.equal(f.monitor?.pending, undefined);
+    const resume = f.monitor.holdWrite();
+    await f.advance(90000);
+    assert.deepEqual(shown, []);
+    resume();
+    await f.advance(30000);
+    assert.deepEqual(shown, [7]);
+});
+test('a presentation failure does not advance the version or repeatedly render stale data', async () => {
+    let attempts = 0;
+    const f = fixture({
+        present() {
+            if (++attempts === 1)
+                throw new Error('synthetic rendering failure');
+            return true;
+        },
+    });
+    f.reply(mark(b), snapshot(b), mark(b), snapshot(b), mark(b));
+    await f.advance(65000);
+    assert.equal(attempts, 2);
+    assert.deepEqual(f.urls(), [versionUrl, stateUrl, versionUrl, stateUrl, versionUrl]);
 });

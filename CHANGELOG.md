@@ -1,5 +1,21 @@
 # Change history
 
+## 19 December 2026 · RT3 and Aurora review branch
+
+- Prepared `codex/rt3-aurora-workspace` from `21917f2` with the [RT3](docs/RT3.md) and [design](docs/AGENDA-STUDIO.md) changes. [Vercel configuration](vercel.json) disables Git deployments for the exact branch. The private backup and local gallery are excluded.
+
+## 19 December 2026 · Local Aurora redesign for Nadeem’s test configuration
+
+- Applied the existing task calendar style to the [navigation and shared surfaces](app/agenda-studio.css), [library](app/agenda-library.css) and [research workflows](app/agenda-research.css). Kept the existing animated illustrations and user controls.
+- Scoped the new screen styles to [the test handler](api/workspace.mts) and [test sign-in page](server/auth-page.mts). The [build](build-vercel.cts) packages the CSS locally. The [rail](app/studio-visuals.ts) starts expanded on larger screens and still supports manual pinning.
+- Added a [test for environment isolation](test-state-version.mts) and a [browser check](tests/browser/agenda-design.mts). See the [local results](docs/AGENDA-STUDIO.md#verification). No hosted changes.
+
+## 19 December 2026 · RT2 on GitHub and local RT3
+
+- Published RT2 on a separate branch at [cab922f](https://github.com/nadeemjabour/merhav-mahkar/commit/cab922f8cbf6882dbfb6f084f55b68939a6abd2f) with a [branch-specific deployment exclusion](vercel.json). A separate user merge through [PR #39](https://github.com/nadeemjabour/merhav-mahkar/pull/39) brought the identical tree to main at [21917f2](https://github.com/nadeemjabour/merhav-mahkar/commit/21917f22eb4407b2fa8f74275e24e1ef0bba42ce). No migration or deployment was performed in this work.
+- Added [targeted display updates](app/workspace-refresh.ts) to the existing scoped [monitor](app/workspace-monitor.ts). The local test configuration waits during editing and saving, then rechecks authorization and freshness. No change to providers, storage, authentication or MCP handlers.
+- Extended [monitor tests](tests/workspace-monitor.test.cts) and [intercepted Chromium tests](tests/browser/state-version.mts). [RT3 evidence and recovery](docs/RT3.md#verification) cover idle updates, editors, selected research, filters, scrolling, focus and two synthetic accounts. Concurrent save resolution remains outside this step.
+
 ## 19 December 2026 · PR #38 and local RT2
 
 - Merged [PR #38](https://github.com/nadeemjabour/merhav-mahkar/pull/38) into [main at 58f335c](https://github.com/nadeemjabour/merhav-mahkar/commit/58f335c50e6ffe32171008efcd1e4494637942b8) without deployment. The test alias and deployment inputs stayed unchanged.

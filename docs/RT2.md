@@ -2,7 +2,9 @@
 
 19 December 2026 · [Master plan](MASTER_PLAN.md#synchronization) · [Approval](../APPROVALS.md) · [ADR-043](DECISION_REGISTER.md#adr-043)
 
-**Status** · Local implementation for Nadeem's test configuration only. When an external edit is detected, the tab can hold one updated copy in memory. The current view and unsaved edits stay as they were. A researcher still needs to refresh to see a remote edit. RT3 would handle the visible update.
+**Publication** · The RT2 branch at [cab922f](https://github.com/nadeemjabour/merhav-mahkar/commit/cab922f8cbf6882dbfb6f084f55b68939a6abd2f) contains the tested RT2 source and an exact branch exclusion in `vercel.json`. GitHub later recorded a separate merge in [PR #39](https://github.com/nadeemjabour/merhav-mahkar/pull/39) at [21917f2](https://github.com/nadeemjabour/merhav-mahkar/commit/21917f22eb4407b2fa8f74275e24e1ef0bba42ce). The rest of this record describes the earlier local checkpoint. See [RT3](RT3.md) for the separate local presentation step.
+
+**Initial status** · Local implementation for Nadeem's test configuration only. When an external edit is detected, the tab can hold one updated copy in memory. The current view and unsaved edits stay as they were. A researcher still needs to refresh to see a remote edit. RT3 would handle the visible update.
 
 ## Where this starts
 

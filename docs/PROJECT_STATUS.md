@@ -1,14 +1,24 @@
 # Project status · Research Workspace
 
+**19 December 2026 · [Aurora across the workspace](AGENDA-STUDIO.md) on the review branch**
+
+The local design includes RT3 and builds on the RT2 tree at `21917f2`. Existing workflows now share the calendar palette and navigation. The source list keeps two title lines and opens the complete title in the reading pane. [Verification and recovery](AGENDA-STUDIO.md#verification) cover 20 views, the environment boundary, synthetic accounts, keyboard navigation and motion. The screenshots show a local build with synthetic content. The review branch `codex/rt3-aurora-workspace` excludes automatic Vercel deployment. The hosted environments remain unchanged. Visual acceptance is pending. RT4 remains on hold.
+
+## Earlier checkpoints
+
+**19 December 2026 · [RT2 commit](https://github.com/nadeemjabour/merhav-mahkar/commit/cab922f8cbf6882dbfb6f084f55b68939a6abd2f) verified at [cab922f](https://github.com/nadeemjabour/merhav-mahkar/commit/cab922f8cbf6882dbfb6f084f55b68939a6abd2f), [RT3](RT3.md) local only**
+
+The authorized publication created only the RT2 branch from `58f335c`, with a deployment exclusion for that exact branch. A separate GitHub action by the repository user merged [PR #39](https://github.com/nadeemjabour/merhav-mahkar/pull/39) while RT3 was in progress. Main at [21917f2](https://github.com/nadeemjabour/merhav-mahkar/commit/21917f22eb4407b2fa8f74275e24e1ef0bba42ce) matches the entire RT2 tree. No workflow run was found for the head SHA. No deployment was found for either SHA. The test deployment and all 48 inputs remained unchanged. The hosted tab still needs manual refresh.
+
+[ADR-044](DECISION_REGISTER.md#adr-044) limits [automatic display](../app/workspace-refresh.ts) to eligible views in Nadeem’s test configuration. A changed summary can appear on the next successful check. Active editing or a save defers adoption. See [browser observations, limits and recovery](RT3.md#verification). Only isolated synthetic fixtures were used. RT3 stays local. The next decision concerns RT4 and concurrent saves.
+
 **19 December 2026 · [PR #38](https://github.com/nadeemjabour/merhav-mahkar/pull/38) merged, [RT2](RT2.md) local only**
 
 [main at 58f335c](https://github.com/nadeemjabour/merhav-mahkar/commit/58f335c50e6ffe32171008efcd1e4494637942b8) has the same tree as the tested PR head. The designated Vercel test project retained the same deployment and all 48 inputs. No deployment was found for the merge commit. The hosted site still requires manual refresh.
 
 Under [ADR-043](DECISION_REGISTER.md#adr-043), the [test browser monitor](../app/workspace-monitor.ts) checks a scoped version while visible and online. The [handler](../api/workspace.mts) rechecks access and the requested version before returning a changed snapshot. A pending copy stays in memory. Displayed state and drafts stay untouched during checks. See [test results, limits and recovery](RT2.md#verification).
 
-RT2 has no remote publication, hosted data access, migration or deployment. The next decision concerns RT3, which would refresh affected views when safe. Any publication or deployment needs separate authorization.
-
-## Earlier checkpoints
+At this earlier checkpoint RT2 had no remote publication, hosted data access, migration or deployment.
 
 **19 December 2026 · [RT1 read-only change detection](RT1.md)**
 

@@ -1,6 +1,6 @@
 // Generated from app/workspace-monitor.ts by npm run compile.
-// RT2 only stages a snapshot. Displayed state, editors and persistent storage stay untouched.
-function startWorkspaceMonitor(baseline, currentRevision) {
+// A staged copy can be presented only within a successful scoped check.
+function startWorkspaceMonitor(baseline, currentRevision, present) {
     const valid = (value) => typeof value === 'string' && /^[\w-]{43}$/.test(value);
     if (!valid(baseline) || location.origin !== 'https://merhav-mahkar-nadeem-test.vercel.app')
         return;
@@ -115,10 +115,24 @@ function startWorkspaceMonitor(baseline, currentRevision) {
                         state.rev < Math.max(floor, currentRevision()) ||
                         ![state.papers, state.chapters, state.tasks, state.files].every(Array.isArray))
                         throw Error('invalid or stale snapshot');
-                    floor = state.rev;
                     pending = { version, state };
                 }
             }
+            // A deferred copy needs a fresh matching probe, even after the editor closes.
+            if (pending && present) {
+                ensureCurrent();
+                if (pending.state.rev < currentRevision())
+                    pending = undefined;
+                else if (present(pending.state)) {
+                    floor = pending.state.rev;
+                    baseline = version;
+                    pending = undefined;
+                }
+            }
+            if (pending)
+                floor = pending.state.rev;
+            else
+                floor = Math.max(floor, currentRevision());
             failures = retryAfter = 0;
         }
         catch {
@@ -151,7 +165,7 @@ function startWorkspaceMonitor(baseline, currentRevision) {
         get busy() {
             return !!active || writes > 0;
         },
-        // A later presentation step must validate the staged snapshot again before adopting it.
+        // A deferred copy is never adopted by reading this property.
         get pending() {
             return !active && ready() && account() === scope && pending && pending.state.rev >= currentRevision()
                 ? pending

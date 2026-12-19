@@ -58,6 +58,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const more = document.querySelector<HTMLDetailsElement>('#workspace-more');
   const mobile = window.matchMedia('(max-width:850px)');
   const wide = window.matchMedia('(min-width:1031px)');
+  const calendarRail = document.body?.dataset?.calendarDesign !== undefined
+    ? window.matchMedia('(min-width:1280px)') : undefined;
   let manualPin: boolean | undefined;
   const scrim = document.createElement('div');
   scrim.className = 'studio-nav-scrim';
@@ -85,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   const updatePin = () => {
     if (!pin) return;
-    const pinned = manualPin ?? (wide.matches && document.body.classList.contains('task-page'));
+    const pinned = manualPin ?? (calendarRail?.matches || (wide.matches && document.body.classList.contains('task-page')));
     rail.toggleAttribute('data-pinned', pinned);
     const label = uiText(pinned ? 'ביטול קיבוע הסיידבר' : 'קיבוע הסיידבר');
     pin.setAttribute('aria-label', label);
@@ -94,6 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   syncWorkspaceRail = updatePin;
   wide.addEventListener('change', updatePin);
+  calendarRail?.addEventListener('change', updatePin);
   pin?.addEventListener('click', () => {
     manualPin = !rail.hasAttribute('data-pinned');
     updatePin();

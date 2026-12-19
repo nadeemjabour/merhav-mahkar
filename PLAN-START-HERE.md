@@ -1,8 +1,10 @@
 # Research Workspace plan and delivery
 
+**19 December 2026 · [Review the redesigned workspace](docs/AGENDA-STUDIO.md)**. The review branch `codex/rt3-aurora-workspace` includes RT3 and the calendar styling throughout the web interface. The main branch reference remains [PR #39](https://github.com/nadeemjabour/merhav-mahkar/pull/39). No release was made.
+
 [Master Plan v1.2](docs/MASTER_PLAN.md) defines the frozen feature scope, M00–M08 sequence, acceptance criteria and progressive TypeScript approach. The [approval record](APPROVALS.md) identifies the milestones authorized so far.
 
-**19 December 2026** · [PR #38](https://github.com/nadeemjabour/merhav-mahkar/pull/38) integrated [RT0 preservation](docs/RT0.md) and [RT1 detection](docs/RT1.md) on main. [RT2 background checks](docs/RT2.md) are local to the test configuration. No deployment. [RT3 and later work](docs/MASTER_PLAN.md#synchronization) await approval.
+**19 December 2026** · [PR #38](https://github.com/nadeemjabour/merhav-mahkar/pull/38) integrated [RT0 preservation](docs/RT0.md) and [RT1 detection](docs/RT1.md) on main. [RT2 background checks](docs/RT2.md) reached main through [PR #39](https://github.com/nadeemjabour/merhav-mahkar/pull/39) at [21917f2](https://github.com/nadeemjabour/merhav-mahkar/commit/21917f22eb4407b2fa8f74275e24e1ef0bba42ce). [RT3 display updates](docs/RT3.md) are limited to the test configuration. No deployment. [RT4 and later work](docs/MASTER_PLAN.md#synchronization) await approval.
 
 [Researcher guide and examples](docs/RESEARCHER-GUIDE.md) · [ChatGPT and Claude access checks](docs/MCP-USER-CHECKS.md)
 
