@@ -136,6 +136,8 @@ test('test-only defaults and isolation of every other host, issuer and local rol
     const f = flow();
     const html = await (await f.get('/auth/login')).text();
     assert.match(html, /class="login-methods"/);
+    assert.match(html, /<video id="atlas-video"[^>]*preload="none"/);
+    assert.doesNotMatch(html, /<video[^>]* (src=|autoplay)/);
     for (const label of ['שלחו לי קישור כניסה', 'أرسلوا لي رابط الدخول', 'Email me a sign-in link'])
         assert.ok(html.includes(label));
     for (const config of [
@@ -147,6 +149,7 @@ test('test-only defaults and isolation of every other host, issuer and local rol
         { env: { APP_URL: 'https://other.example' } },
     ]) {
         const other = flow(config);
+        assert.doesNotMatch(await (await other.get('/auth/login')).text(), /id="atlas-video"/);
         assert.doesNotMatch(await (await other.get('/auth/login')).text(), /<div class="login-methods"/);
         assert.equal((await other.send('', { email }, config.site || site)).status, 404);
         assert.deepEqual(other.calls, []);

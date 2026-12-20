@@ -320,3 +320,9 @@ Check the local build with synthetic fixtures only. Require keyboard selection a
 Keep a validated study ID per account and browser tab, with explicit all-studies mode. A specific route takes precedence over remembered navigation. A study switch stays on the current screen and must never transfer drafts. Filter presentation without slicing the persisted workspace or changing authorization. A full export remains an explicit choice. Browser selection cannot authorize remote tools or silently change the project of a separate assistant session.
 
 Accept against synthetic projects with distinct and empty content. Exercise navigation, nested views, new-item defaults, reload, cancellation, account isolation and full export choice. Preserve existing language, keyboard and responsive coverage. No migration, publishing, deployment or real records.
+
+## ADR-051 · Research Atlas sign-in on Nadeem Test
+
+Use the approved split desktop and stacked mobile prototype only for regular signed-out visits on the verified Nadeem test origin, project and issuer. Base this release on main 315eb30 and its matching test package, independent of the active-study review. Retain the existing auth handlers and consent redirects. Replace the opening film on this view with the owner's inline teaser. Keep the legacy view and assets elsewhere. Preserve the Google option, recovery, registration, language and theme controls.
+
+Require an interactive email form before loading either video rendition. Respect reduced motion and data saving. Test blocked media, layouts, keyboard and localized credentials against intercepted requests before a test-only release. Compare the anonymous hosted form before and after. No production release, private records, real mail, merge or database changes.

@@ -185,6 +185,7 @@ const platform = [
   'server/entrance-particles.mts',
   'server/login-background.mts',
   'server/research-entrance.mts',
+  'server/atlas-login.mts',
   'server/auth-page.mts',
   'server/password-recovery.mts',
   'server/email-link.mts',

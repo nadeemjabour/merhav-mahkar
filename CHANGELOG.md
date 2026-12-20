@@ -1,5 +1,11 @@
 # Change history
 
+## 20 December 2026 · Research Atlas sign-in · Nadeem Test
+
+- Added the [test-only sign-in layout](server/auth-page.mts), inline [player](server/atlas-login.mts) and locally served Heebo font. The user-supplied 21.44-second teaser has separate phone and desktop encodes.
+- Retained email link, password, registration, recovery, Google, language and theme controls. Extended [browser checks](tests/browser/email-link.mts) for unavailable media and reduced motion.
+- Verified the login on top of PR #44 with 285 local checks and 17 Chromium cases. Kept automatic deployment disabled for the review branch.
+
 ## 19 December 2026 · One active study across workspace screens · local
 
 - Keep the [active study](app/workspace-views.ts) across navigation and reloads within the same tab and account. Offer all studies explicitly. Scope the desk, agenda, library, analysis, chat, publication opportunities, activity and backup defaults. Retain the full workspace export option.
