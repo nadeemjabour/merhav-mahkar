@@ -36,7 +36,8 @@
       "codex/m04-1-wave-3": false,
       "codex/m04-1-wave-2": false,
       "codex/m04-1-wave-1-integration": false,
-      "codex/m00-m04-integration": false
+      "codex/m00-m04-integration": false,
+      "codex/atlas-login-test": false
     }
   },
   "buildCommand": "node build-vercel.cjs",
@@ -71,6 +72,26 @@
     {
       "src": "/media/research-space-poster\\.webp",
       "dest": "/media/research-space-poster.webp"
+    },
+    {
+      "src": "/media/atlas-1152\\.mp4",
+      "dest": "/media/atlas-1152.mp4"
+    },
+    {
+      "src": "/media/atlas-640\\.mp4",
+      "dest": "/media/atlas-640.mp4"
+    },
+    {
+      "src": "/media/atlas-heebo-OFL\\.txt",
+      "dest": "/media/atlas-heebo-OFL.txt"
+    },
+    {
+      "src": "/media/atlas-heebo\\.woff",
+      "dest": "/media/atlas-heebo.woff"
+    },
+    {
+      "src": "/media/atlas-poster\\.webp",
+      "dest": "/media/atlas-poster.webp"
     },
     {
       "src": "/(.*)",

@@ -33,7 +33,8 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
         const expectedVersion = path === '/api/state' ? request.headers.get('X-Research-If-Version') : null;
         const backgroundRead = versionCheck || expectedVersion !== null;
         const primary = !authorizeOnly && isPrimary(env, url.origin);
-        const enhanced = primary || (!authorizeOnly && onTestSite(env, url.origin));
+        const testSite = !authorizeOnly && onTestSite(env, url.origin);
+        const enhanced = primary || testSite;
         if (!authorizeOnly && (primaryTarget(env) || url.origin === primaryOrigin) && !primary) {
             // Never forward a query string, recovery material or authorization to an alias.
             return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
@@ -84,7 +85,10 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
         const allowRecovery = !googleOnly && !authorizeOnly && url.protocol === 'https:' &&
             env.APP_URL?.replace(/\/$/, '') === url.origin;
         const allowEmailLink = allowRecovery && enhanced;
-        const page = (options) => new Response(authPage({ ...options, googleOnly, allowRecovery, allowEmailLink, calendarDesign: enhanced }), {
+        const page = (options) => new Response(authPage({
+            ...options, googleOnly, allowRecovery, allowEmailLink, calendarDesign: enhanced,
+            atlasLogin: testSite && allowEmailLink,
+        }), {
             headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
         try {

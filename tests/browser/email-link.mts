@@ -63,19 +63,29 @@ for (const [lang, title] of Object.entries({
         const button = p.locator('#login-submit'),
           pwd = p.locator('#login-password'),
           forgot = p.locator('#forgot-password'),
-          signup = p.locator('#signup');
+          signup = p.locator('#join');
         assert.equal(await p.locator('html').getAttribute('dir'), lang === 'en' ? 'ltr' : 'rtl');
         assert.equal((await button.innerText()).trim(), title);
-        for (const el of [pwd, forgot, signup]) assert.equal(await el.isVisible(), false);
+        assert.equal(await signup.isVisible(), true);
+        assert.equal(await p.locator('#google-signin').isVisible(), true);
+        assert.equal(await p.locator('[data-method=password]').isVisible(), true);
+        for (const el of [pwd, forgot]) assert.equal(await el.isVisible(), false);
         assert.equal(await pwd.isDisabled(), true);
-        assert.equal((await checkTabContrast(p, lang+' email link')).count, 2);
+        assert.equal((await checkTabContrast(p, lang+' email link')).count, 3);
         await p.click('[data-method=password]');
-        assert.equal((await checkTabContrast(p, lang+' password')).count, 2);
+        assert.equal((await checkTabContrast(p, lang+' password')).count, 3);
         for (const el of [pwd, forgot, signup]) assert.equal(await el.isVisible(), true);
+        assert.equal(await p.locator('[data-method=link]').isVisible(), true);
         await pwd.fill('synthetic-input');
         await p.click('[data-method=link]');
         assert.equal(await pwd.isDisabled(), true);
         assert.equal(await pwd.isVisible(), false);
+        assert.equal(await pwd.inputValue(), '');
+        await signup.click();
+        assert.equal(await pwd.getAttribute('autocomplete'), 'new-password');
+        assert.equal(await pwd.isVisible(), true);
+        await signup.click();
+        assert.equal(await pwd.isDisabled(), true);
         assert.equal(
           await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
           true,
@@ -94,4 +104,66 @@ for (const [lang, title] of Object.entries({
       });
     }
   }
+}
+
+for (const mode of ['reduce', 'saveData', 'slow', 'blocked', 'stalled']) {
+  test('Atlas login works independently of the teaser / ' + mode, async (t) => {
+    const context = await browser.newContext({
+      viewport: {width: 360, height: 740},
+      reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference',
+      serviceWorkers: 'block',
+    });
+    t.after(() => context.close());
+    const p = await context.newPage();
+    p.setDefaultTimeout(5000);
+    const errors: string[] = [], media: string[] = [], posts: string[] = [];
+    p.on('pageerror', e => errors.push(e.message));
+    await p.addInitScript((mode) => {
+      Object.defineProperty(navigator, 'connection', {
+        value: {saveData: mode === 'saveData', effectiveType: mode === 'slow' ? '2g' : '4g'},
+      });
+    },mode);
+    await context.route('**/*', async route => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname;
+      if (path === '/auth/login' && req.method() === 'GET')
+        return route.fulfill({contentType: 'text/html; charset=utf-8', body: html});
+      if (req.method() === 'POST') {
+        posts.push(path);
+        assert.deepEqual(Object.keys(req.postDataJSON()), path === '/auth/google' ? [] : ['email','password']);
+        return route.fulfill({json: {error: 'service'}, status: 503});
+      }
+      if (path.endsWith('.mp4')) {
+        media.push(path);
+        if (mode === 'stalled') return;
+      }
+      return route.abort();
+    });
+    await p.goto(site + '/auth/login', {waitUntil:'domcontentloaded'});
+    assert.equal(await p.locator('#login-submit').isEnabled(), true);
+    if (['reduce','saveData','slow'].includes(mode)) {
+      await p.evaluate(() => new Promise<void>(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => requestIdleCallback(() => resolve())))));
+      assert.deepEqual(media, []);
+      await p.click('.play');
+    }
+    if (mode !== 'stalled') await p.waitForSelector('.controls', {state:'hidden'});
+    await p.fill('input[name=email]', 'test@example.invalid');
+    await p.click('[data-method=password]');
+    await p.fill('#login-password', 'only-a-fixture');
+    await p.click('#password-toggle');
+    await p.press('#login-password','Enter');
+    await p.waitForSelector('#message[data-error=true]');
+    await p.click('#join');
+    assert.equal(await p.locator('#login-password').getAttribute('type'), 'password');
+    assert.equal(await p.locator('#login-password').inputValue(), '');
+    await p.fill('#login-password', 'new-fixture');
+    await p.click('#login-submit');
+    await p.click('#join');
+    await p.click('#google-signin');
+    await p.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#google-signin')!.disabled);
+    assert.deepEqual(posts, ['/auth/login','/auth/signup','/auth/google']);
+    assert.deepEqual(media, ['/media/atlas-640.mp4']);
+    assert.deepEqual(errors, []);
+  });
 }

@@ -14,6 +14,11 @@ for (const name of [
   'research-space-poster.webp',
   'login-bg.mp4',
   'login-bg.jpg',
+  'atlas-1152.mp4',
+  'atlas-640.mp4',
+  'atlas-heebo-OFL.txt',
+  'atlas-heebo.woff',
+  'atlas-poster.webp',
 ]) {
   fs.copyFileSync('app/media/' + name, 'public/media/' + name);
 }

@@ -1,5 +1,17 @@
 # Project status · Research Workspace
 
+**Research Atlas login · GitHub review against main after PR #44**
+
+The review branch applies the same login code and media to `edb1bfc`, retaining active-study navigation. The hosted results below cover the earlier test build only. On Linux with Node 24.22.3, `npm run verify` passed 285 tests and `node --experimental-strip-types --test tests/browser/email-link.mts` passed 17 local Chromium cases with intercepted requests. The review disables Git deployments for `codex/atlas-login-test`. Windows and Ubuntu results are tracked in the PR checks. No deployment, migration or live sign-in is part of this review.
+
+**20 December 2026 · Research Atlas login on Nadeem Test**
+
+[ADR-051](DECISION_REGISTER.md#adr-051--research-atlas-sign-in-on-nadeem-test) was implemented in local commit `919b174`, from the verified main `315eb30`. The 46 source hashes of the previous staging package matched deployment `dpl_13hLvPSv6GcRwMZEuGQUzrVkAeCJ`. That deployment is the recovery point for this test project only. The new test deployment `dpl_5XA9UZJpPSBwrPxsN3chUdrfpfsE` serves [the sign-in form](https://merhav-mahkar-nadeem-test.vercel.app/auth/login). The authenticated workspace bundle, storage and authorization modules were preserved. The separate active-study branch was excluded. No production release, push, migration or user data access.
+
+Linux Node 24 passed `npm run compile`, `npm run build`, `npm run typecheck`, `npm run verify` (284 checks) and `node --experimental-strip-types --test tests/browser/email-link.mts` (17 Chromium cases with local Playwright and intercepted provider requests). Tests include slow, failed and hung media, reduced motion, data saving, HE/AR/EN and both themes. Test build callback validation passed. Served HTML and new assets matched byte-for-byte. Hosted Chromium checked 320, 390, 768, 1366 and 1440 px with intercepted submissions. On the phone and desktop the sign-in button stayed in place when playback started. Password recovery opened the pre-existing page with its original still. Unauthenticated state and version access returned 401. Empty credential requests returned 400. Google reported its existing provider setting is disabled (409). No mailbox delivery, actual account sign-in or physical device verification was performed.
+
+Performance evidence on the same cloud browser is indicative. Five fresh navigations per size showed median first frame after DOMContentLoaded at 342 to 382 ms from navigation on mobile and 316 to 371 ms on desktop, including network variability. An alternating replay of the captured pages with local static responses (15 measured loads per size and version) gave median first contentful paint after the HTML response of 52 to 44 ms at 390 px and 85 to 70 ms at 1440 px. The video source was attached after the first form frame. Check real sign-in and field performance before considering any wider rollout.
+
 **19 December 2026 · Active research project · local verification**
 
 [ADR-050](DECISION_REGISTER.md#adr-050--one-study-across-workspace-views) is implemented at `00d960d` on `codex/active-study` from main `315eb30` (PR #43). The [shared selector](../app/workspace-views.ts) remembers a valid selection per account and tab. Explicit valid links take precedence. All studies remains available, including a separate full export choice. Study filtering leaves the workspace snapshot intact. [Instrument matching](../app/instrument-match.cts) can narrow authorized tools. OAuth, MCP, permissions and the storage schema are unchanged.

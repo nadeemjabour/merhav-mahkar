@@ -1,3 +1,4 @@
+import { atlasMark, atlasStyle, atlasVisual, startAtlas } from './atlas-login.mjs';
 import { mountEntranceTitle } from './entrance-particles.mjs';
 import { entranceMarkup, startEntrance } from './research-entrance.mjs';
 import { fieldDiagram } from './auth-art.mjs';
@@ -308,7 +309,108 @@ function recoveryContent(view: RecoveryView, flow: string) {
   </div>`;
 }
 
+
+const atlasCopy = {
+  "he": {
+    "welcome": "ברוכים השבים",
+    "lead": "כניסה למרחב המחקר האישי שלכם",
+    "alternative": "כניסה עם סיסמה",
+    "emailAlternative": "כניסה עם קישור למייל",
+    "newUser": "עדיין אין לכם חשבון?",
+    "join": "להרשמה",
+    "privateSpace": "מרחב מחקר פרטי ומאובטח",
+    "pauseVideo": "השהיה",
+    "playVideo": "ניגון",
+    "enableSound": "הפעלת צליל",
+    "muteSound": "השתקה",
+    "registration": "הרשמה לאטלס",
+    "back": "חזרה לכניסה"
+  },
+  "en": {
+    "atlas": "Research Atlas",
+    "welcome": "Welcome back",
+    "lead": "Sign in to your personal research workspace",
+    "alternative": "Sign in with a password",
+    "emailAlternative": "Use an email link",
+    "newUser": "New to Research Atlas?",
+    "join": "Sign up",
+    "privateSpace": "Private and secure research workspace",
+    "pauseVideo": "Pause",
+    "playVideo": "Play",
+    "enableSound": "Unmute",
+    "muteSound": "Mute",
+    "registration": "Join Research Atlas",
+    "back": "Back to sign-in"
+  },
+  "ar": {
+    "welcome": "أهلًا بعودتكم",
+    "lead": "تسجيل الدخول إلى مساحة البحث الشخصية",
+    "alternative": "الدخول بكلمة المرور",
+    "emailAlternative": "الدخول برابط عبر البريد",
+    "newUser": "ليس لديكم حساب؟",
+    "join": "التسجيل",
+    "privateSpace": "مساحة بحث خاصة وآمنة",
+    "pauseVideo": "إيقاف مؤقت",
+    "playVideo": "تشغيل",
+    "enableSound": "تشغيل الصوت",
+    "muteSound": "كتم الصوت",
+    "registration": "التسجيل في أطلس",
+    "back": "العودة إلى تسجيل الدخول"
+  }
+};
+
+function atlasScreen(notice: string) {
+  const text = (key: keyof typeof atlasCopy.he) => '<span data-copy="' + key + '">' + atlasCopy.he[key] + '</span>';
+  const envelope = '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>';
+  const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>';
+  return `<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${copy.he.title}</title><script>${initialize}</script><style>${atlasStyle}</style></head>
+<body><div class="screen">
+<header>
+  <div class="brand">${atlasMark}<div class="word">${localized('atlas')}<small dir="ltr">RESEARCH ATLAS</small></div></div>
+  <div class="preferences">
+    <button id="theme" type="button" aria-label="${copy.he.dark}">${themes}</button>
+    <label class="lang">${globe}<span id="lang-label">עברית</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <select id="language" aria-label="${copy.he.language}"><option value="he" lang="he">עברית</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select>
+    </label>
+  </div>
+</header>
+${atlasVisual}
+<main>
+  <h1>${text('welcome')}</h1>
+  <p class="lead">${text('lead')}</p>
+  <form id="login" method="post" action="/auth/login" class="by-email">
+    <label class="field">${localized('email')}
+      <span class="box">${envelope}<input name="email" type="email" required autocomplete="username" placeholder="name@example.com"></span>
+    </label>
+    <div class="field password-field">
+      <label for="login-password">${localized('password')}</label>
+      <span class="box password-input"><input id="login-password" name="password" disabled dir="ltr" type="password" required minlength="8" autocomplete="current-password">
+        <button id="password-toggle" type="button" aria-controls="login-password" aria-pressed="false" aria-label="${copy.he.showPassword}">${eye}</button>
+      </span>
+    </div>
+    <a id="forgot-password" class="recovery-link" href="${forgotPath}">${localized('forgot')}</a>
+    <div class="login-methods" role="group" aria-label="${copy.he.linkMethod}">
+      <button type="submit" class="action primary" id="login-submit">${localized('linkSend')}${arrow}</button>
+      <div class="divider">${localized('or')}</div>
+      <button class="secondary" type="button" data-method="password">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="5"/><path d="m12 11 9-9m-5 5 3 3m-1-6 3 3"/></svg>${text('alternative')}
+      </button>
+      <button class="secondary" type="button" data-method="link">${envelope}${text('emailAlternative')}</button>
+      <button class="action secondary" type="button" id="google-signin" aria-label="${copy.he.google}">${googleMark}</button>
+    </div>
+    <p id="message" role="status" aria-live="polite" data-error="${Boolean(notice)}"></p>
+    <div class="signup">${text('newUser')}<button id="join" class="action" type="button">${text('join')}</button></div>
+  </form>
+</main>
+<footer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q7 5 3.5 5v7Q4 18 12 22q8-4 8.5-10V5Q17 5 12 2Z"/><path d="m8.5 12 2.5 2.5 5-5"/></svg>${text('privateSpace')}</footer>
+</div>`;
+}
+
 export function authPage({
+  atlasLogin = false,
   pending = false,
   email = '',
   confirmed = false,
@@ -321,14 +423,15 @@ export function authPage({
   recovery = '' as RecoveryView | '',
   flow = '',
 } = {}) {
-  const showEntrance = entrance && !pending && !confirmed && !recovery;
+  const atlas = atlasLogin && allowEmailLink && allowRecovery && !googleOnly && !confirmed && !pending && !recovery;
+  const showEntrance = !atlas && entrance && !pending && !confirmed && !recovery;
   const showLoginBackground = !pending && !confirmed;
   const methods = allowEmailLink && !googleOnly ? `
     <div class="login-methods" role="group" aria-label="${copy.he.linkMethod}">
       <button type="button" data-method="link" aria-pressed="true">${localized('linkMode')}</button>
       <button type="button" data-method="password" aria-pressed="false">${localized('passwordMode')}</button>
     </div>` : '';
-  const content = recovery && !googleOnly ? recoveryContent(recovery, flow) : pending
+  const content = atlas ? '' : recovery && !googleOnly ? recoveryContent(recovery, flow) : pending
     ? `<h1>${localized('pending')}</h1><p class="lead">${localized('signedIn')} <bdi class="account">${escapeHtml(email)}</bdi></p><p class="notice">${localized('pendingInfo')}</p><button class="action" id="logout" type="button">${localized('logout')}</button>`
     : `<h1>${localized('heading')}</h1><p class="lead">${localized(googleOnly ? 'googleIntro' : 'intro')}</p>
        ${confirmed ? '<p class="notice">' + localized('confirmed') + '</p>' : ''}
@@ -345,7 +448,7 @@ export function authPage({
        }
        <div class="social-login${googleOnly ? ' google-only' : ''}">${googleOnly ? '' : '<div class="login-separator">' + localized('or') + '</div>'}<button type="button" class="action google-action" id="google-signin">${googleMark}${localized('google')}</button></div><p class="note">${localized('access')}</p>`;
 
-  return `<!doctype html>
+  const screen = atlas ? atlasScreen(notice) : `<!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.he.title}</title>
 <script>${initialize}</script><style>${authStyle}${showLoginBackground ? loginBackgroundStyle : ''}
 .login-methods { display:flex; gap:.28rem; background:color-mix(in srgb,var(--ink) 7%,transparent); border:1px solid var(--edge); padding:.25rem; border-radius:2rem; margin-bottom:1.1rem; }
@@ -370,10 +473,12 @@ export function authPage({
 <button id="theme" class="control theme" type="button" aria-label="${copy.he.dark}" title="${copy.he.dark}">${themes}</button></div></header>
 <main><div class="spread"><section class="paper"><div class="form-content">${content}<p id="message" role="status" aria-live="polite" data-error="${Boolean(notice)}"></p>${showEntrance ? `<button type="button" class="intro-action" data-play-entrance aria-haspopup="dialog" aria-controls="entrance">${localized('playFilm')}</button>` : ''}</div></section>
 <aside class="atlas">${fieldDiagram}<div class="atlas-caption"><h2>${localized('atlas')}</h2><p>${localized('atlasIntro')}</p></div></aside></div></main></div>
-${showEntrance ? entranceMarkup(mark, localized) : ''}
-<script>
+${showEntrance ? entranceMarkup(mark, localized) : ''}`;
+  return screen + `<script>
 (() => {
   const dictionary = ${JSON.stringify(copy)};
+  ${atlas ? `const extra = ${JSON.stringify(atlasCopy)};
+  for (const lang of Object.keys(dictionary)) Object.assign(dictionary[lang], extra[lang]);` : ''}
   const responseKeys = ${JSON.stringify(apiMessages)};
   const root = document.documentElement;
   const languageSelect = document.querySelector('#language');
@@ -419,6 +524,13 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
     languageSelect.value = root.lang;
     languageSelect.setAttribute('aria-label', translate('language'));
     languageSelect.title = translate('language')+' · '+languageSelect.selectedOptions[0].text;
+    const languageLabel = document.querySelector('#lang-label');
+    if (languageLabel) {
+      languageLabel.textContent = languageSelect.selectedOptions[0].text;
+      const google = document.querySelector('#google-signin');
+      google.title = translate('google');
+      google.setAttribute('aria-label', google.title);
+    }
     const methods = document.querySelector('.login-methods');
     if (methods) methods.setAttribute('aria-label', translate('linkMethod'));
     const themeLabel = translate(root.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -499,21 +611,49 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
       if (form.querySelector('[type=submit]').disabled) return;
       if (form.classList.contains('by-email')) {
         action('/auth/email-link', {email:form.elements.email.value});
-      } else action('/auth/login', Object.fromEntries(new FormData(form)));
+      } else action(form.classList.contains('register') ? '/auth/signup' : '/auth/login', Object.fromEntries(new FormData(form)));
     });
     for (const button of form.querySelectorAll('[data-method]')) {
       button.addEventListener('click', () => {
         const useLink = button.dataset.method === 'link';
         form.classList.toggle('by-email', useLink);
         form.elements.password.disabled = useLink;
-        if (useLink) form.elements.password.value = '';
+        if (useLink) {
+          form.elements.password.value = '';
+          form.elements.password.type = 'password';
+          form.elements.password.setCustomValidity('');
+          form.querySelector('#password-toggle').setAttribute('aria-pressed','false');
+        }
         form.querySelector('#login-submit span').dataset.copy = useLink ? 'linkSend' : 'signIn';
-        form.querySelectorAll('[data-method]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+        form.querySelectorAll('[data-method][aria-pressed]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
         messageKey = '';
         refreshLabels();
+        if (document.querySelector('#join')) {
+          (useLink || !form.elements.email.value ? form.elements.email : form.elements.password).focus();
+        }
       });
     }
-    document.querySelector('#signup').addEventListener('click', () => {
+    ${atlas ? `const join = document.querySelector('#join');
+    join.addEventListener('click', () => {
+      const registering = form.classList.toggle('register');
+      form.classList.toggle('by-email', !registering);
+      const password = form.elements.password;
+      password.disabled = !registering;
+      password.value = '';
+      password.type = 'password';
+      password.autocomplete = registering ? 'new-password' : 'current-password';
+      password.setCustomValidity('');
+      form.querySelector('#password-toggle').setAttribute('aria-pressed','false');
+      form.action = registering ? '/auth/signup' : '/auth/login';
+      form.querySelector('#login-submit span').dataset.copy = registering ? 'signUp' : 'linkSend';
+      document.querySelector('h1 span').dataset.copy = registering ? 'registration' : 'welcome';
+      document.querySelector('.lead span').dataset.copy = registering ? 'access' : 'lead';
+      join.querySelector('span').dataset.copy = registering ? 'back' : 'join';
+      messageKey = '';
+      refreshLabels();
+      form.elements.email.focus();
+    });` : ''}
+    document.querySelector('#signup')?.addEventListener('click', () => {
       if (form.classList.contains('by-email')) return;
       if (form.reportValidity()) action('/auth/signup', Object.fromEntries(new FormData(form)));
     });
@@ -569,6 +709,7 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}
   }
   document.querySelector('#logout')?.addEventListener('click', () => action('/auth/logout'));
   refreshLabels();
+  ${atlas ? `(${startAtlas.toString()})(translate);` : ''}
   ${
     showEntrance
       ? `${mountEntranceTitle.toString()}
