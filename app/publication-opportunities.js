@@ -317,6 +317,8 @@ function bindPublicationOpportunities(root) {
         if (!control)
             return;
         publicationDirectory[control] = event.target.value;
+        if (control === 'study')
+            selectInlineStudy(publicationDirectory.study === 'all' ? '' : publicationDirectory.study);
         const rows = visiblePublicationOpportunities();
         const selected = selectedPublicationOpportunity(rows);
         results.innerHTML = renderPublicationRows(rows, selected);

@@ -98,7 +98,7 @@ function activityCategoryOptions(text: ActivityCopy) {
 function activityViewControls(text: ActivityCopy, calendar = false) {
   return `<div class="research-list-toolbar activity-page-controls">
     ${activityViewSwitch(text, calendar)}
-    <select aria-label="${esc(text.study)}" onchange="window.activityPaper=this.value;renderBody()">${activityStudyOptions(text)}</select>
+    <select aria-label="${esc(text.study)}" onchange="selectInlineStudy(this.value);renderBody()">${activityStudyOptions(text)}</select>
     <select aria-label="${esc(text.type)}" onchange="window.activityType=this.value;renderBody()">${activityCategoryOptions(text)}</select>
   </div>`;
 }
@@ -326,7 +326,7 @@ function bindActivityTimeline(root: HTMLElement) {
     refreshList();
   });
   root.querySelector<HTMLElement>('#activity-study')!.addEventListener('change', event => {
-    window.activityPaper = (event.target as HTMLInputElement).value;
+    selectInlineStudy((event.target as HTMLInputElement).value);
     refreshList();
   });
   root.querySelector<HTMLElement>('#activity-kind')!.addEventListener('change', event => {

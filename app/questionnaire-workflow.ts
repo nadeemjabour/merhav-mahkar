@@ -1,7 +1,7 @@
 let questionnaireContext = { paperId: '', question: '', selected: [] as string[] },
   questionnaireCandidates: ReturnType<typeof ResearchPlanner.suggest> = [];
-function openQuestionnaireAssistant(pid = paperId) {
-  questionnaireContext.paperId = pid || questionnaireContext.paperId;
+function openQuestionnaireAssistant(pid = paperId || activeStudyId) {
+  if (pid !== questionnaireContext.paperId) questionnaireContext = {paperId:pid, question:'', selected:[]};
   $('#modal').innerHTML =
     '<h2>' +
     uiText('הצע שאלונים מהמאגר') +
@@ -46,7 +46,7 @@ function openQuestionnaireAssistant(pid = paperId) {
       ...(Object.fromEntries(new FormData(f)) as { paperId: string; question: string }),
       selected: [],
     };
-    questionnaireCandidates = ResearchPlanner.suggest(S.tools, questionnaireContext.question);
+    questionnaireCandidates = ResearchPlanner.suggest(instrumentScopedTools(questionnaireContext.paperId), questionnaireContext.question);
     showQuestionnaireComparison();
   };
 }

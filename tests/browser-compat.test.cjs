@@ -366,6 +366,7 @@ function library(dir) {
         work: [],
         priority: [],
         S: { papers },
+        activeStudyId: '',
         schemas: { papers: [['title']] },
         articleOrder: () => papers,
         uiLocale: () => 'en',

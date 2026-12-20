@@ -353,7 +353,9 @@
     if (empty) empty.hidden = shown !== 0;
   }
 
+  let fileGeneration = 0;
   function clearLoadedAnalysis() {
+    fileGeneration++;
     activeCsvRead = null;
     activeStage = 'source';
     activeMeasure = 0;
@@ -390,14 +392,17 @@
       updateSaveLabel();
       return false;
     }
+    const generation = fileGeneration;
     A.saveStatus = uiText('שומר את הגדרות המדדים והתוצאות…');
     updateSaveLabel();
     try {
       acceptSavedState(await queuedMutation('/api/analysis-workbench', analysisSavePayload()));
+      if (generation !== fileGeneration) return true;
       A.saveStatus = uiText('✓ הניתוח נשמר באחסון הפרטי של האפליקציה');
       updateSaveLabel();
       return true;
     } catch (e) {
+      if (generation !== fileGeneration) return false;
       A.saveStatus = uiText('שמירת הניתוח נכשלה: ') + (e as Error).message;
       updateSaveLabel();
       return false;
@@ -420,6 +425,7 @@
     const record = (S?.analyses || []).find(
       (x) =>
         x.type === 'analysis_workbench_state' &&
+        (!A.paperId || x.paperId === A.paperId) &&
         x.fileId === fileId &&
         x.sourceKey === A.sourceKey &&
         (!recordId || x.id === recordId),
@@ -781,9 +787,9 @@
     if (!body) return;
     body.inert = A.restorePending;
     const papers = S?.papers || [],
-      files = (S?.files || []).filter((f) => /\.csv$/i.test(f.name || '')),
+      files = (S?.files || []).filter((f) => (!A.paperId || f.paperId === A.paperId) && /\.csv$/i.test(f.name || '')),
       savedAnalyses = (S?.analyses || [])
-        .filter((x) => x.type === 'analysis_workbench_state')
+        .filter((x) => x.type === 'analysis_workbench_state' && (!A.paperId || x.paperId === A.paperId))
         .sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
     const navigation =
       activeStage === 'source' || activeStage === 'variables'
@@ -830,20 +836,28 @@
       };
     const loadExistingFile = async (fileId: string) => {
       const file = files.find((item) => item.id === fileId);
-      if (!file) return;
+      if (!file || (activeStudyId && file.paperId !== activeStudyId)) return;
+      clearLoadedAnalysis();
+      const generation = fileGeneration;
       try {
         A.existingFilesOpen = false;
         const selectedPaper =
           document.querySelector<HTMLSelectElement>('#analysis-paper')?.value || file.paperId || '';
-        clearLoadedAnalysis();
         A.paperId = selectedPaper;
+        if (selectedPaper && !activeStudyId) {
+          selectInlineStudy(selectedPaper);
+          renderBody();
+        }
         A.savedFileId = file.id;
         const response = await fetch('/api/file/' + encodeURIComponent(file.id), { cache: 'no-store' });
         if (!response.ok) throw Error(uiText('לא ניתן לפתוח את הקובץ השמור.'));
-        parseFile(file.name, new Uint8Array(await response.arrayBuffer()));
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (generation !== fileGeneration || A.paperId !== activeStudyId) return;
+        parseFile(file.name, bytes);
         A.saveStatus = uiText('הקובץ נטען. לשחזור ניתוח שמור, השתמשו בכפתור ↻ ליד שם הקובץ.');
         renderBody();
       } catch (error) {
+        if (generation !== fileGeneration || A.paperId !== activeStudyId) return;
         A.error = (error as Error).message;
         renderBody();
       }
@@ -941,8 +955,7 @@
     const paper = document.querySelector<HTMLSelectElement>('#analysis-paper');
     if (paper)
       paper.onchange = () => {
-        A.paperId = paper.value;
-        renderBody();
+        go('statistics', paper.value);
       };
     const up = document.querySelector<HTMLInputElement>('#analysis-upload');
     if (up)
@@ -2808,9 +2821,10 @@
             ? uiText('לא נמצא ניתוח שמור למחקר שבחרת.')
             : uiText('לא נמצא ניתוח שמור. בחרו מחקר או קובץ שכבר הועלה.'),
         );
-      const file = (S.files || []).find((f) => f.id === saved.fileId);
+      const file = (S.files || []).find((f) => f.id === saved.fileId && f.paperId === saved.paperId);
       if (!file) throw Error(uiText('רשומת הניתוח נמצאה, אך קובץ המקור שלה אינו זמין.'));
       A.paperId = selectedPaper || saved.paperId || file.paperId || '';
+      selectInlineStudy(A.paperId);
       A.savedFileId = file.id;
       const fileResponse = await fetch('/api/file/' + encodeURIComponent(file.id), { cache: 'no-store' });
       if (!fileResponse.ok) throw Error(uiText('לא ניתן לפתוח את קובץ המקור השמור.'));
@@ -2839,16 +2853,18 @@
       if (!res.ok) throw Error(uiText('לא ניתן לטעון את הניתוחים השמורים.'));
       acceptSavedState(await res.json());
       const saved = S.analyses.find(
-        (record) => record.id === recordId && record.type === 'analysis_workbench_state',
+        (record) => record.id === recordId && record.type === 'analysis_workbench_state' &&
+          (!activeStudyId || record.paperId === activeStudyId),
       );
       if (!saved) throw Error(uiText('הניתוח שבחרת כבר אינו ברשימת השמירות.'));
-      const file = S.files.find((item) => item.id === saved.fileId);
+      const file = S.files.find((item) => item.id === saved.fileId && item.paperId === saved.paperId);
       if (!file) throw Error(uiText('קובץ המקור של הניתוח אינו זמין.'));
       const fileResponse = await fetch('/api/file/' + encodeURIComponent(file.id), { cache: 'no-store' });
       if (!fileResponse.ok) throw Error(uiText('לא ניתן לפתוח את קובץ המקור השמור.'));
       const bytes = new Uint8Array(await fileResponse.arrayBuffer());
       parseFile(file.name, bytes);
       A.paperId = saved.paperId || file.paperId || '';
+      selectInlineStudy(A.paperId);
       A.recordId = '';
       await restoreAnalysisState(file.id, recordId);
       A.existingFilesOpen = false;
@@ -2950,14 +2966,25 @@
     bindResultControls();
     document.querySelector<HTMLElement>('#statistics-top-assistant')?.remove();
   }
+  const workbenchSessions = new Map<string, {state: Workbench, stage: typeof activeStage, measure: number}>();
   hostedStatisticsView = {
     render: renderStatisticsWorkbench,
     studyId: () => A.paperId,
     setStudy(studyId) {
       if (studyId === A.paperId) return;
       if (A.persistTimer) void persistAnalysisNow();
+      if (A.name) workbenchSessions.set(A.paperId, {state:{...A}, stage:activeStage, measure:activeMeasure});
+      else workbenchSessions.delete(A.paperId);
       clearLoadedAnalysis();
       A.paperId = studyId;
+      A.existingFilesOpen = false;
+      const previous = workbenchSessions.get(studyId);
+      if (previous) {
+        Object.assign(A, previous.state, {existingFilesOpen:false});
+        activeStage = previous.stage;
+        activeMeasure = previous.measure;
+        workbenchSessions.delete(studyId);
+      }
     },
     selectStage(phase) {
       const stage = { data: 'source', analysis: 'measures', results: 'results' }[phase];

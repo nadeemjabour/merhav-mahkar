@@ -1,5 +1,9 @@
 # Research Workspace 4.0 — Master Plan v1.2
 
+**19 December 2026 · Active study navigation · local review.** [ADR-050](DECISION_REGISTER.md#adr-050--one-study-across-workspace-views) carries a study selection across the existing screens. See [verification and limits](PROJECT_STATUS.md). The selection is a navigation preference. Authorization still comes from the server. No live changes.
+
+**Remaining reviews.** Confirm the [M04.2 follow-up](milestones/M04.2/README.md#follow-up-results) and walk one synthetic study through Q0–Q5 with the researcher. Trace every reported quotation back to its approved interview version, include partial and missing evidence, then revise a source and check downstream review flags. Keep M06 independent quantitative validation, M07 permission and integration tests and M08 recovery and performance checks open. The navigation change does not close RT4–RT7. Expansion ideas remain in the [future backlog](FUTURE_BACKLOG.md).
+
 **19 December 2026 · RT3 and Aurora on the primary site.** [PR #40](https://github.com/nadeemjabour/merhav-mahkar/pull/40) was merged. A separately authorized release adapted the primary site to its existing access model. The [release checkpoint](PRIMARY-RELEASE.md) records compatibility, verification, recovery and outstanding authenticated checks. RT4 and later stages remain pending.
 
 ### Earlier review notes

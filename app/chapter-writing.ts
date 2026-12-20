@@ -79,6 +79,7 @@ function openChapterWriting(researchId: string, chapterId: string, {fromRoute = 
   const chapter = S.chapters.find(item => item.id === chapterId && item.paperId === researchId);
   if (!chapter || !S.papers.some(item => item.id === researchId)) return false;
   const inEditor = !!currentWritingChapter();
+  rememberWorkspaceStudy(researchId);
   galleryPaperId = paperId = researchId;
   activeWritingChapterId = chapterId;
   view = 'papers';

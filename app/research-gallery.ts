@@ -110,7 +110,7 @@ function selectGalleryPaper(id: string | undefined, focusTarget: string) {
   const to = papers.findIndex(p => p.id === id);
   if (to < 0) return;
   const from = deskGlobeFill(gallery.querySelector('.desk-dial'));
-  galleryPaperId = id;
+  selectInlineStudy(id);
   gallery.dataset.galleryCurrent = id;
   const template = document.createElement('template');
   template.innerHTML = researchCarousel(papers);

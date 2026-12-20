@@ -87,7 +87,7 @@ function reminderItems() {
     }[] = [],
     end = dayPlus(today(), 7);
   for (const t of S.tasks
-    .filter((t) => t.status !== 'הושלם')
+    .filter((t) => (!activeStudyId || t.paperId === activeStudyId) && t.status !== 'הושלם')
     .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'))) {
     if (overdue(t) || t.priority === 'דחופה' || (t.due && t.due <= end))
       items.push({
@@ -99,7 +99,7 @@ function reminderItems() {
         paperId: t.paperId,
       });
   }
-  for (const p of articleOrder())
+  for (const p of articleOrder().filter(p => !activeStudyId || p.id === activeStudyId))
     if (p.due && p.due <= end && p.status !== 'פורסם')
       items.push({
         key: p.id,
@@ -108,7 +108,7 @@ function reminderItems() {
         kind: 'paper',
         id: p.id,
       });
-  for (const a of S.activity.filter((a) => importantActivity(a)).slice(0, 6))
+  for (const a of S.activity.filter((a) => (!activeStudyId || a.paperId === activeStudyId) && importantActivity(a)).slice(0, 6))
     items.push({
       key: a.id,
       title: activityDisplayMessage(a),

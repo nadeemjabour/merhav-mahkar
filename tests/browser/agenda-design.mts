@@ -9,7 +9,7 @@ const { chromium }: typeof import('playwright') = createRequire(import.meta.url)
 );
 
 // Run after npm run build. All browser requests and database reads use local fixtures.
-test('calendar styling keeps every workspace usable in both directions and themes', async (t) => {
+async function openFixture(t: import('node:test').TestContext, withCsv = false) {
   const origin = 'https://merhav-mahkar-nadeem-test.vercel.app';
   const env = {
     APP_URL: origin,
@@ -86,6 +86,11 @@ test('calendar styling keeps every workspace usable in both directions and theme
     notes: [{ id: 'n0', text: 'לבדוק אילו שאלות כדאי להוסיף למחקר.', paperId: 'p0' }],
     activity: [],
   };
+  if (withCsv) {
+    for (const i of [0,1]) data.files.push({
+      id:'csv'+i, name:'Example'+i+'.csv', paperId:'p'+i, date, size:9,
+    });
+  }
   const handle = createHandler({
     env,
     fetcher: async (input, init) => {
@@ -132,6 +137,11 @@ test('calendar styling keeps every workspace usable in both directions and theme
   await page.goto(origin + '/');
   await page.waitForSelector('#body', { timeout: 7000 });
 
+  return {page, issues, titles, readings, data, origin};
+}
+
+test('calendar styling keeps every workspace usable in both directions and themes', async (t) => {
+  const {page, issues, titles, readings, data, origin} = await openFixture(t);
   const screens: [string, string][] = [
     ["go('dashboard')", '.desk-reading-rows'],
     ["go('tasks')", '.agenda-panel'],
@@ -376,4 +386,179 @@ test('calendar styling keeps every workspace usable in both directions and theme
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await draft.inputValue(), 'Unsaved example');
   assert.deepEqual(issues, []);
+});
+
+test('one study follows the researcher without changing records or moving drafts', async t => {
+  const {page, issues, data, origin} = await openFixture(t);
+  const run = (code:string) => page.evaluate(code);
+  const active = () => page.locator('#workspace-project select').inputValue();
+  const choose = async (id:string) => {
+    await page.locator('[data-study-trigger=sidebar]').click();
+    await page.locator('#study-picker .study-results button').nth(id ? Number(id.slice(1))+1 : 0).click();
+    assert.equal(await active(), id);
+  };
+  await run(`
+    S.opportunities = [0,1].map(i=>({id:'o'+i,title:'Event '+i,paperIds:['p'+i]}));
+    S.activity = [0,1].map(i=>({id:'a'+i,message:'Action '+i,important:true,date:today(),paperId:'p'+i}));
+    S.analyses = [0,1].map(i=>({id:'r'+i,type:'analysis_plan',title:'Plan '+i,paperId:'p'+i}));
+    S.deletedFiles = [0,1].map(i=>({id:'d'+i,name:'deleted'+i,deletedAt:today(),paperId:'p'+i}));
+  `);
+  const before = await run('JSON.stringify(S)');
+  assert.equal(await active(),'');
+  await choose('p1');
+  assert.equal(await page.locator('[data-desk-row]').count(),1);
+  assert.equal(await page.locator('#desk-reading-title').textContent(), data.papers[1].title);
+  await page.locator('[data-workspace-section=tasks]').click();
+  assert.equal(await page.locator('[data-agenda-jump]').inputValue(), 'p1');
+  assert.equal(await page.locator('.agenda-card').count(),2);
+  await page.locator('[data-task-mode=timeline]').click();
+  await choose('p0');
+  assert.equal(await page.locator('[data-gantt-study]').inputValue(),'p0');
+  await page.locator('[data-task-mode=agenda]').click();
+  await page.locator('[data-agenda-study=p1]').click();
+  assert.equal(await active(),'p1');
+  await page.locator('[data-workspace-section=library]').click();
+  assert.equal(await page.locator('[data-source-id]').count(),3);
+  await page.locator('[data-library-tab=files]').click();
+  assert.ok(!(await page.locator('#body').innerText()).includes(data.files[0].name));
+  await choose('p0');
+  assert.equal(await page.locator('[data-library-study]').inputValue(),'p0');
+  assert.ok((await page.locator('#body').innerText()).includes(data.files[0].name));
+  await page.locator('[data-library-tab=tools]').click();
+  await choose('p4');
+  assert.equal(await run('view'),'tools');
+  assert.ok(!(await page.locator('#body').innerText()).includes(data.tools[0].title));
+  await run("go('sources')");
+  assert.equal(await page.locator('[data-source-id]').count(),0);
+  await run("go('analyses','p1')");
+  assert.equal(await page.locator('[data-plan-row]').count(),1);
+  await run("analysisPlanner.surface='builder';renderBody()");
+  await page.locator('.analysis-planner input[name=outcome]').fill('Only Beta');
+  await choose('p4');
+  assert.equal(await page.locator('[data-plan-row]').count(),0);
+  assert.equal(await page.locator('.analysis-planner input[name=outcome]').inputValue(),'');
+  await page.locator('.analysis-planner select[name=paperId]').selectOption('p1');
+  assert.equal(await active(),'p1');
+  assert.equal(await page.locator('.analysis-planner input[name=outcome]').inputValue(),'Only Beta');
+  await run("go('statistics')");
+  assert.equal(await run('hostedStatisticsView.studyId()'),'p1');
+  await choose('p4');
+  assert.equal(await run('hostedStatisticsView.studyId()'),'p4');
+  await run("go('qualitative')");
+  assert.equal(await page.locator('[data-qual-study]').inputValue(),'p4');
+  await run("document.querySelector('#body').setAttribute('data-coding-unsaved','')");
+  page.once('dialog', dialog=>dialog.dismiss());
+  await run("switchWorkspaceStudy('p0')");
+  assert.equal(await active(),'p4');
+  await run("document.querySelector('#body').removeAttribute('data-coding-unsaved')");
+  await choose('p1');
+  await run("go('opportunities')");
+  assert.deepEqual(await run('visiblePublicationOpportunities().map(x=>x.id)'),['o1']);
+  await page.locator('#publication-study').selectOption('p0');
+  await run("go('activity')");
+  assert.deepEqual(await run('filteredActivity().map(x=>x.id)'),['a0']);
+  await choose('p1');
+  assert.deepEqual(await run('filteredActivity().map(x=>x.id)'),['a1']);
+  await run("go('settings')");
+  assert.equal(await page.locator('#backup-paper').inputValue(),'p1');
+  assert.deepEqual(await run('archiveVisibleDeletedFiles().map(x=>x.id)'),['d1']);
+  await run("archiveSetScope('full')");
+  assert.equal(await page.locator('a[href="/api/backup"]').count(),1);
+  assert.equal(await active(),'p1');
+  const chats:string[] = [];
+  page.on('request', req => {
+    const url = new URL(req.url());
+    if (url.pathname === '/api/chat') chats.push(url.searchParams.get('paperId')!);
+  });
+  await run("go('chat')");
+  await page.locator('#research-question').fill('Private draft');
+  await choose('p0');
+  assert.equal(await page.locator('#research-question').inputValue(),'');
+  await choose('p1');
+  await page.waitForFunction('!chatLoading');
+  assert.equal(await page.locator('#research-question').inputValue(),'Private draft');
+  assert.deepEqual(chats,['p1','p0','p1']);
+  assert.equal(await run('JSON.stringify(S)'),before);
+  await run("go('tasks')");
+  await page.reload();
+  await page.waitForSelector('.agenda-panel');
+  assert.equal(await active(),'p1');
+  const drafts:string[] = [];
+  await page.route(origin+'/api/draft', route => {
+    drafts.push(route.request().postDataJSON().draft.key);
+    return route.fulfill({json:data});
+  });
+  await run("edit('tasks')");
+  assert.equal(await page.locator('#modal select[name=paperId]').inputValue(),'p1');
+  const closeEditor = async () => {
+    const saved = page.waitForResponse(origin+'/api/draft');
+    await run("document.querySelector('#modal').close()");
+    await saved;
+  };
+  await closeEditor();
+  await run("go('sources');edit('sources')");
+  assert.deepEqual(await run("Array.from(document.querySelector('#modal select[name=paperIds]').selectedOptions,o=>o.value)"),['p1']);
+  await closeEditor();
+  assert.deepEqual(drafts, ['tasks:new:p1','sources:new:p1']);
+  await run("go('tasks')");
+  await run("document.querySelector('[data-writing-draft-scope]').dataset.writingDraftScope='other';restoreWorkspaceStudy();render()");
+  assert.equal(await active(),'');
+  await run("sessionStorage.setItem(studySessionKey(),'missing');restoreWorkspaceStudy();render()");
+  assert.equal(await active(),'');
+  await choose('p1');
+  await choose('');
+  assert.equal(await page.locator('.agenda-card').count(),4);
+  assert.deepEqual(issues,[]);
+});
+
+test('a delayed CSV, an instrument draft and explicit routes stay scoped', async t => {
+  const {page, issues, origin} = await openFixture(t, true);
+  const run = (code:string) => page.evaluate(code);
+  await run("go('statistics','p1')");
+  const toggle = page.locator('#analysis-existing-toggle');
+  // Outside scroll closes the file menu. Finish scrolling before opening it.
+  await toggle.evaluate(element => element.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.evaluate(() => new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  await toggle.click();
+  assert.equal(await page.locator('[data-existing-load=csv1]').count(),1);
+  assert.equal(await page.locator('[data-existing-load=csv0]').count(),0);
+  await page.locator('.analysis-inactive-files summary').click();
+  const pending = Promise.withResolvers<void>();
+  const response = page.waitForResponse(origin+'/api/file/csv1', {timeout:12000});
+  await page.route(origin+'/api/file/csv1', async route => {
+    await pending.promise;
+    await route.fulfill({contentType:'text/csv', body:'value\n1\n2'});
+  });
+  const request = page.waitForRequest(origin+'/api/file/csv1');
+  await page.locator('[data-existing-load=csv1]').click();
+  await request;
+  await run("switchWorkspaceStudy('p0')");
+  pending.resolve();
+  await (await response).finished();
+  await page.evaluate(() => new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  assert.deepEqual(await run('[activeStudyId,analysisWorkbench.paperId,analysisWorkbench.name]'),['p0','p0','']);
+  await run("go('tools')");
+  await run("document.getElementById('instrument-match-disclosure').open=true");
+  await page.locator('#instrument-match-abstract').fill('Study A notes');
+  await run("switchWorkspaceStudy('p1')");
+  assert.equal(await page.locator('#instrument-match-abstract').inputValue(),'');
+  await run("switchWorkspaceStudy('p0')");
+  assert.equal(await page.locator('#instrument-match-abstract').inputValue(),'Study A notes');
+  await run("location.hash='#library/sources/p1'");
+  await page.waitForFunction("view==='sources' && activeStudyId==='p1'");
+  await page.reload();
+  await page.waitForSelector('[data-study-trigger=library]');
+  assert.equal(await run('activeStudyId'),'p1');
+  await run("location.hash='#library/sources/unknown'");
+  await page.waitForFunction("location.hash.endsWith('/unknown')");
+  assert.equal(await run('activeStudyId'),'p1');
+  await run("go('dashboard','')");
+  await page.locator('[data-desk-row=p1]').click();
+  assert.equal(await run('activeStudyId'),'p1');
+  assert.equal(await page.locator('[data-desk-row]').count(),1);
+  await run("go('qualitative','')");
+  assert.equal(await page.locator('[data-qual-study]').inputValue(),'');
+  await page.locator('[data-qual-study]').selectOption('p1');
+  assert.equal(await run('activeStudyId'),'p1');
+  assert.deepEqual(issues,[]);
 });

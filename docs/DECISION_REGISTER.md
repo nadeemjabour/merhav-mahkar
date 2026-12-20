@@ -314,3 +314,9 @@ Review against the previous local revision `d925479` using identical synthetic c
 The owner requested a complete follow-up on navigation, study selection, tasks, library and workspace contrast. Start from main a80838e. Retain eight direct destinations and six bottom shortcuts, existing artwork, motion and pause behavior. Name the current study in the agenda switcher. Keep the full title in the searchable dialog and use a distinct selection mark. Share higher-contrast view controls and tinted card boundaries across the signed-in workspace. Preserve the existing form, research, permission and synchronization contracts.
 
 Check the local build with synthetic fixtures only. Require keyboard selection and cancellation, date retention, no horizontal clipping in either direction, 4.5 to 1 text contrast and 3 to 1 selected surface contrast for view controls. Check light and dark, HE/AR/EN, desktop and mobile. Compare the resulting screens to the same main fixtures before publication. No release, migration or live-data changes.
+
+## ADR-050 · One study across workspace views
+
+Keep a validated study ID per account and browser tab, with explicit all-studies mode. A specific route takes precedence over remembered navigation. A study switch stays on the current screen and must never transfer drafts. Filter presentation without slicing the persisted workspace or changing authorization. A full export remains an explicit choice. Browser selection cannot authorize remote tools or silently change the project of a separate assistant session.
+
+Accept against synthetic projects with distinct and empty content. Exercise navigation, nested views, new-item defaults, reload, cancellation, account isolation and full export choice. Preserve existing language, keyboard and responsive coverage. No migration, publishing, deployment or real records.

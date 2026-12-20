@@ -379,7 +379,8 @@ function bindAnalysisWizard(form: PlanningForm, showRecommendations: () => void)
   };
 }
 
-function openAnalysisWizard() {
+function openAnalysisWizard(study = paperId || activeStudyId) {
+  if (study !== (analysisDraft.paperId || '')) analysisDraft = {paperId:study};
   const dialog = $('#modal');
   dialog.innerHTML =
     '<h2>' +

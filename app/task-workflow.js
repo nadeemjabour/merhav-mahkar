@@ -186,10 +186,11 @@ function bindTaskWorkspace(root) {
         if (!['study', 'range', 'priority', 'sort'].includes(field))
             return;
         if (scope && field === 'study') {
-            taskViewState().study = target.value;
-            go('tasks');
+            go('tasks', target.value);
             return;
         }
+        if (field === 'study')
+            selectInlineStudy(target.value);
         state[field] = target.value;
         renderBody();
         refocus(field === 'study' ? '[data-study-trigger=filters]' : '[data-task-field="' + field + '"]');
@@ -221,7 +222,7 @@ function bindTaskWorkspace(root) {
             return;
         }
         if (taskAction === 'clear') {
-            Object.assign(state, emptyTaskFilters());
+            Object.assign(state, emptyTaskFilters(), { study: state.study });
             renderBody();
             refocus('[data-task-field="query"]');
             return;

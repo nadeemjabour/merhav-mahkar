@@ -161,6 +161,7 @@ async function load() {
     storage = r.storage!;
     delete r.storage;
     S = r;
+    restoreWorkspaceStudy();
     unsavedWorkspace = false;
     render();
     workspaceMonitor?.stop();
@@ -341,6 +342,7 @@ function workspaceNavigationButton(key: string, inLibrary: boolean) {
 }
 
 function render() {
+  if (activeStudyId && !S.papers.some(p => p.id === activeStudyId)) rememberWorkspaceStudy('');
   releaseWorkspacePageBanner?.();
   releaseWorkspacePageBanner = undefined;
   document.body.classList.toggle('workspace-nav-open', false);

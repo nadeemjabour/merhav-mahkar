@@ -7,7 +7,7 @@ Object.assign(window.MerhavMessages ||= {}, {
 function materialsLibraryHash(section, study = '') {
     return '#library/' + section + (study ? '/' + encodeURIComponent(study) : '');
 }
-function openMaterialsLibrary(studyId = '') {
+function openMaterialsLibrary(studyId = activeStudyId) {
     go('sources', studyId);
     document.querySelector('[data-study-trigger=library]')?.focus({ preventScroll: true });
 }
@@ -44,6 +44,8 @@ function materialsLibraryRoute(hash) {
         return '';
     const section = route[1] || 'sources';
     const study = route[2] && S.papers.find(paper => encodeURIComponent(paper.id) === route[2]);
-    go(section, study?.id ?? '');
+    if (route[2] && !study)
+        return '';
+    go(section, study ? study.id : undefined);
     return section;
 }

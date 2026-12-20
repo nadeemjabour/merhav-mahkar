@@ -1,5 +1,5 @@
 function dashboardWritingWorkbench() {
-  const papers = new Map(S.papers.filter(p => !p.archived && !p.archivedAt).map(p => [p.id, p]));
+  const papers = new Map(S.papers.filter(p => (!activeStudyId || p.id === activeStudyId) && !p.archived && !p.archivedAt).map(p => [p.id, p]));
   const chapters = S.chapters.filter(c => papers.has(c.paperId));
   const drafts = new Map(chapters.map(chapter => [chapter.id, chapterWritingDraft(chapter)]));
   const priority = (chapter: WorkspaceChapter) => {
@@ -59,16 +59,16 @@ const dashboardTitle = 'שולחן המחקר';
 const dashboardSubtitle = 'כתיבה, משימות וחומרי מחקר במקום אחד.';
 
 function dashboard() {
-  const open = S.tasks.filter(t => t.status!=='הושלם');
+  const open = S.tasks.filter(t => (!activeStudyId || t.paperId === activeStudyId) && t.status!=='הושלם');
   const lateTasks = open.filter(overdue).sort((a,b)=>a.due!.localeCompare(b.due!));
   const week = new Date();
   week.setDate(week.getDate()+7);
   const endOfWeek = week.toISOString().slice(0,10);
   const near = open.filter(t=>t.due && t.due>=today() && t.due<=endOfWeek).sort((a,b)=>a.due!.localeCompare(b.due!));
-  const stale = articleOrder().filter(p=>Date.now()-new Date(p.updated!).getTime()>30*864e5);
-  const recentFiles = S.files.filter(f=>!f.sensitive).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,5);
+  const stale = articleOrder().filter(p=>!activeStudyId || p.id===activeStudyId).filter(p=>Date.now()-new Date(p.updated!).getTime()>30*864e5);
+  const recentFiles = S.files.filter(f=>(!activeStudyId || f.paperId===activeStudyId) && !f.sensitive).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,5);
   const metrics: [string,number|string,string,string][] = [
-    ['מחקרים פעילים',S.papers.filter(p=>p.status!=='פורסם').length,'papers',''],
+    ['מחקרים פעילים',S.papers.filter(p=>(!activeStudyId || p.id===activeStudyId) && p.status!=='פורסם').length,'papers',''],
     ['משימות לשבוע הקרוב',near.length,'tasks','teal'],
     ['משימות באיחור',lateTasks.length,'clock','coral'],
     ['ללא עדכון 30 יום',stale.length,'activity','purple'],
@@ -98,6 +98,6 @@ function dashboard() {
 }
 function editDashboard(){const config=S.dashboard||{};$('#modal').innerHTML=`<h2>${uiText("עריכת לוח הבקרה")}</h2><p class="muted">${uiText("התאימו את הכותרת והתיאור. פרטי כל מחקר ניתנים לעריכה מתוך הכרטיס שלו.")}</p><form id="dashboard-editor"><label class="field">${uiText("כותרת עליונה")}<input name="title" required maxlength="120" value="${esc(config.title||dashboardTitle)}"></label><label class="field" style="margin-top:16px">${uiText("תיאור קצר")}<textarea name="subtitle" maxlength="500">${esc(config.subtitle||dashboardSubtitle)}</textarea></label><div class="modalfoot">${action(uiText('ביטול'),"document.querySelector('#modal').close()")}<button type="submit" class="primary">${uiText("שמירת לוח הבקרה")}</button></div></form>`;$('#modal').showModal();$('#dashboard-editor').onsubmit=async e=>{e.preventDefault();const form=new FormData(e.target as HTMLFormElement);S.dashboard={...config,title:(form.get('title') as string).trim(),subtitle:(form.get('subtitle') as string).trim()};try{await persist();$('#modal').close();render();toast(uiText('לוח הבקרה עודכן ונשמר'))}catch{}}}
 
-function weekly(){let cutoff=Date.now()-7*864e5;let text='סיכום שבועי – '+date(now())+'\n\n'+S.papers.map(p=>p.code+' '+p.title+'\nהצעד הבא: '+next(p)+'\nמשימות שהושלמו: '+S.tasks.filter(t=>t.paperId===p.id&&t.status==='הושלם'&&new Date(t.updated!).getTime()>=cutoff).map(t=>t.title).join(', ')+'\nבאיחור: '+S.tasks.filter(t=>t.paperId===p.id&&overdue(t)).map(t=>t.title).join(', ')).join('\n\n')+'\n\nפעילות השבוע:\n'+S.activity.filter(x=>new Date(x.date).getTime()>=cutoff).map(x=>date(x.date)+' '+x.message).join('\n');$('#modal').innerHTML=("<h2>" + uiText("סיכום שבועי") + "</h2><pre style=\"white-space:pre-wrap;font:inherit;line-height:1.9\">")+esc(text)+'</pre>'+action(uiText('סגירה'),"document.querySelector('#modal').close()");$('#modal').showModal()}
+function weekly(){let cutoff=Date.now()-7*864e5;let text='סיכום שבועי – '+date(now())+'\n\n'+S.papers.filter(p=>!activeStudyId || p.id===activeStudyId).map(p=>p.code+' '+p.title+'\nהצעד הבא: '+next(p)+'\nמשימות שהושלמו: '+S.tasks.filter(t=>t.paperId===p.id&&t.status==='הושלם'&&new Date(t.updated!).getTime()>=cutoff).map(t=>t.title).join(', ')+'\nבאיחור: '+S.tasks.filter(t=>t.paperId===p.id&&overdue(t)).map(t=>t.title).join(', ')).join('\n\n')+'\n\nפעילות השבוע:\n'+S.activity.filter(x=>!activeStudyId || x.paperId===activeStudyId).filter(x=>new Date(x.date).getTime()>=cutoff).map(x=>date(x.date)+' '+x.message).join('\n');$('#modal').innerHTML=("<h2>" + uiText("סיכום שבועי") + "</h2><pre style=\"white-space:pre-wrap;font:inherit;line-height:1.9\">")+esc(text)+'</pre>'+action(uiText('סגירה'),"document.querySelector('#modal').close()");$('#modal').showModal()}
 
-function openDashboardMetric(tone: string){if(tone==='weekly'){weekly();return}if(tone==='teal'||tone==='coral'){openTaskRange(tone==='teal'?'השבוע':'באיחור');return}let list=S.papers.filter(p=>tone==='purple'?Date.now()-new Date(p.updated!).getTime()>30*864e5:p.status!=='פורסם');$('#modal').innerHTML='<h2>'+(tone==='purple'?'מאמרים ללא עדכון ב־30 הימים האחרונים':'המחקרים הפעילים')+'</h2><div class="metric-paper-list">'+list.map(p=>'<article><div><b>'+esc(p.code)+'</b><h3>'+esc(p.title)+("</h3><span class=\"muted\">" + uiText("עודכן") + " ")+date(p.updated)+'</span></div>'+action(uiText('פתיחת המחקר'),"document.querySelector('#modal').close();openPaper('"+p.id+"')")+'</article>').join('')+'</div>'+(list.length?'':empty(uiText('אין מאמרים המתאימים למדד הזה.')))+action(uiText('סגירה'),"document.querySelector('#modal').close()");$('#modal').showModal()}
+function openDashboardMetric(tone: string){if(tone==='weekly'){weekly();return}if(tone==='teal'||tone==='coral'){openTaskRange(tone==='teal'?'השבוע':'באיחור');return}let list=S.papers.filter(p=>!activeStudyId || p.id===activeStudyId).filter(p=>tone==='purple'?Date.now()-new Date(p.updated!).getTime()>30*864e5:p.status!=='פורסם');$('#modal').innerHTML='<h2>'+(tone==='purple'?'מאמרים ללא עדכון ב־30 הימים האחרונים':'המחקרים הפעילים')+'</h2><div class="metric-paper-list">'+list.map(p=>'<article><div><b>'+esc(p.code)+'</b><h3>'+esc(p.title)+("</h3><span class=\"muted\">" + uiText("עודכן") + " ")+date(p.updated)+'</span></div>'+action(uiText('פתיחת המחקר'),"document.querySelector('#modal').close();openPaper('"+p.id+"')")+'</article>').join('')+'</div>'+(list.length?'':empty(uiText('אין מאמרים המתאימים למדד הזה.')))+action(uiText('סגירה'),"document.querySelector('#modal').close()");$('#modal').showModal()}

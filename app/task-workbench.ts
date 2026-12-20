@@ -442,7 +442,7 @@ function taskWorkspace(scope = '') {
     </section>`;
   }
   const {rows,count} = taskViewRows(S.tasks,scope,state,now);
-  const filtered = !!(study || query || priority || category || range !== 'הכול');
+  const filtered = !!(query || priority || category || range !== 'הכול');
   let content;
   if (timeline) content = ganttView.render(ganttWorkspaceData(scope));
   else if (!rows.length) content = `<div class="task-empty">${taskIcon(filtered ? 'search' : 'pending')}

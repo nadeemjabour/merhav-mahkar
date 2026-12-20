@@ -930,7 +930,7 @@ test('hosted storage status preserves the interactive sidebar footer', () => {
     run("location.hostname='localhost'; savedNode.textContent='local'; updateHostedStorageLabel()");
     assert.equal(run('savedNode.textContent'), 'local');
 });
-test('sidebar study shortcut follows the calendar and returns to all studies on the global timeline', () => {
+test('sidebar, calendar and timeline share one selection and an explicit all-studies option', () => {
     for (const lang of ['he', 'ar', 'en']) {
         const run = workspace(false, lang);
         run(`
@@ -940,12 +940,37 @@ test('sidebar study shortcut follows the calendar and returns to all studies on 
       function studyShortcut() { renderWorkspaceProject(); return projectSlot.innerHTML; }
     `);
         const all = run('studyShortcut()');
-        assert.ok(all.includes('disabled selected>' + run('taskCopy().study') + '</option>'));
-        assert.match(all, /onchange="openPaper\(this.value\)"/);
-        assert.match(run("taskViewState().study='p2'; studyShortcut()"), /value="p2" selected>Other/);
-        assert.equal(run("taskViewState().mode='timeline'; studyShortcut()"), all);
+        assert.ok(all.includes('<option value="">' + run("uiText('כל המחקרים')") + '</option>'));
+        assert.match(all, /onchange="switchWorkspaceStudy\(this.value\)"/);
+        assert.match(run("rememberWorkspaceStudy('p2'); studyShortcut()"), /value="p2" selected>Other/);
+        assert.equal(run("taskViewState().study"), 'p2');
+        assert.equal(run("ganttView.selectedStudy()"), 'p2');
+        assert.match(run("taskViewState().mode='timeline'; studyShortcut()"), /value="p2" selected>Other/);
         assert.match(run("taskViewState().mode='agenda'; S.papers[1].archived=true; studyShortcut()"), /value="p2" selected>Other/);
-        assert.doesNotMatch(run("taskViewState().study=''; studyShortcut()"), /value="p2"/);
+        assert.equal(run("rememberWorkspaceStudy('missing')"), false);
+        assert.equal(run("rememberWorkspaceStudy(''); studyShortcut()"), all);
         assert.equal(run("S.papers=[]; studyShortcut()"), '');
+    }
+});
+test('instrument suggestions narrow authorized candidates before any external call', async () => {
+    const match = require('../app/instrument-match.cjs');
+    const tools = [{ id: 'a', name: 'First' }, { id: 'b', name: 'Second' }];
+    const fetchBefore = globalThis.fetch;
+    const requested = [];
+    try {
+        globalThis.fetch = async (_url, init) => {
+            const payload = JSON.parse(JSON.parse(String(init?.body)).input);
+            requested.push(payload.questionnaireCandidates.map((tool) => tool.id));
+            return Response.json({ output: [{ type: 'message', content: [{ type: 'output_text', text: '{"variables":[]}' }] }] });
+        };
+        for (const toolIds of [[], ['missing'], null]) {
+            await assert.rejects(match({ input: { purpose: 'sample', toolIds }, tools, apiKey: 'fixture' }), /לא נמצאו שאלונים/);
+        }
+        await match({ input: { purpose: 'sample', toolIds: ['b', 'missing'] }, tools, apiKey: 'fixture' });
+        await match({ input: { purpose: 'sample' }, tools, apiKey: 'fixture' });
+        assert.deepEqual(requested, [['b'], ['a', 'b']]);
+    }
+    finally {
+        globalThis.fetch = fetchBefore;
     }
 });

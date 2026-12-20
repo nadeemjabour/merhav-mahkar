@@ -20,7 +20,8 @@ const deskLibrary = (() => {
         const query = state.query.trim().normalize().toLocaleLowerCase();
         const searchFields = ['code', ...schemas.papers.map(([field]) => field)];
         const papers = state.order === 'saved' ? articleOrder() : S.papers;
-        const rows = papers.filter(paper => (!state.filter || filterValues(paper).includes(state.filter)) &&
+        const rows = papers.filter(paper => (!activeStudyId || paper.id === activeStudyId) &&
+            (!state.filter || filterValues(paper).includes(state.filter)) &&
             (!query || searchFields.some(field => String(paper[field] ?? '').normalize().toLocaleLowerCase().includes(query))));
         if (state.order === 'title') {
             rows.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), uiLocale()));
@@ -82,8 +83,9 @@ const deskLibrary = (() => {
             state.filter = '';
         return `<section class="desk-library" aria-labelledby="desk-library-title">
       <div class="desk-reading-toolbar">
-        <h1 id="desk-library-title">${esc(uiText('כל המחקרים'))}</h1>
+        <h1 id="desk-library-title">${esc(uiText(activeStudyId ? 'המחקר הפעיל' : 'כל המחקרים'))}</h1>
         <div class="gallery-tools gallery-tools-actions">
+          ${activeStudyId ? action(uiText('כל המחקרים'), "go('dashboard','')") : ''}
           ${action(uiText('＋ מחקר חדש'), "edit('papers')", 'primary')}
         </div>
       </div>
@@ -95,7 +97,7 @@ const deskLibrary = (() => {
         </select>
       </div>
       <div class="desk-library-results">${libraryResults()}</div>
-      ${deskPaperOrder()}
+      ${activeStudyId ? '' : deskPaperOrder()}
     </section>`;
     }
     function bind(library, loadProgress = true) {
@@ -124,32 +126,33 @@ const deskLibrary = (() => {
             if (!reading || !room)
                 return;
             reading = false;
-            room.dataset.reading = 'false';
-            const rows = room.querySelector('.desk-reading-rows');
-            rows.scrollTop = listPosition.list;
-            rows.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+            rememberWorkspaceStudy('');
+            renderWorkspaceProject();
+            renderBody();
+            const rows = document.querySelector('.desk-reading-rows');
+            if (rows) {
+                rows.scrollTop = listPosition.list;
+                rows.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+            }
             window.scrollTo({ top: listPosition.page, behavior: 'instant' });
         }
         function chooseRow(room, row) {
             const rows = room.querySelector('.desk-reading-rows');
-            const file = room.querySelector('.desk-reading-file');
-            const paper = S.papers.find(item => String(item.id) === row.dataset.deskRow);
-            if (!paper)
+            const id = row.dataset.deskRow;
+            if (!id || !rememberWorkspaceStudy(id))
                 return;
             listPosition = { page: window.scrollY, list: rows.scrollTop };
-            galleryPaperId = paper.id;
-            rows.querySelector('[aria-current="true"]')?.setAttribute('aria-current', 'false');
-            row.setAttribute('aria-current', 'true');
-            file.dataset.galleryCurrent = paper.id;
-            file.innerHTML = paperDetail(paper);
+            reading = narrow.matches;
             renderWorkspaceProject();
-            if (narrow.matches) {
-                reading = true;
-                room.dataset.reading = 'true';
-                file.scrollIntoView({ block: 'start', behavior: 'instant' });
-                file.querySelector('[data-desk-back]').focus({ preventScroll: true });
+            renderBody();
+            if (reading) {
+                const file = document.querySelector('.desk-reading-file');
+                file?.scrollIntoView({ block: 'start', behavior: 'instant' });
+                file?.querySelector('[data-desk-back]')?.focus({ preventScroll: true });
             }
-            loadVisibleProgress(results);
+            else {
+                document.querySelector('[data-desk-row][aria-current=true]')?.focus({ preventScroll: true });
+            }
         }
         results.addEventListener('click', event => {
             const room = event.target.closest('.desk-reading-room');
@@ -196,5 +199,9 @@ const deskLibrary = (() => {
         if (library)
             loadVisibleProgress(library);
     });
-    return { render, bind, filteredPapers, selectedPaper };
+    function resetFilters() {
+        state.query = state.filter = '';
+        reading = false;
+    }
+    return { render, bind, filteredPapers, selectedPaper, resetFilters };
 })();

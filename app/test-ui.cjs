@@ -298,10 +298,10 @@ assert.doesNotMatch(deskHtml, /Publication-only category/);
 console.log('PASS: unified research desk keeps library filters isolated and progress consistent.');
 // Two records can have the same title. The list, detail and follow-up actions
 // must all use the selected record's ID.
-run("galleryPaperId='p2'; renderWorkspaceProject()");
+run("selectInlineStudy('p2')");
 assert.match(node('#workspace-project').innerHTML, /value="p2" selected/);
 assert.match(run('deskLibrary.render()'), /data-gallery-current="p2"/);
-run("galleryPaperId=''");
+run("rememberWorkspaceStudy('');galleryPaperId=''");
 const selectedPlanHtml = run(`(() => {
   const first = {id:'plan-a', paperId:'p1', type:'analysis_plan', title:'Shared title', questionText:'First question'};
   const second = {...first, id:'plan-b', paperId:'p2', questionText:'Second question'};
@@ -380,15 +380,12 @@ for (const area of ['opportunities', 'activity', 'settings']) {
 assert.match(analysisNav, /data-statistics="true"[^>]*aria-current="page"/);
 assert.match(node('#body').innerHTML, /data-stage="plan"[\s\S]*data-spectral-stage="results"/);
 console.log('PASS: the unified analysis entry preserves files only for the same unchanged plan.');
-// The study shown in the carousel can differ from the first study in the sidebar.
-slots.add('.research-gallery[data-gallery-current]');
-slots.add('#workspace-project select');
-node('.research-gallery[data-gallery-current]').dataset.galleryCurrent = 'p2';
-node('#workspace-project select').value = 'p1';
-assert.equal(run("view='dashboard';paperId='';currentChatStudy()"), 'p2');
+// All-studies preview must not pick an arbitrary project for an assistant.
+assert.equal(run("view='dashboard';paperId='';rememberWorkspaceStudy('');currentChatStudy()"), '');
+assert.equal(run("rememberWorkspaceStudy('p2');currentChatStudy()"), 'p2');
 assert.equal(run("view='papers';paperId='p1';currentChatStudy()"), 'p1');
-assert.equal(run("view='chat';chatPaperId='p2';currentChatStudy()"), 'p2');
-assert.equal(run("chatPaperId='';currentChatStudy()"), '');
+assert.equal(run("view='chat';paperId='';chatPaperId='p2';currentChatStudy()"), 'p2');
+assert.equal(run("chatPaperId='';rememberWorkspaceStudy('');currentChatStudy()"), '');
 assert.equal(run("chatAssistantPrompt(undefined,'תסכם לי')"), '');
 for (const question of [
     'תעשה לי משימות',

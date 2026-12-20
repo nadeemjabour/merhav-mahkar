@@ -92,7 +92,7 @@ function archiveExportBody() {
     }
     const options = S.papers.map(paper => `<option value="${esc(paper.id)}" ${paper.id === archiveView.paper ? 'selected' : ''}>${esc([paper.code, paper.title].filter(Boolean).join(' — '))}</option>`).join('');
     return `<p>${S.papers.length ? c.paperHint : c.noPapers}</p>
-    <div class="archive-paper-controls"><select id="backup-paper" aria-label="${c.choose}" onchange="archiveView.paper=this.value;updateBackupChoice();archiveRefreshInventory()" ${S.papers.length ? '' : 'disabled'}><option value="">${c.choose}</option>${options}</select>
+    <div class="archive-paper-controls"><select id="backup-paper" aria-label="${c.choose}" onchange="archiveView.paper=this.value;selectInlineStudy(this.value);archiveView.page=0;renderBody()" ${S.papers.length ? '' : 'disabled'}><option value="">${c.choose}</option>${options}</select>
     <button type="button" id="download-paper-backup" class="archive-button archive-primary" onclick="downloadPaperBackup()" ${archiveView.paper ? '' : 'disabled'}>${archiveIcon('download')}${c.downloadPaper}</button></div>`;
 }
 function archiveSetScope(scope) {
@@ -139,11 +139,14 @@ function archiveClearSearch() {
     }
     archiveSearch('');
 }
+function archiveVisibleDeletedFiles() {
+    return (S.deletedFiles || []).filter(file => !activeStudyId || file.paperId === activeStudyId);
+}
 function archiveBinRows() {
     const c = archiveText();
     const papers = new Map(S.papers.map(p => [p.id, p]));
     const query = archiveView.query.trim().normalize().toLocaleLowerCase();
-    const all = S.deletedFiles || [];
+    const all = archiveVisibleDeletedFiles();
     const filtered = all.filter(f => {
         if (!query)
             return true;
@@ -172,7 +175,7 @@ function archiveBinRows() {
   ${pages > 1 ? `<div class="archive-pager"><span><bdi>${archiveNumber(start + 1)}–${archiveNumber(Math.min(start + archiveRowCount, filtered.length))}</bdi> ${c.of} ${archiveNumber(filtered.length)}</span><div><button type="button" data-page-step="-1" onclick="archiveChangePage(-1)" ${start ? '' : 'disabled'}>${c.prev}</button><button type="button" data-page-step="1" onclick="archiveChangePage(1)" ${archiveView.page + 1 < pages ? '' : 'disabled'}>${c.next}</button></div></div>` : ''}`;
 }
 function backupCenter() {
-    const c = archiveText(), deleted = S.deletedFiles || [];
+    const c = archiveText(), deleted = archiveVisibleDeletedFiles();
     if (!S.papers.some(p => p.id === archiveView.paper))
         archiveView.paper = '';
     const scopeOption = (key, title, icon) => `<label><input type="radio" name="archive-scope" value="${key}" onchange="archiveSetScope(this.value)" ${archiveView.scope === key ? 'checked' : ''}><span>${archiveIcon(icon)}${title}</span></label>`;

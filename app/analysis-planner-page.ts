@@ -278,11 +278,22 @@ function bindSavedAnalysisPlans(root: HTMLElement) {
   }, {signal:planListNavigation.signal});
 }
 
+// Keep drafts in this tab only. Never relabel a draft when changing the study.
+const plannerSessions = new Map<string, typeof analysisPlanner>();
+function selectPlannerStudy(id: string) {
+  const previous = analysisPlanner.draft?.paperId;
+  if (previous === id) return;
+  if (previous !== undefined) plannerSessions.set(previous, {...analysisPlanner});
+  Object.assign(analysisPlanner, plannerSessions.get(id) || {
+    draft: plannerDraftFor(id), baseline: null, step:'variables', saving:false, selectedPlanId:'', surface:'library'
+  });
+}
+
 function renderAnalysisPlanning() {
   const savedTypes = ['statistics_dataset', 'statistics_attachment', 'analysis_workbench_state'];
-  const plans = sorted(S.analyses.filter(record => !savedTypes.includes(record.type!)));
-  if (!analysisPlanner.draft || !S.papers.some(paper => paper.id === analysisPlanner.draft!.paperId)) {
-    analysisPlanner.draft = plannerDraftFor(S.papers.find(paper => paper.id === galleryPaperId)?.id || S.papers[0]?.id);
+  const plans = sorted(S.analyses.filter(record => !savedTypes.includes(record.type!) && (!activeStudyId || record.paperId === activeStudyId)));
+  if (!analysisPlanner.draft || (analysisPlanner.draft.paperId && !S.papers.some(paper => paper.id === analysisPlanner.draft!.paperId))) {
+    analysisPlanner.draft = plannerDraftFor(activeStudyId);
     analysisPlanner.baseline = null;
     analysisPlanner.step = 'variables';
   }
@@ -416,22 +427,15 @@ function bindAnalysisPlanning(root: HTMLElement) {
     }
   };
 
-  form.addEventListener('input', () => {
+  form.addEventListener('input', event => {
+    if (event.target === study) return;
     rememberInputs();
     refreshReadout();
     form.querySelector<HTMLElement>('[data-method-hint]')!.textContent = uiText(plannerMethodHint(method.value));
   });
   study.addEventListener('change', () => {
-    const draft = analysisPlanner.draft!;
-    const previous = plannerDraftFor(draft.paperId);
-    const next = plannerDraftFor(study.value);
-    if (!draft.questionText || draft.questionText === previous.questionText) {
-      draft.questionText = form.elements.questionText.value = next.questionText;
-    }
-    draft.paperId = study.value;
-    setDataAnalysisStudy(study.value);
-    root.querySelector<HTMLElement>('datalist')!.replaceChildren(...plannerVariableNames(draft.paperId).map(name => new Option('', name)));
-    if (!draft.paperId) showStep('variables', false);
+    go('analyses', study.value);
+    document.querySelector<HTMLElement>('.analysis-planner select[name="paperId"]')?.focus();
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -494,16 +498,12 @@ function bindAnalysisPlanning(root: HTMLElement) {
       openStatisticsFromAnalysisPlan(saved);
     } else if (data.editAnalysisPlan && saved) {
       if (saved.type !== 'analysis_plan') return edit('analyses', saved.id);
-      analysisPlanner.surface = 'builder';
-      analysisPlanner.baseline = {...saved};
-      analysisPlanner.draft = {...saved, statisticsTest: saved.statisticsTest || 'descriptive'} as PlannerFields;
-      analysisPlanner.step = 'plan';
-      renderBody();
-      document.querySelector<HTMLElement>('.analysis-planner [data-stage="plan"] h3')?.focus();
+      return openDataAnalysisPlan(saved);
     } else if (data.analysisPlanPaper) {
       openPaper(data.analysisPlanPaper);
     } else if (button.hasAttribute('data-new-analysis-plan')) {
       const studyId = planningStudyId();
+      if (studyId && studyId !== activeStudyId) { selectInlineStudy(studyId); selectPlannerStudy(studyId); }
       analysisPlanner.baseline = null;
       analysisPlanner.draft = plannerDraftFor(studyId);
       analysisPlanner.surface = 'builder';
@@ -511,10 +511,9 @@ function bindAnalysisPlanning(root: HTMLElement) {
       renderBody();
       document.querySelector<HTMLElement>('.analysis-planner [name="outcome"]')?.focus();
     } else if (button.hasAttribute('data-advanced-plan')) {
-      if (!analysisDraft.paperId) analysisDraft.paperId = planningStudyId() || '';
-      openAnalysisWizard();
+      openAnalysisWizard(planningStudyId());
     } else if (button.hasAttribute('data-plan-questionnaires')) {
-      openQuestionnaireAssistant();
+      openQuestionnaireAssistant(planningStudyId());
     } else if (button.hasAttribute('data-manual-analysis-plan')) {
       edit('analyses', null, {paperId:planningStudyId()});
     }

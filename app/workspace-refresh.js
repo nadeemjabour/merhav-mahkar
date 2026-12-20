@@ -85,6 +85,8 @@ function presentWorkspaceChange(snapshot) {
             : materialsLibrarySections.includes(view)
                 ? libraryStudyId
                 : '');
+    if (activeStudyId && !snapshot.papers.some(p => p.id === activeStudyId))
+        return false;
     if (selected && !snapshot.papers.some((p) => p.id === selected))
         return false;
     const previous = S;

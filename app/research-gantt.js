@@ -247,6 +247,8 @@ const ganttView = (() => {
                 return;
             }
             state.study = target.value;
+            if (!data.scope)
+                selectInlineStudy(target.value);
             redraw('[data-study-trigger=timeline]');
         });
         root.addEventListener('click', event => {
@@ -350,5 +352,5 @@ const ganttView = (() => {
             }
         });
     }
-    return { render, bind, selectedStudy: () => stateFor('').study };
+    return { render, bind, setStudy: (id) => { stateFor('').study = id; }, selectedStudy: () => stateFor('').study };
 })();
