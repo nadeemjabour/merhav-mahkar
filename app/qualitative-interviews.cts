@@ -84,6 +84,27 @@ function interviewSummary(interview:Interview, setupVersionId?:string) {
       interview.current.summary?.trim() && interview.current.memo.trim())};
 }
 
+// Count the same documented current versions as countProgressInterviews.
+// Omit unreadable counts so the interface can show them as unavailable.
+function documentedCounts(state: InterviewState): [string, number][] {
+  const interviews = state.qualitativeInterviews ?? [];
+  if (!Array.isArray(interviews) || !Array.isArray(state.papers)) return [];
+  const counts = new Map<string, Set<string>>();
+  for (const study of state.papers)
+    if (typeof study?.id === 'string' && study.id.trim()) counts.set(study.id, new Set());
+  for (const row of interviews) {
+    const ids = counts.get(row?.paperId);
+    if (!ids) continue;
+    if (!Array.isArray(row.current?.segments)) {
+      counts.delete(row.paperId);
+      continue;
+    }
+    if (typeof row.id === 'string' && row.id.trim() && statuses.includes(row.current.status) &&
+        row.current.segments.length > 0) ids.add(row.id);
+  }
+  return Array.from(counts, ([id, ids]) => [id, ids.size]);
+}
+
 function read(state:InterviewState, {paperId, interviewId = '', versionId = ''}:InterviewQuery) {
   const paper = study(state, paperId);
   const interviews = (state.qualitativeInterviews || []).filter(interview => interview.paperId === paperId);
@@ -265,4 +286,4 @@ function validateBackup(state:InterviewState) {
   })) throw Error('נתוני התמלילים בגיבוי אינם תקינים.');
 }
 
-export = {read, save, publicResponse, preserveOnStateSave, validateBackup};
+export = {read, save, documentedCounts, publicResponse, preserveOnStateSave, validateBackup};

@@ -25,14 +25,14 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
   t.after(() => browser.close());
   const initial = randomUUID();
 
-  async function open(automatic = false, studies = false) {
+  async function open(automatic = false, studies = false, withInterview = false) {
     const user = randomUUID(),
       workspace = randomUUID(),
       session = randomUUID();
     let version = initial,
       fullReads = 0,
       probes = 0;
-    const errors: string[] = [];
+    const errors: string[] = [], interviewReads: string[] = [];
     let description = 'Original',
       rev = 4,
       abstract = description;
@@ -48,6 +48,9 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
               { id: 'filtered', paperIds: ['second'], title: 'Other ' + description },
             ],
             chapters: [{ id: 'chapter', paperId: 'second', title: 'Chapter', content: 'Body', order: 1 }],
+            ...(withInterview && rev === 4 ? {qualitativeInterviews: [
+              {id:'private-interview-id', paperId:'second', current:{status:'draft', segments:[{}]}},
+            ]} : {}),
             tasks: [
               {
                 id: 'check',
@@ -109,8 +112,10 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
         url.origin === site &&
         url.pathname === '/api/qualitative-interviews' &&
         request.method() === 'GET'
-      )
+      ) {
+        interviewReads.push(url.searchParams.get('paperId') ?? '');
         return route.fulfill({ json: { interviews: [] } });
+      }
       if (url.origin !== site || !['/', '/api/state', '/api/state-version'].includes(url.pathname))
         return route.abort();
       if (request.method() !== 'GET') {
@@ -143,6 +148,7 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
     assert.equal(probes, 0);
     return {
       baseline,
+      interviewReads,
       page,
       metrics,
       errors,
@@ -179,6 +185,25 @@ test('isolated test browser sessions use scoped version checks', async (t) => {
     await response.finished();
     await client.page.waitForFunction('!workspaceMonitor.busy', undefined, { timeout: 5000 });
   }
+
+  await t.test('one snapshot covers the dashboard until a newer version replaces its interview counts', async () => {
+    const a = await open(true, true, true);
+    const {page} = a;
+    const slot = page.locator('[data-progress-interviews]');
+    assert.match(await slot.innerText(), /אין ראיונות/);
+    await page.locator('[data-desk-row=second]').click();
+    assert.equal(await slot.locator('strong').innerText(), '1');
+    assert.doesNotMatch(String(await page.evaluate('JSON.stringify(S)')), /interviewCounts|private-interview-id|qualitativeInterviews/);
+    assert.deepEqual(a.interviewReads, []);
+    assert.deepEqual(a.counts(), { probes:0, fullReads:1, conditional:0 });
+    a.change('Edited', 5);
+    await advance(a, 30000, '/api/state');
+    assert.match(await slot.innerText(), /אין ראיונות/);
+    assert.deepEqual(a.interviewReads, []);
+    assert.equal(await page.evaluate('S.rev'), 5);
+    assert.deepEqual(a.errors, []);
+    await page.context().close();
+  });
 
   await t.test('an unreachable state read preserves the open agenda until a fresh check succeeds', async () => {
     const a = await open(true, true);

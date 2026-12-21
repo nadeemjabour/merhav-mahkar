@@ -115,7 +115,20 @@ async function load() {
     const opening = typeof workspaceOpening !== 'undefined' ? workspaceOpening.takeSnapshot() : undefined;
     try {
         let version = null;
-        const r = await workspaceRequest('/api/state', { signal: AbortSignal.timeout(30000) }, 'השמירה נכשלה', response => { version = response.headers.get('X-Research-State-Version'); }, opening);
+        let hasProgress = false;
+        const reply = await workspaceRequest('/api/state', { signal: AbortSignal.timeout(30000) }, 'השמירה נכשלה', response => {
+            version = response.headers.get('X-Research-State-Version');
+            hasProgress = !!opening && response.headers.get('X-Research-Progress') === '1';
+        }, opening);
+        let r;
+        if (hasProgress && 'state' in reply) {
+            r = workspaceOpening.unpack(reply);
+        }
+        else if ('papers' in reply && Array.isArray(reply.papers)) {
+            r = reply;
+        }
+        else
+            throw Error(uiText('התקבלה תשובה לא תקינה מהשרת. נסו שוב.'));
         storage = r.storage;
         delete r.storage;
         S = r;

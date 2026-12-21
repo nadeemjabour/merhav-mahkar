@@ -66,10 +66,13 @@ const researchProgressView = (() => {
             documented === null ? 'רשומות הראיונות אינן זמינות כרגע.' : 'אין ראיונות מתועדים במחקר.';
         return `${status('ללא אימות')}<p>${label(explanation)}</p>`;
     }
+    function snapshotCount(studyId) {
+        return typeof workspaceOpening === 'undefined' ? undefined : workspaceOpening.interviews(S, studyId);
+    }
     async function loadInterviews(file) {
         const slot = file?.querySelector('[data-progress-interviews]');
         const studyId = file?.dataset.galleryCurrent;
-        if (!slot || !studyId)
+        if (!slot || !studyId || snapshotCount(studyId) !== undefined)
             return;
         const snapshot = S;
         let cache = interviewCounts.get(snapshot);
@@ -143,7 +146,7 @@ const researchProgressView = (() => {
           </div>
           <div class="research-progress-evidence">
             <h5>${label('איכותני')}</h5>
-            <div data-progress-interviews aria-live="polite" aria-atomic="true">${interviewStatus()}</div>
+            <div data-progress-interviews aria-live="polite" aria-atomic="true">${interviewStatus(snapshotCount(studyId))}</div>
           </div>
           ${note('collection', 'מערכי נתונים וראיונות שמורים מעידים על איסוף. השלמת האיסוף לא אומתה.')}
         </section>

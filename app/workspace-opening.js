@@ -19,6 +19,35 @@ const workspaceOpening = (() => {
         pending = undefined;
         return once;
     }
+    // Keep progress outside anything that can be edited, serialized or saved.
+    // A staged RT3 copy can reach the screen only through its normal acceptance path.
+    const counts = new WeakMap();
+    function unpack(reply) {
+        const { state, interviewCounts } = reply;
+        if (!Array.isArray(state?.papers) || !Array.isArray(interviewCounts))
+            throw Error(uiText('התקבלה תשובה לא תקינה מהשרת. נסו שוב.'));
+        const studies = new Set(state.papers.map(paper => paper.id));
+        const progress = new Map();
+        for (const entry of interviewCounts) {
+            if (!Array.isArray(entry) || entry.length !== 2 || !studies.has(entry[0]) ||
+                !Number.isSafeInteger(entry[1]) || entry[1] < 0)
+                continue;
+            progress.set(entry[0], entry[1]);
+        }
+        counts.set(state, progress);
+        return state;
+    }
+    function carryProgress(snapshot, candidate) {
+        const progress = counts.get(snapshot);
+        if (!progress)
+            return false;
+        counts.set(candidate, progress);
+        return true;
+    }
+    function interviews(snapshot, studyId) {
+        const progress = counts.get(snapshot);
+        return progress ? progress.get(studyId) ?? null : undefined;
+    }
     // This fallback also works when the main script (including localization)
     // could not download. Never reload a tab automatically on an asset error.
     function retry(target, action) {
@@ -89,5 +118,5 @@ const workspaceOpening = (() => {
         document.head.append(script);
         return false;
     }
-    return { takeSnapshot, ensureView, retry };
+    return { takeSnapshot, unpack, interviews, carryProgress, ensureView, retry };
 })();

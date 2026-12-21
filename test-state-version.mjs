@@ -206,6 +206,68 @@ test('the first scoped read rejects other sites, methods, missing scopes and con
     assert.equal((await f.visit(f.alice, '/api/state', { scope: null, headers: firstRead })).status, 409);
     assert.deepEqual(f.calls, ['identity', 'membership']);
 });
+test('only the scoped startup response contains per-study counts, with no interview or participant data', async () => {
+    const { alice, bob, visit, calls } = fixture();
+    alice.role = 'viewer';
+    const interview = (id, paperId = 'study', status = 'draft', segments = [{}]) => ({
+        id, paperId, current: { status, segments }, participantCode: 'Private participant', sourceText: 'Private text',
+        history: [{ status: 'approved', segments: [{}] }],
+    });
+    Object.assign(alice.state, {
+        papers: ['study', 'second', 'empty', 'damaged', '__proto__'].map(id => ({ id, title: id })),
+        qualitativeInterviews: [
+            interview('row-a'), interview('row-a'), interview('row-b', 'study', 'approved'),
+            interview('row-a', 'second'), interview('row-c', 'foreign'), interview('row-d', 'empty', 'draft', []),
+            interview('row-e', 'empty', 'unknown'), interview('  ', 'empty'), interview('row-f', '__proto__'),
+            { id: 'row-g', paperId: 'damaged', current: {} },
+        ],
+        qualitativeCoding: ['Private codes'], qualitativeCategories: ['Private categories'],
+        qualitativeThemes: ['Private themes'], qualitativeReports: ['Private reports'],
+    });
+    const original = structuredClone(alice.state);
+    const res = await visit(alice, '/api/state', { headers: firstRead });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('cache-control'), 'private, no-store');
+    assert.equal(res.headers.get('X-Research-Progress'), '1');
+    assert.deepEqual(calls, ['identity', 'membership', 'full', 'worker']);
+    const text = await res.text();
+    assert.doesNotMatch(text, /Private|participantCode|sourceText|row-|foreign|segments|qualitative(?:Interviews|Coding|Categories|Themes|Reports)/);
+    const { state, interviewCounts } = JSON.parse(text);
+    assert.deepEqual(interviewCounts, [['study', 2], ['second', 1], ['empty', 0], ['__proto__', 1]]);
+    const ordinary = await visit(alice, '/api/state');
+    assert.equal(ordinary.headers.get('X-Research-Progress'), null);
+    assert.equal(res.headers.get(header), ordinary.headers.get(header));
+    assert.deepEqual(state, await ordinary.json());
+    assert.equal('interviewCounts' in state, false);
+    const progress = { 'X-Research-Progress': '1' };
+    const legacy = await visit(alice, '/api/state', { headers: progress });
+    assert.deepEqual(await legacy.json(), state);
+    const conditional = await visit(alice, '/api/state', {
+        headers: { ...progress, 'X-Research-If-Version': res.headers.get(header) },
+    });
+    assert.equal(conditional.headers.get('X-Research-Progress'), '1');
+    assert.deepEqual(await conditional.json(), { state, interviewCounts });
+    const stale = await visit(alice, '/api/state', {
+        headers: { ...progress, 'X-Research-If-Version': 'a'.repeat(43) },
+    });
+    assert.equal(stale.status, 412);
+    assert.doesNotMatch(await stale.text(), /interviewCounts|Private/);
+    const other = await visit(bob, '/api/state', { headers: firstRead });
+    assert.deepEqual((await other.json()).interviewCounts, [['study', 0]]);
+    assert.notEqual(other.headers.get(header), res.headers.get(header));
+    assert.deepEqual(alice.state, original);
+});
+test('revocation before the first scoped read denies the snapshot and its progress', async () => {
+    let granted = true;
+    const { alice, visit, calls } = fixture({ membership: a => Response.json(granted ? [assignment(a)] : []) });
+    assert.equal((await visit(alice, '/')).status, 200);
+    granted = false;
+    calls.length = 0;
+    const res = await visit(alice, '/api/state', { headers: firstRead });
+    assert.equal(res.status, 403);
+    assert.doesNotMatch(await res.text(), /interviewCounts|Synthetic/);
+    assert.deepEqual(calls, ['identity', 'membership']);
+});
 test('a scoped snapshot and unchanged checks share one value without a second state read', async () => {
     const { alice, visit, calls } = fixture();
     const home = await visit(alice, '/', { scope: null });

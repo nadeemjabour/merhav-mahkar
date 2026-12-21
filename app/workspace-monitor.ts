@@ -101,9 +101,15 @@ function startWorkspaceMonitor(
       if (version !== pending?.version) {
         pending = undefined;
         if (version !== baseline) {
-          const response = await read('/api/state', { 'X-Research-If-Version': version });
+          const withProgress = typeof workspaceOpening !== 'undefined';
+          const response = await read('/api/state', {
+            'X-Research-If-Version': version,
+            ...(withProgress ? {'X-Research-Progress': '1'} : {}),
+          });
           if (response.headers.get('X-Research-State-Version') !== version) throw Error('version changed');
-          const state: WorkspaceState = await response.json();
+          const reply = await response.json();
+          const state: WorkspaceState = withProgress && response.headers.get('X-Research-Progress') === '1'
+            ? workspaceOpening.unpack(reply) : reply;
           ensureCurrent();
           // Equal revisions are legitimate. The storage version also tracks non-revision saves.
           if (

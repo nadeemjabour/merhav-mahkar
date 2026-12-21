@@ -155,11 +155,21 @@ async function load() {
   const opening = typeof workspaceOpening !== 'undefined' ? workspaceOpening.takeSnapshot() : undefined;
   try {
     let version: string | null = null;
-    const r = await workspaceRequest<WorkspaceState>(
+    let hasProgress = false;
+    const reply = await workspaceRequest<WorkspaceState | {state:WorkspaceState; interviewCounts:unknown}>(
       '/api/state', { signal: AbortSignal.timeout(30000) }, 'השמירה נכשלה',
-      response => { version = response.headers.get('X-Research-State-Version'); },
+      response => {
+        version = response.headers.get('X-Research-State-Version');
+        hasProgress = !!opening && response.headers.get('X-Research-Progress') === '1';
+      },
       opening,
     );
+    let r: WorkspaceState;
+    if (hasProgress && 'state' in reply) {
+      r = workspaceOpening.unpack(reply);
+    } else if ('papers' in reply && Array.isArray(reply.papers)) {
+      r = reply;
+    } else throw Error(uiText('התקבלה תשובה לא תקינה מהשרת. נסו שוב.'));
     storage = r.storage!;
     delete r.storage;
     S = r;

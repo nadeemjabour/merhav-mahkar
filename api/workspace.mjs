@@ -439,6 +439,8 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                     BUCKET: bucket,
                     OPENAI_API_KEY: env.OPENAI_API_KEY,
                     INITIAL_WORKSPACE_STATE: initialState ?? undefined,
+                    INCLUDE_INTERVIEW_COUNTS: firstRead || (testSite && expectedVersion !== null &&
+                        request.headers.get('X-Research-Progress') === '1'),
                     Q0_ACCOUNT_REF: approvalAccount,
                 });
             if (snapshotVersion && response.ok)
