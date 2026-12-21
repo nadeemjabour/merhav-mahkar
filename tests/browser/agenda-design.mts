@@ -142,6 +142,26 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
   return {page, issues, titles, readings, data, origin};
 }
 
+test('a lost initial read or a blocked application download has a manual recovery path', async t => {
+  const { page, issues, origin } = await openFixture(t);
+  const dashboard = page.locator('#desk-reading-title');
+  await page.route(origin + '/api/state', route => route.abort('addressunreachable'), {times:1});
+  await page.reload();
+  const retry = page.locator('#app > button.primary');
+  await retry.waitFor();
+  assert.equal(await dashboard.count(), 0);
+  await retry.click();
+  await dashboard.waitFor();
+  await page.route(/\/startup\/workspace-[a-f0-9]+\.js$/, route => route.abort(), {times:1});
+  await page.reload();
+  const reload = page.locator('main > [role=alert] button.primary');
+  await reload.waitFor();
+  assert.equal(await dashboard.count(), 0);
+  await reload.click();
+  await dashboard.waitFor();
+  assert.deepEqual(issues, []);
+});
+
 test('analysis code loads on demand, retries a failure and respects subsequent navigation', async (t) => {
   const { page, issues, origin } = await openFixture(t);
   const statistics = /\/startup\/statistics-[a-f0-9]+\.js$/;
