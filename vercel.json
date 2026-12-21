@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/nadeem-startup": false,
       "codex/active-study": false,
       "codex/aurora-surface-review": false,
       "codex/sidebar-task-picker": false,
@@ -49,6 +50,14 @@
     }
   },
   "routes": [
+    {
+      "src": "/startup/([a-z-]+-[a-f0-9]{24}\\.(?:js|css|webp))",
+      "dest": "/startup/$1",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff"
+      }
+    },
     {
       "src": "/mcp/?",
       "dest": "/api/mcp"

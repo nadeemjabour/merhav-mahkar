@@ -1,5 +1,33 @@
 # Project status · Research Workspace
 
+## P4–P6 · Implemented in the local Nadeem Test profile
+
+On synthetic fixtures, P4 constructed one Jerusalem calendar formatter and matched Hebrew, Arabic and English date boundaries. P5 showed six of 78 open tasks initially, expanded all 78 and opened the selected phone study. P6 opened Tasks and Sources directly and recovered an unknown initial link to the dashboard. Nadeem Test now serves deployment `dpl_8mnSXCLFMgN2mZtDmunHMsM6pVHz`. The public login, anonymous access checks and MCP discovery passed. Five hosted static assets matched the candidate byte for byte. Browser tests using those files and synthetic state passed for date formatting, progressive rendering and direct navigation. The previous ready deployment is `dpl_5XA9UZJpPSBwrPxsN3chUdrfpfsE`.
+
+**21 December 2026 · Opening performance review**
+
+The [follow-up measurements](WORKSPACE_STARTUP.md#follow-up-performance-review--21-december-2026) distinguish public sign-in from a saved session. The archived desktop replay read the full workspace twice. Repeated date formatting and offscreen work delayed display on a busy day. Thirteen public checks and 86 local openings or reloads used no real research. The next proposed step is to validate formatter reuse in isolation and measure the protected opening path on Nadeem Test. Only documentation changed in the repository. No release, configuration change or migration occurred.
+
+**21 December 2026 · P1–P3 implemented and tested locally**
+
+Branch `codex/nadeem-startup` starts at `d4c1efc`. [ADR-052](DECISION_REGISTER.md#adr-052--faster-opening-on-nadeem-test) records the scope. The [measurement notes](WORKSPACE_STARTUP.md) cover the observed timings and recovery plan. Commit `2fca6a9` overlaps the authorization checks, `9dfc7c8` introduces [test assets](../build-vercel.cts) and [the early read](../app/workspace-opening.ts), and `a1c77a8` carries redacted progress with approved snapshots. Browser recovery coverage ends at `cd68dea`.
+
+Linux with Node 22.24.0 passed `npm run typecheck`, `npm run build`, `npm run verify` (292 tests), and `node scripts/check-private-workspaces.cjs` on disposable PostgreSQL 17.12. The latter used simulated web, ChatGPT and Claude identities and restricted roles. The three [Chromium suites](WORKSPACE_STARTUP.md#recheck-and-recovery) passed 33 tests, including 360 screen variants and 3,522 controls. They cover interrupted reads, delayed and blocked scripts, retry, draft safety, study selection, session isolation and matching interview counts on refresh.
+
+The local Node 24.22.3 browser harness ran against both simulated site profiles at 390 and 1440 px. Registration and the confirmation page, the disabled Google fallback, password and email link sign-in, secure cookies, recovery, logout, revocation and denial passed. Nadeem Test also exercised expired sessions, renewal and caching. Dashboard timings improved, while the measured sign-in form showed no consistent gain.
+
+No repository upload, merge, deployment, settings change, migration, real provider flow or access to research data was performed. GitHub CI on Windows and Ubuntu, callback delivery, hosted asset caching and field timings remain unverified for this branch. The next step is separate approval for GitHub review without deployment. The current primary site has not received this optimization.
+
+**20 December 2026 · PR #45 merged and verified, no new deployment**
+
+[PR #45](https://github.com/nadeemjabour/merhav-mahkar/pull/45) merged `fc9ad0d` into `edb1bfc` as [d4c1efc](https://github.com/nadeemjabour/merhav-mahkar/commit/d4c1efc50e2e49eb4955db831696eb2ef010561d). The merge and PR head have the same Git tree. [GitHub Actions](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/50620678660) passed on Windows and Ubuntu for the PR. The prior main revision remains the reference for a revert. Both Vercel deployment IDs stayed unchanged. The public sign-in HTML matched the earlier primary template. Nadeem Test matched the Atlas template. The test-only guard in [the adapter](../api/workspace.mts) remains in effect.
+
+Linux checks on the merge passed. Node 24.22.3 ran `npm run build`, `npm run typecheck`, `npm run verify` (285 tests), and `node --experimental-strip-types --test --test-concurrency=1 tests/browser/agenda-design.mts tests/browser/email-link.mts tests/browser/state-version.mts` (30 tests in Chromium). `node scripts/check-private-workspaces.cjs` passed with disposable PostgreSQL 17.12, two synthetic researchers and simulated provider identities. `node scripts/verify.cjs` passed the same 285 checks with Node 26.15.1. The runtime localStorage warning was reproducible in the bundled DOCX dependency. There was no associated test failure. npm audit reported zero known dependency vulnerabilities.
+
+A separate local browser harness exercised the two site profiles at 390 and 1440 px using simulated mail, identity and storage. It covered registration, confirmation page, disabled Google response, password and email-link access, recovery, session cookies, dashboard, revocation and logout. Refresh was checked on the primary profile. OAuth discovery succeeded on both hosted sites. A read through the connected Nadeem Test ChatGPT tool matched the designated synthetic study. Live Claude, real mailbox delivery and interactive provider sign-in remain unverified in this pass. No live data was changed.
+
+In five fresh signed-out cloud Chromium contexts per viewport after the suites finished, median primary LCP was 356 ms at 1440 px and 324 ms at 390 px. No video loaded. In the local desktop simulation the dashboard appeared in 431 ms without added latency, 2635 ms at 300 ms per upstream call and 3316 ms when access also needed renewal. The synthetic signed-in HTML was about 2.55 MB before compression. These are diagnostic examples. Measure actual user latencies before choosing a performance change. Preserve authorization on every protected request and private response caching rules.
+
 **Research Atlas login · GitHub review against main after PR #44**
 
 The review branch applies the same login code and media to `edb1bfc`, retaining active-study navigation. The hosted results below cover the earlier test build only. On Linux with Node 24.22.3, `npm run verify` passed 285 tests and `node --experimental-strip-types --test tests/browser/email-link.mts` passed 17 local Chromium cases with intercepted requests. The review disables Git deployments for `codex/atlas-login-test`. Windows and Ubuntu results are tracked in the PR checks. No deployment, migration or live sign-in is part of this review.

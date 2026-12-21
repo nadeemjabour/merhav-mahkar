@@ -235,14 +235,16 @@ function workspaceError(message) {
     }
     return uiText(message);
 }
-async function workspaceRequest(url, options, fallback, onRead) {
+async function workspaceRequest(url, options, fallback, onRead, opening) {
     let response;
     let data;
     // The fetch wrapper handles headers. Keep the pause through response body parsing too.
     const release = options.method === 'POST' && typeof workspaceMonitor !== 'undefined'
         ? workspaceMonitor?.holdWrite() : undefined;
     try {
-        response = await fetch(url, options);
+        response = opening ? (await opening) ?? undefined : await fetch(url, options);
+        if (!response)
+            throw Error('No response');
         data = await response.json();
     }
     catch (error) {

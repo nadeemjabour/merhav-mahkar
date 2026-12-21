@@ -707,6 +707,7 @@ const originalGo = go;
   { statisticsPlanId = '', interviews = null, coding = false, categories = false, themes = false, reports = false }: NavigationOptions = {},
 ) {
   const previousView = view;
+  if (nextView === 'analysis') nextView = 'statistics';
   if (statisticsPlanId) studyId = findStatisticsPlan(statisticsPlanId)?.paperId || studyId;
   if (studyId && !S.papers.some(p => p.id === studyId)) return;
   if (studyId !== activeStudyId && (analysisPlanner.saving || qualitativeSaving || exportInProgress ||

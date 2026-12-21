@@ -4,6 +4,7 @@ import { createHandler } from '../../api/workspace.mjs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { checkTabContrast } from './tab-contrast.mts';
+import { startupAsset } from './startup-assets.mts';
 const { chromium }: typeof import('playwright') = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_TEST_MODULE || 'playwright',
 );
@@ -122,6 +123,7 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
   await page.route('**/*', async (route) => {
     const req = route.request(),
       url = new URL(req.url());
+    if (await startupAsset(route, url, origin)) return;
     if (url.origin !== origin || req.method() !== 'GET') {
       issues.push('Blocked ' + req.method() + ' ' + url.pathname);
       return route.abort();
@@ -139,6 +141,63 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
 
   return {page, issues, titles, readings, data, origin};
 }
+
+test('a lost initial read or a blocked application download has a manual recovery path', async t => {
+  const { page, issues, origin } = await openFixture(t);
+  const dashboard = page.locator('#desk-reading-title');
+  await page.route(origin + '/api/state', route => route.abort('addressunreachable'), {times:1});
+  await page.reload();
+  const retry = page.locator('#app > button.primary');
+  await retry.waitFor();
+  assert.equal(await dashboard.count(), 0);
+  await retry.click();
+  await dashboard.waitFor();
+  await page.route(/\/startup\/workspace-[a-f0-9]+\.js$/, route => route.abort(), {times:1});
+  await page.reload();
+  const reload = page.locator('main > [role=alert] button.primary');
+  await reload.waitFor();
+  assert.equal(await dashboard.count(), 0);
+  await reload.click();
+  await dashboard.waitFor();
+  assert.deepEqual(issues, []);
+});
+
+test('analysis code loads on demand, retries a failure and respects subsequent navigation', async (t) => {
+  const { page, issues, origin } = await openFixture(t);
+  const statistics = /\/startup\/statistics-[a-f0-9]+\.js$/;
+  const qualitative = /\/startup\/qualitative-[a-f0-9]+\.js$/;
+  const scripts = () => page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name));
+  assert.ok(!(await scripts()).some(url => statistics.test(url) || qualitative.test(url)));
+  await page.route(statistics, route => route.abort(), { times: 1 });
+  await page.evaluate("go('analysis','p1')");
+  await page.locator('#body > button.primary').click();
+  await page.locator('#analysis-existing-toggle').waitFor();
+  assert.equal(await page.evaluate("hostedStatisticsView.studyId()"), 'p1');
+  assert.equal(await page.evaluate("StatisticsEngine.meanSd([1,2,3]).mean"), 2);
+
+  const paused = page.waitForRequest(qualitative), resume = Promise.withResolvers<void>();
+  await page.route(qualitative, async route => {
+    await resume.promise;
+    await route.fallback();
+  }, { times: 1 });
+  await page.evaluate("go('qualitative','p0')");
+  await paused;
+  await page.evaluate("go('qualitative','p1'); go('tasks','p1')");
+  resume.resolve();
+  await page.waitForFunction("typeof mountQualitativeReports === 'function'");
+  assert.ok(await page.locator('.agenda-panel').isVisible());
+  await page.evaluate("go('qualitative','p1')");
+  assert.equal(await page.locator('[data-qual-study]').inputValue(), 'p1');
+  assert.equal((await scripts()).filter(url => qualitative.test(url)).length, 1);
+  await page.goto(origin + '/#statistics');
+  await page.reload();
+  await page.locator('#analysis-existing-toggle').waitFor();
+  await page.goto(origin + '/#analyses/qualitative/p0/interviews');
+  await page.reload();
+  await page.locator('[data-qual-interviews]').waitFor();
+  assert.equal(await page.locator('[data-qual-study]').inputValue(), 'p0');
+  assert.deepEqual(issues, []);
+});
 
 test('calendar styling keeps every workspace usable in both directions and themes', async (t) => {
   const {page, issues, titles, readings, data, origin} = await openFixture(t);
@@ -186,6 +245,8 @@ test('calendar styling keeps every workspace usable in both directions and theme
         for (const [action, selector] of screens) {
           const label = [width, lang, theme, action].join(' ');
           await page.evaluate(action);
+          if (action.startsWith("go('statistics'") || action.startsWith("go('qualitative'"))
+            await page.locator('#body ' + selector).first().waitFor();
           await page.evaluate(
             () =>
               new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
@@ -441,10 +502,12 @@ test('one study follows the researcher without changing records or moving drafts
   assert.equal(await active(),'p1');
   assert.equal(await page.locator('.analysis-planner input[name=outcome]').inputValue(),'Only Beta');
   await run("go('statistics')");
+  await page.locator('#analysis-existing-toggle').waitFor();
   assert.equal(await run('hostedStatisticsView.studyId()'),'p1');
   await choose('p4');
   assert.equal(await run('hostedStatisticsView.studyId()'),'p4');
   await run("go('qualitative')");
+  await page.locator('[data-qual-study]').waitFor();
   assert.equal(await page.locator('[data-qual-study]').inputValue(),'p4');
   await run("document.querySelector('#body').setAttribute('data-coding-unsaved','')");
   page.once('dialog', dialog=>dialog.dismiss());
@@ -561,4 +624,47 @@ test('a delayed CSV, an instrument draft and explicit routes stay scoped', async
   await page.locator('[data-qual-study]').selectOption('p1');
   assert.equal(await run('activeStudyId'),'p1');
   assert.deepEqual(issues,[]);
+});
+
+test('test startup batches dashboard tasks and opens a library link directly', async t => {
+  const { page, issues, origin, data } = await openFixture(t);
+  data.tasks = Array.from({length: 12}, (_, index) => ({
+    ...data.tasks[0], id: 'batch-' + index, title: 'Task ' + index,
+  }));
+  await page.setViewportSize({width:390, height:844});
+  await page.reload();
+  const cards = page.locator('.dashboard-upcoming [data-task-open]');
+  await cards.first().waitFor({state:'attached'});
+  assert.equal(await cards.count(), 6);
+  assert.equal(await page.locator('#desk-reading-title').count(), 0);
+  await page.locator('[data-show-tasks]').click();
+  assert.equal(await cards.count(), 12);
+  assert.equal(await cards.nth(6).evaluate(el => document.activeElement === el), true);
+  await page.setViewportSize({width:1440, height:900});
+  await page.locator('#desk-reading-title').waitFor();
+  await page.addInitScript(() => {
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof Element && (node.matches('.desk-library') || node.querySelector('.desk-library')))
+          document.documentElement.dataset.dashboardMounted = 'yes';
+      }
+    }).observe(document, {childList:true, subtree:true});
+  });
+  await page.goto(origin + '/#library/sources');
+  await page.reload();
+  await page.locator('.evidence-library').waitFor();
+  assert.equal(await page.locator('html').getAttribute('data-dashboard-mounted'), null);
+  assert.deepEqual(issues, []);
+});
+
+test('date formatting follows the selected language and Jerusalem time', async t => {
+  const {page} = await openFixture(t);
+  for (const language of ['he','en','ar']) {
+    const correct = await page.evaluate(`(() => {
+      window.MerhavUI.setLanguage(${JSON.stringify(language)});
+      return ['2026-03-27T00:05:00Z','2026-10-24T21:15:00Z','2026-12-20T22:00:01Z','invalid'].every(value =>
+        date(value) === new Date(value).toLocaleDateString(uiLocale(), {timeZone:'Asia/Jerusalem'}));
+    })()`);
+    assert.equal(correct, true);
+  }
 });

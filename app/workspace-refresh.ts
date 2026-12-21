@@ -144,6 +144,7 @@ function presentWorkspaceChange(snapshot: WorkspaceState): boolean {
 
   // Use the normal localized renderers against the candidate. Prepare all regions before touching the page.
   const { storage: _storage, ...candidate } = snapshot;
+  const hasProgress = typeof workspaceOpening !== 'undefined' && workspaceOpening.carryProgress(snapshot, candidate);
   S = candidate;
   S.requirements ??= [];
   try {
@@ -168,8 +169,8 @@ function presentWorkspaceChange(snapshot: WorkspaceState): boolean {
         if (deskLibrary.selectedPaper()?.id !== selected) return false;
       }
       const fresh = workspaceFragment(dashboard());
-      // Interview counts come from a different authorized endpoint. Do not start a foreground request here.
-      const count = currentDesk?.querySelector('[data-progress-interviews]');
+      // Only legacy snapshots rely on a separate foreground interview read.
+      const count = !hasProgress && currentDesk?.querySelector('[data-progress-interviews]');
       if (count) fresh.querySelector('[data-progress-interviews]')?.replaceWith(count.cloneNode(true));
       const section = (selector: string) =>
         plan(body.querySelector(selector)!, fresh.querySelector(selector)!);

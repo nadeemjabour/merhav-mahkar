@@ -326,3 +326,19 @@ Accept against synthetic projects with distinct and empty content. Exercise navi
 Use the approved split desktop and stacked mobile prototype only for regular signed-out visits on the verified Nadeem test origin, project and issuer. Base this release on main 315eb30 and its matching test package, independent of the active-study review. Retain the existing auth handlers and consent redirects. Replace the opening film on this view with the owner's inline teaser. Keep the legacy view and assets elsewhere. Preserve the Google option, recovery, registration, language and theme controls.
 
 Require an interactive email form before loading either video rendition. Respect reduced motion and data saving. Test blocked media, layouts, keyboard and localized credentials against intercepted requests before a test-only release. Compare the anonymous hosted form before and after. No production release, private records, real mail, merge or database changes.
+
+## ADR-052 · Faster opening on Nadeem Test
+
+21 December 2026. The owner approved starting the recommended startup work after the review of main `d4c1efc`. Implement P1–P3 locally for the existing Nadeem Test profile. The 2.55 MB signed-in document, two serial authorization sequences and an extra full read for interview progress are the baseline. No hosted access, deployment, migration, GitHub publication, change of identity provider or change of research methods.
+
+- P1. Overlap the Supabase identity check with its authenticated read-only private assignment lookup on the test homepage and the scoped first read. Both must succeed for the same credential before storage. Discard a failed token's result before refresh. Bound upstream waits and retain the signed-out form and callback behavior. Begin the scoped read before downloading the full application.
+- P2. Cache only versioned, same-origin application code, styles and illustrations. Load the statistical workbench and qualitative interview and reporting code on demand. Preserve the original renderer for other profiles. Keep account information and snapshots private and uncached, with research content out of the HTML.
+- P3. Use the initial filtered snapshot to supply per-study counts of documented interviews. Keep aggregates out of saved data. Do not share an authorization result or a snapshot across requests. Retain the existing API and RT3 checks for subsequent reads.
+
+Acceptance requires a comparison on the same synthetic fixtures at desktop and mobile widths. Target a usable signed-out form in one second and a returning dashboard within 2.5 seconds at 300 ms per simulated upstream call. Require one full state read on opening, independent role and scope checks, denied and switched accounts, recovery from asset errors, intact routes, exports, localization, drafts and RT3 tests. Restore the prior code and matching build together for rollback. No storage change is needed.
+
+The P3 regression test also reproduced a stale count after a remote change. RT3 copied the previous counter into each new dashboard to avoid a separate foreground fetch. Use the same opt-in aggregate on Nadeem Test when a changed version has already justified a conditional full read. Stage it with that exact snapshot until RT3 accepts it. Preserve the version probe, revision floor, scope checks, edit guards and the legacy plain response. An unavailable count stays unknown.
+
+### P4–P6 · Nadeem Test performance validation
+
+Use the test startup profile and synthetic studies. P4 must reuse Jerusalem date formatting and match all three languages across date boundaries. P5 must limit initial card rendering while keeping every task reachable. P6 must open supported links directly and keep the dashboard usable for unknown links.

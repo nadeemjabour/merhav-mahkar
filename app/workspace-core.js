@@ -56,12 +56,22 @@ function recordDraftPrefix() {
     return 'postdoc-draft:' + (scope ? scope + ':' : '');
 }
 let S, view = 'dashboard', paperId = '', tab = 'overview', q = '', filter = '', sort = 'updated', storage = '';
-const $ = ((s) => document.querySelector(s)), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), uid = () => crypto.randomUUID(), now = () => new Date().toISOString(), today = () => new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jerusalem',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-}).format(new Date()), date = (s) => s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : uiText('לא הוזן');
+const $ = ((s) => document.querySelector(s)), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), uid = () => crypto.randomUUID(), now = () => new Date().toISOString(), calendarOptions = {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+}, optimizedOpening = typeof workspaceOpening !== 'undefined', calendarFormatter = optimizedOpening ? new Intl.DateTimeFormat('en-CA', calendarOptions) : undefined, dateFormatters = new Map(), today = () => (calendarFormatter ?? new Intl.DateTimeFormat('en-CA', calendarOptions)).format(new Date()), date = (value) => {
+    if (!value)
+        return uiText('לא הוזן');
+    const instant = new Date(value);
+    const locale = uiLocale();
+    if (!optimizedOpening || !Number.isFinite(instant.getTime()))
+        return instant.toLocaleDateString(locale, { timeZone: 'Asia/Jerusalem' });
+    let formatter = dateFormatters.get(locale);
+    if (!formatter) {
+        formatter = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jerusalem' });
+        dateFormatters.set(locale, formatter);
+    }
+    return formatter.format(instant);
+};
 const statuses = [
     'רעיון',
     'תכנון',
@@ -112,21 +122,38 @@ function toast(s, error = false) {
     setTimeout(() => t.remove(), error ? 12000 : 4500);
 }
 async function load() {
+    const opening = typeof workspaceOpening !== 'undefined' ? workspaceOpening.takeSnapshot() : undefined;
     try {
         let version = null;
-        const r = await workspaceRequest('/api/state', { signal: AbortSignal.timeout(30000) }, 'השמירה נכשלה', response => { version = response.headers.get('X-Research-State-Version'); });
+        let hasProgress = false;
+        const reply = await workspaceRequest('/api/state', { signal: AbortSignal.timeout(30000) }, 'השמירה נכשלה', response => {
+            version = response.headers.get('X-Research-State-Version');
+            hasProgress = !!opening && response.headers.get('X-Research-Progress') === '1';
+        }, opening);
+        let r;
+        if (hasProgress && 'state' in reply) {
+            r = workspaceOpening.unpack(reply);
+        }
+        else if ('papers' in reply && Array.isArray(reply.papers)) {
+            r = reply;
+        }
+        else
+            throw Error(uiText('התקבלה תשובה לא תקינה מהשרת. נסו שוב.'));
         storage = r.storage;
         delete r.storage;
         S = r;
         restoreWorkspaceStudy();
         unsavedWorkspace = false;
-        render();
+        if (!optimizedOpening || !location.hash)
+            render();
         workspaceMonitor?.stop();
         if (version)
             workspaceMonitor = startWorkspaceMonitor(version, () => S.rev, presentWorkspaceChange);
     }
     catch (e) {
         toast(e.message, true);
+        if (opening && !S)
+            workspaceOpening.retry($('#app'), () => location.reload());
     }
 }
 let saving = false;
@@ -342,6 +369,8 @@ function renderBody() {
     }
     document.body.classList.toggle('gantt-page', topLevel && view === 'gantt');
     disposeTaskOrbit();
+    if (topLevel && typeof workspaceOpening !== 'undefined' && !workspaceOpening.ensureView(view))
+        return;
     if (view === 'statistics') {
         document.body.classList.remove('workspace-sticky');
         updateHostedStorageLabel();

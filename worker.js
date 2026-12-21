@@ -55,11 +55,12 @@ function validate(s) {
             fail('מבנה נתונים לא תקין');
     return s;
 }
-async function load(env, snapshot) {
+async function load(env, snapshot, trackChanges = true) {
     const obj = snapshot ?? await env.BUCKET.get('state.json');
     const stored = obj ? (await obj.json()) : { rev: 0 };
     const s = { ...blank(), ...stored };
-    baselines.set(s, structuredClone(s));
+    if (trackChanges)
+        baselines.set(s, structuredClone(s));
     return { s, etag: obj?.etag ?? undefined };
 }
 async function save(env, s, etag, previous, advanceRevision = true) {
@@ -185,7 +186,18 @@ export default {
             if (route === '/api/health')
                 return json({ ok: true, storage: 'R2', private: true });
             // The adapter can supply the first read. Retry paths still ask storage for a fresh version.
-            const { s, etag } = await load(env, env.INITIAL_WORKSPACE_STATE);
+            const withProgress = env.INCLUDE_INTERVIEW_COUNTS === true && request.method === 'GET' && route === '/api/state';
+            const { s, etag } = await load(env, env.INITIAL_WORKSPACE_STATE, !withProgress);
+            if (withProgress) {
+                // json() applies the normal transcript redaction to the nested state too.
+                // Keep the counts separate from every record and every saved snapshot.
+                const response = json({
+                    state: { ...s, storage: 'אחסון מקוון פרטי' },
+                    interviewCounts: qualitativeInterviews.documentedCounts(s),
+                });
+                response.headers.set('X-Research-Progress', '1');
+                return response;
+            }
             if (route === '/api/qualitative-coding') {
                 if (request.method === 'GET')
                     return json(coding.read(s, { paperId: u.searchParams.get('paperId') || '', versionId: u.searchParams.get('versionId') || '' }));

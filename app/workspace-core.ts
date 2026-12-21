@@ -64,15 +64,26 @@ const $: WorkspaceSelector = ((s: string) => document.querySelector(s)) as Works
     ),
   uid = () => crypto.randomUUID(),
   now = () => new Date().toISOString(),
-  today = () =>
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Jerusalem',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date()),
-  date = (s?: string) =>
-    s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : uiText('לא הוזן');
+  calendarOptions: Intl.DateTimeFormatOptions = {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+  },
+  optimizedOpening = typeof workspaceOpening !== 'undefined',
+  calendarFormatter = optimizedOpening ? new Intl.DateTimeFormat('en-CA', calendarOptions) : undefined,
+  dateFormatters = new Map<string, Intl.DateTimeFormat>(),
+  today = () => (calendarFormatter ?? new Intl.DateTimeFormat('en-CA', calendarOptions)).format(new Date()),
+  date = (value?: string) => {
+    if (!value) return uiText('לא הוזן');
+    const instant = new Date(value);
+    const locale = uiLocale();
+    if (!optimizedOpening || !Number.isFinite(instant.getTime()))
+      return instant.toLocaleDateString(locale, { timeZone: 'Asia/Jerusalem' });
+    let formatter = dateFormatters.get(locale);
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jerusalem' });
+      dateFormatters.set(locale, formatter);
+    }
+    return formatter.format(instant);
+  };
 const statuses = [
     'רעיון',
     'תכנון',
@@ -152,22 +163,35 @@ function toast(s: string, error = false) {
   setTimeout(() => t.remove(), error ? 12000 : 4500);
 }
 async function load() {
+  const opening = typeof workspaceOpening !== 'undefined' ? workspaceOpening.takeSnapshot() : undefined;
   try {
     let version: string | null = null;
-    const r = await workspaceRequest<WorkspaceState>(
+    let hasProgress = false;
+    const reply = await workspaceRequest<WorkspaceState | {state:WorkspaceState; interviewCounts:unknown}>(
       '/api/state', { signal: AbortSignal.timeout(30000) }, 'השמירה נכשלה',
-      response => { version = response.headers.get('X-Research-State-Version'); },
+      response => {
+        version = response.headers.get('X-Research-State-Version');
+        hasProgress = !!opening && response.headers.get('X-Research-Progress') === '1';
+      },
+      opening,
     );
+    let r: WorkspaceState;
+    if (hasProgress && 'state' in reply) {
+      r = workspaceOpening.unpack(reply);
+    } else if ('papers' in reply && Array.isArray(reply.papers)) {
+      r = reply;
+    } else throw Error(uiText('התקבלה תשובה לא תקינה מהשרת. נסו שוב.'));
     storage = r.storage!;
     delete r.storage;
     S = r;
     restoreWorkspaceStudy();
     unsavedWorkspace = false;
-    render();
+    if (!optimizedOpening || !location.hash) render();
     workspaceMonitor?.stop();
     if (version) workspaceMonitor = startWorkspaceMonitor(version, () => S.rev, presentWorkspaceChange);
   } catch (e) {
     toast((e as Error).message, true);
+    if (opening && !S) workspaceOpening.retry($('#app'), () => location.reload());
   }
 }
 let saving = false;
@@ -403,6 +427,7 @@ function renderBody() {
   document.body.classList.toggle('gantt-page', topLevel && view === 'gantt');
   disposeTaskOrbit();
 
+  if (topLevel && typeof workspaceOpening !== 'undefined' && !workspaceOpening.ensureView(view)) return;
   if (view === 'statistics') {
     document.body.classList.remove('workspace-sticky');
     updateHostedStorageLabel();

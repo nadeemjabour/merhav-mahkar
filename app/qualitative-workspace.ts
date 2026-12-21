@@ -214,6 +214,7 @@ for (const [label,en,ar] of Object.values(qualitativeMethodGuides)) window.Merha
 
 menus.qualitative = '◇  ניתוח איכותני';
 
+let qualitativeInterviewRoute: InterviewRoute | null = null;
 let qualitativeCodingOpen = false;
 let qualitativeCategoriesOpen = false;
 let qualitativeThemesOpen = false;

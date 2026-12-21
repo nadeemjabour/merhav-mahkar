@@ -1,5 +1,26 @@
 # Change history
 
+## P4–P6 · Nadeem Test candidate
+
+Reuse date formatters, defer hidden mobile study details and show the first six dashboard task cards. Direct links now render the requested view on initial load.
+
+## 21 December 2026 · Workspace performance investigation
+
+- Document public sign-in, synthetic saved sessions, screen transitions, snapshot size, region placement and isolated rendering experiments in [the startup notes](docs/WORKSPACE_STARTUP.md#follow-up-performance-review--21-december-2026).
+- Record the proposed first optimization in [project status](docs/PROJECT_STATUS.md). Application code and hosted environments are unchanged.
+
+## 21 December 2026 · Faster workspace opening · local Nadeem Test candidate
+
+- Overlap the authenticated identity and membership checks on test startup, recheck after renewal and preserve the account boundary on the first read.
+- Start the protected read before the main script loads. Use immutable filenames for static assets and fetch the two analysis bundles on demand. Add retry controls for failed downloads and an interrupted first read.
+- Reuse the authorized snapshot for documented interview counts. Keep matching counts with automated refreshes so a remote change cannot leave the previous counter on the desk.
+- Record [timing, coverage and rollback](docs/WORKSPACE_STARTUP.md). No release, hosted writes or database changes.
+
+## 20 December 2026 · Sign-in review merged
+
+- Merged [PR #45](https://github.com/nadeemjabour/merhav-mahkar/pull/45) at `d4c1efc`. Kept video sign-in scoped to Nadeem Test. No release or database changes.
+- Recorded [post-merge results](docs/PROJECT_STATUS.md) for Chromium, Node 24 and 26, PostgreSQL isolation, MCP and startup timing. Live provider acceptance is still partial.
+
 ## 20 December 2026 · Research Atlas sign-in · Nadeem Test
 
 - Added the [test-only sign-in layout](server/auth-page.mts), inline [player](server/atlas-login.mts) and locally served Heebo font. The user-supplied 21.44-second teaser has separate phone and desktop encodes.

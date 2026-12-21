@@ -204,6 +204,14 @@ function mountResearchDashboard() {
             top.append(section);
     }
     body.prepend(top);
+    const more = body.querySelector('[data-show-tasks]');
+    more?.addEventListener('click', () => {
+        const previous = more.previousElementSibling;
+        more.insertAdjacentHTML('beforebegin', remainingDashboardTasks.map(task => taskCard(task, false)).join(''));
+        more.remove();
+        remainingDashboardTasks = [];
+        previous?.nextElementSibling?.focus();
+    }, { once: true });
     bindTaskCardActions(body.querySelector('.dashboard-upcoming'));
     top.insertAdjacentHTML('beforeend', reminderBox());
 }

@@ -112,6 +112,7 @@ const browser = [
   'workspace-messages',
   'workspace-views',
   'workspace-startup',
+  'workspace-opening',
   'file-workflow',
   'file-cabinet',
   'views/files',

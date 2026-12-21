@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createHandler } from './api/workspace.mjs';
 import { createVercelMcpHandler } from './api/mcp.mjs';
@@ -59,6 +60,7 @@ function fixture(
   options: {
     settings?: NodeJS.ProcessEnv;
     authorizeOnly?: boolean;
+    identity?: (a: Account) => Response | Promise<Response>;
     membership?: (a: Account) => Response;
     metadata?: (a: Account) => Response;
     afterSnapshot?: (a: Account) => void;
@@ -77,6 +79,7 @@ function fixture(
     const user = [alice, bob].find((a) => headers.get('authorization') === 'Bearer ' + a.token);
     if (url.pathname === '/auth/v1/user') {
       calls.push('identity');
+      if (user && options.identity) return options.identity(user);
       return user
         ? Response.json({ id: user.id, email_confirmed_at: '2026-01-01T00:00:00Z' })
         : Response.json({}, { status: 401 });
@@ -151,6 +154,153 @@ async function versionOf(pending: Promise<Response>) {
   assert.match(text, /^\{"version":"[A-Za-z0-9_-]{43}"\}$/);
   return JSON.parse(text).version as string;
 }
+
+const firstRead = { 'X-Research-Startup': '1' };
+test('the private test document links only build-time assets with exact content hashes', async () => {
+  const { visit, calls, alice } = fixture();
+  const home = await visit(alice, '/');
+  assert.equal(home.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual(calls, ['identity', 'membership', 'version']);
+  const html = await home.text();
+  assert.ok(html.includes('data-scope="' + alice.scope + '"'));
+  assert.doesNotMatch(html, /Synthetic study|Synthetic private text|__PAGE_SCOPE__/);
+  const route = JSON.parse(readFileSync('vercel.json','utf8')).routes.find((r:{src:string})=>r.src.startsWith('/startup/'));
+  const pattern = new RegExp('^' + route.src + '$');
+  assert.match(route.headers['Cache-Control'], /public, max-age=31536000, immutable/);
+  for (const path of ['/', '/api/state', '/startup/../api/state', '/startup/app.js'])
+    assert.equal(pattern.test(path), false);
+  const paths = new Set(html.match(/\/startup\/[a-z-]+-[a-f0-9]{24}\.(js|css)/g));
+  assert.equal(paths.size, 4);
+  for (const path of paths) {
+    assert.ok(pattern.test(path));
+    const data = readFileSync('public' + path);
+    assert.ok(path.includes('-' + createHash('sha256').update(data).digest('hex').slice(0,24) + '.'));
+    if (path.endsWith('.css'))
+      for (const image of data.toString().match(/\/startup\/[a-z-]+-[a-f0-9]{24}\.webp/g) || []) paths.add(image);
+    for (const value of [alice.id, alice.token, alice.scope, alice.workspace, 'Synthetic private text', 'Synthetic study'])
+      assert.ok(!data.includes(value));
+  }
+  assert.ok([...paths].some(path => path.endsWith('.webp')));
+});
+
+test('test startup overlaps authenticated checks but neither result alone permits a storage read', async () => {
+  for (const path of ['/', '/api/state']) {
+    let release!: (r: Response) => void;
+    const gate = new Promise<Response>(resolve => { release = resolve; });
+    const f = fixture({ identity: () => gate });
+    const pending = f.visit(f.alice, path, { headers: path === '/' ? {} : firstRead });
+    await new Promise<void>(resolve => setImmediate(resolve));
+    const observed = f.calls.slice();
+    release(Response.json({ id: f.bob.id }));
+    const response = await pending;
+    assert.deepEqual(observed, ['identity', 'membership']);
+    assert.deepEqual(f.calls, observed);
+    assert.equal(response.status, path === '/' ? 200 : 403);
+    assert.doesNotMatch(await response.text(), /data-private-workspace|Synthetic study/);
+  }
+});
+
+test('test startup discards stale membership on refresh and rejects a different account before storage', async () => {
+  const f = fixture({ identity: a => Response.json({ id: a.id }, { status: a === f.alice ? 401 : 200 }) });
+  const response = await f.visit(f.alice, '/api/state', {
+    cookie: 'rw-access=' + f.alice.token + '; rw-refresh=refresh-fixture', headers: firstRead,
+  });
+  assert.equal(response.status, 409);
+  assert.equal(response.headers.get('X-Research-Account-Changed'), '1');
+  assert.deepEqual(f.calls, ['identity', 'membership', 'refresh', 'identity', 'membership']);
+});
+
+test('test startup does not rotate or clear a saved session during a temporary Auth outage', async () => {
+  for (const status of [429, 503]) {
+    const f = fixture({ identity: () => Response.json({}, { status }) });
+    const response = await f.visit(f.alice, '/', {
+      cookie: 'rw-access=' + f.alice.token + '; rw-refresh=refresh-fixture',
+    });
+    assert.match(await response.text(), /id="login-submit"/);
+    assert.equal(response.headers.has('set-cookie'), false);
+    assert.deepEqual(f.calls, ['identity', 'membership']);
+  }
+});
+
+test('the first scoped read rejects other sites, methods, missing scopes and conditional requests', async () => {
+  const f = fixture();
+  for (const [headers, status] of [
+    [{origin: 'https://other.invalid'}, 403], [{'Sec-Fetch-Site': 'cross-site'}, 403],
+    [{'X-Research-If-Version': 'a'.repeat(43)}, 400],
+  ] as const) {
+    const res = await f.visit(f.alice, '/api/state', { headers: { ...firstRead, ...headers } });
+    assert.equal(res.status, status);
+  }
+  assert.equal((await f.visit(f.alice, '/api/state', { method:'POST', headers:firstRead })).status, 405);
+  assert.equal((await f.visit(f.alice, '/api/state', { cookie:'', headers:firstRead })).status, 401);
+  assert.deepEqual(f.calls, []);
+  assert.equal((await f.visit(f.alice, '/api/state', { scope:null, headers:firstRead })).status, 409);
+  assert.deepEqual(f.calls, ['identity', 'membership']);
+});
+
+test('only the scoped startup response contains per-study counts, with no interview or participant data', async () => {
+  const { alice, bob, visit, calls } = fixture();
+  alice.role = 'viewer';
+  const interview = (id: string, paperId = 'study', status = 'draft', segments = [{}]) => ({
+    id, paperId, current: { status, segments }, participantCode: 'Private participant', sourceText: 'Private text',
+    history: [{ status:'approved', segments:[{}] }],
+  });
+  Object.assign(alice.state, {
+    papers: ['study','second','empty','damaged','__proto__'].map(id => ({ id, title: id })),
+    qualitativeInterviews: [
+      interview('row-a'), interview('row-a'), interview('row-b','study','approved'),
+      interview('row-a','second'), interview('row-c','foreign'), interview('row-d','empty','draft',[]),
+      interview('row-e','empty','unknown'), interview('  ','empty'), interview('row-f','__proto__'),
+      { id:'row-g', paperId:'damaged', current:{} },
+    ],
+    qualitativeCoding: ['Private codes'], qualitativeCategories: ['Private categories'],
+    qualitativeThemes: ['Private themes'], qualitativeReports: ['Private reports'],
+  });
+  const original = structuredClone(alice.state);
+  const res = await visit(alice, '/api/state', { headers: firstRead });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'private, no-store');
+  assert.equal(res.headers.get('X-Research-Progress'), '1');
+  assert.deepEqual(calls, ['identity', 'membership', 'full', 'worker']);
+  const text = await res.text();
+  assert.doesNotMatch(text, /Private|participantCode|sourceText|row-|foreign|segments|qualitative(?:Interviews|Coding|Categories|Themes|Reports)/);
+  const { state, interviewCounts } = JSON.parse(text);
+  assert.deepEqual(interviewCounts, [['study',2],['second',1],['empty',0],['__proto__',1]]);
+  const ordinary = await visit(alice, '/api/state');
+  assert.equal(ordinary.headers.get('X-Research-Progress'), null);
+  assert.equal(res.headers.get(header), ordinary.headers.get(header));
+  assert.deepEqual(state, await ordinary.json());
+  assert.equal('interviewCounts' in state, false);
+  const progress = {'X-Research-Progress':'1'};
+  const legacy = await visit(alice, '/api/state', { headers:progress });
+  assert.deepEqual(await legacy.json(), state);
+  const conditional = await visit(alice, '/api/state', {
+    headers: {...progress, 'X-Research-If-Version':res.headers.get(header)!},
+  });
+  assert.equal(conditional.headers.get('X-Research-Progress'), '1');
+  assert.deepEqual(await conditional.json(), {state, interviewCounts});
+  const stale = await visit(alice, '/api/state', {
+    headers: {...progress, 'X-Research-If-Version':'a'.repeat(43)},
+  });
+  assert.equal(stale.status, 412);
+  assert.doesNotMatch(await stale.text(), /interviewCounts|Private/);
+  const other = await visit(bob, '/api/state', { headers:firstRead });
+  assert.deepEqual((await other.json()).interviewCounts, [['study',0]]);
+  assert.notEqual(other.headers.get(header), res.headers.get(header));
+  assert.deepEqual(alice.state, original);
+});
+
+test('revocation before the first scoped read denies the snapshot and its progress', async () => {
+  let granted = true;
+  const { alice, visit, calls } = fixture({membership: a => Response.json(granted ? [assignment(a)] : [])});
+  assert.equal((await visit(alice,'/')).status, 200);
+  granted = false;
+  calls.length = 0;
+  const res = await visit(alice, '/api/state', { headers:firstRead });
+  assert.equal(res.status, 403);
+  assert.doesNotMatch(await res.text(), /interviewCounts|Synthetic/);
+  assert.deepEqual(calls, ['identity','membership']);
+});
 
 test('a scoped snapshot and unchanged checks share one value without a second state read', async () => {
   const { alice, visit, calls } = fixture();
@@ -502,6 +652,7 @@ test('calendar design is limited to the designated test pages and never sent wit
     const style = html.match(/<style id="agenda-studio" media="screen">([\s\S]+?)<\/style>/)?.[1];
     assert.equal(Boolean(style), enabled);
     assert.equal(html.includes('<body data-calendar-design>'), enabled);
+    assert.equal(html.includes('/startup/'), enabled);
     if (style) {
       for (const selector of ['.evidence-item', '.chapter-writing-', '.spectral-analysis', '#workspace-sidebar'])
         assert.ok(style.includes(selector), selector);

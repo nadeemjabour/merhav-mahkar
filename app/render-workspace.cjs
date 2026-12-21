@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const scalableType = require('./scalable-type.cjs');
 const read = (name) => fs.readFileSync(path.join(__dirname, name), 'utf8');
-module.exports = function renderWorkspace({ legacyInterface = false, writingDraftScope = '', approvalAccount = '', localChatSpeech = false, } = {}) {
+module.exports = function renderWorkspace({ legacyInterface = false, writingDraftScope = '', approvalAccount = '', localChatSpeech = false, assets = undefined, } = {}) {
     const template = read('index.html');
     const baseStyleMarker = '/* workspace-base */';
     const runtimeMarker = '/* workspace-runtime */';
@@ -18,6 +18,13 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         'const module = {exports:{}};\n' +
         read('statistics-engine.cjs') +
         '\nreturn module.exports;\n})();';
+    const interviewScripts = [
+        'qualitative-interviews.js',
+        'qualitative-coding.js',
+        'qualitative-categories.js',
+        'qualitative-themes.js',
+        'qualitative-reports.js',
+    ].map(read);
     const featureScripts = [
         'research-progress.js',
         'workspace-monitor.js',
@@ -55,11 +62,6 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         'statistics-workspace.js',
         'data-analysis.js',
         'qualitative-workspace.js',
-        'qualitative-interviews.js',
-        'qualitative-coding.js',
-        'qualitative-categories.js',
-        'qualitative-themes.js',
-        'qualitative-reports.js',
     ].map(read);
     const qualitativeSetup = 'const QualitativeSetup = (() => {\n' +
         'const module = {exports:{}};\n' +
@@ -69,8 +71,7 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         'const module = {exports:{}};\n' +
         read('transcript-review.cjs') +
         '\nreturn module.exports;\n})();';
-    const runtime = [
-        qualitativeSetup,
+    const reviewHelpers = [
         transcriptReview,
         'const CategoryMatrix = (() => {\nconst module = {exports:{}};\n' +
             read('category-matrix.cjs') + '\nreturn module.exports;\n})();',
@@ -78,10 +79,14 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
             read('theme-evidence.cjs') + '\nreturn module.exports;\n})();',
         'const ReportModel = (() => {\nconst module = {exports:{}};\n' +
             read('report-model.cjs') + '\nreturn module.exports;\n})();',
+    ];
+    const statistics = [statisticsEngine, read('statistics-guided-analysis.js')];
+    const runtime = [
+        qualitativeSetup,
+        ...(assets ? [] : reviewHelpers),
         ...featureScripts,
-        statisticsEngine,
+        ...(assets ? [] : [...interviewScripts, ...statistics]),
         ...[
-            'statistics-guided-analysis.js',
             'instrument-studio-art.js',
             'instrument-registry.js',
             'workspace-startup.js',
@@ -137,24 +142,19 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         'research-voice-sculpture.css',
     ].map((name) => {
         let css = read(name);
-        if (illustrations[name]) {
+        if (illustrations[name] && css.includes(illustrations[name][0])) {
             const [marker, file] = illustrations[name];
-            const illustration = fs.readFileSync(path.join(__dirname, 'media', file)).toString('base64');
-            css = css.replace(marker, 'data:image/webp;base64,' + illustration);
+            const illustration = fs.readFileSync(path.join(__dirname, 'media', file));
+            css = css.replace(marker, assets
+                ? assets.emit(file.replace('.webp', ''), 'webp', illustration)
+                : 'data:image/webp;base64,' + illustration.toString('base64'));
         }
         return '<style id="' + name.replace('.css', '') + '">\n' + scalableType(css) + '\n</style>';
     });
     styles.push('<style id="aurora-tokens">\n' + scalableType(require('./aurora-tokens.cjs').themeCSS()) + '\n</style>', '<style id="aurora-system">\n' + scalableType(read('aurora-system.css')) + '\n</style>');
-    const preferences = ['studio-core-locales.js', 'studio-module-locales.js', 'studio-preferences.js'].map((name) => '<script id="' + name.replace('.js', '') + '">\n' + read(name) + '\n</script>');
-    return html
-        .replace('<body>', '<body' +
-        (legacyInterface ? ' data-legacy-interface' : '') +
-        (/^[\w-]{43}$/.test(approvalAccount) ? ' data-q0-account="' + approvalAccount + '"' : '') +
-        (localChatSpeech ? ' data-local-chat-speech' : '') +
-        (/^[\w-]+$/.test(writingDraftScope) ? ' data-writing-draft-scope="' + writingDraftScope + '"' : '') +
-        '>')
-        .replace(headMarker, () => [...styles, ...preferences].join('\n'))
-        .replace(scriptMarker, () => [
+    const preferenceScripts = ['studio-core-locales.js', 'studio-module-locales.js', 'studio-preferences.js'];
+    const preferences = preferenceScripts.map((name) => '<script id="' + name.replace('.js', '') + '">\n' + read(name) + '\n</script>');
+    const studio = [
         'aurora-studio.js',
         'studio-visuals.js',
         'workspace-page-art.js',
@@ -171,7 +171,38 @@ module.exports = function renderWorkspace({ legacyInterface = false, writingDraf
         'task-workbench.js',
         'research-gantt.js',
         'research-sections.js',
-    ]
-        .map(read)
-        .join('\n'));
+    ].map(read).join('\n');
+    if (assets) {
+        // This build runs before any request or account exists. Only application
+        // code, styles and artwork may ever enter these immutable files.
+        const css = assets.emit('workspace', 'css', [
+            scalableType(read('workspace-base.css')),
+            ...styles.map(tag => tag.slice(tag.indexOf('>') + 1, tag.lastIndexOf('</style>'))),
+        ].join('\n'));
+        const main = assets.emit('workspace', 'js', [
+            ...preferenceScripts.map(read),
+            assets.hostedScript(runtime.replace(scriptMarker, () => studio)),
+        ].join('\n'));
+        const quantitative = assets.emit('statistics', 'js', [...statistics, assets.analysisUi].join('\n'));
+        const qualitative = assets.emit('qualitative', 'js', [...reviewHelpers, ...interviewScripts].join('\n'));
+        const opening = read('workspace-opening.js');
+        if (/<\/script/i.test(opening))
+            throw Error('Invalid startup script');
+        const head = [
+            `<script data-scope="__PAGE_SCOPE__" data-statistics="${quantitative}" data-qualitative="${qualitative}">${opening}</script>`,
+            `<link rel="stylesheet" href="${css}" data-startup>`,
+            `<link rel="preload" as="script" href="${main}">`,
+        ].join('\n');
+        return template.replace('<style>' + baseStyleMarker + '</style>', () => head)
+            .replace(headMarker, '').replace('<script>' + runtimeMarker + '</script>', `<script src="${main}" data-startup></script>`);
+    }
+    return html
+        .replace('<body>', '<body' +
+        (legacyInterface ? ' data-legacy-interface' : '') +
+        (/^[\w-]{43}$/.test(approvalAccount) ? ' data-q0-account="' + approvalAccount + '"' : '') +
+        (localChatSpeech ? ' data-local-chat-speech' : '') +
+        (/^[\w-]+$/.test(writingDraftScope) ? ' data-writing-draft-scope="' + writingDraftScope + '"' : '') +
+        '>')
+        .replace(headMarker, () => [...styles, ...preferences].join('\n'))
+        .replace(scriptMarker, () => studio);
 };

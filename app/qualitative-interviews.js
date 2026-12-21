@@ -1,5 +1,4 @@
 // Generated from app/qualitative-interviews.ts by npm run compile.
-let qualitativeInterviewRoute = null;
 Object.assign(window.MerhavMessages ||= {}, {
     "סיכום הריאיון": ["Interview summary", "ملخّص المقابلة"],
     "תארו את הריאיון כולו, כולל נקודות שונות או סותרות.": ["Summarize the whole interview, including differences or contradictions.", "لخّصوا المقابلة كاملة، بما في ذلك الآراء المختلفة أو المتناقضة."],
