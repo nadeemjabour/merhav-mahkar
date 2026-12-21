@@ -1,5 +1,10 @@
 # Change history
 
+## 20 December 2026 · Sign-in review merged
+
+- Merged [PR #45](https://github.com/nadeemjabour/merhav-mahkar/pull/45) at `d4c1efc`. Kept video sign-in scoped to Nadeem Test. No release or database changes.
+- Recorded [post-merge results](docs/PROJECT_STATUS.md) for Chromium, Node 24 and 26, PostgreSQL isolation, MCP and startup timing. Live provider acceptance is still partial.
+
 ## 20 December 2026 · Research Atlas sign-in · Nadeem Test
 
 - Added the [test-only sign-in layout](server/auth-page.mts), inline [player](server/atlas-login.mts) and locally served Heebo font. The user-supplied 21.44-second teaser has separate phone and desktop encodes.
