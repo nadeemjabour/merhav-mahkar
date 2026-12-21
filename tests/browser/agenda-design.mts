@@ -4,6 +4,7 @@ import { createHandler } from '../../api/workspace.mjs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { checkTabContrast } from './tab-contrast.mts';
+import { startupAsset } from './startup-assets.mts';
 const { chromium }: typeof import('playwright') = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_TEST_MODULE || 'playwright',
 );
@@ -122,6 +123,7 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
   await page.route('**/*', async (route) => {
     const req = route.request(),
       url = new URL(req.url());
+    if (await startupAsset(route, url, origin)) return;
     if (url.origin !== origin || req.method() !== 'GET') {
       issues.push('Blocked ' + req.method() + ' ' + url.pathname);
       return route.abort();
@@ -139,6 +141,43 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
 
   return {page, issues, titles, readings, data, origin};
 }
+
+test('analysis code loads on demand, retries a failure and respects subsequent navigation', async (t) => {
+  const { page, issues, origin } = await openFixture(t);
+  const statistics = /\/startup\/statistics-[a-f0-9]+\.js$/;
+  const qualitative = /\/startup\/qualitative-[a-f0-9]+\.js$/;
+  const scripts = () => page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name));
+  assert.ok(!(await scripts()).some(url => statistics.test(url) || qualitative.test(url)));
+  await page.route(statistics, route => route.abort(), { times: 1 });
+  await page.evaluate("go('analysis','p1')");
+  await page.locator('#body > button.primary').click();
+  await page.locator('#analysis-existing-toggle').waitFor();
+  assert.equal(await page.evaluate("hostedStatisticsView.studyId()"), 'p1');
+  assert.equal(await page.evaluate("StatisticsEngine.meanSd([1,2,3]).mean"), 2);
+
+  const paused = page.waitForRequest(qualitative), resume = Promise.withResolvers<void>();
+  await page.route(qualitative, async route => {
+    await resume.promise;
+    await route.fallback();
+  }, { times: 1 });
+  await page.evaluate("go('qualitative','p0')");
+  await paused;
+  await page.evaluate("go('qualitative','p1'); go('tasks','p1')");
+  resume.resolve();
+  await page.waitForFunction("typeof mountQualitativeReports === 'function'");
+  assert.ok(await page.locator('.agenda-panel').isVisible());
+  await page.evaluate("go('qualitative','p1')");
+  assert.equal(await page.locator('[data-qual-study]').inputValue(), 'p1');
+  assert.equal((await scripts()).filter(url => qualitative.test(url)).length, 1);
+  await page.goto(origin + '/#statistics');
+  await page.reload();
+  await page.locator('#analysis-existing-toggle').waitFor();
+  await page.goto(origin + '/#analyses/qualitative/p0/interviews');
+  await page.reload();
+  await page.locator('[data-qual-interviews]').waitFor();
+  assert.equal(await page.locator('[data-qual-study]').inputValue(), 'p0');
+  assert.deepEqual(issues, []);
+});
 
 test('calendar styling keeps every workspace usable in both directions and themes', async (t) => {
   const {page, issues, titles, readings, data, origin} = await openFixture(t);
@@ -186,6 +225,8 @@ test('calendar styling keeps every workspace usable in both directions and theme
         for (const [action, selector] of screens) {
           const label = [width, lang, theme, action].join(' ');
           await page.evaluate(action);
+          if (action.startsWith("go('statistics'") || action.startsWith("go('qualitative'"))
+            await page.locator('#body ' + selector).first().waitFor();
           await page.evaluate(
             () =>
               new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
@@ -441,10 +482,12 @@ test('one study follows the researcher without changing records or moving drafts
   assert.equal(await active(),'p1');
   assert.equal(await page.locator('.analysis-planner input[name=outcome]').inputValue(),'Only Beta');
   await run("go('statistics')");
+  await page.locator('#analysis-existing-toggle').waitFor();
   assert.equal(await run('hostedStatisticsView.studyId()'),'p1');
   await choose('p4');
   assert.equal(await run('hostedStatisticsView.studyId()'),'p4');
   await run("go('qualitative')");
+  await page.locator('[data-qual-study]').waitFor();
   assert.equal(await page.locator('[data-qual-study]').inputValue(),'p4');
   await run("document.querySelector('#body').setAttribute('data-coding-unsaved','')");
   page.once('dialog', dialog=>dialog.dismiss());

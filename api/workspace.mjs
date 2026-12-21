@@ -94,6 +94,8 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
             headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
         try {
+            if (opening && request.headers.has('Origin') && request.headers.get('Origin') !== url.origin)
+                return finish(json({ error: 'מקור בקשה לא מורשה' }, 403));
             if (backgroundRead || firstRead) {
                 if (!enhanced)
                     return finish(json({ error: 'Not found' }, 404));
@@ -424,14 +426,21 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
             // Another save or role change between the two reads invalidates the probe.
             if (expectedVersion !== null && snapshotVersion !== expectedVersion)
                 return finish(json({ error: 'version_changed' }, 412));
-            const bundle = await loadWorker();
-            const worker = bundle.default;
-            let response = await worker.fetch(request, {
-                BUCKET: bucket,
-                OPENAI_API_KEY: env.OPENAI_API_KEY,
-                INITIAL_WORKSPACE_STATE: initialState ?? undefined,
-                Q0_ACCOUNT_REF: approvalAccount,
-            });
+            // The small test template does not evaluate the Worker and its export
+            // libraries on the critical path to the first byte of the document.
+            const bundle = opening ? await import('../dist/server/startup.mjs') : await loadWorker();
+            if ('html' in bundle && !bundle.html.includes('__PAGE_SCOPE__'))
+                return finish(json({ error: 'service' }, 503));
+            let response = 'html' in bundle
+                ? new Response(bundle.html.replace('__PAGE_SCOPE__', writingDraftScope), {
+                    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+                })
+                : await bundle.default.fetch(request, {
+                    BUCKET: bucket,
+                    OPENAI_API_KEY: env.OPENAI_API_KEY,
+                    INITIAL_WORKSPACE_STATE: initialState ?? undefined,
+                    Q0_ACCOUNT_REF: approvalAccount,
+                });
             if (snapshotVersion && response.ok)
                 response.headers.set('X-Research-State-Version', snapshotVersion);
             if (path === '/' && response.ok) {

@@ -131,6 +131,8 @@ export function createHandler({
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     try {
+      if (opening && request.headers.has('Origin') && request.headers.get('Origin') !== url.origin)
+        return finish(json({ error: 'מקור בקשה לא מורשה' }, 403));
       if (backgroundRead || firstRead) {
         if (!enhanced) return finish(json({ error: 'Not found' }, 404));
         if (request.method !== 'GET')
@@ -468,14 +470,21 @@ export function createHandler({
       // Another save or role change between the two reads invalidates the probe.
       if (expectedVersion !== null && snapshotVersion !== expectedVersion)
         return finish(json({ error: 'version_changed' }, 412));
-      const bundle = await loadWorker();
-      const worker = bundle.default;
-      let response = await worker.fetch(request, {
-        BUCKET: bucket,
-        OPENAI_API_KEY: env.OPENAI_API_KEY,
-        INITIAL_WORKSPACE_STATE: initialState ?? undefined,
-        Q0_ACCOUNT_REF: approvalAccount,
-      });
+      // The small test template does not evaluate the Worker and its export
+      // libraries on the critical path to the first byte of the document.
+      const bundle = opening ? await import('../dist/server/startup.mjs') : await loadWorker();
+      if ('html' in bundle && !bundle.html.includes('__PAGE_SCOPE__'))
+        return finish(json({ error: 'service' }, 503));
+      let response = 'html' in bundle
+        ? new Response(bundle.html.replace('__PAGE_SCOPE__', writingDraftScope), {
+            headers: { 'Content-Type': 'text/html; charset=utf-8' },
+          })
+        : await bundle.default.fetch(request, {
+            BUCKET: bucket,
+            OPENAI_API_KEY: env.OPENAI_API_KEY,
+            INITIAL_WORKSPACE_STATE: initialState ?? undefined,
+            Q0_ACCOUNT_REF: approvalAccount,
+          });
       if (snapshotVersion && response.ok) response.headers.set('X-Research-State-Version', snapshotVersion);
       if (path === '/' && response.ok) {
         const account = `<details class="studio-account" data-private-workspace data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;

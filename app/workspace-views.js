@@ -692,6 +692,8 @@ const workspaceRouteHashes = {
 const originalGo = go;
 go = function (nextView, studyId = activeStudyId, { statisticsPlanId = '', interviews = null, coding = false, categories = false, themes = false, reports = false } = {}) {
     const previousView = view;
+    if (nextView === 'analysis')
+        nextView = 'statistics';
     if (statisticsPlanId)
         studyId = findStatisticsPlan(statisticsPlanId)?.paperId || studyId;
     if (studyId && !S.papers.some(p => p.id === studyId))

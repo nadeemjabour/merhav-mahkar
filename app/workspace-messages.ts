@@ -246,6 +246,7 @@ function workspaceError(message: string) {
 
 async function workspaceRequest<T>(
   url: string, options: RequestInit, fallback: string, onRead?: (response: Response) => void,
+  opening?: Promise<Response | null>,
 ): Promise<T> {
   let response: Response | undefined;
   let data;
@@ -253,7 +254,8 @@ async function workspaceRequest<T>(
   const release = options.method === 'POST' && typeof workspaceMonitor !== 'undefined'
     ? workspaceMonitor?.holdWrite() : undefined;
   try {
-    response = await fetch(url, options);
+    response = opening ? (await opening) ?? undefined : await fetch(url, options);
+    if (!response) throw Error('No response');
     data = await response.json();
   } catch (error) {
     if (['TimeoutError', 'AbortError'].includes((error as Error).name))

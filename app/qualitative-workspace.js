@@ -214,6 +214,7 @@ const qualitativeMethodGuides = {
 for (const [label, en, ar] of Object.values(qualitativeMethodGuides))
     window.MerhavMessages[label] = [en, ar];
 menus.qualitative = '◇  ניתוח איכותני';
+let qualitativeInterviewRoute = null;
 let qualitativeCodingOpen = false;
 let qualitativeCategoriesOpen = false;
 let qualitativeThemesOpen = false;

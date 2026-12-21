@@ -152,11 +152,13 @@ function toast(s: string, error = false) {
   setTimeout(() => t.remove(), error ? 12000 : 4500);
 }
 async function load() {
+  const opening = typeof workspaceOpening !== 'undefined' ? workspaceOpening.takeSnapshot() : undefined;
   try {
     let version: string | null = null;
     const r = await workspaceRequest<WorkspaceState>(
       '/api/state', { signal: AbortSignal.timeout(30000) }, 'השמירה נכשלה',
       response => { version = response.headers.get('X-Research-State-Version'); },
+      opening,
     );
     storage = r.storage!;
     delete r.storage;
@@ -168,6 +170,7 @@ async function load() {
     if (version) workspaceMonitor = startWorkspaceMonitor(version, () => S.rev, presentWorkspaceChange);
   } catch (e) {
     toast((e as Error).message, true);
+    if (opening && !S) workspaceOpening.retry($('#app'), () => location.reload());
   }
 }
 let saving = false;
@@ -403,6 +406,7 @@ function renderBody() {
   document.body.classList.toggle('gantt-page', topLevel && view === 'gantt');
   disposeTaskOrbit();
 
+  if (topLevel && typeof workspaceOpening !== 'undefined' && !workspaceOpening.ensureView(view)) return;
   if (view === 'statistics') {
     document.body.classList.remove('workspace-sticky');
     updateHostedStorageLabel();

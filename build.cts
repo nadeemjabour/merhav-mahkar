@@ -65,8 +65,12 @@ const launcher = coreScript
 if (!launcher || !coreScript.trimEnd().endsWith(launcher) || html.split(launcher).length !== 2) {
   throw Error('Expected one desktop launcher at the end of workspace-core.js');
 }
-html = html.replace(launcher, "function openAppWindow(){window.open(location.href,'_blank','noopener');}");
-if (html.includes('/api/open-window')) throw Error('Desktop launcher leaked into Worker');
+const hostedScript = (source: string) => {
+  const result = source.replace(launcher, "function openAppWindow(){window.open(location.href,'_blank','noopener');}");
+  if (result.includes('/api/open-window')) throw Error('Desktop launcher leaked into Worker');
+  return result;
+};
+html = hostedScript(html);
 const analysisUi: string = require('./app/scalable-type.cjs')(
   fs.readFileSync(path.join(base, 'analysis-workbench.js'), 'utf8'),
 );
@@ -96,3 +100,4 @@ fs.mkdirSync('dist/.openai', { recursive: true });
 fs.writeFileSync('dist/server/index.js', out);
 fs.copyFileSync('.openai/hosting.json', 'dist/.openai/hosting.json');
 console.log('Worker built: ' + Buffer.byteLength(out) + ' bytes');
+export = { hostedScript, analysisUi };

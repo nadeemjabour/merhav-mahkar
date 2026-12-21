@@ -1,4 +1,8 @@
-// build-vercel writes this entry point after type checking.
+// build-vercel writes these entry points after type checking.
+declare module '*/dist/server/startup.mjs' {
+  export const html: string;
+  export const agendaStyle: string;
+}
 declare module '*/dist/server/workspace.mjs' {
   const worker: {fetch(request:Request,env:{
     BUCKET:import('../server/supabase-bucket.mjs').SupabaseBucket;
