@@ -29,8 +29,8 @@ export class SupabaseBucket {
     const id = /^files\/([a-zA-Z0-9_-]+)$/.exec(key);
     return this.workspace + '/' + (id ? id[1] : key);
   }
-  async hasWorkspaceState() {
-    const [row] = await this.workspaceStateMetadata();
+  async hasWorkspaceState(signal?: AbortSignal) {
+    const [row] = await this.workspaceStateMetadata(signal);
     return Boolean(row);
   }
   async workspaceStateVersion(): Promise<string | null> {
@@ -38,27 +38,27 @@ export class SupabaseBucket {
     if (rows.length !== 1 || typeof rows[0]?.version !== 'string') return null;
     return rows[0].version;
   }
-  private async workspaceStateMetadata() {
+  private async workspaceStateMetadata(signal?: AbortSignal) {
     const query = new URLSearchParams({
       workspace_id: 'eq.' + this.workspace,
       key: 'eq.state.json',
       select: 'version',
       limit: '1',
     });
-    const response = await this.request('/rest/v1/workspace_runtime_objects?' + query);
+    const response = await this.request('/rest/v1/workspace_runtime_objects?' + query, { signal });
     if (!response.ok) throw Error('לא ניתן לקרוא את נתוני המרחב');
     const rows: unknown = await response.json();
     if (!Array.isArray(rows)) throw Error('לא ניתן לקרוא את נתוני המרחב');
     return rows as { version?: unknown }[];
   }
-  async get(key: string) {
+  async get(key: string, signal?: AbortSignal) {
     if (this.isDocument(key)) {
       const q = new URLSearchParams({
         workspace_id: 'eq.' + this.workspace,
         key: 'eq.' + key,
         select: 'data,version',
       });
-      const response = await this.request('/rest/v1/workspace_runtime_objects?' + q);
+      const response = await this.request('/rest/v1/workspace_runtime_objects?' + q, { signal });
       if (!response.ok) throw Error('לא ניתן לקרוא את נתוני המרחב');
       const [row] = (await response.json()) as { version: string; data: unknown }[];
       if (!row) return null;

@@ -35,6 +35,8 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
         const primary = !authorizeOnly && isPrimary(env, url.origin);
         const testSite = !authorizeOnly && onTestSite(env, url.origin);
         const enhanced = primary || testSite;
+        const opening = testSite && path === '/' && request.method === 'GET';
+        const firstRead = testSite && path === '/api/state' && request.headers.get('X-Research-Startup') === '1';
         if (!authorizeOnly && (primaryTarget(env) || url.origin === primaryOrigin) && !primary) {
             // Never forward a query string, recovery material or authorization to an alias.
             return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
@@ -92,12 +94,12 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
             headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
         try {
-            if (backgroundRead) {
+            if (backgroundRead || firstRead) {
                 if (!enhanced)
                     return finish(json({ error: 'Not found' }, 404));
                 if (request.method !== 'GET')
                     return finish(new Response(null, { status: 405, headers: { Allow: 'GET' } }));
-                if (url.search || (expectedVersion !== null && !/^[\w-]{43}$/.test(expectedVersion)))
+                if (url.search || (firstRead && backgroundRead) || (expectedVersion !== null && !/^[\w-]{43}$/.test(expectedVersion)))
                     return finish(json({ error: 'Invalid request' }, 400));
                 const origin = request.headers.get('Origin');
                 const source = request.headers.get('Sec-Fetch-Site');
@@ -156,8 +158,9 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                     return finish(consentUnavailable('פתחו בקשת חיבור חדשה מתוך העוזר.', 400));
                 }
             }
-            const auth = async (endpoint, body, token) => {
+            const auth = async (endpoint, body, token, signal) => {
                 const r = await fetcher(base + '/auth/v1/' + endpoint, {
+                    signal,
                     cache: 'no-store',
                     redirect: 'error',
                     method: body ? 'POST' : 'GET',
@@ -169,6 +172,7 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                     ...(body ? { body: JSON.stringify(body) } : {}),
                 });
                 const data = (await r.json().catch(() => ({})));
+                signal?.throwIfAborted();
                 return { ok: r.ok, status: r.status, data };
             };
             if (path === '/auth/google') {
@@ -261,19 +265,73 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                 setSession(null);
                 return finish(json({ redirect: '/auth/login' }));
             }
-            let token = cookies.get('rw-access'), identity = token ? await auth('user', null, token) : null;
-            // A background version read must never rotate cookies in another tab's session.
-            if (!backgroundRead && !identity?.ok && cookies.get('rw-refresh')) {
-                const refreshed = await auth('token?grant_type=refresh_token', {
-                    refresh_token: cookies.get('rw-refresh'),
+            const startup = opening || firstRead;
+            const privateMembership = async (accessToken, signal) => {
+                const client = new SupabaseBucket({ url: base, key, token: accessToken, fetcher });
+                const result = await client.request('/rest/v1/rpc/current_private_workspace', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ p_site: configuredWorkspace || null }), signal,
                 });
-                if (refreshed.ok && refreshed.data.access_token) {
-                    setSession(refreshed.data);
-                    token = refreshed.data.access_token;
-                    identity = await auth('user', null, token);
+                if (!result.ok)
+                    return null;
+                return result.json();
+            };
+            // Both checks independently authenticate this exact bearer. The RPC only
+            // returns the caller's assignment. Never read storage until both match.
+            let assignment;
+            const identify = async (accessToken) => {
+                if (!startup)
+                    return auth('user', null, accessToken);
+                const controller = new AbortController();
+                const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
+                const user = auth('user', null, accessToken, signal);
+                assignment = privateMembership(accessToken, signal).catch(() => null);
+                let verified = false;
+                try {
+                    const result = await user;
+                    if (result.ok && result.data.id) {
+                        verified = true;
+                        return result;
+                    }
+                    // A provider outage is not proof a saved session was revoked.
+                    if (![400, 401, 403].includes(result.status))
+                        throw Error('Identity unavailable');
+                    return result;
                 }
-                else
-                    setSession(null);
+                finally {
+                    // A refreshed credential must get its own lookup, even for the same user.
+                    if (!verified) {
+                        controller.abort();
+                        assignment = undefined;
+                    }
+                }
+            };
+            const unavailable = () => finish(opening ? page({ notice: 'retry' }) : json({ error: 'service' }, 503));
+            let token = cookies.get('rw-access');
+            let identity;
+            try {
+                identity = token ? await identify(token) : null;
+                // A background version read must never rotate cookies in another tab's session.
+                if (!backgroundRead && !identity?.ok && cookies.get('rw-refresh')) {
+                    const refreshed = await auth('token?grant_type=refresh_token', {
+                        refresh_token: cookies.get('rw-refresh'),
+                    }, undefined, startup ? AbortSignal.timeout(8000) : undefined);
+                    if (refreshed.ok && refreshed.data.access_token) {
+                        setSession(refreshed.data);
+                        token = refreshed.data.access_token;
+                        identity = await identify(token);
+                    }
+                    else if (startup && ![400, 401, 403].includes(refreshed.status)) {
+                        return unavailable();
+                    }
+                    else
+                        setSession(null);
+                }
+            }
+            catch (error) {
+                if (startup)
+                    return unavailable();
+                throw error;
             }
             if (!identity?.ok) {
                 if (consent)
@@ -287,9 +345,9 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
             if (authorizeOnly && (!userId || userId !== env.RESEARCH_LOCAL_USER_ID))
                 return finish(path === '/' ? page({ pending: true, email: identity.data.email })
                     : json({ error: 'אין לחשבון זה הרשאה למרחב' }, 403));
-            const client = new SupabaseBucket({ url: base, key, token: token, fetcher });
             let rows;
             if (primary) {
+                const client = new SupabaseBucket({ url: base, key, token: token, fetcher });
                 const membership = await primaryMembership(client, env, configuredWorkspace, identity.data);
                 rows = membership;
                 if (consent && membership.length === 1) {
@@ -301,13 +359,7 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                 }
             }
             else {
-                const result = await client.request('/rest/v1/rpc/current_private_workspace', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ p_site: configuredWorkspace || null }),
-                });
-                if (!result.ok)
-                    return finish(json({ error: 'בדיקת ההרשאה נכשלה' }, 503));
-                rows = await result.json();
+                rows = await (assignment ?? privateMembership(token));
             }
             if (!Array.isArray(rows) || rows.length > 1)
                 return finish(json({ error: 'בדיקת ההרשאה נכשלה' }, 503));
@@ -338,7 +390,7 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
             const workspace = access.workspaceId;
             const writingDraftScope = createHash('sha256').update(workspace + ':' + userId).digest('base64url');
             const pageScope = request.headers.get('X-Research-Scope');
-            const requireScope = backgroundRead || pageScope !== null || request.method === 'POST';
+            const requireScope = backgroundRead || firstRead || pageScope !== null || request.method === 'POST';
             if (!authorizeOnly && requireScope && pageScope !== writingDraftScope) {
                 const response = json({ error: 'החשבון השתנה. יש לפתוח את המרחב מחדש.' }, 409);
                 response.headers.set('X-Research-Account-Changed', '1');
@@ -363,8 +415,8 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                 return finish(version ? json({ version }) : json({ error: 'version_unavailable' }, 503));
             }
             // Prevent a failed initialization from silently presenting an empty workspace.
-            const initialState = path === '/' ? undefined : await bucket.get('state.json');
-            const stateReady = path === '/' ? await bucket.hasWorkspaceState() : Boolean(initialState);
+            const initialState = path === '/' ? undefined : await bucket.get('state.json', firstRead ? AbortSignal.timeout(25000) : undefined);
+            const stateReady = path === '/' ? await bucket.hasWorkspaceState(opening ? AbortSignal.timeout(5000) : undefined) : Boolean(initialState);
             if (!stateReady)
                 return finish(json({ error: 'נתוני המרחב טרם הוכנו. אין צורך להעלות את הקבצים מחדש.' }, 503));
             const snapshotVersion = enhanced && path === '/api/state' && request.method === 'GET' && pageScope

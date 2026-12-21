@@ -19,8 +19,8 @@ export class SupabaseBucket {
         const id = /^files\/([a-zA-Z0-9_-]+)$/.exec(key);
         return this.workspace + '/' + (id ? id[1] : key);
     }
-    async hasWorkspaceState() {
-        const [row] = await this.workspaceStateMetadata();
+    async hasWorkspaceState(signal) {
+        const [row] = await this.workspaceStateMetadata(signal);
         return Boolean(row);
     }
     async workspaceStateVersion() {
@@ -29,14 +29,14 @@ export class SupabaseBucket {
             return null;
         return rows[0].version;
     }
-    async workspaceStateMetadata() {
+    async workspaceStateMetadata(signal) {
         const query = new URLSearchParams({
             workspace_id: 'eq.' + this.workspace,
             key: 'eq.state.json',
             select: 'version',
             limit: '1',
         });
-        const response = await this.request('/rest/v1/workspace_runtime_objects?' + query);
+        const response = await this.request('/rest/v1/workspace_runtime_objects?' + query, { signal });
         if (!response.ok)
             throw Error('לא ניתן לקרוא את נתוני המרחב');
         const rows = await response.json();
@@ -44,14 +44,14 @@ export class SupabaseBucket {
             throw Error('לא ניתן לקרוא את נתוני המרחב');
         return rows;
     }
-    async get(key) {
+    async get(key, signal) {
         if (this.isDocument(key)) {
             const q = new URLSearchParams({
                 workspace_id: 'eq.' + this.workspace,
                 key: 'eq.' + key,
                 select: 'data,version',
             });
-            const response = await this.request('/rest/v1/workspace_runtime_objects?' + q);
+            const response = await this.request('/rest/v1/workspace_runtime_objects?' + q, { signal });
             if (!response.ok)
                 throw Error('לא ניתן לקרוא את נתוני המרחב');
             const [row] = (await response.json());
