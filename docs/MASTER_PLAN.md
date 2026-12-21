@@ -1,5 +1,7 @@
 # Research Workspace 4.0 — Master Plan v1.2
 
+**21 December 2026 · Opening performance · local review.** [P1–P3](WORKSPACE_STARTUP.md) covers concurrent authorization checks, earlier scoped loading, deferred analysis tools and interview counts from the same snapshot. The candidate targets Nadeem Test only. Hosted verification and primary performance remain open. Preserve the separate review gates for GitHub, hosting and the primary profile.
+
 **19 December 2026 · Active study navigation · local review.** [ADR-050](DECISION_REGISTER.md#adr-050--one-study-across-workspace-views) carries a study selection across the existing screens. See [verification and limits](PROJECT_STATUS.md). The selection is a navigation preference. Authorization still comes from the server. No live changes.
 
 **Remaining reviews.** Confirm the [M04.2 follow-up](milestones/M04.2/README.md#follow-up-results) and walk one synthetic study through Q0–Q5 with the researcher. Trace every reported quotation back to its approved interview version, include partial and missing evidence, then revise a source and check downstream review flags. Keep M06 independent quantitative validation, M07 permission and integration tests and M08 recovery and performance checks open. The navigation change does not close RT4–RT7. Expansion ideas remain in the [future backlog](FUTURE_BACKLOG.md).

@@ -1,5 +1,15 @@
 # Project status · Research Workspace
 
+**21 December 2026 · P1–P3 implemented and tested locally**
+
+Branch `codex/nadeem-startup` starts at `d4c1efc`. [ADR-052](DECISION_REGISTER.md#adr-052--faster-opening-on-nadeem-test) records the scope. The [measurement notes](WORKSPACE_STARTUP.md) cover the observed timings and recovery plan. Commit `2fca6a9` overlaps the authorization checks, `9dfc7c8` introduces [test assets](../build-vercel.cts) and [the early read](../app/workspace-opening.ts), and `a1c77a8` carries redacted progress with approved snapshots. Browser recovery coverage ends at `cd68dea`.
+
+Linux with Node 22.24.0 passed `npm run typecheck`, `npm run build`, `npm run verify` (292 tests), and `node scripts/check-private-workspaces.cjs` on disposable PostgreSQL 17.12. The latter used simulated web, ChatGPT and Claude identities and restricted roles. The three [Chromium suites](WORKSPACE_STARTUP.md#recheck-and-recovery) passed 33 tests, including 360 screen variants and 3,522 controls. They cover interrupted reads, delayed and blocked scripts, retry, draft safety, study selection, session isolation and matching interview counts on refresh.
+
+The local Node 24.22.3 browser harness ran against both simulated site profiles at 390 and 1440 px. Registration and the confirmation page, the disabled Google fallback, password and email link sign-in, secure cookies, recovery, logout, revocation and denial passed. Nadeem Test also exercised expired sessions, renewal and caching. Dashboard timings improved, while the measured sign-in form showed no consistent gain.
+
+No repository upload, merge, deployment, settings change, migration, real provider flow or access to research data was performed. GitHub CI on Windows and Ubuntu, callback delivery, hosted asset caching and field timings remain unverified for this branch. The next step is separate approval for GitHub review without deployment. The current primary site has not received this optimization.
+
 **20 December 2026 · PR #45 merged and verified, no new deployment**
 
 [PR #45](https://github.com/nadeemjabour/merhav-mahkar/pull/45) merged `fc9ad0d` into `edb1bfc` as [d4c1efc](https://github.com/nadeemjabour/merhav-mahkar/commit/d4c1efc50e2e49eb4955db831696eb2ef010561d). The merge and PR head have the same Git tree. [GitHub Actions](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/50620678660) passed on Windows and Ubuntu for the PR. The prior main revision remains the reference for a revert. Both Vercel deployment IDs stayed unchanged. The public sign-in HTML matched the earlier primary template. Nadeem Test matched the Atlas template. The test-only guard in [the adapter](../api/workspace.mts) remains in effect.

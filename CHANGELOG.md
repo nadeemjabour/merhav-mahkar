@@ -1,5 +1,12 @@
 # Change history
 
+## 21 December 2026 · Faster workspace opening · local Nadeem Test candidate
+
+- Overlap the authenticated identity and membership checks on test startup, recheck after renewal and preserve the account boundary on the first read.
+- Start the protected read before the main script loads. Use immutable filenames for static assets and fetch the two analysis bundles on demand. Add retry controls for failed downloads and an interrupted first read.
+- Reuse the authorized snapshot for documented interview counts. Keep matching counts with automated refreshes so a remote change cannot leave the previous counter on the desk.
+- Record [timing, coverage and rollback](docs/WORKSPACE_STARTUP.md). No release, hosted writes or database changes.
+
 ## 20 December 2026 · Sign-in review merged
 
 - Merged [PR #45](https://github.com/nadeemjabour/merhav-mahkar/pull/45) at `d4c1efc`. Kept video sign-in scoped to Nadeem Test. No release or database changes.
