@@ -57,6 +57,17 @@ function selectWorkspaceChapter(value) {
 }
 const dashboardTitle = 'שולחן המחקר';
 const dashboardSubtitle = 'כתיבה, משימות וחומרי מחקר במקום אחד.';
+let remainingDashboardTasks = [];
+function upcomingTaskCards(tasks) {
+    const limit = optimizedOpening ? 6 : tasks.length;
+    remainingDashboardTasks = tasks.slice(limit);
+    const cards = tasks.slice(0, limit).map(task => taskCard(task, false)).join('');
+    if (!remainingDashboardTasks.length)
+        return cards || empty(uiText('אין משימות להצגה.'));
+    const labels = { he: 'הצגת כל המשימות', en: 'Show all tasks', ar: 'عرض جميع المهام' };
+    const language = window.MerhavUI?.language || 'he';
+    return cards + '<button type="button" data-show-tasks>' + labels[language] + ' (' + tasks.length + ')</button>';
+}
 function dashboard() {
     const open = S.tasks.filter(t => (!activeStudyId || t.paperId === activeStudyId) && t.status !== 'הושלם');
     const lateTasks = open.filter(overdue).sort((a, b) => a.due.localeCompare(b.due));
@@ -88,7 +99,7 @@ function dashboard() {
   <section class="metric-strip" aria-label="${uiText("סיכום המחקרים והמשימות")}">${metrics.map(([label, value, icon, tone]) => `<button type="button" onclick="openDashboardMetric('${tone}')" aria-label="${esc(uiText('פתיחת') + ' ' + uiText(label))}" class="metric-tile ${tone}"><span class="metric-icon" aria-hidden="true">${workspaceIcon(icon)}</span><div><small>${uiText(label)}</small><strong>${typeof value === "string" ? uiText(value) : value}</strong></div></button>`).join('')}</section>
 
   <div class="split dashboard-detail">
-    <section class="panel dashboard-upcoming"><h3>${uiText("אבני דרך ומשימות קרובות")}</h3>${[...lateTasks, ...near].map(task => taskCard(task, false)).join('') || empty(uiText('אין משימות להצגה.'))}</section>
+    <section class="panel dashboard-upcoming"><h3>${uiText("אבני דרך ומשימות קרובות")}</h3>${upcomingTaskCards([...lateTasks, ...near])}</section>
     <div>
       <section class="panel"><h3>${uiText("קבצים מקומיים אחרונים")}</h3>${workspaceFileList(recentFiles)}</section>
       ${stale.length ? `<section class="panel"><h3>${uiText("מחקרים שמחכים לעדכון")}</h3><ul class="workspace-list">${stale.map(p => `<li><button type="button" class="workspace-back" data-project="${esc(p.id)}" onclick="edit('papers',this.dataset.project)">${esc(p.title)}</button><small>${esc(date(p.updated))}</small></li>`).join('')}</ul></section>` : ''}

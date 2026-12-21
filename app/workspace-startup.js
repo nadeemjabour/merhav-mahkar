@@ -85,6 +85,8 @@ load().then(() => {
             applyWorkspaceDeepRoute();
     });
     const route = applyWorkspaceDeepRoute();
+    if (optimizedOpening && location.hash && !route)
+        render();
     if (route === 'settings' || route === 'chat')
         return;
     const reminders = S.opportunities.filter(o => (!activeStudyId || o.paperId === activeStudyId || o.paperIds?.includes(activeStudyId)) && o.reminder && o.reminder <= today() && !['נסגר', 'נדחה'].includes(o.status));

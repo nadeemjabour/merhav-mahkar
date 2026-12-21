@@ -338,3 +338,7 @@ Require an interactive email form before loading either video rendition. Respect
 Acceptance requires a comparison on the same synthetic fixtures at desktop and mobile widths. Target a usable signed-out form in one second and a returning dashboard within 2.5 seconds at 300 ms per simulated upstream call. Require one full state read on opening, independent role and scope checks, denied and switched accounts, recovery from asset errors, intact routes, exports, localization, drafts and RT3 tests. Restore the prior code and matching build together for rollback. No storage change is needed.
 
 The P3 regression test also reproduced a stale count after a remote change. RT3 copied the previous counter into each new dashboard to avoid a separate foreground fetch. Use the same opt-in aggregate on Nadeem Test when a changed version has already justified a conditional full read. Stage it with that exact snapshot until RT3 accepts it. Preserve the version probe, revision floor, scope checks, edit guards and the legacy plain response. An unavailable count stays unknown.
+
+### P4–P6 · Nadeem Test performance validation
+
+Use the test startup profile and synthetic studies. P4 must reuse Jerusalem date formatting and match all three languages across date boundaries. P5 must limit initial card rendering while keeping every task reachable. P6 must open supported links directly and keep the dashboard usable for unknown links.

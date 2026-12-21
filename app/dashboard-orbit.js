@@ -75,7 +75,7 @@ const deskLibrary = (() => {
           <small><bdi>${esc(row.code)}</bdi></small><span dir="auto">${esc(row.title)}</span></button>`).join('')}</div>
       </div>
       <article id="desk-reading-file" class="research-gallery desk-reading-file" aria-labelledby="desk-reading-title"
-        data-gallery-current="${esc(paper.id)}" onclick="galleryClick(event)">${paperDetail(paper)}</article>
+        data-gallery-current="${esc(paper.id)}" onclick="galleryClick(event)">${typeof workspaceOpening !== 'undefined' && narrow.matches && !reading ? '' : paperDetail(paper)}</article>
     </div>`;
     }
     function render() {
@@ -196,7 +196,9 @@ const deskLibrary = (() => {
     }
     narrow.addEventListener('change', () => {
         const library = document.querySelector('.desk-library');
-        if (library)
+        if (typeof workspaceOpening !== 'undefined' && library && !narrow.matches && !library.querySelector('#desk-reading-title'))
+            renderBody();
+        else if (library)
             loadVisibleProgress(library);
     });
     function resetFilters() {

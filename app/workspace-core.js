@@ -56,12 +56,22 @@ function recordDraftPrefix() {
     return 'postdoc-draft:' + (scope ? scope + ':' : '');
 }
 let S, view = 'dashboard', paperId = '', tab = 'overview', q = '', filter = '', sort = 'updated', storage = '';
-const $ = ((s) => document.querySelector(s)), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), uid = () => crypto.randomUUID(), now = () => new Date().toISOString(), today = () => new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jerusalem',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-}).format(new Date()), date = (s) => s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : uiText('לא הוזן');
+const $ = ((s) => document.querySelector(s)), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), uid = () => crypto.randomUUID(), now = () => new Date().toISOString(), calendarOptions = {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+}, optimizedOpening = typeof workspaceOpening !== 'undefined', calendarFormatter = optimizedOpening ? new Intl.DateTimeFormat('en-CA', calendarOptions) : undefined, dateFormatters = new Map(), today = () => (calendarFormatter ?? new Intl.DateTimeFormat('en-CA', calendarOptions)).format(new Date()), date = (value) => {
+    if (!value)
+        return uiText('לא הוזן');
+    const instant = new Date(value);
+    const locale = uiLocale();
+    if (!optimizedOpening || !Number.isFinite(instant.getTime()))
+        return instant.toLocaleDateString(locale, { timeZone: 'Asia/Jerusalem' });
+    let formatter = dateFormatters.get(locale);
+    if (!formatter) {
+        formatter = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jerusalem' });
+        dateFormatters.set(locale, formatter);
+    }
+    return formatter.format(instant);
+};
 const statuses = [
     'רעיון',
     'תכנון',
@@ -134,7 +144,8 @@ async function load() {
         S = r;
         restoreWorkspaceStudy();
         unsavedWorkspace = false;
-        render();
+        if (!optimizedOpening || !location.hash)
+            render();
         workspaceMonitor?.stop();
         if (version)
             workspaceMonitor = startWorkspaceMonitor(version, () => S.rev, presentWorkspaceChange);

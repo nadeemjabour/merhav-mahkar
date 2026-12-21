@@ -35,6 +35,32 @@ An initial five-run comparison gave inconsistent invalid-session timings, includ
 
 These results cannot predict a particular researcher's network, dataset, device, provider delays, server cold start or hosted cache behavior. The main site uses its own authorization rules. Applying these numbers to that site would require separate measurements and review.
 
+## Follow-up performance review · 21 December 2026
+
+This investigation at `94d7f2f` made no runtime, hosting, database or dependency changes. GitHub main was `d4c1efc`. The public primary HTML matched the archived release package at `315eb30`. Its sign-in page alone cannot verify all deployed code. The P1–P3 path above remains local and test-specific.
+
+**Public visit.** Thirteen fresh Chromium contexts requested only public login resources from the primary URL. Median time to both first paint and a visible, enabled form was 728 ms at desktop width, 476 ms at phone width and 639 ms with mobile throttling (5, 5 and 3 samples). Transfers included roughly 18 KB of HTML and a 38 KB background image. No movie requests occurred. No hosted login, private records or paid monitoring were used.
+
+**Saved session.** The lab used the built handler with synthetic identity, membership and storage on loopback. The archived package used fixture-only bindings. Node 24.22.3 and Chromium 156 on Linux ran a busy day with 15 studies, 345 chapters, 30 sources and 105 tasks due that day, including 78 open tasks. Each upstream call waited 200 ms. The list metric uses two animation frames after the study row appeared. This differs from the earlier selector-only measurement. The following values are medians of three runs in milliseconds.
+
+| Profile | Desktop first paint | Desktop list | Phone first paint | Phone list |
+| --- | ---: | ---: | ---: | ---: |
+| Archived primary | 1268 | 2477 | 1576 | 4561 |
+| GitHub main, primary profile | 952 | 1924 | — | — |
+| Local P1–P3, test profile | 560 | 1304 | 1276 | 3080 |
+
+The desktop ran at 1440 px. The 390 px phone used 4× CPU slowdown, 4 Mbps and 80 ms of emulated latency. The two authorization profiles differ. Results illustrate the opening sequence and cannot predict hosted speed. The archived desktop path made nine upstream calls across the document, state and interview requests. Two read the full snapshot. Progress settled at 2799 ms. A narrow screen deferred the interview read. The local candidate made six upstream calls on desktop with one full read. A separate repeat-visit comparison at 50 ms per upstream call transferred 477 KB cold and 18 KB warm, retaining private no-store responses.
+
+**Other findings.**
+
+- Vercel served the primary function in Northern Virginia. The primary Supabase project is in Sydney and the test database is in Mumbai. The archived desktop list took 1029 ms at a simulated 20 ms per upstream call. Measure the full client-to-function-to-database path before considering a region change. The delay estimate is synthetic.
+- A 7.64 MB stored fixture with longer chapters and a private interview yielded a redacted 4.75 MB state response, about 854 KB gzipped. With 50 ms added per upstream call, archived median state processing including local transfer preparation rose from 160 to 406 ms. The additional progress request rose from 159 to 303 ms despite its 39-byte empty response. Avoid sending partial snapshots through full-state save paths.
+- `app/workspace-core.ts` constructed the same Jerusalem calendar formatter 549 times per busy opening. An isolated formatter reuse experiment constructed one, kept the current instant fresh and matched dates across Hebrew, Arabic and English including midnight and daylight-saving boundaries. Median desktop dashboard return fell from 410 to 273 ms across nine returns per condition. In a separate three-run phone comparison the list median fell from 4357 to 3210 ms, with overlapping ranges. This is the first recommended change to validate.
+- `app/views/dashboard.ts` rendered all 78 open task cards well below the first phone screen. Preparing six first reduced initial elements from 1486 to 983. All 78 appeared on request. Loading a direct Tasks link without rendering the dashboard first eliminated three upstream calls in the archived desktop replay. Check invalid routes, keyboard navigation and scroll restoration before adopting either experiment.
+- Minifying the candidate's opening scripts and styles reduced their gzip total from 458 to 409 KB without a consistent timing gain. The first visit to Statistics on the candidate took 305 ms in the desktop tour. Consider preloading on deliberate navigation intent. Keep all interface languages available.
+
+The session-local harnesses in `/workspace/flow-audit` ran with `node` from the worktree using `live.cjs` for public measurements and `lab.cjs`, `more.cjs`, `probes.cjs`, `volume.cjs`, `profile.cjs` and `dates.cjs` for the isolated series. The six series recorded 86 openings and reloads. The harnesses and prototypes are external to the repository. The timing summaries used `python stats.py desktop mobile batch volume profile dates` from the audit folder. Live signed-in telemetry and real-device confirmation remain open. No extra region, cache, authorization or release changes were made.
+
 ## Recheck and recovery
 
 Run `npm run typecheck`, `npm run build` and `npm run verify` from a clean checkout. Run `node scripts/check-private-workspaces.cjs` on Linux with disposable PostgreSQL tools. Browser tests use local Playwright and Chromium with intercepted requests. Set `PLAYWRIGHT_TEST_MODULE` and `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` if the installations are external.

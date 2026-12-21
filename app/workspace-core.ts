@@ -64,15 +64,26 @@ const $: WorkspaceSelector = ((s: string) => document.querySelector(s)) as Works
     ),
   uid = () => crypto.randomUUID(),
   now = () => new Date().toISOString(),
-  today = () =>
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Jerusalem',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date()),
-  date = (s?: string) =>
-    s ? new Date(s).toLocaleDateString(uiLocale(), { timeZone: 'Asia/Jerusalem' }) : uiText('לא הוזן');
+  calendarOptions: Intl.DateTimeFormatOptions = {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+  },
+  optimizedOpening = typeof workspaceOpening !== 'undefined',
+  calendarFormatter = optimizedOpening ? new Intl.DateTimeFormat('en-CA', calendarOptions) : undefined,
+  dateFormatters = new Map<string, Intl.DateTimeFormat>(),
+  today = () => (calendarFormatter ?? new Intl.DateTimeFormat('en-CA', calendarOptions)).format(new Date()),
+  date = (value?: string) => {
+    if (!value) return uiText('לא הוזן');
+    const instant = new Date(value);
+    const locale = uiLocale();
+    if (!optimizedOpening || !Number.isFinite(instant.getTime()))
+      return instant.toLocaleDateString(locale, { timeZone: 'Asia/Jerusalem' });
+    let formatter = dateFormatters.get(locale);
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jerusalem' });
+      dateFormatters.set(locale, formatter);
+    }
+    return formatter.format(instant);
+  };
 const statuses = [
     'רעיון',
     'תכנון',
@@ -175,7 +186,7 @@ async function load() {
     S = r;
     restoreWorkspaceStudy();
     unsavedWorkspace = false;
-    render();
+    if (!optimizedOpening || !location.hash) render();
     workspaceMonitor?.stop();
     if (version) workspaceMonitor = startWorkspaceMonitor(version, () => S.rev, presentWorkspaceChange);
   } catch (e) {

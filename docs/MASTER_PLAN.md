@@ -1,5 +1,9 @@
 # Research Workspace 4.0 — Master Plan v1.2
 
+## P4–P6 · Nadeem Test startup
+
+P4 formatter reuse, P5 progressive dashboard rendering and P6 direct initial navigation have passed sequential local test-profile checks. The release is ready on Nadeem Test. Hosted smoke checks and synthetic browser checks with the published assets passed.
+
 **21 December 2026 · Opening performance · local review.** [P1–P3](WORKSPACE_STARTUP.md) covers concurrent authorization checks, earlier scoped loading, deferred analysis tools and interview counts from the same snapshot. The candidate targets Nadeem Test only. Hosted verification and primary performance remain open. Preserve the separate review gates for GitHub, hosting and the primary profile.
 
 **19 December 2026 · Active study navigation · local review.** [ADR-050](DECISION_REGISTER.md#adr-050--one-study-across-workspace-views) carries a study selection across the existing screens. See [verification and limits](PROJECT_STATUS.md). The selection is a navigation preference. Authorization still comes from the server. No live changes.

@@ -1,5 +1,13 @@
 # Project status · Research Workspace
 
+## P4–P6 · Implemented in the local Nadeem Test profile
+
+On synthetic fixtures, P4 constructed one Jerusalem calendar formatter and matched Hebrew, Arabic and English date boundaries. P5 showed six of 78 open tasks initially, expanded all 78 and opened the selected phone study. P6 opened Tasks and Sources directly and recovered an unknown initial link to the dashboard. Nadeem Test now serves deployment `dpl_8mnSXCLFMgN2mZtDmunHMsM6pVHz`. The public login, anonymous access checks and MCP discovery passed. Five hosted static assets matched the candidate byte for byte. Browser tests using those files and synthetic state passed for date formatting, progressive rendering and direct navigation. The previous ready deployment is `dpl_5XA9UZJpPSBwrPxsN3chUdrfpfsE`.
+
+**21 December 2026 · Opening performance review**
+
+The [follow-up measurements](WORKSPACE_STARTUP.md#follow-up-performance-review--21-december-2026) distinguish public sign-in from a saved session. The archived desktop replay read the full workspace twice. Repeated date formatting and offscreen work delayed display on a busy day. Thirteen public checks and 86 local openings or reloads used no real research. The next proposed step is to validate formatter reuse in isolation and measure the protected opening path on Nadeem Test. Only documentation changed in the repository. No release, configuration change or migration occurred.
+
 **21 December 2026 · P1–P3 implemented and tested locally**
 
 Branch `codex/nadeem-startup` starts at `d4c1efc`. [ADR-052](DECISION_REGISTER.md#adr-052--faster-opening-on-nadeem-test) records the scope. The [measurement notes](WORKSPACE_STARTUP.md) cover the observed timings and recovery plan. Commit `2fca6a9` overlaps the authorization checks, `9dfc7c8` introduces [test assets](../build-vercel.cts) and [the early read](../app/workspace-opening.ts), and `a1c77a8` carries redacted progress with approved snapshots. Browser recovery coverage ends at `cd68dea`.

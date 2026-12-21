@@ -1,5 +1,14 @@
 # Change history
 
+## P4–P6 · Nadeem Test candidate
+
+Reuse date formatters, defer hidden mobile study details and show the first six dashboard task cards. Direct links now render the requested view on initial load.
+
+## 21 December 2026 · Workspace performance investigation
+
+- Document public sign-in, synthetic saved sessions, screen transitions, snapshot size, region placement and isolated rendering experiments in [the startup notes](docs/WORKSPACE_STARTUP.md#follow-up-performance-review--21-december-2026).
+- Record the proposed first optimization in [project status](docs/PROJECT_STATUS.md). Application code and hosted environments are unchanged.
+
 ## 21 December 2026 · Faster workspace opening · local Nadeem Test candidate
 
 - Overlap the authenticated identity and membership checks on test startup, recheck after renewal and preserve the account boundary on the first read.

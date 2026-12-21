@@ -625,3 +625,46 @@ test('a delayed CSV, an instrument draft and explicit routes stay scoped', async
   assert.equal(await run('activeStudyId'),'p1');
   assert.deepEqual(issues,[]);
 });
+
+test('test startup batches dashboard tasks and opens a library link directly', async t => {
+  const { page, issues, origin, data } = await openFixture(t);
+  data.tasks = Array.from({length: 12}, (_, index) => ({
+    ...data.tasks[0], id: 'batch-' + index, title: 'Task ' + index,
+  }));
+  await page.setViewportSize({width:390, height:844});
+  await page.reload();
+  const cards = page.locator('.dashboard-upcoming [data-task-open]');
+  await cards.first().waitFor({state:'attached'});
+  assert.equal(await cards.count(), 6);
+  assert.equal(await page.locator('#desk-reading-title').count(), 0);
+  await page.locator('[data-show-tasks]').click();
+  assert.equal(await cards.count(), 12);
+  assert.equal(await cards.nth(6).evaluate(el => document.activeElement === el), true);
+  await page.setViewportSize({width:1440, height:900});
+  await page.locator('#desk-reading-title').waitFor();
+  await page.addInitScript(() => {
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof Element && (node.matches('.desk-library') || node.querySelector('.desk-library')))
+          document.documentElement.dataset.dashboardMounted = 'yes';
+      }
+    }).observe(document, {childList:true, subtree:true});
+  });
+  await page.goto(origin + '/#library/sources');
+  await page.reload();
+  await page.locator('.evidence-library').waitFor();
+  assert.equal(await page.locator('html').getAttribute('data-dashboard-mounted'), null);
+  assert.deepEqual(issues, []);
+});
+
+test('date formatting follows the selected language and Jerusalem time', async t => {
+  const {page} = await openFixture(t);
+  for (const language of ['he','en','ar']) {
+    const correct = await page.evaluate(`(() => {
+      window.MerhavUI.setLanguage(${JSON.stringify(language)});
+      return ['2026-03-27T00:05:00Z','2026-10-24T21:15:00Z','2026-12-20T22:00:01Z','invalid'].every(value =>
+        date(value) === new Date(value).toLocaleDateString(uiLocale(), {timeZone:'Asia/Jerusalem'}));
+    })()`);
+    assert.equal(correct, true);
+  }
+});
