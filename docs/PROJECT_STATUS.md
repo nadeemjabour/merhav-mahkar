@@ -1,5 +1,18 @@
 # Project status · Research Workspace
 
+## Login and four analysis stages · review candidate
+
+Branch `codex/analysis-stages-test` starts at `25d54fd`. The prior Nadeem Test build with the layered model was `dpl_BGw5x8KJ4Rim8jTaih1oKnvtDmEE`. This review adds regression tests and removes obsolete player styles and strings. Git deployment is disabled for the branch. No merge, new deployment, migration or change to research records.
+
+- `server/atlas-login.mts` and `server/auth-page.mts` show the caption immediately. `api/workspace.mts` serves the sandboxed sample only on Nadeem Test. The primary profile test uses synthetic bindings.
+- `app/data-analysis.ts` and `app/analysis-planner-page.ts` distinguish main stages from planning steps, update the variable map and support mobile focus.
+- Local Linux checks with synthetic fixtures passed. `npm run typecheck` succeeded and `npm run verify` passed all 295 tests. Chromium ran 19 checks in `tests/browser/email-link.mts` and three additional planning checks at 320, 390 and 1440 pixels. The browser runs use local assets and simulated requests, without a live account or identity provider.
+- Review the Windows and Ubuntu checks on the pull request before considering integration. Browser checks are separate from the CI matrix.
+
+## Nadeem Test · analysis planning UX
+
+Deployed `dpl_9wHicw3iN8HaR8cPB8Evi4e9Vp1p` from the calendar baseline `eaf6ece`. The planning form distinguishes three internal steps, describes variable selections, and supports mobile focus from beneath the model. Save validation and the existing persistence path are retained. Type checking and 291 unit tests passed. Verified the hosted static assets and exercised them with synthetic state at widths 1440, 390 and 320. No signed-in research records were used. Prior test deployment: `dpl_7DeeAhMZVyjnxuxQoEcMxy9kdvzB`.
+
 ## Task calendar view preference
 
 The By date task view now offers weekly and monthly calendars. The browser stores the layout preference locally. A synthetic mobile browser check covered leap February, day selection, switching layouts and reload persistence. Local implementation only.

@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/analysis-stages-test": false,
       "codex/calendar-week-month": false,
       "codex/nadeem-startup": false,
       "codex/active-study": false,

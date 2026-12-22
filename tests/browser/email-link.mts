@@ -1,5 +1,6 @@
 // Optional offline suite. Run with Node 22.17+ and a local Playwright installation.
 import test from 'node:test';
+import { startupAsset } from './startup-assets.mts';
 import { checkTabContrast } from './tab-contrast.mts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -141,13 +142,15 @@ for (const mode of ['reduce', 'saveData', 'slow', 'blocked', 'stalled']) {
     });
     await p.goto(site + '/auth/login', {waitUntil:'domcontentloaded'});
     assert.equal(await p.locator('#login-submit').isEnabled(), true);
-    if (['reduce','saveData','slow'].includes(mode)) {
+    const posterOnly = ['reduce','saveData','slow'].includes(mode);
+    assert.equal(await p.locator('.controls, video[controls]').count(), 0);
+    assert.equal(await p.locator('.film-panel figcaption').isVisible(), true);
+    if (posterOnly) {
       await p.evaluate(() => new Promise<void>(resolve =>
         requestAnimationFrame(() => requestAnimationFrame(() => requestIdleCallback(() => resolve())))));
       assert.deepEqual(media, []);
-      await p.click('.play');
     }
-    if (mode !== 'stalled') await p.waitForSelector('.controls', {state:'hidden'});
+    if (mode === 'blocked') await p.waitForSelector('#atlas-video', {state:'hidden'});
     await p.fill('input[name=email]', 'test@example.invalid');
     await p.click('[data-method=password]');
     await p.fill('#login-password', 'only-a-fixture');
@@ -163,7 +166,59 @@ for (const mode of ['reduce', 'saveData', 'slow', 'blocked', 'stalled']) {
     await p.click('#google-signin');
     await p.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#google-signin')!.disabled);
     assert.deepEqual(posts, ['/auth/login','/auth/signup','/auth/google']);
-    assert.deepEqual(media, ['/media/atlas-640.mp4']);
+    assert.deepEqual(media, posterOnly ? [] : ['/media/atlas-640.mp4']);
+    assert.deepEqual(errors, []);
+  });
+}
+
+for (const width of [390, 1440]) {
+  test('demo layers follow the selected analysis stage at width ' + width, async (t) => {
+    const context = await browser.newContext({
+      viewport: { width, height: 850 },
+      reducedMotion: width === 390 ? 'reduce' : 'no-preference',
+    });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const handle = createHandler({ env, fetcher });
+    await context.route('**/*', async route => {
+      const req = route.request();
+      const url = new URL(req.url());
+      if (await startupAsset(route, url, site)) return;
+      if (url.origin === site && req.method() === 'GET' &&
+          (url.href === site + '/auth/login' || url.href === site + '/?demo=1')) {
+        const response = await handle(new Request(url));
+        return route.fulfill({
+          status: response.status,
+          headers: Object.fromEntries(response.headers),
+          body: await response.text(),
+        });
+      }
+      if (!url.pathname.startsWith('/media/')) errors.push(req.method() + ' ' + url.pathname);
+      return route.abort();
+    });
+    await page.goto(site + '/auth/login');
+    const caption = await page.locator('.film-panel figcaption').boundingBox();
+    assert.ok(caption && caption.y + caption.height <= 851);
+    await page.locator('.demo-entry').click();
+    await page.locator('.spectral-readout').waitFor();
+    assert.equal(await page.evaluate(() => window.origin), 'null');
+    assert.equal(await page.locator('.spectral-motion').count(), 0);
+    assert.equal(await page.locator('.prism-plate').count(), 1);
+    const stages = ['plan', 'data', 'analysis', 'results'];
+    for (const index of [0, 1, 2, 3, 1, 0, 3]) {
+      const key = stages[index];
+      await page.locator('[data-spectral-stage="' + key + '"]').click();
+      await page.locator('.prism-plate[data-layer="' + key + '"] .prism-core').waitFor();
+      assert.deepEqual(
+        await page.locator('.prism-plate').evaluateAll(plates => plates.map(p => p.getAttribute('data-layer'))),
+        stages.slice(0, index + 1),
+      );
+      assert.equal(await page.locator('.spectral-readout').innerText(),
+        await page.locator('[aria-current="step"][data-spectral-stage] strong').innerText());
+    }
     assert.deepEqual(errors, []);
   });
 }

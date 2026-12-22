@@ -1,5 +1,17 @@
 # Change history
 
+## Nadeem Test · sign-in and sample workspace
+
+The login film shows its caption from the first frame without playback buttons. A dedicated link opens a read-only analysis demo with synthetic data on Nadeem Test. The hosted workspace and its API still require authentication.
+
+## Analysis model layers
+
+The quantitative analysis model builds one plate per stage. The active plate carries the highlighted edge and core. Backward navigation removes later plates. Reduced-motion users see the same stage count.
+
+## Nadeem Test · analysis planning UX
+
+Deployed `dpl_9wHicw3iN8HaR8cPB8Evi4e9Vp1p` from the calendar baseline `eaf6ece`. The planning form distinguishes three internal steps, describes variable selections, and supports mobile focus from beneath the model. Save validation and the existing persistence path are retained. Type checking and 291 unit tests passed. Verified the hosted static assets and exercised them with synthetic state at widths 1440, 390 and 320. No signed-in research records were used. Prior test deployment: `dpl_7DeeAhMZVyjnxuxQoEcMxy9kdvzB`.
+
 ## Task calendar view preference
 
 The By date task view now offers weekly and monthly calendars. The browser stores the layout preference locally. A synthetic mobile browser check covered leap February, day selection, switching layouts and reload persistence. Local implementation only.

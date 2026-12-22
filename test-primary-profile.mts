@@ -31,6 +31,16 @@ const actor = { id: user, email_confirmed_at: '2026-01-01' };
 const member = { user_id: user, workspace_id: workspace, role: 'owner' };
 const blocked = async (): Promise<never> => { throw Error('Unexpected access'); };
 
+test('primary login and workspace never enable the test demo', async () => {
+  const handle = createHandler({ env, fetcher: blocked });
+  for (const path of ['/auth/login', '/?demo=1']) {
+    const response = await handle(new Request(site + path));
+    assert.doesNotMatch(await response.text(), /const demoState|class="demo-entry"/);
+    assert.equal(response.headers.has('set-cookie'), false);
+  }
+  assert.equal((await handle(new Request(site + '/api/state?demo=1'))).status, 401);
+});
+
 test('primary preflight checks the profile, clients and database location offline', async () => {
   await primaryPreflight(env);
   await primaryPreflight({ APP_URL: 'https://unrelated.invalid' });

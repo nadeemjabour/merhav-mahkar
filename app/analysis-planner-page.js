@@ -18,6 +18,14 @@ const analysisPlanner = {
 };
 const analysisPlannerFields = ['paperId', 'outcome', 'predictor', 'outcomeScale', 'predictorScale', 'title', 'questionText', 'statisticsTest'];
 Object.assign(window.MerhavMessages ||= {}, {
+    'בחרו שני משתנים כדי לראות את הקשר שתרצו לבדוק.': ['Choose two variables to see the relationship to examine.', 'اختاروا متغيرين لعرض العلاقة المراد فحصها.'],
+    'בודקים אם יש קשר בין {predictor} לבין {outcome}.': ['Examine whether {predictor} is associated with {outcome}.', 'نفحص ما إذا كانت هناك علاقة بين {predictor} و{outcome}.'],
+    'בחרתם את {outcome} כמשתנה התוצאה. בחרו גם משתנה להשוואה או להסבר.': ['Outcome: {outcome}. Choose a comparison or explanatory variable.', 'متغير النتيجة هو {outcome}. اختاروا متغير المقارنة أو التفسير.'],
+    'בחרתם את {predictor} כמשתנה להשוואה או להסבר. בחרו גם משתנה תוצאה.': ['Comparison variable: {predictor}. Choose an outcome variable.', 'متغير المقارنة هو {predictor}. اختاروا متغير النتيجة.'],
+    'חזרה לתוכנית': ['Back to plan', 'العودة إلى الخطة'],
+    'צעד 1 מתוך 3 בתוכנית': ['Step 1 of 3 in Plan', 'الخطوة 1 من 3 في الخطة'],
+    'צעד 2 מתוך 3 בתוכנית': ['Step 2 of 3 in Plan', 'الخطوة 2 من 3 في الخطة'],
+    'צעד 3 מתוך 3 בתוכנית': ['Step 3 of 3 in Plan', 'الخطوة 3 من 3 في الخطة'],
     'בחירת משתנים': ['Choose variables', 'اختيار المتغيرات'],
     'תוכנית ניתוח': ['Analysis plan', 'خطة التحليل'],
     'מעבר לניתוח': ['Open analysis', 'الانتقال إلى التحليل'],
@@ -113,12 +121,9 @@ function plannerMotionArt() {
     return `<section class="orbit" data-orbit aria-labelledby="planner-map-title">
     <header class="orbit-head">
       <div><h2 id="planner-map-title">${analysisPlanText('מפת המשתנים')}</h2>
-        <p>${analysisPlanText('בחירת המשתנים מעדכנת את המפה.')}</p></div>
+      </div>
     </header>
-    <dl class="readout" aria-live="polite">
-      <div><dt><i class="role" aria-hidden="true"></i>${analysisPlanText('משתנה תוצאה')}</dt><dd dir="auto" data-readout="outcome"></dd></div>
-      <div><dt><i class="role factor" aria-hidden="true"></i>${analysisPlanText('משתנה להשוואה או להסבר')}</dt><dd dir="auto" data-readout="predictor"></dd></div>
-    </dl>
+    <p class="map-sentence" role="status" aria-live="polite" aria-atomic="true"></p>
   </section>`;
 }
 function analysisPlanTitle(plan) {
@@ -288,7 +293,6 @@ function renderAnalysisPlanning() {
     }
     const { draft, step, baseline } = analysisPlanner;
     const planOptions = plannerMethodsFor(draft).map(key => [key, uiText(analysisPlanMethods[key])]);
-    const nav = [['variables', 'בחירת משתנים'], ['plan', 'תוכנית ניתוח'], ['analysis', 'מעבר לניתוח']];
     const savedPlans = renderSavedAnalysisPlans(plans);
     const libraryFirst = plans.length && analysisPlanner.surface === 'library';
     return `<div class="analysis-planner">
@@ -297,15 +301,11 @@ function renderAnalysisPlanning() {
         <select name="paperId" required aria-label="${analysisPlanText('מחקר פעיל')}" ${baseline ? 'disabled' : ''}>
           ${plannerOptions(S.papers.map(paper => [paper.id, paper.title]), draft.paperId, 'בחרו מאמר')}
         </select></label></div>
-    <nav class="steps" aria-label="${analysisPlanText('שלבי הניתוח')}">
-      ${nav.map(([id, label], index) => `<button type="button" class="step" data-planner-step="${id}"
-        ${id === step ? 'aria-current="step"' : ''} ${id === 'analysis' && !plannerSavedMatchesDraft() ? 'disabled' : ''}>
-        <span aria-hidden="true">${index + 1}</span>${analysisPlanText(label)}</button>`).join('')}
-    </nav>
     <div class="workspace">
       <form class="controls" novalidate>
         <datalist id="planner-column-names">${plannerVariableNames(draft.paperId).map(name => `<option value="${esc(name)}"></option>`).join('')}</datalist>
         <section data-stage="variables" ${step === 'variables' ? '' : 'hidden'}>
+          <p class="inner-context">${analysisPlanText('צעד 1 מתוך 3 בתוכנית')}</p>
           <h3 tabindex="-1">${analysisPlanText('בחירת משתנים')}</h3>
           <p class="support">${analysisPlanText('בחרו מה בודקים ולפי איזה משתנה משווים.')}</p>
           <div class="fields">
@@ -316,6 +316,7 @@ function renderAnalysisPlanning() {
             ${analysisPlanText('בניית תוכנית ניתוח')} <span class="arrow" aria-hidden="true">←</span></button></div>
         </section>
         <section data-stage="plan" ${step === 'plan' ? '' : 'hidden'}>
+          <p class="inner-context">${analysisPlanText('צעד 2 מתוך 3 בתוכנית')}</p>
           <h3 tabindex="-1">${analysisPlanText('תוכנית ניתוח')}</h3>
           <p class="support">${analysisPlanText('בחרו שיטה ושמרו את התוכנית במחקר.')}</p>
           <div class="fields">
@@ -325,10 +326,16 @@ function renderAnalysisPlanning() {
               <small data-method-hint>${analysisPlanText(plannerMethodHint(draft.statisticsTest))}</small></label>
           </div>
           <div class="actions">
-            <button type="submit" class="action primary" data-save-to-statistics>${analysisPlanText('שמירה ומעבר לניתוח')} <span class="arrow" aria-hidden="true">←</span></button>
+            <button type="submit" class="action primary" data-review-plan>${analysisPlanText('מעבר לניתוח')} <span class="arrow" aria-hidden="true">←</span></button>
             <button type="submit" class="action" data-save-plan>${analysisPlanText('שמירת תוכנית')}</button>
             <button type="button" class="action" data-planner-step="variables">${analysisPlanText('חזרה למשתנים')}</button>
           </div>
+        </section>
+        <section data-stage="handoff" ${step === 'handoff' ? '' : 'hidden'}>
+          <p class="inner-context">${analysisPlanText('צעד 3 מתוך 3 בתוכנית')}</p>
+          <h3 tabindex="-1">${analysisPlanText('מעבר לניתוח')}</h3>
+          <div class="actions"><button type="submit" class="action primary" data-save-to-statistics>${analysisPlanText('שמירה ומעבר לניתוח')}</button>
+          <button type="button" class="action" data-planner-step="plan">${analysisPlanText('חזרה לתוכנית')}</button></div>
         </section>
         <p data-plan-error class="notice" role="alert" hidden></p>
       </form>
@@ -344,7 +351,6 @@ function bindAnalysisPlanning(root) {
     const form = root.querySelector('form');
     const study = root.querySelector('select[name="paperId"]');
     const method = form.elements.statisticsTest;
-    const analysisStep = root.querySelector('[data-planner-step="analysis"]');
     const error = form.querySelector('[data-plan-error]');
     const orbit = root.querySelector('[data-orbit]');
     root.addEventListener('focusin', event => {
@@ -354,18 +360,21 @@ function bindAnalysisPlanning(root) {
         setDataAnalysisStudy(analysisPlanner.draft.paperId);
     });
     function refreshReadout() {
-        const fallback = uiText('לא הוזן');
-        for (const key of ['outcome', 'predictor']) {
-            const value = analysisPlanner.draft[key] || fallback;
-            orbit.querySelector(`[data-readout="${key}"]`).textContent = value;
-        }
+        const { outcome, predictor } = analysisPlanner.draft;
+        let message = 'בחרו שני משתנים כדי לראות את הקשר שתרצו לבדוק.';
+        if (outcome && predictor)
+            message = 'בודקים אם יש קשר בין {predictor} לבין {outcome}.';
+        else if (outcome)
+            message = 'בחרתם את {outcome} כמשתנה התוצאה. בחרו גם משתנה להשוואה או להסבר.';
+        else if (predictor)
+            message = 'בחרתם את {predictor} כמשתנה להשוואה או להסבר. בחרו גם משתנה תוצאה.';
+        orbit.querySelector('.map-sentence').textContent = uiText(message).replace(/\{(predictor|outcome)\}/g, (_, key) => '\u2068' + (key === 'predictor' ? predictor : outcome) + '\u2069');
     }
     function rememberInputs() {
         Object.assign(analysisPlanner.draft, Object.fromEntries(Array.from(new FormData(form), ([key, value]) => [key, value.trim()])));
         for (const field of [form.elements.outcome, form.elements.predictor, form.elements.title, form.elements.questionText]) {
             field.setCustomValidity('');
         }
-        analysisStep.disabled = !plannerSavedMatchesDraft();
         error.hidden = true;
     }
     function validVariables() {
@@ -386,12 +395,6 @@ function bindAnalysisPlanning(root) {
         analysisPlanner.step = step;
         for (const panel of form.querySelectorAll('[data-stage]'))
             panel.hidden = panel.dataset.stage !== step;
-        for (const button of root.querySelectorAll('.steps [data-planner-step]')) {
-            if (button.dataset.plannerStep === step)
-                button.setAttribute('aria-current', 'step');
-            else
-                button.removeAttribute('aria-current');
-        }
         if (focus)
             form.querySelector(`[data-stage="${step}"] h3`).focus();
     }
@@ -413,9 +416,6 @@ function bindAnalysisPlanning(root) {
         study.disabled = pending || Boolean(analysisPlanner.baseline);
         for (const control of form.querySelectorAll('input,select,textarea,button'))
             control.disabled = pending;
-        for (const control of root.querySelectorAll('.steps button')) {
-            control.disabled = pending || (control === analysisStep && !plannerSavedMatchesDraft());
-        }
     };
     form.addEventListener('input', event => {
         if (event.target === study)
@@ -443,6 +443,8 @@ function bindAnalysisPlanning(root) {
             return field.reportValidity();
         }))
             return;
+        if (event.submitter?.hasAttribute('data-review-plan'))
+            return showStep('handoff');
         const toStatistics = event.submitter?.hasAttribute('data-save-to-statistics');
         if (plannerSavedMatchesDraft()) {
             if (toStatistics)
