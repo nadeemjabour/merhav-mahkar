@@ -1007,3 +1007,21 @@ test('instrument suggestions narrow authorized candidates before any external ca
     globalThis.fetch = fetchBefore;
   }
 });
+
+test('analysis stages add and remove model layers with the active core on top', () => {
+  const render = workspace();
+  const stages = ['plan', 'data', 'analysis', 'results'];
+  const titles = ['תוכנית', 'נתונים', 'ניתוח', 'תוצאות'];
+  for (const index of [0, 1, 2, 3, 1, 0, 3]) {
+    const phase = stages[index];
+    const html: string = render(`
+      renderDataAnalysisSurface('', {phase: '${phase}', studyId: 'p1', onStage() {}});
+      $('#body').innerHTML;
+    `);
+    assert.deepEqual(Array.from(html.matchAll(/data-layer="([^"]+)"/g), m => m[1]), stages.slice(0, index + 1));
+    assert.equal(html.match(/class="prism-core"/g)?.length, 1);
+    assert.ok(html.includes(`data-layer="${phase}"><i class="prism-core">`));
+    assert.ok(html.includes(`class="spectral-readout">${titles[index]}</span>`));
+    assert.doesNotMatch(html, /data-spectral-motion/);
+  }
+});

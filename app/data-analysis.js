@@ -6,6 +6,8 @@ const dataAnalysisPhases = [
     ['results', 'תוצאות', 'תוצאות וטיוטת דיווח']
 ];
 Object.assign(window.MerhavMessages ||= {}, {
+    'שלבים ראשיים': ['Main stages', 'المراحل الرئيسية'],
+    'לבחירת המשתנים': ['Choose variables', 'إلى اختيار المتغيرات'],
     'נתונים וניתוח': ['Data and analysis', 'البيانات والتحليل'],
     'תוכנית': ['Plan', 'الخطة'],
     'שאלת מחקר ושיטה': ['Research question and method', 'سؤال البحث والطريقة'],
@@ -14,8 +16,6 @@ Object.assign(window.MerhavMessages ||= {}, {
     'תוצאות וטיוטת דיווח': ['Results and report draft', 'النتائج ومسودة التقرير'],
     'שמרו את התוכנית כדי להעביר את השיטה והמשתנים לניתוח.': ['Save the plan to carry the method and variables into the analysis.', 'احفظوا الخطة لنقل الطريقة والمتغيرات إلى التحليل.']
 });
-let dataAnalysisMotionPaused;
-const dataAnalysisReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function setDataAnalysisStudy(id) {
     const title = document.querySelector('[data-spectral-study]');
     if (!title)
@@ -32,7 +32,7 @@ function renderDataAnalysisSurface(content, { phase, studyId, onStage, busy = fa
     </div>${dataAnalysisTrackControls('quantitative')}</header>
     <div class="spectral-studio">
       <nav class="spectral-journey" aria-labelledby="spectral-steps-title">
-        <h3 id="spectral-steps-title">${text('שלבי הניתוח')}</h3>
+        <h3 id="spectral-steps-title">${text('שלבים ראשיים')}</h3>
         <ol class="spectral-steps">${dataAnalysisPhases.map(([id, title, description], index) => `<li><button type="button" class="spectral-step" data-spectral-stage="${id}" aria-controls="spectral-surface"
             ${index === current ? 'aria-current="step"' : ''} ${index < current ? 'data-done' : ''} ${busy ? 'disabled' : ''}>
             <span class="spectral-step-marker" aria-hidden="true">${index < current ? '✓' : index + 1}</span>
@@ -42,11 +42,12 @@ function renderDataAnalysisSurface(content, { phase, studyId, onStage, busy = fa
       <div class="spectral-specimen">
         <div class="prism-scene" aria-hidden="true">
           <div class="prism-grid"></div><div class="prism-light"></div>
-          <div class="prism-object"><i class="prism-plate"></i><i class="prism-plate"></i><i class="prism-plate"></i><i class="prism-plate"></i><i class="prism-core"></i></div>
+          <div class="prism-object">${dataAnalysisPhases.slice(0, current + 1).map(([layer]) => `<i class="prism-plate" data-layer="${layer}">${layer === phase ? '<i class="prism-core"></i>' : ''}</i>`).join('')}</div>
           <div class="prism-glint"></div>
         </div>
-        <span class="spectral-readout">${text(dataAnalysisPhases[current][1])}</span>
-        <button type="button" class="spectral-motion" data-spectral-motion></button>
+        <div class="model-footer"><span class="spectral-readout">${text(dataAnalysisPhases[current][1])}</span>
+        ${phase === 'plan' ? `<button type="button" class="variable-jump">${text('לבחירת המשתנים')} ↓</button>` : ''}
+        </div>
       </div>
       <div class="spectral-surface" id="spectral-surface">${content}</div>
     </div>
@@ -55,17 +56,10 @@ function renderDataAnalysisSurface(content, { phase, studyId, onStage, busy = fa
     const wrapper = body.firstElementChild;
     if (!wrapper)
         return;
-    const motion = wrapper.querySelector('[data-spectral-motion]');
-    const syncMotion = () => {
-        const paused = dataAnalysisMotionPaused ?? dataAnalysisReducedMotion.matches;
-        wrapper.toggleAttribute('data-motion-paused', paused);
-        wrapper.toggleAttribute('data-motion-resumed', dataAnalysisMotionPaused === false);
-        motion.textContent = uiText(paused ? 'הפעלת תנועה' : 'השהיית תנועה');
-    };
-    syncMotion();
-    motion.addEventListener('click', () => {
-        dataAnalysisMotionPaused = !(dataAnalysisMotionPaused ?? dataAnalysisReducedMotion.matches);
-        syncMotion();
+    wrapper.querySelector('.variable-jump')?.addEventListener('click', () => {
+        const field = wrapper.querySelector('section[data-stage="variables"]:not([hidden]) input[name="outcome"]');
+        field?.focus({ preventScroll: true });
+        field?.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
     wrapper.querySelectorAll('[data-spectral-stage]').forEach(button => {
         button.addEventListener('click', () => {

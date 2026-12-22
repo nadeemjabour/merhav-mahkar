@@ -342,3 +342,9 @@ The P3 regression test also reproduced a stale count after a remote change. RT3 
 ### P4–P6 · Nadeem Test performance validation
 
 Use the test startup profile and synthetic studies. P4 must reuse Jerusalem date formatting and match all three languages across date boundaries. P5 must limit initial card rendering while keeping every task reachable. P6 must open supported links directly and keep the dashboard usable for unknown links.
+
+### Nadeem Test · guest demonstration and stage model
+
+Keep the code-free entry separate from authentication. Only the Nadeem Test profile can serve the exact demo query on its opening page. Give the browser an opaque sandbox, transient state and a sample study. Deny network connections and form submissions in that document. Never create a guest identity, issue a session or change workspace authorization.
+
+The quantitative model shows one plate for each stage up to the current selection. Only the active plate carries the core. Moving back removes later plates. The caption stays below the model, and the three planning steps do not change the main stage. Preserve the same information with reduced motion.

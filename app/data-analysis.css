@@ -719,11 +719,11 @@ html body main .spectral-analysis :is(.spectral-step, .spectral-motion):focus-vi
   box-shadow: inset 0 0 0 7px #c894f14f, inset 0 0 0 8px #fbe9ff63, inset 0 0 32px #c896ff66, 0 0 23px #c37dff72;
 }
 
-.spectral-analysis[data-stage="data"] .prism-plate:nth-child(2) { --slide: -14px; }
-.spectral-analysis[data-stage="data"] .prism-plate:nth-child(3) { --slide: -23px; }
-.spectral-analysis[data-stage="analysis"] .prism-plate:nth-child(1) { --z: -72px; }
-.spectral-analysis[data-stage="analysis"] .prism-plate:nth-child(4) { --z: 74px; }
-.spectral-analysis[data-stage="results"] .prism-plate:nth-child(4) { border-color: #ffdeb5; box-shadow: inset 0 0 0 7px #e6b4e449, inset 0 0 0 8px #fff0df86, inset 0 0 34px #e8b87353, 0 0 24px #f9c18b69; }
+.spectral-analysis .prism-object .prism-plate:last-child {
+  opacity: 1;
+  border: 2px solid #ffe3ba;
+  box-shadow: inset 0 0 0 5px #ffc79066, inset 0 0 32px #e8b87353, 0 0 18px #ffbd6388;
+}
 
 .spectral-analysis .prism-plate::before {
   content: "";
@@ -751,8 +751,7 @@ html body main .spectral-analysis :is(.spectral-step, .spectral-motion):focus-vi
   position: absolute;
   display: block;
   inset: 28% 30%;
-  translate: -8px 0;
-  transform: translateZ(60px);
+  transform: translateZ(2px);
   border-radius: 15%;
   background: conic-gradient(from 40deg,#ffc690,#fe8f44,#9160f2,#d4aaff,#ffbc8f,#ffc690);
   box-shadow: 0 0 36px 7px #d596ff5b, 0 0 16px #ffe5cf7a;
@@ -803,7 +802,7 @@ html body main .spectral-analysis :is(.spectral-step, .spectral-motion):focus-vi
   .spectral-analysis .prism-plate:nth-child(4) { --z: 38px; }
   .spectral-analysis[data-stage="analysis"] .prism-plate:nth-child(1) { --z: -53px; }
   .spectral-analysis[data-stage="analysis"] .prism-plate:nth-child(4) { --z: 48px; }
-  .spectral-analysis .prism-core { transform: translateZ(41px); }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

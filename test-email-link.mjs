@@ -132,6 +132,32 @@ function flow(overrides = {}) {
         },
     };
 }
+test('Nadeem demo uses sample state without granting a session or access to the API', async () => {
+    const f = flow();
+    const demo = await f.get('/?demo=1', 'rw-access=ignored');
+    assert.equal(demo.status, 200);
+    assert.equal(headers(demo), '');
+    assert.deepEqual(f.calls, []);
+    const policy = demo.headers.get('content-security-policy') ?? '';
+    assert.match(policy, /sandbox allow-scripts;/);
+    assert.match(policy, /connect-src 'none'/);
+    assert.match(policy, /form-action 'none'/);
+    assert.match(await demo.text(), /const demoState/);
+    assert.match(await (await f.get('/auth/login')).text(), /class="demo-entry"/);
+    assert.equal((await f.get('/api/state?demo=1')).status, 401);
+    for (const config of [
+        { site: 'https://research.example', env: { APP_URL: 'https://research.example' } },
+        { site: 'https://research.example' },
+        { env: { SUPABASE_URL: 'https://other.example' } },
+        { env: { VERCEL_PROJECT_ID: 'unrelated' } },
+        { env: { APP_URL: 'https://other.example' } },
+        { local: true },
+    ]) {
+        const other = flow(config);
+        assert.doesNotMatch(await (await other.get('/?demo=1')).text(), /const demoState|class="demo-entry"/);
+        assert.deepEqual(other.calls, []);
+    }
+});
 test('test-only defaults and isolation of every other host, issuer and local role', async () => {
     const f = flow();
     const html = await (await f.get('/auth/login')).text();

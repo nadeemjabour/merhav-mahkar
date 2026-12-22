@@ -312,6 +312,7 @@ function recoveryContent(view: RecoveryView, flow: string) {
 
 const atlasCopy = {
   "he": {
+    "demo": "כניסה מיידית לסביבת הדגמה",
     "welcome": "ברוכים השבים",
     "lead": "כניסה למרחב המחקר האישי שלכם",
     "alternative": "כניסה עם סיסמה",
@@ -319,15 +320,12 @@ const atlasCopy = {
     "newUser": "עדיין אין לכם חשבון?",
     "join": "להרשמה",
     "privateSpace": "מרחב מחקר פרטי ומאובטח",
-    "pauseVideo": "השהיה",
-    "playVideo": "ניגון",
-    "enableSound": "הפעלת צליל",
-    "muteSound": "השתקה",
     "registration": "הרשמה לאטלס",
     "back": "חזרה לכניסה"
   },
   "en": {
     "atlas": "Research Atlas",
+    "demo": "Enter demo workspace",
     "welcome": "Welcome back",
     "lead": "Sign in to your personal research workspace",
     "alternative": "Sign in with a password",
@@ -335,14 +333,11 @@ const atlasCopy = {
     "newUser": "New to Research Atlas?",
     "join": "Sign up",
     "privateSpace": "Private and secure research workspace",
-    "pauseVideo": "Pause",
-    "playVideo": "Play",
-    "enableSound": "Unmute",
-    "muteSound": "Mute",
     "registration": "Join Research Atlas",
     "back": "Back to sign-in"
   },
   "ar": {
+    "demo": "الدخول إلى مساحة تجريبية",
     "welcome": "أهلًا بعودتكم",
     "lead": "تسجيل الدخول إلى مساحة البحث الشخصية",
     "alternative": "الدخول بكلمة المرور",
@@ -350,10 +345,6 @@ const atlasCopy = {
     "newUser": "ليس لديكم حساب؟",
     "join": "التسجيل",
     "privateSpace": "مساحة بحث خاصة وآمنة",
-    "pauseVideo": "إيقاف مؤقت",
-    "playVideo": "تشغيل",
-    "enableSound": "تشغيل الصوت",
-    "muteSound": "كتم الصوت",
     "registration": "التسجيل في أطلس",
     "back": "العودة إلى تسجيل الدخول"
   }
@@ -377,10 +368,11 @@ function atlasScreen(notice: string) {
     </label>
   </div>
 </header>
-${atlasVisual}
+<figure class="film-panel">${atlasVisual}<figcaption><strong>${localized('atlas')}</strong> · ${localized('atlasIntro')}</figcaption></figure>
 <main>
   <h1>${text('welcome')}</h1>
   <p class="lead">${text('lead')}</p>
+  <a class="demo-entry" href="/?demo=1#analyses">${text('demo')}</a>
   <form id="login" method="post" action="/auth/login" class="by-email">
     <label class="field">${localized('email')}
       <span class="box">${envelope}<input name="email" type="email" required autocomplete="username" placeholder="name@example.com"></span>
@@ -709,7 +701,7 @@ ${showEntrance ? entranceMarkup(mark, localized) : ''}`;
   }
   document.querySelector('#logout')?.addEventListener('click', () => action('/auth/logout'));
   refreshLabels();
-  ${atlas ? `(${startAtlas.toString()})(translate);` : ''}
+  ${atlas ? `(${startAtlas.toString()})();` : ''}
   ${
     showEntrance
       ? `${mountEntranceTitle.toString()}

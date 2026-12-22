@@ -131,6 +131,41 @@ export function createHandler({
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     try {
+      if (opening && url.search === '?demo=1') {
+        // An opaque, credential-free document. Only the public UI assets can load.
+        const bundle = await import('../dist/server/startup.mjs');
+        const boot = `<script>
+          for (const key of ['localStorage','sessionStorage']) {
+            const entries = new Map();
+            Object.defineProperty(window,key,{value:{
+              get length(){return entries.size},key:i=>Array.from(entries.keys())[i]??null,
+              getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,String(v)),
+              removeItem:k=>entries.delete(k),clear:()=>entries.clear()
+            }});
+          }
+          document.addEventListener('click',event=>{
+            if(event.target.closest?.('[data-workspace-logout]')){
+              event.stopImmediatePropagation();location.replace('/auth/login');
+            }
+          },true);
+          const demoState={rev:1,papers:[{id:'sample',title:'מחקר לדוגמה · סביבת בדיקה',code:'TEST',language:'עברית',status:'תכנון'}],
+            chapters:[],tasks:[],notes:[],files:[],tools:[],sources:[],opportunities:[],submissions:[],activity:[],drafts:[],requirements:[],analyses:[],legacySnapshots:[]};
+          window.fetch=async(input,init)=>{
+            const path=new URL(typeof input==='string'?input:input.url,location.href).pathname;
+            if((init?.method||'GET')==='GET' && path==='/api/state')return Response.json(demoState);
+            return Response.json({error:'סביבת הדגמה לקריאה בלבד'},{status:403});
+          };
+        </script>`;
+        const html=bundle.html.replace('__PAGE_SCOPE__','d'.repeat(43))
+          .replace('<script',()=>boot+'<script')
+          .replace('<body>',()=>`<style media="screen">${bundle.agendaStyle}</style><body data-calendar-design>`)
+          .replace('<!-- signed-in-account -->','<span>סביבת הדגמה · קריאה בלבד</span>');
+        const assets=url.origin+'/startup/';
+        return finish(new Response(html,{headers:{
+          'Content-Type':'text/html; charset=utf-8',
+          'Content-Security-Policy':`sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' ${assets}; style-src 'unsafe-inline' ${assets}; img-src data: ${assets}; connect-src 'none'; form-action 'none'; base-uri 'none'`
+        }}));
+      }
       if (opening && request.headers.has('Origin') && request.headers.get('Origin') !== url.origin)
         return finish(json({ error: 'מקור בקשה לא מורשה' }, 403));
       if (backgroundRead || firstRead) {

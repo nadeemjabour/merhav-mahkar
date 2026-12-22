@@ -29,13 +29,6 @@ header{display:flex;justify-content:space-between;align-items:center;padding:36p
 .visual canvas,.stars{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .visual video,.visual img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:contain}
 .stars{stroke:white;stroke-width:1;opacity:.72}
-.controls{direction:ltr;position:absolute;left:5%;right:5%;bottom:5%;display:flex;align-items:center;gap:12px;color:#fff}
-.controls button{width:40px;height:40px;flex-shrink:0;border:1px solid #ffffff73;background:#26264975;border-radius:50%;backdrop-filter:blur(10px)}
-.controls button:hover{background:#333264}
-.controls svg{width:18px}
-.track{height:3px;background:#ffffff60;flex:1;border-radius:4px;overflow:hidden;margin:0 3px}
-.track div{width:100%;height:100%;transform-origin:left;background:white}
-.time{font-size:14px;font-variant-numeric:tabular-nums;font-weight:500;text-shadow:0 1px 4px #191b4c}
 main{grid-column:2;grid-row:2;align-self:center;justify-self:center;width:min(75%,398px);padding:24px 0;}
 h1{font-size:40px;letter-spacing:-1.2px;margin:0;line-height:1.25;font-weight:800}
 .lead{color:#656b87;font-size:17px;margin:7px 0 30px;line-height:1.5}
@@ -65,8 +58,6 @@ html[dir=rtl] :is(header,main,footer){direction:rtl}
 .visual{background:linear-gradient(120deg,#adb2d4,#bdbedc)}
 .visual canvas{filter:blur(14px);transform:scale(1.12)}
 .visual video,.visual img{max-height:100%;mask-image:linear-gradient(transparent,#000 10%,#000 93%,transparent)}
-.controls .time{background:#25264bc9;border-radius:20px;padding:4px 10px;font-size:13px}
-.controls button{background:#262649a6}
 .preferences{display:flex;align-items:center;gap:12px}
 #theme{height:40px;width:32px}
 [data-theme=dark] .moon,[data-theme=light] .sun{display:none}
@@ -109,9 +100,7 @@ header{padding:12px 22px 14px}
 .word small{font-size:8px;letter-spacing:1.9px}
 .lang{font-size:14px}
 .visual{flex:none;aspect-ratio:16/9;width:100%}
-.stars,.track,.time{display:none}
-.controls{gap:6px;left:14px;bottom:13px;right:auto}
-.controls svg{width:15px}
+.stars{display:none}
 main{padding:27px 25px 20px;width:100%;margin:auto 0}
 h1{font-size:31px}
 .lead{font-size:15px;margin:5px 0 20px}
@@ -126,11 +115,15 @@ footer{padding-bottom:13px;font-size:13px}
 .screen{min-height:100vh;min-height:100svh}
 header{padding-top:max(12px,env(safe-area-inset-top))}
 .visual video,.visual img{mask-image:none}
-.controls button{width:36px;height:36px}
 main{max-width:470px}
 .login-methods{grid-template-columns:1fr 49px}
 footer{padding-bottom:max(14px,env(safe-area-inset-bottom))}
 }
+.film-panel{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;margin:0;background:#302d50;color:white}
+.film-panel .visual{flex:1}
+.film-panel figcaption{padding:.65rem 1rem;text-align:center;line-height:1.4}
+.demo-entry{display:block;text-align:center;padding:12px;border:1px solid var(--purple);border-radius:12px;margin-bottom:18px;color:var(--purple)}
+@media(max-width:760px){.film-panel .visual{flex:none}}
 @media(max-width:380px){
 header{padding-inline:14px}
 .preferences{gap:5px}
@@ -150,62 +143,24 @@ export const atlasVisual = `<div class="visual">
   <svg aria-hidden="true" class="stars" viewBox="0 0 800 800" preserveAspectRatio="none">
 <g stroke-width="1" opacity=".48"><path d="M-40 214Q310 -13 915 100M-60 239Q240 20 830 73M-20 690Q460 815 860 527M-20 661Q414 800 860 552"/></g>
 <g fill="white" stroke="none"><circle cx="162" cy="117" r="4"/><circle cx="720" cy="74" r="3"/><circle cx="499" cy="688" r="3"/><circle cx="305" cy="64" r="1.8"/><circle cx="339" cy="725" r="2"/><circle cx="616" cy="144" r="1.5"/><circle cx="46" cy="304" r="2"/><circle cx="738" cy="298" r="2.7"/><circle cx="225" cy="660" r="1.8"/><path d="m97 475 2.7 10 10 2.7-10 2.7L97 501l-2.7-10.6-10-2.7 10-2.7ZM666 187l2 8 8 2-8 2-2 8-2-8-8-2 8-2Z"/></g></svg>
-  <div class="controls">
-    <button type="button" class="play" aria-controls="atlas-video"></button>
-    <button type="button" class="sound" aria-controls="atlas-video"></button>
-    <div class="track" aria-hidden="true"><div></div></div>
-    <span class="time" aria-hidden="true">0:00 / 0:21</span>
-  </div>
+
 </div>`;
 // Serialized into the login response after form setup. Keep closure dependencies explicit.
-export function startAtlas(translate) {
+export function startAtlas() {
     const video = document.querySelector('#atlas-video');
-    const play = document.querySelector('.controls .play');
-    const sound = document.querySelector('.controls .sound');
-    const track = document.querySelector('.track div');
-    const time = document.querySelector('.time');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const phone = matchMedia('(max-width: 760px)');
     const connection = navigator.connection;
     const limited = connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType || '');
-    let interacted = false;
     // Never let an error in a decorative player block the auth listeners.
     const still = document.querySelector('.visual img');
     let resume = false;
-    const icon = (path) => '<svg aria-hidden="true" viewBox="0 0 24 24">' + path + '</svg>';
-    function update() {
-        play.setAttribute('aria-label', translate(video.paused ? 'playVideo' : 'pauseVideo'));
-        sound.setAttribute('aria-label', translate(video.muted ? 'enableSound' : 'muteSound'));
-        play.innerHTML = icon(video.paused
-            ? '<path fill="currentColor" d="M6 4v16l13-8z"/>'
-            : '<path stroke-width="3.5" d="M8 5v14M16 5v14"/>');
-        sound.innerHTML = icon('<path d="M2 9h4l6-5v16l-6-5H2z"/>' + (video.muted
-            ? '<path d="m16 9 6 6m0-6-6 6"/>'
-            : '<path d="M16 8q4 4 0 8m3-11q6 7 0 14"/>'));
-    }
     function start() {
         if (!video.src)
-            video.src = phone.matches || limited ? '/media/atlas-640.mp4' : '/media/atlas-1152.mp4';
-        video.play().catch(update);
+            video.src = phone.matches ? '/media/atlas-640.mp4' : '/media/atlas-1152.mp4';
+        video.play().catch(() => { });
     }
-    play.addEventListener('click', () => {
-        interacted = true;
-        if (video.paused)
-            start();
-        else
-            video.pause();
-    });
-    sound.addEventListener('click', () => {
-        interacted = true;
-        video.muted = !video.muted;
-        if (!video.muted && video.paused)
-            start();
-    });
-    for (const event of ['play', 'pause', 'volumechange'])
-        video.addEventListener(event, update);
-    document.querySelector('#language').addEventListener('change', update);
     video.addEventListener('error', () => {
-        document.querySelector('.controls').hidden = true;
         video.hidden = true;
         still.hidden = false;
     }, { once: true });
@@ -221,9 +176,6 @@ export function startAtlas(translate) {
         }
         if (phone.matches || !still.hidden)
             return;
-        const t = video.currentTime;
-        track.style.transform = 'scaleX(' + t / video.duration + ')';
-        time.textContent = '0:' + String(Math.floor(t)).padStart(2, '0') + ' / 0:21';
         context?.drawImage(video, 0, 0, video.videoWidth, 2, 0, 0, 80, 40);
         context?.drawImage(video, 0, video.videoHeight - 2, video.videoWidth, 2, 0, 40, 80, 40);
     });
@@ -243,9 +195,8 @@ export function startAtlas(translate) {
             start();
         }
     });
-    update();
     const autoplay = () => {
-        if (!document.hidden && !motion.matches && !limited && !interacted && !document.querySelector('input:focus'))
+        if (!document.hidden && !motion.matches && !limited && !document.querySelector('input:focus'))
             start();
     };
     requestAnimationFrame(() => requestAnimationFrame(() => {

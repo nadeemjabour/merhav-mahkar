@@ -214,3 +214,19 @@ body #app .workspace-page-banner { border-color:var(--aurora-border); border-rad
   body #body .chapter-writing-document #chapter-draft { padding:.78rem; }
   html body.dashboard-view #body .desk-reading-rows button { padding:.7rem; }
 }
+
+body #body .spectral-analysis .spectral-specimen { display:flex;flex-direction:column; }
+body #body .spectral-specimen .prism-scene { flex:1;position:relative;inset:auto; }
+body #body .spectral-specimen .model-footer { display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;padding:.2rem .6rem;background:#302d50;color:white; }
+body #body .model-footer .spectral-readout { position:static;flex:1;margin:0;padding:.3rem;border:0;background:transparent;color:white; }
+body #body .model-footer .spectral-readout::before { content:none; }
+body #body .model-footer .spectral-motion { position:static;margin:0; }
+body #body .variable-jump { display:none; }
+body #body .inner-context { color:var(--aurora-accentDeep);font-weight:600;font-size:.875rem;margin:0 0 .4rem; }
+body #body .map-sentence { color:var(--aurora-ink);line-height:1.6;overflow-wrap:anywhere; }
+@media(max-width:700px) {
+  body #body .spectral-analysis .spectral-studio { display:flex;flex-direction:column; }
+  body #body .spectral-analysis .spectral-specimen { order:-1; }
+  body #body .spectral-analysis:has(form section[data-stage="variables"]:not([hidden])) .variable-jump { display:inline-flex;align-items:center;min-height:44px;color:white;background:transparent;border:0;text-decoration:underline;padding:.3rem; }
+  body #body input[name="outcome"]:focus { outline:3px solid var(--aurora-accent);outline-offset:2px; }
+}
