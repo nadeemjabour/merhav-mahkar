@@ -668,3 +668,21 @@ test('date formatting follows the selected language and Jerusalem time', async t
     assert.equal(correct, true);
   }
 });
+
+for (const width of [390, 1440]) test('calendar layout persists and monthly navigation respects leap days at '+width+'px', async t => {
+  const {page, issues} = await openFixture(t);
+  await page.setViewportSize({width,height:844});
+  await page.evaluate("go('tasks')");
+  await page.locator('[data-agenda-jump-day]').fill('2028-01-31');
+  await page.locator('[data-agenda-layout=month]').click();
+  await page.locator('[data-agenda-step="1"]').click();
+  assert.equal(await page.locator('[data-agenda-day]').count(),29);
+  await page.locator('[data-agenda-day="2028-02-29"]').click();
+  assert.equal(await page.locator('.agenda-panel').getAttribute('data-period'),'day');
+  assert.equal(await page.locator('.agenda-month').evaluate(el => el.scrollWidth <= el.clientWidth),true);
+  await page.reload();
+  await page.locator('[data-agenda-layout=month][aria-pressed=true]').waitFor();
+  await page.locator('[data-agenda-layout=week]').click();
+  assert.equal(await page.locator('[data-agenda-day]').count(),7);
+  assert.deepEqual(issues,[]);
+});

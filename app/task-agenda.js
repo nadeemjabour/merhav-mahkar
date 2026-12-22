@@ -4,7 +4,7 @@ const taskAgenda = (() => {
     const labels = {
         en: {
             label: 'By date', studies: 'My studies', total: 'All studies', general: 'General', taskCount: 'Tasks',
-            open: 'Open', done: 'Completed', all: 'All dates', week: 'Week', undated: 'No due date', choose: 'Choose a date',
+            open: 'Open', done: 'Completed', all: 'All dates', week: 'Week', month: 'Month', previousMonth: 'Previous month', nextMonth: 'Next month', emptyMonth: 'No tasks due this month', undated: 'No due date', choose: 'Choose a date',
             prev: 'Previous week', next: 'Next week', today: 'Today', empty: 'No tasks due on this day',
             emptyWeek: 'No tasks due this week', emptyDates: 'All tasks have due dates',
             emptyStudy: 'No tasks in this study yet', due: 'Due date', jump: 'Jump to a study',
@@ -12,7 +12,7 @@ const taskAgenda = (() => {
         },
         he: {
             label: 'לפי תאריך', studies: 'המחקרים שלי', total: 'כל המחקרים', general: 'כללי', taskCount: 'משימות',
-            open: 'פתוחות', done: 'הושלמו', all: 'כל התאריכים', week: 'שבוע', undated: 'ללא מועד יעד', choose: 'בחירת תאריך',
+            open: 'פתוחות', done: 'הושלמו', all: 'כל התאריכים', week: 'שבוע', month: 'חודש', previousMonth: 'החודש הקודם', nextMonth: 'החודש הבא', emptyMonth: 'אין משימות לחודש הזה', undated: 'ללא מועד יעד', choose: 'בחירת תאריך',
             prev: 'השבוע הקודם', next: 'השבוע הבא', today: 'היום', empty: 'אין משימות ליום הזה',
             emptyWeek: 'אין משימות לשבוע הזה', emptyDates: 'לכל המשימות יש מועד יעד',
             emptyStudy: 'אין עדיין משימות במחקר הזה', due: 'מועד יעד', jump: 'מעבר למחקר',
@@ -20,7 +20,7 @@ const taskAgenda = (() => {
         },
         ar: {
             label: 'حسب التاريخ', studies: 'أبحاثي', total: 'جميع الأبحاث', general: 'عام', taskCount: 'المهام',
-            open: 'مفتوحة', done: 'مكتملة', all: 'كل التواريخ', week: 'أسبوع', undated: 'بلا موعد', choose: 'اختيار تاريخ',
+            open: 'مفتوحة', done: 'مكتملة', all: 'كل التواريخ', week: 'أسبوع', month: 'شهر', previousMonth: 'الشهر السابق', nextMonth: 'الشهر التالي', emptyMonth: 'لا توجد مهام مستحقة هذا الشهر', undated: 'بلا موعد', choose: 'اختيار تاريخ',
             prev: 'الأسبوع السابق', next: 'الأسبوع التالي', today: 'اليوم', empty: 'لا توجد مهام مستحقة في هذا اليوم',
             emptyWeek: 'لا توجد مهام مستحقة هذا الأسبوع', emptyDates: 'لكل المهام موعد نهائي',
             emptyStudy: 'لا توجد مهام في هذا البحث بعد', due: 'الموعد النهائي', jump: 'الانتقال إلى بحث',
@@ -34,6 +34,23 @@ const taskAgenda = (() => {
             return false;
         const time = Date.parse(value + 'T00:00:00Z');
         return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+    }
+    const layoutKey = 'merhav-task-calendar-layout';
+    let layout = 'week';
+    try {
+        if (localStorage.getItem(layoutKey) === 'month')
+            layout = 'month';
+    }
+    catch { }
+    function stepDate(anchor, step) {
+        if (layout === 'week')
+            return dayPlus(anchor, 7 * step);
+        const date = new Date(anchor.slice(0, 7) + '-01T12:00:00Z');
+        date.setUTCMonth(date.getUTCMonth() + step);
+        const last = new Date(date);
+        last.setUTCMonth(last.getUTCMonth() + 1, 0);
+        date.setUTCDate(Math.min(Number(anchor.slice(8)), last.getUTCDate()));
+        return date.toISOString().slice(0, 10);
     }
     function model(tasks, scope, state, now) {
         const study = scope || state.study;
@@ -58,10 +75,11 @@ const taskAgenda = (() => {
                 groups.set(day, []);
             groups.get(day).push(task);
         }
-        const period = state.agendaPeriod ?? (groups.has(anchor) ? 'day' : 'all');
+        const period = state.agendaPeriod ?? (layout === 'month' ? 'month' : groups.has(anchor) ? 'day' : 'all');
         const dates = [...groups.keys()].filter(Boolean).sort();
         const visible = period === 'day' ? [anchor] : period === 'week' ? days
-            : period === 'undated' ? [''] : [...dates, ''];
+            : period === 'month' ? dates.filter(day => day.slice(0, 7) === anchor.slice(0, 7))
+                : period === 'undated' ? [''] : [...dates, ''];
         return { study, anchor, days, period, groups, open, total, done, visible: visible.filter(day => groups.has(day)) };
     }
     const covers = [
@@ -112,34 +130,45 @@ const taskAgenda = (() => {
         const month = new Intl.DateTimeFormat(uiLocale(), { timeZone: 'UTC', month: 'long', year: 'numeric' });
         const weekday = new Intl.DateTimeFormat(uiLocale(), { timeZone: 'UTC', weekday: uiLocale() === 'en' ? 'short' : 'narrow' });
         const arrow = (step) => `<button type="button" class="agenda-arrow" data-agenda-step="${step}"
-      aria-label="${step < 0 ? t.prev : t.next}" ${validDay(dayPlus(anchor, 7 * step)) ? '' : 'disabled'}>${taskIcon('down')}</button>`;
+      aria-label="${layout === 'month' ? (step < 0 ? t.previousMonth : t.nextMonth) : (step < 0 ? t.prev : t.next)}" ${validDay(stepDate(anchor, step)) ? '' : 'disabled'}>${taskIcon('down')}</button>`;
+        const monthly = layout === 'month';
+        const first = new Date(anchor.slice(0, 7) + '-01T12:00:00Z');
+        const last = new Date(first);
+        last.setUTCMonth(last.getUTCMonth() + 1, 0);
+        const cells = monthly ? Array.from({ length: last.getUTCDate() }, (_, i) => dayPlus(first.toISOString().slice(0, 10), i)) : days;
+        const switcher = `<div class="agenda-layout" role="group" aria-label="${t.label}">
+      ${['week', 'month'].map(mode => `<button type="button" data-agenda-layout="${mode}" aria-pressed="${mode === layout}">${t[mode]}</button>`).join('')}
+    </div>`;
         return `<div class="agenda-datebar">
       <div class="agenda-picker">
-        <strong>${month.formatRange(new Date(range[0]), new Date(range[range.length - 1]))}</strong>
+        <strong>${monthly ? month.format(first) : month.formatRange(new Date(range[0]), new Date(range[range.length - 1]))}</strong>
         <label title="${t.choose}">${taskIcon('calendar')}<input type="date" min="0001-01-01" max="9999-12-31" value="${anchor}" aria-label="${t.choose}" data-agenda-jump-day></label>
       </div>
       <div class="agenda-date-actions">
+        ${switcher}
         ${taskMotionToggle()}
         <button type="button" data-agenda-today>${t.today}</button>
       </div>
     </div>
-    <div class="agenda-week" role="group" aria-label="${t.due}">
-      <span class="task-orbit-traces" aria-hidden="true"></span>
-      ${arrow(-1)}
-      ${days.map(day => {
+    ${monthly ? `<div class="agenda-month-nav">${arrow(-1)}${arrow(1)}</div>` : ''}
+    <div class="agenda-week ${monthly ? 'agenda-month' : ''}" role="group" aria-label="${t.due}">
+      ${monthly ? '' : '<span class="task-orbit-traces" aria-hidden="true"></span>'}
+      ${monthly ? Array.from({ length: 7 }, (_, i) => `<span class="agenda-weekday">${weekday.format(new Date(Date.UTC(2023, 0, 1 + i)))}</span>`).join('') +
+            '<span aria-hidden="true"></span>'.repeat(first.getUTCDay()) : arrow(-1)}
+      ${cells.map(day => {
             if (!validDay(day))
                 return '<span></span>';
             const items = groups.get(day) || [];
             const label = full(day) + ' · ' + t.taskCount + ' ' + items.length;
             return `<button type="button" data-agenda-day="${day}" aria-pressed="${period === 'day' && day === anchor}"
           ${day === now ? 'aria-current="date"' : ''} aria-label="${esc(label)}" title="${esc(label)}">
-          ${weekday.format(new Date(day))}<strong>${Number(day.slice(8))}</strong>
+          ${monthly ? '' : weekday.format(new Date(day))}<strong>${Number(day.slice(8))}</strong>
           <span class="agenda-dots" aria-hidden="true">
             ${items.slice(0, 3).map(x => `<i data-tone="${tone(x)}"></i>`).join('')}${items.length > 3 ? '<b>+</b>' : ''}
           </span>
         </button>`;
         }).join('')}
-      ${arrow(1)}
+      ${monthly ? '' : arrow(1)}
     </div>`;
     }
     function tone(task) {
@@ -183,7 +212,7 @@ const taskAgenda = (() => {
             }).join('');
         }
         const empty = !total ? (study ? t.emptyStudy : taskCopy().first) :
-            period === 'week' ? t.emptyWeek : period === 'undated' ? t.emptyDates : t.empty;
+            period === 'month' ? t.emptyMonth : period === 'week' ? t.emptyWeek : period === 'undated' ? t.emptyDates : t.empty;
         return `<div class="agenda-panel" data-period="${period}" ${scope ? 'data-scoped' : ''}>
       ${scope ? '' : studyPicker(papers, data)}
       <div class="agenda-main">
@@ -196,7 +225,7 @@ const taskAgenda = (() => {
         <div class="agenda-meter" aria-hidden="true"><i style="width:${total ? 100 * done / total : 0}%"></i></div>
         ${calendar(data, now, full)}
         <div class="agenda-periods" role="group" aria-label="${t.label}">
-          ${periodButton('week', t.week)}${periodButton('all', t.all)}
+          ${periodButton(layout, t[layout])}${periodButton('all', t.all)}
           ${periodButton('undated', t.undated + ' · ' + (groups.get('')?.length || 0))}
           ${visible.length || state.agendaDeck ? `<button type="button" data-agenda-deck>
             ${state.agendaDeck ? taskIcon('list') + t.regular : taskIcon('stack') + t.spread}
@@ -257,7 +286,16 @@ const taskAgenda = (() => {
             if (!button)
                 return;
             const { agendaStudy, agendaStep, agendaPeriod, agendaDay, agendaToday } = button.dataset;
-            if (button.hasAttribute('data-agenda-deck')) {
+            if (button.dataset.agendaLayout === 'week' || button.dataset.agendaLayout === 'month') {
+                layout = button.dataset.agendaLayout;
+                try {
+                    localStorage.setItem(layoutKey, layout);
+                }
+                catch { }
+                state.agendaPeriod = layout;
+                redraw('[data-agenda-layout="' + layout + '"]');
+            }
+            else if (button.hasAttribute('data-agenda-deck')) {
                 state.agendaDeck = state.agendaDeck ? undefined : 'spread';
                 redraw('[data-agenda-deck]', true);
             }
@@ -275,11 +313,11 @@ const taskAgenda = (() => {
                 redraw(agendaDay ? '[data-agenda-day][aria-pressed=true]' : '[data-agenda-today]');
             }
             else if (agendaStep) {
-                state.agendaDay = dayPlus(state.agendaDay || today(), 7 * Number(agendaStep));
-                state.agendaPeriod = 'week';
+                state.agendaDay = stepDate(state.agendaDay || today(), Number(agendaStep));
+                state.agendaPeriod = layout;
                 redraw('[data-agenda-step="' + agendaStep + '"]');
             }
-            else if (agendaPeriod === 'week' || agendaPeriod === 'all' || agendaPeriod === 'undated') {
+            else if (agendaPeriod === 'month' || agendaPeriod === 'week' || agendaPeriod === 'all' || agendaPeriod === 'undated') {
                 state.agendaPeriod = agendaPeriod;
                 redraw('[data-agenda-period="' + agendaPeriod + '"]');
             }

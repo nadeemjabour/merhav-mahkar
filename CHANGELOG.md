@@ -1,5 +1,9 @@
 # Change history
 
+## Task calendar view preference
+
+The By date task view now offers weekly and monthly calendars. The browser stores the layout preference locally. A synthetic mobile browser check covered leap February, day selection, switching layouts and reload persistence. Local implementation only.
+
 ## P4–P6 · Nadeem Test candidate
 
 Reuse date formatters, defer hidden mobile study details and show the first six dashboard task cards. Direct links now render the requested view on initial load.
