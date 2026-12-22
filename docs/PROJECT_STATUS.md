@@ -1,5 +1,9 @@
 # Project status · Research Workspace
 
+## Primary sign-in and analysis release
+
+Serve the Atlas film on the primary login and opening page. Keep the sample workspace restricted to the Nadeem Test profile. This release uses the merged analysis workspace and the existing primary authorization binding. The rollback deployment is `dpl_6eHRG2yEoyfMxzrc2nmXKnpNLjBs`.
+
 ## Login and four analysis stages · review candidate
 
 Branch `codex/analysis-stages-test` starts at `25d54fd`. The prior Nadeem Test build with the layered model was `dpl_BGw5x8KJ4Rim8jTaih1oKnvtDmEE`. This review adds regression tests and removes obsolete player styles and strings. Git deployment is disabled for the branch. No merge, new deployment, migration or change to research records.

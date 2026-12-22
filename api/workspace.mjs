@@ -89,7 +89,8 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
         const allowEmailLink = allowRecovery && enhanced;
         const page = (options) => new Response(authPage({
             ...options, googleOnly, allowRecovery, allowEmailLink, calendarDesign: enhanced,
-            atlasLogin: testSite && allowEmailLink,
+            atlasLogin: enhanced && allowEmailLink,
+            showDemo: testSite,
         }), {
             headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });

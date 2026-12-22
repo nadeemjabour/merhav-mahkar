@@ -33,9 +33,12 @@ const blocked = async (): Promise<never> => { throw Error('Unexpected access'); 
 
 test('primary login and workspace never enable the test demo', async () => {
   const handle = createHandler({ env, fetcher: blocked });
-  for (const path of ['/auth/login', '/?demo=1']) {
+  for (const path of ['/', '/auth/login', '/?demo=1']) {
     const response = await handle(new Request(site + path));
-    assert.doesNotMatch(await response.text(), /const demoState|class="demo-entry"/);
+    const html = await response.text();
+    assert.match(html, /id="atlas-video"/);
+    assert.match(html, /<figcaption>/);
+    assert.doesNotMatch(html, /const demoState|class="demo-entry"/);
     assert.equal(response.headers.has('set-cookie'), false);
   }
   assert.equal((await handle(new Request(site + '/api/state?demo=1'))).status, 401);

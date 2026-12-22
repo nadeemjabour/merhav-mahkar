@@ -350,7 +350,7 @@ const atlasCopy = {
   }
 };
 
-function atlasScreen(notice: string) {
+function atlasScreen(notice: string, showDemo: boolean) {
   const text = (key: keyof typeof atlasCopy.he) => '<span data-copy="' + key + '">' + atlasCopy.he[key] + '</span>';
   const envelope = '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>';
   const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>';
@@ -372,7 +372,7 @@ function atlasScreen(notice: string) {
 <main>
   <h1>${text('welcome')}</h1>
   <p class="lead">${text('lead')}</p>
-  <a class="demo-entry" href="/?demo=1#analyses">${text('demo')}</a>
+  ${showDemo ? `<a class="demo-entry" href="/?demo=1#analyses">${text('demo')}</a>` : ''}
   <form id="login" method="post" action="/auth/login" class="by-email">
     <label class="field">${localized('email')}
       <span class="box">${envelope}<input name="email" type="email" required autocomplete="username" placeholder="name@example.com"></span>
@@ -403,6 +403,7 @@ function atlasScreen(notice: string) {
 
 export function authPage({
   atlasLogin = false,
+  showDemo = false,
   pending = false,
   email = '',
   confirmed = false,
@@ -440,7 +441,7 @@ export function authPage({
        }
        <div class="social-login${googleOnly ? ' google-only' : ''}">${googleOnly ? '' : '<div class="login-separator">' + localized('or') + '</div>'}<button type="button" class="action google-action" id="google-signin">${googleMark}${localized('google')}</button></div><p class="note">${localized('access')}</p>`;
 
-  const screen = atlas ? atlasScreen(notice) : `<!doctype html>
+  const screen = atlas ? atlasScreen(notice, showDemo) : `<!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.he.title}</title>
 <script>${initialize}</script><style>${authStyle}${showLoginBackground ? loginBackgroundStyle : ''}
 .login-methods { display:flex; gap:.28rem; background:color-mix(in srgb,var(--ink) 7%,transparent); border:1px solid var(--edge); padding:.25rem; border-radius:2rem; margin-bottom:1.1rem; }
