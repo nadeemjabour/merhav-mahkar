@@ -126,7 +126,8 @@ export function createHandler({
     const page = (options?: Parameters<typeof authPage>[0]) =>
       new Response(authPage({
         ...options, googleOnly, allowRecovery, allowEmailLink, calendarDesign: enhanced,
-        atlasLogin: testSite && allowEmailLink,
+        atlasLogin: enhanced && allowEmailLink,
+        showDemo: testSite,
       }), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });

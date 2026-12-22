@@ -36,7 +36,7 @@ async function primaryPreflight(env: NodeJS.ProcessEnv) {
   for (const path of ['/', '/auth/login']) {
     const result = await handle(new Request(site + path));
     const html = await result.text();
-    assert.ok(result.status === 200 && html.includes('--primary:#5753ab') && html.includes('class="login-methods"'));
+    assert.ok(result.status === 200 && html.includes('id="atlas-video"') && !html.includes('class="demo-entry"') && html.includes('class="login-methods"'));
   }
   for (const path of ['/api/state', '/api/state-version']) {
     assert.equal((await handle(new Request(site + path))).status, 401);
