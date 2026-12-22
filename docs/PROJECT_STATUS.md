@@ -1,5 +1,9 @@
 # Project status · Research Workspace
 
+## Task calendar view preference
+
+The By date task view now offers weekly and monthly calendars. The browser stores the layout preference locally. A synthetic mobile browser check covered leap February, day selection, switching layouts and reload persistence. Local implementation only.
+
 ## P4–P6 · Implemented in the local Nadeem Test profile
 
 On synthetic fixtures, P4 constructed one Jerusalem calendar formatter and matched Hebrew, Arabic and English date boundaries. P5 showed six of 78 open tasks initially, expanded all 78 and opened the selected phone study. P6 opened Tasks and Sources directly and recovered an unknown initial link to the dashboard. Nadeem Test now serves deployment `dpl_8mnSXCLFMgN2mZtDmunHMsM6pVHz`. The public login, anonymous access checks and MCP discovery passed. Five hosted static assets matched the candidate byte for byte. Browser tests using those files and synthetic state passed for date formatting, progressive rendering and direct navigation. The previous ready deployment is `dpl_5XA9UZJpPSBwrPxsN3chUdrfpfsE`.

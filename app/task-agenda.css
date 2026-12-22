@@ -318,3 +318,15 @@ html[data-theme=dark] .agenda-card { background:color-mix(in srgb,var(--indicato
   #body .agenda-library button[data-agenda-study] { transition:none }
   #body .task-workspace .task-motion-toggle { display:none }
 }
+
+.agenda-datebar, .agenda-date-actions { flex-wrap:wrap }
+.agenda-layout, .agenda-month-nav { display:flex; align-items:center; gap:.25rem }
+#body .agenda-layout button, #body .agenda-month-nav button {
+  color:var(--ink); background:var(--subtle); border:1px solid var(--line); border-radius:.65rem; padding:.42rem .7rem
+}
+#body .agenda-layout button[aria-pressed=true] { background:var(--action); color:var(--on-action) }
+.agenda-month-nav { justify-content:space-between; margin-block:.4rem }
+#body .agenda-month { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.18rem; padding:.45rem }
+.agenda-weekday { text-align:center; font-size:.82rem; padding:.2rem }
+#body .agenda-month [data-agenda-day] { grid-row:auto; height:2.8rem; gap:.08rem }
+#body .agenda-month [data-agenda-day] strong { font-size:1rem }

@@ -121,7 +121,7 @@ interface TaskViewState extends TaskFilters {
   filtersOpen?: boolean;
   agendaDay?: string;
   agendaDeck?: 'spread' | 'stack';
-  agendaPeriod?: 'day' | 'week' | 'all' | 'undated';
+  agendaPeriod?: 'day' | 'week' | 'month' | 'all' | 'undated';
 }
 interface Window { paperLayout?: string }
 type ProgressGroup = Record<'tasks' | 'chapters', (WorkspaceChapter | WorkspaceTask)[]>;
