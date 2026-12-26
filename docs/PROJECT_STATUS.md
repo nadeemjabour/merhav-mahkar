@@ -1,5 +1,9 @@
 # Project status · Research Workspace
 
+## Dashboard writing layout · review branch
+
+Based on `c831d0e`. The dashboard stack and the writing preview in `app/dashboard-orbit.css` use a shared one-rem gap. The browser regression in `tests/browser/agenda-design.mts` checks the actual space between rendered sections and writing controls at 320, 390 and 1440 px with synthetic records. Phone-width reminder and outline buttons were at least 44 px tall. Physical device testing is pending.
+
 ## Upcoming task surfaces · review branch
 
 Based on `fe97848`. The dashboard task group uses the existing Aurora theme colors in `app/aurora-system.css`. The regression in `tests/browser/agenda-design.mts` checks the card and panel colors at 390 and 1440 pixels in both themes. Synthetic Chromium checks measured a minimum text contrast of 6.33:1 across the tested heading, task title, metadata, overdue label, urgent label and priority tag. Physical phone review is pending.

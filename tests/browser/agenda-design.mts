@@ -143,6 +143,30 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false, 
   return {page, issues, titles, readings, data, origin};
 }
 
+test('dashboard reminders and writing controls keep separate touch targets', async t => {
+  const {page} = await openFixture(t, false, true);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({width, height:900});
+    const sections = await page.locator('.workspace-top > section').evaluateAll(nodes =>
+      nodes.map(node => node.getBoundingClientRect()).sort((a,b) => a.top - b.top)
+        .map(({top,bottom}) => ({top,bottom})));
+    for (let i = 1; i < sections.length; i++) assert.ok(sections[i].top - sections[i-1].bottom >= 15);
+    const picker = await page.locator('.writing-picker').boundingBox();
+    const draft = await page.locator('.writing-preview').boundingBox();
+    const edit = await page.locator('.writing-open').boundingBox();
+    assert.ok(picker && draft && edit);
+    assert.ok(draft.y - picker.y - picker.height >= 15);
+    assert.ok(edit.y - draft.y - draft.height >= 15);
+    if (width < 540) {
+      const controls = page.locator('.reminder-controls button, .writing-outline li button');
+      assert.ok(await controls.evaluateAll(nodes => nodes.every(n => {
+        const r = n.getBoundingClientRect();
+        return r.height >= 44 && r.left >= 0 && r.right <= innerWidth;
+      })));
+    }
+  }
+});
+
 test('upcoming task cards have a distinct surface in both themes', async t => {
   const {page} = await openFixture(t);
   for (const width of [390, 1440]) {

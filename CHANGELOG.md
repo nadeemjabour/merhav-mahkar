@@ -1,5 +1,9 @@
 # Change history
 
+## Dashboard reminder and writing spacing
+
+The dashboard now separates successive panels and the stages of continuing a chapter. On narrow screens the reminder action has its own row and each chapter in the outline has a full-width touch target.
+
 ## Upcoming dashboard tasks
 
 A blue-lavender panel separates light task cards on the dashboard. Dark mode places the cards on a deeper navy surface. Urgent tasks keep their distinct label and fill.
