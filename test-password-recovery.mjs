@@ -2,7 +2,7 @@
 import { randomUUID, createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHandler } from './api/workspace.mjs';
+import { createHandler } from './routes/workspace.mjs';
 const origin = 'https://research.example';
 const provider = 'https://auth.example';
 const email = 'tester+recovery@example.invalid';

@@ -49,7 +49,7 @@ const {
 // A partially configured private folder must never fall through to offline access.
 const authenticationConfigured = Boolean(process.env.SUPABASE_URL || process.env.SUPABASE_PUBLISHABLE_KEY ||
   process.env.RESEARCH_LOCAL_USER_ID);
-const authHandler = import('../api/workspace.mjs').then(({ createHandler }) =>
+const authHandler = import('../routes/workspace.mjs').then(({ createHandler }) =>
   createHandler({ authorizeOnly: true, discoverWorkspace: true }),
 );
 const { docx, JSZip }: typeof import('./document-libraries.cjs') = require('./document-libraries.cjs');

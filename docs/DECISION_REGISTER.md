@@ -348,3 +348,7 @@ Use the test startup profile and synthetic studies. P4 must reuse Jerusalem date
 Keep the code-free entry separate from authentication. Only the Nadeem Test profile can serve the exact demo query on its opening page. Give the browser an opaque sandbox, transient state and a sample study. Deny network connections and form submissions in that document. Never create a guest identity, issue a session or change workspace authorization.
 
 The quantitative model shows one plate for each stage up to the current selection. Only the active plate carries the core. Moving back removes later plates. The caption stays below the model, and the three planning steps do not change the main stage. Preserve the same information with reduced motion.
+
+## Production assistant connections · decision before implementation
+
+Deploy compiled routes only. Keep source and emitted checks, the independent primary owner binding, and an explicit opt-in to audited private assignments. No fallback to a shared site. Keep preference, selected project and verification separate from research. Only the OAuth client can initiate its grant. A redirect, a stored preference and consent alone do not prove a working connection. Require current membership, consent, session and a verified MCP interaction. Test in disposable storage. Hold promotion for review of primary schema, assignment, client flows and rollback. No test environment changes.

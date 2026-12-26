@@ -192,10 +192,11 @@ const platform = [
   'server/email-link.mts',
   'server/mcp-consent.mts',
   'server/supabase-bucket.mts',
+  'server/assistant-connections.mts',
   'server/mcp-database.mts',
-  'api/mcp-resource.mts',
-  'api/mcp.mts',
-  'api/workspace.mts',
+  'routes/mcp-resource.mts',
+  'routes/mcp.mts',
+  'routes/workspace.mts',
   'build.cts',
   'build-vercel.cts',
   'tests/helpers/isolation.cts',
@@ -234,7 +235,7 @@ function compile(write = false) {
         throw Error('Missing compiler registration for app/' + file);
       }
     }
-    for (const directory of ['.', 'server', 'api', 'tests', 'tests/helpers', 'scripts']) {
+    for (const directory of ['.', 'server', 'routes', 'tests', 'tests/helpers', 'scripts']) {
       for (const entry of fs.readdirSync(path.join(root, directory))) {
         const file = path.posix.join(directory, entry);
         if (/\.[cm]ts$/.test(file) && !sources.has(file)) {

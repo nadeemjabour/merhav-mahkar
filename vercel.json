@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/production-assistant-connections": false,
       "codex/primary-analysis-film": false,
       "codex/analysis-stages-test": false,
       "codex/calendar-week-month": false,

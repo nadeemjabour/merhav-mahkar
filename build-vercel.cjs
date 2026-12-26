@@ -2,6 +2,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const fs = require('node:fs');
+// Vercel treats sibling .mts and .mjs modules as competing functions.
+const routes = fs.readdirSync('api').sort();
+if (routes.join(',') !== 'mcp-resource.mjs,mcp.mjs,workspace.mjs')
+    throw Error('Expected exactly three compiled Vercel API routes.');
 const hosted = require('./build.cjs');
 const { createHash } = require('node:crypto');
 fs.copyFileSync('dist/server/index.js', 'dist/server/workspace.mjs');

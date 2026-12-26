@@ -329,7 +329,7 @@ test('server failures, recovery and a retry use the active language without chan
   const app = path.resolve(__dirname, '../app');
   const files = [
     ...fs.readdirSync(app).filter((name: string) => name.endsWith('.cts') && !name.startsWith('test')),
-    '../worker.mts', '../api/workspace.mts', '../server/supabase-bucket.mts',
+    '../worker.mts', '../routes/workspace.mts', '../server/supabase-bucket.mts',
   ];
   const labels = new Set<string>();
   for (const file of files) {

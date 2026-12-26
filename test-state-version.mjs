@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createHandler } from './api/workspace.mjs';
-import { createVercelMcpHandler } from './api/mcp.mjs';
+import { createHandler } from './routes/workspace.mjs';
+import { createVercelMcpHandler } from './routes/mcp.mjs';
 // Test origin checks use the real test host names. Both transports and the database are in memory.
 const app = 'https://merhav-mahkar-nadeem-test.vercel.app';
 const provider = 'https://yfbtzjdpnmsiazrvdsqx.supabase.co';
@@ -440,6 +440,7 @@ test('ChatGPT and Claude saves invalidate only their own workspace and replays l
     let writes = 0;
     const resource = app + '/mcp', issuer = provider + '/auth/v1';
     const database = {
+        connection: async () => { throw Error('Unexpected connection call'); },
         resolveWorkspace: async (site, id) => site === env.RESEARCH_WORKSPACE_ID && id === alice.id ? [assignment(alice)] : [],
         readState: async (workspace, id) => workspace === alice.workspace && id === alice.id
             ? { etag: alice.etag, state: structuredClone(alice.state) }

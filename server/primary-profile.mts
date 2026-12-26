@@ -16,10 +16,17 @@ export function primaryTarget(env: NodeJS.ProcessEnv) {
 }
 
 export function isPrimary(env: NodeJS.ProcessEnv, origin: string) {
-  return origin === primaryOrigin && env.APP_URL === primaryOrigin && env.SUPABASE_URL === provider &&
+  return (!env.RW_PRIMARY_ACCESS || ['bound','private-assignments'].includes(env.RW_PRIMARY_ACCESS)) &&
+    origin === primaryOrigin && env.APP_URL === primaryOrigin && env.SUPABASE_URL === provider &&
     (!env.VERCEL_PROJECT_ID || env.VERCEL_PROJECT_ID === project) &&
     (!env.VERCEL_ENV || env.VERCEL_ENV === 'production') &&
     digest(env.RESEARCH_WORKSPACE_ID || '') === workspaceDigest;
+}
+
+// Enable only on a verified private-assignment database. Never fall back to the
+// compatibility owner when a private assignment is missing or ambiguous.
+export function privateAssignments(env: NodeJS.ProcessEnv) {
+  return isPrimary(env, primaryOrigin) && env.RW_PRIMARY_ACCESS === 'private-assignments';
 }
 
 export function assigned(env: NodeJS.ProcessEnv, site: string, user: string) {

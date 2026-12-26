@@ -376,9 +376,147 @@ function requestsChatWriting(question: string) {
     && /משימ|מטלה|task|مهم|مهام/u.test(start);
 }
 
+type AssistantProvider = 'ChatGPT'|'Claude';
+interface AssistantStatus {
+  provider: AssistantProvider;
+  state: 'connect'|'connecting'|'connected'|'reconnect'|'failed';
+  preferred?: boolean;
+  granted?: boolean;
+  verifiedAt?: string;
+  expiresAt?: string;
+  review?: {id:string;changes:object};
+}
+const assistantDestinations = {
+  ChatGPT: {setup:'https://chatgpt.com/plugins',chat:'https://chatgpt.com/'},
+  Claude: {setup:'https://claude.ai/customize/connectors',chat:'https://claude.ai/new'}
+};
+
+function assistantPanel(root: HTMLElement, project: string) {
+  const modal = root.closest('dialog')!;
+  const copy = (he:string,en:string,ar:string) =>
+    document.documentElement.lang === 'ar' ? ar : document.documentElement.lang === 'en' ? en : he;
+  const states = {
+    connect:copy('חיבור','Connect','اتصال'),
+    connecting:copy('ממתין לאימות','Connecting','جارٍ الاتصال'),
+    connected:copy('מחובר','Connected','متصل'),
+    reconnect:copy('חיבור מחדש','Reconnect','إعادة الاتصال'),
+    failed:copy('החיבור נכשל','Connection failed','فشل الاتصال'),
+  };
+  const refresh = copy('בדיקת חיבור','Check connection','فحص الاتصال');
+  const endpoint = location.origin+'/mcp';
+  const providers = Object.keys(assistantDestinations) as AssistantProvider[];
+  let last: AssistantStatus[] = [];
+  let busy = false;
+  const life = new AbortController();
+  const current = () => root.isConnected && modal.open && !life.signal.aborted &&
+    view === 'chat' && project === (chatPaperId || '') && (!project || S.papers.some(p=>p.id===project));
+  root.innerHTML = `<div class="assistant-rows" aria-live="polite"></div>
+    <div class="assistant-check"><button type="button" data-check>${refresh}</button>
+    <span role="status"></span></div>
+    <details><summary>${copy('חיבור ראשון והגדרות','First connection and settings','الاتصال الأول والإعدادات')}</summary>
+    <p>${copy('בדפדפן, בחרו בתוסף Research Workspace ואשרו גישה. אם הוא חסר, מנהל המרחב צריך להוסיף שרת MCP מותאם עם לקוח OAuth רשום.','In a browser, select Research Workspace and authorize access. If missing, the workspace administrator must add this custom MCP server with its registered OAuth client.','في المتصفح، اختاروا Research Workspace واسمحوا بالوصول. إذا لم يظهر، على مسؤول المساحة إضافة خادم MCP باستخدام عميل OAuth المسجّل.')}</p>
+    <code dir="ltr">${esc(endpoint)}</code>
+    <button type="button" data-endpoint>${copy('העתקת כתובת השרת','Copy server URL','نسخ عنوان الخادم')}</button>
+    <p>${copy('לאחר האישור הפעילו את התוסף בשיחה ובקשו להציג את המחקר הפעיל. האימות מתעדכן לאחר בקשת MCP מוצלחת.','After authorization, enable the connector in chat and ask for the active study. A successful MCP request confirms the connection.','بعد التفويض، فعّلوا الموصل في المحادثة واطلبوا عرض البحث النشط. يؤكّد طلب MCP ناجح الاتصال.')}</p>
+    ${providers.map(p=>`<a target="_blank" rel="noopener noreferrer" href="${assistantDestinations[p].setup}">${p} ↗</a>`).join(' · ')}</details>`;
+  const rows = root.querySelector<HTMLElement>('.assistant-rows')!;
+  const notice = root.querySelector<HTMLElement>('[role=status]')!;
+  const render = (items:AssistantStatus[]) => {
+    const focused = document.activeElement instanceof HTMLElement && rows.contains(document.activeElement)
+      ? [document.activeElement.closest<HTMLElement>('[data-provider]')?.dataset.provider,document.activeElement.dataset.operation] : [];
+    rows.innerHTML = items.slice().sort((a,b)=>Number(!!b.preferred)-Number(!!a.preferred)).map(item=>{
+      const p = item.provider;
+      const label = item.state==='connected' ? copy('פתיחה','Open','فتح')
+        : item.state==='connecting' ? copy('המשך','Continue','متابعة')
+        : item.state==='reconnect' ? states.reconnect : states.connect;
+      return `<section class="assistant-card" data-provider="${p}" data-state="${item.state}">
+        <header><b dir="ltr">${p}</b><span class="assistant-state">${states[item.state]}</span></header>
+        ${item.verifiedAt ? `<small>${copy('אימות אחרון','Last verified','آخر تحقق')} · ${esc(new Date(item.verifiedAt).toLocaleString(uiLocale()))}</small>` : ''}
+        <button type="button" class="primary" data-operation="open" ${item.state==='failed'?'disabled':''}>${label} · ${p} ↗</button>
+        <div><button type="button" data-operation="prefer" aria-pressed="${!!item.preferred}">${item.preferred?
+          copy('★ ברירת מחדל','★ Default','★ الافتراضي'):copy('הגדרה כברירת מחדל','Set as default','تعيين كافتراضي')}</button>
+        ${item.granted ? `<button type="button" data-operation="disconnect">${copy('ניתוק','Disconnect','قطع الاتصال')}</button>` : ''}</div>
+        ${item.review ? `<details class="assistant-review"><summary>${copy('שינוי ממתין לאישור','Review pending change','مراجعة التعديل')}</summary>
+          <pre dir="auto">${esc(JSON.stringify(item.review.changes,null,2))}</pre>
+          <p>${copy('האישור תקף לשינוי המוצג בלבד. יש לבקש מהעוזר לנסות שוב.','Approval applies only to this change. Ask the assistant to retry.','الموافقة لهذا التعديل فقط. اطلبوا من المساعد إعادة المحاولة.')}</p>
+          <button type="button" data-operation="approve">${copy('אישור השינוי','Approve change','الموافقة')}</button>
+          <button type="button" data-operation="reject">${copy('דחייה','Reject','رفض')}</button></details>` : ''}
+      </section>`;
+    }).join('');
+    if (focused.length && providers.includes(focused[0] as AssistantProvider))
+      rows.querySelector<HTMLElement>(`[data-provider="${focused[0]}"] [data-operation="${focused[1]}"]`)?.focus({preventScroll:true});
+  };
+  async function update(action = 'status', item?:AssistantStatus) {
+    if (!current() || busy) return;
+    const provider = item?.provider;
+    if (action==='disconnect' && !confirm(copy('לבטל את ההרשאה של','Revoke access for','إلغاء إذن')+' '+provider+'?')) return;
+    const popup = action==='open' ? window.open('about:blank','_blank') : null;
+    if (popup) popup.opener = null;
+    busy = true;
+    root.setAttribute('aria-busy','true');
+    notice.textContent = action==='open' ? states.connecting : '…';
+    try {
+      const response = await fetch('/api/assistant-connections',{method:'POST',headers:{'Content-Type':'application/json'},
+        signal:AbortSignal.timeout(12000),cache:'no-store',body:JSON.stringify({action,provider,
+          project:action==='open' ? project || null : undefined,id:item?.review?.id,confirm:action==='disconnect'})});
+      if (!response.ok) throw Error();
+      const {connections} = await response.json() as {connections:AssistantStatus[]};
+      if (!current()) { popup?.close(); return; }
+      if (connections.length!==2 || !providers.every(p=>connections.some(c=>c.provider===p && Object.hasOwn(states,c.state)))) throw Error();
+      if (JSON.stringify(last)!==JSON.stringify(connections)) render(connections);
+      last = connections;
+      notice.textContent = '';
+      if (action==='open' && provider) {
+        const fresh = connections.find(c=>c.provider===provider)!;
+        if (fresh.state==='failed') throw Error();
+        const destination = assistantDestinations[provider][fresh.state==='connected'?'chat':'setup'];
+        if (popup) popup.location.replace(destination);
+        else {
+          const link = document.createElement('a');
+          link.href = destination; link.rel = 'noopener noreferrer'; link.target = '_blank';
+          link.textContent = provider+' ↗'; notice.append(link);
+        }
+        if (fresh.state!=='connected') root.querySelector('details:not(.assistant-review)')!.setAttribute('open','');
+      }
+    } catch {
+      popup?.close();
+      if (!current()) return;
+      notice.textContent = action==='disconnect'
+        ? copy('לא התקבל אישור ביטול. בדקו גם אצל הספק.','Revocation unconfirmed. Check provider settings.','لم يتم تأكيد الإلغاء. راجعوا إعدادات المزوّد.')
+        : states.failed;
+      last = providers.map(p=>({provider:p,state:'failed'}));
+      render(last);
+    } finally {
+      busy=false; root.removeAttribute('aria-busy');
+    }
+  }
+  const check = () => { if (current() && !document.hidden) void update(); };
+  root.querySelector<HTMLElement>('[data-check]')!.onclick = check;
+  root.querySelector<HTMLElement>('[data-endpoint]')!.onclick = async () => {
+    try {await navigator.clipboard.writeText(endpoint); notice.textContent=copy('הועתק','Copied','تم النسخ');}
+    catch { notice.textContent=endpoint; }
+  };
+  rows.onclick = event => {
+    const b = (event.target as Element).closest<HTMLElement>('[data-operation]');
+    const item = last.find(c=>c.provider===b?.closest<HTMLElement>('[data-provider]')?.dataset.provider);
+    if (b && item) void update(b.dataset.operation,item);
+  };
+  window.addEventListener('focus',check,{signal:life.signal});
+  document.addEventListener('visibilitychange',check,{signal:life.signal});
+  let ticks = 0;
+  const timer = window.setInterval(()=>{
+    if (!current()) return life.abort();
+    if (++ticks%3===0 || last.some(c=>c.state==='connecting' || c.state==='connected' && Date.parse(c.expiresAt || '')<=Date.now())) check();
+  },10000);
+  life.signal.addEventListener('abort',()=>window.clearInterval(timer));
+  modal.addEventListener('close',()=>life.abort(),{once:true});
+  check();
+}
+
 function openChatAssistant(request = '') {
+  const managed = !!document.querySelector('[data-private-workspace][data-assistant-connections]');
   const paper = S.papers.find(item => item.id === chatPaperId);
-  if (!paper) {
+  if (!paper && (!managed || chatPaperId)) {
     toast(uiText('בחרו מחקר כדי להמשיך עם העוזר.'));
     document.getElementById('chat-study')?.focus();
     return;
@@ -387,7 +525,9 @@ function openChatAssistant(request = '') {
   const requestLabels = {readTasks:'הצגת משימות',planTasks:'תכנון ויצירת משימות',summary:'סיכום המחקר',draft:'כתיבת טיוטה'};
   modal.innerHTML = `<section class="chat-assistant-handoff">
     <h2>${esc(uiText('עבודה עם ChatGPT או Claude'))}</h2>
-    <strong dir="auto">${esc(chatPaperLabel(paper))}</strong>
+    <strong dir="auto">${esc(paper ? chatPaperLabel(paper) : uiText('כל המאמרים'))}</strong>
+    ${managed ? '<div class="assistant-connections"></div>' : ''}
+    <div ${paper ? '' : 'hidden'}>
     <p>${esc(uiText('העתיקו את הבקשה והדביקו אותה בשיחה עם מרחב המחקר המחובר. מזהה המחקר יצורף לבקשה.'))}</p>
     <div class="chat-handoff-options">${Object.entries(requestLabels).map(([key,label]) =>
       `<button type="button" data-request="${key}">${esc(uiText(label))}</button>`).join('')}</div>
@@ -397,9 +537,9 @@ function openChatAssistant(request = '') {
     <label class="field" data-manual-copy hidden>${esc(uiText('סמנו והעתיקו את הטקסט לשיחה.'))}
       <textarea readonly dir="auto" rows="5"></textarea></label>
     <div class="chat-handoff-options"><button class="primary" type="button" data-copy-request>${esc(uiText('העתקת הבקשה'))}</button>
-      <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a>
-      <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude ↗</a></div>
-    <p role="status" aria-live="polite" data-copy-status></p>
+      ${managed?'':`<a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a>
+      <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude ↗</a>`}</div>
+    <p role="status" aria-live="polite" data-copy-status></p></div>
     <button type="button" data-close-handoff>${esc(uiText('חזרה לשיחה'))}</button></section>`;
   const input = modal.querySelector<HTMLTextAreaElement>('[data-request-body]')!;
   const copy = modal.querySelector<HTMLButtonElement>('[data-copy-request]')!;
@@ -418,7 +558,7 @@ function openChatAssistant(request = '') {
     };
   });
   copy.onclick = async () => {
-    if (view !== 'chat' || chatPaperId !== paper.id || !S.papers.some(item => item.id === paper.id)) return modal.close();
+    if (!paper || view !== 'chat' || chatPaperId !== paper.id || !S.papers.some(item => item.id === paper.id)) return modal.close();
     const prompt = chatAssistantPrompt(paper, input.value);
     if (!prompt) return;
     try {
@@ -433,6 +573,7 @@ function openChatAssistant(request = '') {
   };
   modal.querySelector<HTMLElement>('[data-close-handoff]')!.onclick = () => modal.close();
   if (!modal.open) modal.showModal();
+  if (managed) assistantPanel(modal.querySelector<HTMLElement>('.assistant-connections')!,paper?.id || '');
 }
 
 function researchChat() {

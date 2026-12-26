@@ -1,5 +1,9 @@
 # Change history
 
+## Primary assistant connections · candidate
+
+Move TypeScript sources to `routes/`, retain three `api/` entry points, verify emitted files in CI and check the primary profile during builds. Add the scoped connection panel, server-side MCP verification, activity, selection, record search and change review. The [SQL proposal and release checklist](docs/production/ASSISTANTS.md) require separate review. No live schema or researcher data change.
+
 ## Nadeem Test · sign-in and sample workspace
 
 The login film shows its caption from the first frame without playback buttons. A dedicated link opens a read-only analysis demo with synthetic data on Nadeem Test. The hosted workspace and its API still require authentication.

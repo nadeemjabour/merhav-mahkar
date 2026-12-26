@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHandler } from './api/workspace.mjs';
+import { createHandler } from './routes/workspace.mjs';
 import { SupabaseBucket } from './server/supabase-bucket.mjs';
 import { authPage } from './server/auth-page.mjs';
 const env = {

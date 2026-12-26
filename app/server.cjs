@@ -19,7 +19,7 @@ const { versionFamily, versionUpload, appendVersion, repairVersionHeads, reassig
 // A partially configured private folder must never fall through to offline access.
 const authenticationConfigured = Boolean(process.env.SUPABASE_URL || process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.RESEARCH_LOCAL_USER_ID);
-const authHandler = import('../api/workspace.mjs').then(({ createHandler }) => createHandler({ authorizeOnly: true, discoverWorkspace: true }));
+const authHandler = import('../routes/workspace.mjs').then(({ createHandler }) => createHandler({ authorizeOnly: true, discoverWorkspace: true }));
 const { docx, JSZip } = require('./document-libraries.cjs');
 const root = path.resolve(process.env.POSTDOC_DATA || path.join(__dirname, 'data')), folder = path.join(root, 'פוסט דוקטורט ומאמרים');
 fs.mkdirSync(folder, { recursive: true });
