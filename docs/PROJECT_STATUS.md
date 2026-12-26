@@ -2,7 +2,7 @@
 
 ## Assistant launch ordering · follow-up to 70bf9db
 
-The panel can drop clicks during background checks. Local Node 24 synthetic handler checks reproduced 16 dropped actions on 70bf9db and passed 16/16 after the change in app/research-chat-ui.ts and .js. The tests/browser/assistant-connections.mts case awaits a working Chromium executable. No hosted client test or rollout. Production remains pending private assignments, schema readiness, recovery verification and authenticated client tests.
+The panel can drop clicks during background checks. Local Node 24 synthetic handler checks reproduced 16 dropped actions on 70bf9db and passed 16/16 after the change in app/research-chat-ui.ts and .js. Linux CI runs tests/browser/assistant-connections.mts with an isolated Playwright install and runner Chrome. This exercises intercepted traffic only. No hosted client test or rollout. Production remains pending private assignments, schema readiness, recovery verification and authenticated client tests.
 
 ## Primary assistant connections · review pending
 

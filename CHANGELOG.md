@@ -2,7 +2,7 @@
 
 ## Assistant panel
 
-Keep provider clicks responsive during background status checks. Ignore stale responses after a newer action.
+Keep provider clicks responsive during background status checks. Ignore stale responses after a newer action. Exercise launches during delayed checks in Linux CI.
 
 ## Primary assistant connections · candidate
 
