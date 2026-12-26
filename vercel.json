@@ -44,7 +44,7 @@
       "codex/atlas-login-test": false
     }
   },
-  "buildCommand": "node build-vercel.cjs",
+  "buildCommand": "node release-primary.cjs",
   "outputDirectory": "public",
   "functions": {
     "api/workspace.mjs": {
