@@ -260,3 +260,19 @@
     }
   }
 }
+
+/* Editors share one sizing rule, including legacy templates with inline minimums. */
+@media screen {
+  html[data-theme] textarea:not([readonly]) {
+    box-sizing: border-box;
+    field-sizing: content;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    block-size: var(--workspace-writing-height, auto) !important;
+    min-block-size: 2.75rem !important;
+    max-block-size: none !important;
+    resize: none !important;
+    align-self: start;
+  }
+}

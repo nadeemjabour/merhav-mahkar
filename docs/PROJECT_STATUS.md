@@ -1,5 +1,9 @@
 # Project status · Research Workspace
 
+## Multiline writing fields · review branch
+
+Based on `c263c36`. The shared screen stylesheet in `app/aurora-system.css` sizes editable textareas to their content. `app/studio-preferences.ts` supplies a measured fallback for browsers without native field sizing. The Chromium regression in `tests/browser/agenda-design.mts` checks prefilling, mixed-language wrapping at 390 and 1440 pixels, multiline insertion, deletion, and the chapter and chat editors against synthetic data. It exercises both native sizing and the fallback. On Linux, `npm run verify` passed 295 tests and the agenda-design Chromium suite passed 15 tests. Physical phone verification is pending.
+
 ## Saved analysis plan study selector
 
 Review branch based on `231d0ef`. In `app/analysis-planner-page.ts`, the study selector uses the existing study-scoped draft navigation during saved-plan editing. The browser regression in `tests/browser/agenda-design.mts` exercises switching away and back, draft isolation and a delayed save in synthetic storage. It covers Chromium at desktop and emulated touch widths.

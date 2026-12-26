@@ -1,5 +1,9 @@
 # Change history
 
+## Writing fields
+
+Multiline editors fit the text when a form opens, lines wrap, or the researcher types, pastes or deletes paragraphs. This includes the analysis question, chapter draft and chat composer on desktop and mobile.
+
 ## Analysis planner study navigation
 
 The active study selector works while editing a saved plan. Returning to a study restores its in-tab plan draft and planning step. The selector pauses during a save.

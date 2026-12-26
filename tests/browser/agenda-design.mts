@@ -143,6 +143,70 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false, 
   return {page, issues, titles, readings, data, origin};
 }
 
+for (const measuredFallback of [false, true]) {
+  test('writing fields fit saved text, wrapped lines, pasted paragraphs and deletions (' +
+    (measuredFallback ? 'fallback' : 'native') + ')', async t => {
+    const {page, issues} = await openFixture(t, false, true);
+    if (measuredFallback) {
+      await page.addInitScript(() => {
+        const supports = CSS.supports.bind(CSS);
+        CSS.supports = (property: string, value?: string) => property === 'field-sizing'
+          ? false : value === undefined ? supports(property) : supports(property, value);
+      });
+      await page.reload();
+      await page.waitForSelector('#body');
+      await page.addStyleTag({content:'textarea { field-sizing: fixed !important; }'});
+    }
+    const phrase = 'מה הקשר בין המשתנים? العلاقة بين المتغيرات (Research question). ';
+    const question = phrase.repeat(12);
+    const field = page.locator('.analysis-planner textarea[name=questionText]');
+    const measure = async () => {
+      await page.waitForFunction(() => {
+        const el = document.querySelector<HTMLTextAreaElement>('.analysis-planner textarea[name=questionText]');
+        return el && el.clientHeight > 0 && el.scrollHeight <= el.clientHeight + 1;
+      });
+      return field.evaluate(el => el.getBoundingClientRect().height);
+    };
+    await page.setViewportSize({width:390, height:844});
+    await page.evaluate(`S.analyses = [{id:'sized-plan',type:'analysis_plan',paperId:'p0',title:'Plan',
+      questionText:${JSON.stringify(question)},outcome:'Outcome',predictor:'Predictor',
+      outcomeScale:'ordinal',predictorScale:'ordinal',statisticsTest:'spearman'}]; openDataAnalysisPlan(S.analyses[0]);`);
+    const mobile = await measure();
+    assert.equal(await field.inputValue(), question);
+    assert.equal(await field.evaluate(el => getComputedStyle(el).resize), 'none');
+    await page.setViewportSize({width:1440, height:900});
+    await page.waitForFunction(height => document.querySelector('textarea[name=questionText]')!.getBoundingClientRect().height < height, mobile);
+    const desktop = await measure();
+    await field.fill('טקסט');
+    const oneLine = await measure();
+    assert.ok(oneLine < desktop);
+    await field.press('End');
+    const paragraphs = ('\n' + phrase).repeat(10);
+    await page.keyboard.insertText(paragraphs);
+    assert.equal(await field.inputValue(), 'טקסט' + paragraphs);
+    assert.ok(await measure() > oneLine * 2);
+    await field.fill('');
+    assert.ok(await measure() <= oneLine + 1);
+    // These two editors previously imposed their own fixed or maximum heights.
+    await page.setViewportSize({width:390, height:844});
+    await page.evaluate(`S.chapters[0].content=${JSON.stringify(paragraphs)};openChapterWriting('p0','c0')`);
+    const chapter = page.locator('#chapter-draft');
+    assert.equal(await chapter.inputValue(), paragraphs);
+    await page.waitForFunction(() => {
+      const el = document.querySelector<HTMLTextAreaElement>('#chapter-draft')!;
+      return el.clientHeight > 0 && el.scrollHeight <= el.clientHeight + 1;
+    });
+    await page.evaluate("go('chat')");
+    const message = page.locator('#research-question');
+    await message.fill(paragraphs);
+    await page.waitForFunction(() => {
+      const el = document.querySelector<HTMLTextAreaElement>('#research-question')!;
+      return el.scrollHeight <= el.clientHeight + 1;
+    });
+    assert.deepEqual(issues, []);
+  });
+}
+
 test('study choices follow the title direction inside the current interface language', async t => {
   const {page, issues} = await openFixture(t);
   for (const width of [360, 1440]) {
