@@ -1,5 +1,9 @@
 # Change history
 
+## Recent files on the dashboard
+
+Each recent file has a full-row link, a format badge and a date underneath its name. Long names wrap on phones, including names that mix languages.
+
 ## Writing fields
 
 Multiline editors fit the text when a form opens, lines wrap, or the researcher types, pastes or deletes paragraphs. This includes the analysis question, chapter draft and chat composer on desktop and mobile.

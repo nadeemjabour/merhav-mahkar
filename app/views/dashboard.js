@@ -101,7 +101,7 @@ function dashboard() {
   <div class="split dashboard-detail">
     <section class="panel dashboard-upcoming"><h3>${uiText("אבני דרך ומשימות קרובות")}</h3>${upcomingTaskCards([...lateTasks, ...near])}</section>
     <div>
-      <section class="panel"><h3>${uiText("קבצים מקומיים אחרונים")}</h3>${workspaceFileList(recentFiles)}</section>
+      <section class="panel"><h3>${uiText("קבצים מקומיים אחרונים")}</h3>${workspaceFileList(recentFiles, 'recent')}</section>
       ${stale.length ? `<section class="panel"><h3>${uiText("מחקרים שמחכים לעדכון")}</h3><ul class="workspace-list">${stale.map(p => `<li><button type="button" class="workspace-back" data-project="${esc(p.id)}" onclick="edit('papers',this.dataset.project)">${esc(p.title)}</button><small>${esc(date(p.updated))}</small></li>`).join('')}</ul></section>` : ''}
     </div>
   </div>`;

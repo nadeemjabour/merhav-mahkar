@@ -276,3 +276,55 @@
     align-self: start;
   }
 }
+
+@media screen {
+  .recent-file-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .recent-file-list > li + li { border-block-start: 1px solid var(--aurora-border); }
+  html[data-theme] main .recent-file-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .8rem;
+    min-block-size: 3.5rem;
+    padding: .55rem .25rem;
+    border-radius: .45rem;
+    color: var(--aurora-ink);
+    text-decoration: none;
+    line-height: 1.4;
+  }
+  .recent-file-row:is(:hover, :focus-visible) { background: var(--aurora-low); }
+  .recent-file-row:focus-visible { outline: 2px solid var(--aurora-focus); outline-offset: 1px; }
+  .recent-file-type {
+    display: grid;
+    place-items: center;
+    min-inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding-inline: .25rem;
+    border-radius: .4rem;
+    background: var(--aurora-tint);
+    color: var(--aurora-accentDeep);
+    font-size: .7rem;
+    font-weight: 750;
+    letter-spacing: .035em;
+  }
+  .recent-file-type:is([data-type="CSV"], [data-type="XLS"], [data-type="XLSX"]) {
+    background: var(--aurora-successSurface);
+    color: var(--aurora-success);
+  }
+  .recent-file-details { display: grid; justify-items: start; min-inline-size: 0; gap: .15rem; }
+  .recent-file-name { overflow-wrap: anywhere; text-align: start; font-weight: 600; }
+  .recent-file-date { font-size: .82rem; font-variant-numeric: tabular-nums; }
+  .recent-file-arrow {
+    inline-size: .52rem;
+    block-size: .52rem;
+    border-block-start: 1.5px solid var(--aurora-muted);
+    border-inline-end: 1.5px solid var(--aurora-muted);
+    transform: rotate(45deg);
+    margin-inline: .25rem;
+  }
+  [dir="rtl"] .recent-file-arrow { transform: rotate(-45deg); }
+}

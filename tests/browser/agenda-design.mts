@@ -143,6 +143,45 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false, 
   return {page, issues, titles, readings, data, origin};
 }
 
+test('recent file rows expose the original download across touch, keyboard and reading directions', async t => {
+  const {page, issues} = await openFixture(t, false, true);
+  const names = ['العلاقة بين القراءة والكتابة في المدرسة (Form Responses) 1.csv',
+    'סקירת מקורות להצעת המחקר.docx', 'Climate_analysis_' + 'x'.repeat(65) + '.xlsx', 'README'];
+  await page.evaluate(`S.files = ${JSON.stringify(names)}.map((name,i) => ({
+    id:'file '+i, name, paperId:'p0', date:'2026-12-09'
+  })); S.files.push({...S.files[0], id:'private', sensitive:true}); renderBody();`);
+  for (const [width, language, theme] of [[360, 'he', 'light'], [390, 'ar', 'dark'], [1440, 'en', 'light']] as const) {
+    await page.setViewportSize({width, height:820});
+    await page.evaluate(([lang, mode]) => {
+      window.MerhavUI.setLanguage(lang);
+      window.MerhavUI.setTheme(mode);
+    }, [language, theme]);
+    const rows = page.locator('.recent-file-row');
+    assert.equal(await rows.count(), names.length);
+    for (const [i, name] of names.entries()) {
+      const link = rows.nth(i);
+      assert.equal(await link.getAttribute('aria-label'), name);
+      assert.equal(await link.getAttribute('href'), '/api/file/file%20' + i);
+      assert.equal(await link.locator('.recent-file-type').innerText(), ['CSV','DOCX','XLSX',''][i]);
+      await link.scrollIntoViewIfNeeded();
+      const fits = await link.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth &&
+          el.scrollWidth <= el.clientWidth + 1 &&
+          el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 3));
+      });
+      assert.ok(fits, 'the entire row is reachable at width ' + width);
+    }
+  }
+  const target = page.locator('.recent-file-row').first();
+  await page.route('**/api/file/file%200', route => route.fulfill({status:204}));
+  const request = page.waitForRequest(req => new URL(req.url()).pathname === '/api/file/file%200');
+  await target.focus();
+  await page.keyboard.press('Enter');
+  assert.equal((await request).method(), 'GET');
+  assert.deepEqual(issues, []);
+});
+
 for (const measuredFallback of [false, true]) {
   test('writing fields fit saved text, wrapped lines, pasted paragraphs and deletions (' +
     (measuredFallback ? 'fallback' : 'native') + ')', async t => {

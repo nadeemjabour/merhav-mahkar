@@ -1,5 +1,9 @@
 # Project status · Research Workspace
 
+## Recent dashboard files · review branch
+
+Based on `ba54fb7`. The dashboard opts into a compact layout in `app/views/files.ts` and `app/aurora-system.css`. The Chromium regression in `tests/browser/agenda-design.mts` covers Hebrew, Arabic and English at 360, 390 and 1440 pixels. It exercises wrapping, touch target geometry, focus and activation of the original file URL using synthetic data. Light and dark themes were exercised. Physical phone verification is pending.
+
 ## Multiline writing fields · review branch
 
 Based on `c263c36`. The shared screen stylesheet in `app/aurora-system.css` sizes editable textareas to their content. `app/studio-preferences.ts` supplies a measured fallback for browsers without native field sizing. The Chromium regression in `tests/browser/agenda-design.mts` checks prefilling, mixed-language wrapping at 390 and 1440 pixels, multiline insertion, deletion, and the chapter and chat editors against synthetic data. It exercises both native sizing and the fallback. On Linux, `npm run verify` passed 295 tests and the agenda-design Chromium suite passed 15 tests. Physical phone verification is pending.
