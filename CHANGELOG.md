@@ -1,5 +1,9 @@
 # Change history
 
+## Upcoming dashboard tasks
+
+A blue-lavender panel separates light task cards on the dashboard. Dark mode places the cards on a deeper navy surface. Urgent tasks keep their distinct label and fill.
+
 ## Recent files on the dashboard
 
 Each recent file has a full-row link, a format badge and a date underneath its name. Long names wrap on phones, including names that mix languages.

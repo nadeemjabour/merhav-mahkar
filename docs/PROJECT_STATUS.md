@@ -1,5 +1,9 @@
 # Project status · Research Workspace
 
+## Upcoming task surfaces · review branch
+
+Based on `fe97848`. The dashboard task group uses the existing Aurora theme colors in `app/aurora-system.css`. The regression in `tests/browser/agenda-design.mts` checks the card and panel colors at 390 and 1440 pixels in both themes. Synthetic Chromium checks measured a minimum text contrast of 6.33:1 across the tested heading, task title, metadata, overdue label, urgent label and priority tag. Physical phone review is pending.
+
 ## Recent dashboard files · review branch
 
 Based on `ba54fb7`. The dashboard opts into a compact layout in `app/views/files.ts` and `app/aurora-system.css`. The Chromium regression in `tests/browser/agenda-design.mts` covers Hebrew, Arabic and English at 360, 390 and 1440 pixels. It exercises wrapping, touch target geometry, focus and activation of the original file URL using synthetic data. Light and dark themes were exercised. Physical phone verification is pending.

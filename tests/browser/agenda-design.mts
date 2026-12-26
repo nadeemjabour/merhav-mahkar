@@ -143,6 +143,20 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false, 
   return {page, issues, titles, readings, data, origin};
 }
 
+test('upcoming task cards have a distinct surface in both themes', async t => {
+  const {page} = await openFixture(t);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({width, height:900});
+    for (const theme of ['light', 'dark'] as const) {
+      await page.evaluate(mode => window.MerhavUI.setTheme(mode), theme);
+      const panel = page.locator('.dashboard-upcoming');
+      const card = panel.locator('.task:not(.urgent-near)').first();
+      const background = (el: Element) => getComputedStyle(el).backgroundColor;
+      assert.notEqual(await panel.evaluate(background), await card.evaluate(background));
+    }
+  }
+});
+
 test('recent file rows expose the original download across touch, keyboard and reading directions', async t => {
   const {page, issues} = await openFixture(t, false, true);
   const names = ['العلاقة بين القراءة والكتابة في المدرسة (Form Responses) 1.csv',

@@ -59,6 +59,17 @@
     border-color:var(--aurora-border); border-radius:var(--aurora-radius-card);
     box-shadow:var(--aurora-shadow);
   }
+  html[data-theme] body.dashboard-view #body .dashboard-detail > .panel.dashboard-upcoming {
+    background: var(--aurora-high);
+  }
+  html[data-theme="dark"] body.dashboard-view #body .dashboard-detail > .panel.dashboard-upcoming {
+    background: var(--aurora-canvas);
+  }
+  html[data-theme] body.dashboard-view .dashboard-upcoming > .task:not(.urgent-near) {
+    background: var(--aurora-surface);
+    border-color: var(--aurora-border);
+  }
+  .dashboard-upcoming .urgent-label { margin-inline-end: .5rem; }
   html[data-theme] body.dashboard-view #body .desk-reading-heading {
     color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-border); box-shadow:none;
   }
