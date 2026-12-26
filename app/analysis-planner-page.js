@@ -291,14 +291,14 @@ function renderAnalysisPlanning() {
         analysisPlanner.baseline = null;
         analysisPlanner.step = 'variables';
     }
-    const { draft, step, baseline } = analysisPlanner;
+    const { draft, step } = analysisPlanner;
     const planOptions = plannerMethodsFor(draft).map(key => [key, uiText(analysisPlanMethods[key])]);
     const savedPlans = renderSavedAnalysisPlans(plans);
     const libraryFirst = plans.length && analysisPlanner.surface === 'library';
     return `<div class="analysis-planner">
     ${libraryFirst ? savedPlans : ''}
     <div class="heading"><label class="dataset"><span>${analysisPlanText('מחקר פעיל')}</span>
-        <select name="paperId" required aria-label="${analysisPlanText('מחקר פעיל')}" ${baseline ? 'disabled' : ''}>
+        <select name="paperId" required aria-label="${analysisPlanText('מחקר פעיל')}">
           ${plannerOptions(S.papers.map(paper => [paper.id, paper.title]), draft.paperId, 'בחרו מאמר')}
         </select></label></div>
     <div class="workspace">
@@ -413,7 +413,7 @@ function bindAnalysisPlanning(root) {
     const setSavePending = (pending) => {
         analysisPlanner.saving = pending;
         form.setAttribute('aria-busy', String(pending));
-        study.disabled = pending || Boolean(analysisPlanner.baseline);
+        study.disabled = pending;
         for (const control of form.querySelectorAll('input,select,textarea,button'))
             control.disabled = pending;
     };
@@ -426,6 +426,9 @@ function bindAnalysisPlanning(root) {
     });
     study.addEventListener('change', () => {
         go('analyses', study.value);
+        // A busy workspace can decline navigation and keep this field mounted.
+        if (study.isConnected)
+            study.value = analysisPlanner.draft.paperId;
         document.querySelector('.analysis-planner select[name="paperId"]')?.focus();
     });
     form.addEventListener('submit', async (event) => {
@@ -471,20 +474,24 @@ function bindAnalysisPlanning(root) {
             analysisPlanner.baseline = { ...record };
             analysisPlanner.draft = { ...record, statisticsTest: record.statisticsTest || 'descriptive' };
             analysisPlanner.selectedPlanId = record.id;
-            if (root.isConnected) {
+            if (root.isConnected)
                 toast(uiText('תוכנית הניתוח נשמרה.'));
-                if (toStatistics)
-                    openStatisticsFromAnalysisPlan(record);
-                else
-                    renderBody();
-            }
         }
         catch (failure) {
             error.textContent = failure.message;
             error.hidden = false;
+            return;
         }
         finally {
             setSavePending(false);
+            if (!root.isConnected && view === 'analyses')
+                renderBody();
+        }
+        if (root.isConnected) {
+            if (toStatistics)
+                openStatisticsFromAnalysisPlan(analysisPlanner.baseline);
+            else
+                renderBody();
         }
     });
     root.addEventListener('click', event => {
@@ -536,5 +543,7 @@ function bindAnalysisPlanning(root) {
             edit('analyses', null, { paperId: planningStudyId() });
         }
     });
+    if (analysisPlanner.saving)
+        setSavePending(true);
     refreshReadout();
 }

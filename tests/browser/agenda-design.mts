@@ -10,7 +10,7 @@ const { chromium }: typeof import('playwright') = createRequire(import.meta.url)
 );
 
 // Run after npm run build. All browser requests and database reads use local fixtures.
-async function openFixture(t: import('node:test').TestContext, withCsv = false) {
+async function openFixture(t: import('node:test').TestContext, withCsv = false, hasTouch = false) {
   const origin = 'https://merhav-mahkar-nadeem-test.vercel.app';
   const env = {
     APP_URL: origin,
@@ -113,6 +113,7 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
   });
   t.after(() => browser.close());
   const page = await browser.newPage({
+    hasTouch,
     serviceWorkers: 'block',
     reducedMotion: 'reduce',
     viewport: { width: 1440, height: 900 },
@@ -169,6 +170,71 @@ test('study choices follow the title direction inside the current interface lang
   }
   assert.deepEqual(issues, []);
 });
+
+for (const width of [390, 1440]) {
+  test('the active study picker navigates while editing a saved plan at width ' + width, async t => {
+    const mobile = width === 390;
+    const {page, issues} = await openFixture(t, false, mobile);
+    await page.setViewportSize({width, height: 844});
+    await page.evaluate(`S.analyses = [0, 1].map(i => ({
+      id: 'plan' + i, type: 'analysis_plan', paperId: 'p' + i, title: 'Plan ' + i,
+      questionText: 'Question ' + i, outcome: 'Outcome', predictor: 'Predictor',
+      outcomeScale: 'ordinal', predictorScale: 'ordinal', statisticsTest: 'spearman'
+    })); openDataAnalysisPlan(S.analyses[0]);`);
+    const before = await page.evaluate('JSON.stringify(S.analyses)');
+    const field = page.locator('.analysis-planner select[name="paperId"]');
+    const title = page.locator('.analysis-planner input[name="title"]');
+    const choose = async (id: string) => {
+      assert.ok(await field.isEnabled());
+      const option = field.locator('option[value="' + id + '"]');
+      if (mobile) {
+        await field.tap();
+        await option.tap();
+      } else {
+        await field.click();
+        await option.click();
+      }
+      assert.equal(await field.inputValue(), id);
+      assert.equal(await page.locator('#workspace-project select').inputValue(), id);
+    };
+    await title.fill('Unsaved first plan');
+    await choose('p1');
+    assert.equal(await page.locator('[data-plan-row="plan0"]').count(), 0);
+    await page.locator('[data-plan-row="plan1"]').click();
+    await page.locator('[data-edit-analysis-plan="plan1"]').click();
+    assert.equal(await title.inputValue(), 'Plan 1');
+    await choose('p0');
+    assert.equal(await title.inputValue(), 'Unsaved first plan');
+    assert.equal(await page.evaluate('analysisPlanner.baseline.id'), 'plan0');
+    assert.equal(await page.evaluate('JSON.stringify(S.analyses)'), before);
+
+    const snapshot = JSON.parse(await page.evaluate<string>('JSON.stringify(S)'));
+    const release = Promise.withResolvers<void>();
+    const endpoint = '**/api/save-record';
+    await page.route(endpoint, async route => {
+      const {data, baseline} = route.request().postDataJSON();
+      assert.equal(data.id, 'plan0');
+      assert.equal(data.paperId, 'p0');
+      assert.equal(baseline.paperId, 'p0');
+      await release.promise;
+      snapshot.analyses[0] = data;
+      await route.fulfill({json: {...snapshot, rev: snapshot.rev + 1}});
+    });
+    const started = page.waitForRequest(endpoint);
+    await page.locator('[data-save-plan]').click();
+    await started;
+    try {
+      assert.ok(await field.isDisabled());
+    } finally {
+      release.resolve();
+    }
+    await page.waitForFunction("!analysisPlanner.saving");
+    assert.ok(await field.isEnabled());
+    assert.equal(await page.evaluate("S.analyses[1].title"), 'Plan 1');
+    await choose('p1');
+    assert.deepEqual(issues, []);
+  });
+}
 
 test('an upward swipe on the mobile file cover scrolls to version history', async t => {
   const {page, issues} = await openFixture(t);

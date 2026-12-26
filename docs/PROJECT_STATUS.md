@@ -1,5 +1,9 @@
 # Project status · Research Workspace
 
+## Saved analysis plan study selector
+
+Review branch based on `231d0ef`. In `app/analysis-planner-page.ts`, the study selector uses the existing study-scoped draft navigation during saved-plan editing. The browser regression in `tests/browser/agenda-design.mts` exercises switching away and back, draft isolation and a delayed save in synthetic storage. It covers Chromium at desktop and emulated touch widths.
+
 ## Workspace reading direction
 
 The interface follows the selected language. Options and free-text inputs take their direction from their content. The existing study dialog aligns each title independently, and customizable study dropdowns wrap long titles. Explicit directions on identifiers and credential fields are preserved. The shared rules and regression tests are in `app/studio-preferences.ts`, `app/aurora-system.css` and `tests/browser/agenda-design.mts`. Checks use synthetic data in Chromium at desktop and phone widths. Physical Android/iOS verification is pending. On Linux, `npm run verify` passed 295 tests. The agenda, email-link and state-version Chromium suites passed 41 tests, including 360 combinations of view, language, theme and width. The Git review branch is `codex/mobile-file-scrolling` with automatic deployment disabled.

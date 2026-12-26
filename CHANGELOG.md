@@ -1,5 +1,9 @@
 # Change history
 
+## Analysis planner study navigation
+
+The active study selector works while editing a saved plan. Returning to a study restores its in-tab plan draft and planning step. The selector pauses during a save.
+
 ## RTL and mixed-language reading
 
 Hebrew and Arabic workspaces align navigation, table labels and study choices from the right. English titles and text fields follow their own reading direction inside those workspaces. Compatible browsers display long research choices in a wrapped menu.
