@@ -1,5 +1,9 @@
 # Change history
 
+## Assistant panel
+
+Keep provider clicks responsive during background status checks. Ignore stale responses after a newer action.
+
 ## Primary assistant connections · candidate
 
 Move TypeScript sources to `routes/`, retain three `api/` entry points, verify emitted files in CI and check the primary profile during builds. Add the scoped connection panel, server-side MCP verification, activity, selection, record search and change review. The [SQL proposal and release checklist](docs/production/ASSISTANTS.md) require separate review. No live schema or researcher data change.

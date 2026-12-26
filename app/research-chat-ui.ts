@@ -406,7 +406,8 @@ function assistantPanel(root: HTMLElement, project: string) {
   const endpoint = location.origin+'/mcp';
   const providers = Object.keys(assistantDestinations) as AssistantProvider[];
   let last: AssistantStatus[] = [];
-  let busy = false;
+  let busy = '';
+  let revision = 0;
   const life = new AbortController();
   const current = () => root.isConnected && modal.open && !life.signal.aborted &&
     view === 'chat' && project === (chatPaperId || '') && (!project || S.papers.some(p=>p.id===project));
@@ -447,12 +448,13 @@ function assistantPanel(root: HTMLElement, project: string) {
       rows.querySelector<HTMLElement>(`[data-provider="${focused[0]}"] [data-operation="${focused[1]}"]`)?.focus({preventScroll:true});
   };
   async function update(action = 'status', item?:AssistantStatus) {
-    if (!current() || busy) return;
+    if (!current() || (busy && (busy !== 'status' || action === 'status'))) return;
     const provider = item?.provider;
     if (action==='disconnect' && !confirm(copy('לבטל את ההרשאה של','Revoke access for','إلغاء إذن')+' '+provider+'?')) return;
     const popup = action==='open' ? window.open('about:blank','_blank') : null;
     if (popup) popup.opener = null;
-    busy = true;
+    const ticket = ++revision;
+    busy = action;
     root.setAttribute('aria-busy','true');
     notice.textContent = action==='open' ? states.connecting : '…';
     try {
@@ -461,7 +463,7 @@ function assistantPanel(root: HTMLElement, project: string) {
           project:action==='open' ? project || null : undefined,id:item?.review?.id,confirm:action==='disconnect'})});
       if (!response.ok) throw Error();
       const {connections} = await response.json() as {connections:AssistantStatus[]};
-      if (!current()) { popup?.close(); return; }
+      if (ticket !== revision || !current()) { popup?.close(); return; }
       if (connections.length!==2 || !providers.every(p=>connections.some(c=>c.provider===p && Object.hasOwn(states,c.state)))) throw Error();
       if (JSON.stringify(last)!==JSON.stringify(connections)) render(connections);
       last = connections;
@@ -480,14 +482,17 @@ function assistantPanel(root: HTMLElement, project: string) {
       }
     } catch {
       popup?.close();
-      if (!current()) return;
+      if (ticket !== revision || !current()) return;
       notice.textContent = action==='disconnect'
         ? copy('לא התקבל אישור ביטול. בדקו גם אצל הספק.','Revocation unconfirmed. Check provider settings.','لم يتم تأكيد الإلغاء. راجعوا إعدادات المزوّد.')
         : states.failed;
       last = providers.map(p=>({provider:p,state:'failed'}));
       render(last);
     } finally {
-      busy=false; root.removeAttribute('aria-busy');
+      if (ticket === revision) {
+        busy = '';
+        root.removeAttribute('aria-busy');
+      }
     }
   }
   const check = () => { if (current() && !document.hidden) void update(); };

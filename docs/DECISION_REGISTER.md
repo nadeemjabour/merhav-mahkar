@@ -1,5 +1,9 @@
 # Decision register — v1.2
 
+### Assistant panel refresh ordering
+
+A background status refresh must allow an immediate user gesture to open the selected provider. Keep writes serialized and ignore superseded reads, including late errors. Verify both providers with delayed status responses before release.
+
 [RT0](RT0.md) preserves [the additional callback](#adr-039) and [email sign-in](#adr-040) under the [local consolidation decision](#adr-041). [RT1](RT1.md) adds the [read-only version check](#adr-042). [RT2](RT2.md) schedules [background checks](#adr-043) for the designated test site. [RT3](RT3.md) uses those checks for [idle view updates](#adr-044).
 
 M00–M04 integrated in `9bdcc8a`. M04.1 was integrated through PRs #28 and #29. The [M04.2 follow-up](milestones/M04.2/README.md#follow-up-results) awaits review. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).

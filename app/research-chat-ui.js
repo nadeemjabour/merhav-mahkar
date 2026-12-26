@@ -381,7 +381,8 @@ function assistantPanel(root, project) {
     const endpoint = location.origin + '/mcp';
     const providers = Object.keys(assistantDestinations);
     let last = [];
-    let busy = false;
+    let busy = '';
+    let revision = 0;
     const life = new AbortController();
     const current = () => root.isConnected && modal.open && !life.signal.aborted &&
         view === 'chat' && project === (chatPaperId || '') && (!project || S.papers.some(p => p.id === project));
@@ -422,7 +423,7 @@ function assistantPanel(root, project) {
             rows.querySelector(`[data-provider="${focused[0]}"] [data-operation="${focused[1]}"]`)?.focus({ preventScroll: true });
     };
     async function update(action = 'status', item) {
-        if (!current() || busy)
+        if (!current() || (busy && (busy !== 'status' || action === 'status')))
             return;
         const provider = item?.provider;
         if (action === 'disconnect' && !confirm(copy('לבטל את ההרשאה של', 'Revoke access for', 'إلغاء إذن') + ' ' + provider + '?'))
@@ -430,7 +431,8 @@ function assistantPanel(root, project) {
         const popup = action === 'open' ? window.open('about:blank', '_blank') : null;
         if (popup)
             popup.opener = null;
-        busy = true;
+        const ticket = ++revision;
+        busy = action;
         root.setAttribute('aria-busy', 'true');
         notice.textContent = action === 'open' ? states.connecting : '…';
         try {
@@ -440,7 +442,7 @@ function assistantPanel(root, project) {
             if (!response.ok)
                 throw Error();
             const { connections } = await response.json();
-            if (!current()) {
+            if (ticket !== revision || !current()) {
                 popup?.close();
                 return;
             }
@@ -471,7 +473,7 @@ function assistantPanel(root, project) {
         }
         catch {
             popup?.close();
-            if (!current())
+            if (ticket !== revision || !current())
                 return;
             notice.textContent = action === 'disconnect'
                 ? copy('לא התקבל אישור ביטול. בדקו גם אצל הספק.', 'Revocation unconfirmed. Check provider settings.', 'لم يتم تأكيد الإلغاء. راجعوا إعدادات المزوّد.')
@@ -480,8 +482,10 @@ function assistantPanel(root, project) {
             render(last);
         }
         finally {
-            busy = false;
-            root.removeAttribute('aria-busy');
+            if (ticket === revision) {
+                busy = '';
+                root.removeAttribute('aria-busy');
+            }
         }
     }
     const check = () => { if (current() && !document.hidden)

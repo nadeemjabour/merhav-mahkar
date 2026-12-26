@@ -103,7 +103,26 @@ test('assistant panel '+language+' at '+width+'px, isolated provider navigation 
     };
     await click(setup);await state('connecting');
     states.set(id,'connected');await check();await state('connected');
-    await click(chat);
+    // Hold a background read open while the researcher clicks the provider.
+    const path='**/api/assistant-connections';
+    let release!:()=>void, started!:()=>void;
+    const pending=new Promise<void>(resolve=>{release=resolve;});
+    const intercepted=new Promise<void>(resolve=>{started=resolve;});
+    await page.route(path,async route=>{
+      if(route.request().postDataJSON().action!=='status')return route.fallback();
+      started();
+      await pending;
+      return route.fulfill({status:503,body:''});
+    });
+    await panel.locator('[data-check]').click();
+    try {
+      await Promise.race([intercepted,page.waitForTimeout(3000).then(()=>{throw Error('missing status request');})]);
+      await click(chat);
+    } finally {
+      release();
+      await page.unrouteAll({behavior:'wait'});
+    }
+    await state('connected');
     await card.locator('[data-operation=prefer]').click();
     await card.locator('[aria-pressed=true]').waitFor();
     assert.equal(preferred,id);
