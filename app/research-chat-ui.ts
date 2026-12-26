@@ -24,6 +24,7 @@ const chatAssistantRequests = {
 };
 
 Object.assign(window.MerhavMessages ||= {}, {
+  'בפתיחת ChatGPT מזהה המחקר ייכלל בקישור. אם תופיע טיוטה, לחצו על שליחה. לבקשה מותאמת או אם השיחה ריקה, העתיקו את הבקשה והדביקו אותה בשיחה.': ['The ChatGPT link includes the study ID. Send the prompt if it appears as a draft. For a custom request or a blank chat, copy and paste the request.', 'يتضمن رابط ChatGPT معرّف البحث. إذا ظهرت مسودة، اضغط على إرسال. للطلبات الخاصة أو إذا كانت المحادثة فارغة، انسخ الطلب والصقه.'],
   'עבודה עם ChatGPT או Claude': ['Work with ChatGPT or Claude', 'العمل مع ChatGPT أو Claude'],
   'שיחה על המחקר': ['Chat about this study', 'محادثة عن هذا البحث'],
   'בחרו מחקר כדי להמשיך עם העוזר.': ['Choose a study to continue with the assistant.', 'اختر بحثًا للمتابعة مع المساعد.'],
@@ -385,10 +386,12 @@ function openChatAssistant(request = '') {
   }
   const modal = document.getElementById('modal') as HTMLDialogElement;
   const requestLabels = {readTasks:'הצגת משימות',planTasks:'תכנון ויצירת משימות',summary:'סיכום המחקר',draft:'כתיבת טיוטה'};
+  const primaryChat = ['merhav-mahkar-wine.vercel.app', 'merhav-mahkar-nadeem-725f.vercel.app'].includes(location.hostname) && /^[a-zA-Z0-9_-]{1,128}$/.test(paper.id);
+  const handoffHint = primaryChat ? 'בפתיחת ChatGPT מזהה המחקר ייכלל בקישור. אם תופיע טיוטה, לחצו על שליחה. לבקשה מותאמת או אם השיחה ריקה, העתיקו את הבקשה והדביקו אותה בשיחה.' : 'העתיקו את הבקשה והדביקו אותה בשיחה עם מרחב המחקר המחובר. מזהה המחקר יצורף לבקשה.';
   modal.innerHTML = `<section class="chat-assistant-handoff">
     <h2>${esc(uiText('עבודה עם ChatGPT או Claude'))}</h2>
     <strong dir="auto">${esc(chatPaperLabel(paper))}</strong>
-    <p>${esc(uiText('העתיקו את הבקשה והדביקו אותה בשיחה עם מרחב המחקר המחובר. מזהה המחקר יצורף לבקשה.'))}</p>
+    <p>${esc(uiText(handoffHint))}</p>
     <div class="chat-handoff-options">${Object.entries(requestLabels).map(([key,label]) =>
       `<button type="button" data-request="${key}">${esc(uiText(label))}</button>`).join('')}</div>
     <label class="field">${esc(uiText('הבקשה לעוזר'))}
@@ -397,7 +400,7 @@ function openChatAssistant(request = '') {
     <label class="field" data-manual-copy hidden>${esc(uiText('סמנו והעתיקו את הטקסט לשיחה.'))}
       <textarea readonly dir="auto" rows="5"></textarea></label>
     <div class="chat-handoff-options"><button class="primary" type="button" data-copy-request>${esc(uiText('העתקת הבקשה'))}</button>
-      <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a>
+      ${primaryChat ? '<button type="button" data-open-primary-gpt>ChatGPT ↗</button>' : '<a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a>'}
       <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude ↗</a></div>
     <p role="status" aria-live="polite" data-copy-status></p>
     <button type="button" data-close-handoff>${esc(uiText('חזרה לשיחה'))}</button></section>`;
@@ -405,6 +408,18 @@ function openChatAssistant(request = '') {
   const copy = modal.querySelector<HTMLButtonElement>('[data-copy-request]')!;
   const status = modal.querySelector<HTMLElement>('[data-copy-status]')!;
   const manual = modal.querySelector<HTMLElement>('[data-manual-copy]')!;
+  if (primaryChat) {
+    const launch = modal.querySelector<HTMLButtonElement>('[data-open-primary-gpt]')!;
+    launch.onclick = () => {
+      if (view !== 'chat' || chatPaperId !== paper.id || !S.papers.some(item => item.id === paper.id))
+        return modal.close();
+      const url = new URL('https://chatgpt.com/');
+      const action = input.value.trim() === uiText(chatAssistantRequests.readTasks) ? 'list_research_tasks (open tasks)' : 'get_research_context (overview)';
+      const language = document.documentElement.lang === 'ar' ? 'Arabic' : document.documentElement.lang === 'en' ? 'English' : 'Hebrew';
+      url.searchParams.set('q', `@Research Workspace Use only the primary Research Workspace MCP (merhav-mahkar-wine.vercel.app), never Test. Run ${action} for research_project_id="${paper.id}" only. Read only. If unavailable, stop. Summarize in ${language}.`);
+      window.open(url.href, '_blank', 'noopener,noreferrer');
+    };
+  }
   input.oninput = () => {
     copy.disabled = !input.value.trim();
     status.textContent = '';
