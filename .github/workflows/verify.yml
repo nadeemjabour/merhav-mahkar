@@ -24,3 +24,10 @@ jobs:
         run: |
           export PATH="$(pg_config --bindir):$PATH"
           node scripts/check-private-workspaces.cjs
+      - name: Exercise both assistant buttons with isolated browser traffic
+        if: runner.os == 'Linux'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/assistant-browser" --ignore-scripts --no-audit --no-fund --no-save playwright@1.62.1
+          export PLAYWRIGHT_TEST_MODULE="$RUNNER_TEMP/assistant-browser/node_modules/playwright"
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)"
+          node --experimental-strip-types --test tests/browser/assistant-connections.mts

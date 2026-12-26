@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createHandler } from '../../api/workspace.mjs';
+import { createHandler } from '../../routes/workspace.mjs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { checkTabContrast } from './tab-contrast.mts';

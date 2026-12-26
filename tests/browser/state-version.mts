@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
-import { createHandler } from '../../api/workspace.mjs';
+import { createHandler } from '../../routes/workspace.mjs';
 import { startupAsset } from './startup-assets.mts';
 
 const { chromium }: typeof import('playwright') = createRequire(import.meta.url)(

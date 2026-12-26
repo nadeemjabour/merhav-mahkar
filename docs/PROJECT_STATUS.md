@@ -1,5 +1,13 @@
 # Project status · Research Workspace
 
+## Assistant launch ordering · follow-up to 70bf9db
+
+The panel can drop clicks during background checks. Local Node 24 synthetic handler checks reproduced 16 dropped actions on 70bf9db and passed 16/16 after the change in app/research-chat-ui.ts and .js. Linux CI runs tests/browser/assistant-connections.mts with an isolated Playwright install and runner Chrome. This exercises intercepted traffic only. No hosted client test or rollout. Production remains pending private assignments, schema readiness, recovery verification and authenticated client tests.
+
+## Primary assistant connections · review pending
+
+Branch `codex/production-assistant-connections` starts at `e61ff19`. On Linux with Node 24.22.3, compile, build, typecheck, syntax, targeted ESLint and npm audit passed. The full suite passed 295 tests including the 127-test Vercel subset. Four Chromium runs covered HE/AR/EN and 360–1440px with locally intercepted traffic. A disposable PostgreSQL 17 cluster exercised the production handlers with two synthetic identities, simulated Auth, version conflicts, approval, isolation, rate limits and revocation. See [capability map and gates](production/ASSISTANTS.md). The live primary profile remains owner-bound. A live read-only ChatGPT check returned zero results for a synthetic ID. Claude authentication, both new live buttons, the production schema and account verification remain open. Do not promote on simulated results alone.
+
 ## Primary sign-in and analysis release
 
 Serve the Atlas film on the primary login and opening page. Keep the sample workspace restricted to the Nadeem Test profile. This release uses the merged analysis workspace and the existing primary authorization binding. The rollback deployment is `dpl_6eHRG2yEoyfMxzrc2nmXKnpNLjBs`.

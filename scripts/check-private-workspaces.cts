@@ -2,7 +2,7 @@
 // No project URLs, database credentials, real identities or hosted data are used.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomUUID,createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,9 +16,12 @@ interface Connection {
 const { Client } = require('pg') as { Client: new (options: object) => Connection };
 
 async function check(db: Connection) {
+  const site = randomUUID();
+  Object.assign(process.env,{RW_PRIMARY_PROJECT_ID:'prj_fixture',RW_PRIMARY_PROVIDER:'https://primary.example',
+    RW_PRIMARY_WORKSPACE_SHA256:createHash('sha256').update(site).digest('hex')});
   const { mcpQueries } = await import('../server/mcp-database.mjs');
-  const { createVercelMcpHandler } = await import('../api/mcp.mjs');
-  const { createHandler } = await import('../api/workspace.mjs');
+  const { createVercelMcpHandler } = await import('../routes/mcp.mjs');
+  const { createHandler } = await import('../routes/workspace.mjs');
   const queries = mcpQueries(db);
   const sql = async (text: string, ...args: string[]) => (await db.query<Record<string, string>>(text, args)).rows;
   const denied = async (text: string, code = '42501') => {
@@ -56,7 +59,7 @@ async function check(db: Connection) {
     }
     await sql(readFileSync(join(__dirname,'../supabase/migrations',name),'utf8'));
   }
-  const site = randomUUID(), otherSite = randomUUID();
+  const otherSite = randomUUID();
   const alice = randomUUID(), bob = randomUUID(), pending = randomUUID();
   const a = randomUUID(), b = randomUUID(), old = randomUUID();
   for (const user of [alice,bob,pending]) await sql('insert into auth.users(id,email_confirmed_at) values($1,now())',user);
@@ -254,6 +257,175 @@ async function check(db: Connection) {
   assert.deepEqual(await sql("select data->'papers' as studies from public.workspace_runtime_objects"),[{studies:[]}]);
   await asBackend();
   assert.deepEqual(await queries.resolveWorkspace(site,pending),[]);
+  // Production profile, both MCP clients and the connection panel use a real
+  // disposable database. No credentials, HTTP traffic or hosted writes.
+  await admin();
+  await sql(`create table auth.oauth_clients(id uuid primary key);
+    create table auth.oauth_consents(user_id uuid,client_id uuid,scopes text,granted_at timestamptz,revoked_at timestamptz,
+      primary key(user_id,client_id));
+    create table auth.sessions(id uuid primary key,user_id uuid,oauth_client_id uuid,created_at timestamptz,not_after timestamptz);`);
+  await sql(readFileSync(join(__dirname,'../docs/production/assistant-connections.sql'),'utf8'));
+  const production = 'https://merhav-mahkar-wine.vercel.app';
+  const prodEnv = {...env, APP_URL:production,SUPABASE_URL:'https://primary.example',VERCEL_ENV:'production',VERCEL_PROJECT_ID:'prj_fixture',
+    RW_PRIMARY_ACCESS:'private-assignments',RW_PRIMARY_ASSISTANTS:'v1'};
+  const prodQueries = mcpQueries(db,prodEnv);
+  const sessionId = new Map<string,string>();
+  for (const client of [chatgpt,claude]) {
+    await sql('insert into auth.oauth_clients values ($1)',client);
+    for (const u of [alice,bob]) {
+      const id = randomUUID();
+      sessionId.set(u+client,id);
+      await sql('insert into auth.sessions values($1,$2,$3,clock_timestamp(),null)',id,u,client);
+    }
+  }
+  await asWeb(alice);
+  await denied('select * from research_mcp.assistant_connections');
+  await denied("select research_mcp.assistant_connection(null,null,null,'status','{}')");
+  await asBackend();
+  await denied('select * from research_mcp.assistant_connections');
+  const primaryMcp = createVercelMcpHandler({env:prodEnv,database:prodQueries,fetcher:(input,init)=>{assert.equal(input,prodEnv.SUPABASE_URL+'/auth/v1/user');return identity(issuer+'/user',init);}});
+  async function tool(user:string,client:string,name:string,args:object={},life=240,sid=sessionId.get(user+client)) {
+    await asBackend();
+    const claims = {iss:prodEnv.SUPABASE_URL+'/auth/v1',aud:['authenticated',production+'/mcp'],client_id:client,sub:user,
+      session_id:sid,scope:'email',role:'research_mcp_oauth',is_anonymous:false,exp:Math.floor(Date.now()/1000)+life};
+    const bearer='Bearer e30.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.fixture';
+    sessions.set(bearer,user);
+    const response=await primaryMcp(new Request(production+'/mcp',{method:'POST',headers:{Authorization:bearer,
+      Origin:client===chatgpt?'https://chatgpt.com':'https://claude.ai'},body:JSON.stringify({jsonrpc:'2.0',id:1,
+      method:name==='list'?'tools/list':'tools/call',params:{name,arguments:args}})}));
+    const body=await response.json();
+    return {status:response.status,...body.result?.structuredContent,tools:body.result?.tools};
+  }
+  // Reproduce the two distinct connections used by the web server.
+  const webDb = {...prodQueries,
+    resolveWorkspace:async (s:string,u:string)=>{await asBackend();return prodQueries.resolveWorkspace(s,u);},
+    connection:async (...args:Parameters<typeof prodQueries.connection>)=>{await asBackend();return prodQueries.connection(...args);}};
+  let browserUser=alice;
+  const primaryWeb=createHandler({env:prodEnv,connectDatabase:()=>webDb,fetcher:async(input,options)=>{
+    const url=new URL(String(input));
+    assert.equal(url.origin,prodEnv.SUPABASE_URL);
+    assert.equal(new Headers(options?.headers).get('Authorization'),'Bearer fixture');
+    if (url.pathname==='/auth/v1/user')
+      return Response.json({id:browserUser,email_confirmed_at:'2026-01-01',is_anonymous:false});
+    if (url.pathname==='/auth/v1/user/oauth/grants') {
+      assert.equal(options?.method,'DELETE');
+      assert.equal(url.searchParams.get('client_id'),claude);
+      await admin();
+      await sql('update auth.oauth_consents set revoked_at=clock_timestamp() where user_id=$1 and client_id=$2',browserUser,claude);
+      return new Response(null,{status:204});
+    }
+    await asWeb(browserUser);
+    if (url.pathname.endsWith('/current_private_workspace')) return Response.json(await webAccess());
+    if (url.pathname.endsWith('/write_workspace_object')) {
+      const payload=JSON.parse(String(options!.body));
+      const result=await sql("select public.write_workspace_object($1,'state.json',$2,$3,false) as val",
+        payload.p_workspace,JSON.stringify(payload.p_data),payload.p_expected);
+      return Response.json(result[0].val);
+    }
+    assert.equal(url.pathname,'/rest/v1/workspace_runtime_objects');
+    return Response.json(await sql("select data,version from public.workspace_runtime_objects where key='state.json'"));
+  }});
+  const scope = (u:string)=>createHash('sha256').update((u===alice?a:b)+':'+u).digest('base64url');
+  async function webCall(path:string,data?:object,user=alice,pageScope=scope(user),from=production) {
+    browserUser=user;
+    return primaryWeb(new Request(production+path,{method:data?'POST':'GET',headers:{
+      Cookie:'rw-access=fixture',Origin:from,'X-Research-Scope':pageScope,'Content-Type':'application/json'},
+      body:data ? JSON.stringify(data) : undefined}));
+  }
+  const panel='/api/assistant-connections';
+  async function status(provider:string,action='status',data={},user=alice) {
+    const resp=await webCall(panel,{action,provider,...data},user);
+    assert.equal(resp.status,200);
+    const json=await resp.json();
+    assert(!JSON.stringify(json).includes('fixture'));
+    return json.connections.find((x:{provider:string})=>x.provider===provider);
+  }
+  const first=await status('ChatGPT');
+  assert.equal(first.state,'connect');
+  assert.equal((await webCall(panel,{action:'status'},bob,scope(alice))).status,409);
+  assert.equal((await webCall(panel,{action:'status'},alice,scope(alice),'https://other.invalid')).status,403);
+  assert.equal((await webCall(panel,{action:'open',provider:'Claude',project:'missing'})).status,409);
+  assert.equal((await status('ChatGPT','open',{project:'same'})).state,'connecting');
+  assert.equal((await tool(alice,chatgpt,'list')).status,401);
+  await admin();
+  for (const client of [chatgpt,claude]) for (const u of [alice,bob])
+    await sql("insert into auth.oauth_consents values($1,$2,'email offline_access',clock_timestamp()-interval '1 minute',null)",u,client);
+  assert.equal((await status('Claude')).state,'reconnect');
+  assert.equal((await tool(alice,claude,'list',{},240,sessionId.get(alice+chatgpt))).status,401);
+  assert.equal((await tool(alice,chatgpt,'list')).tools.length,34);
+  assert.equal((await status('ChatGPT')).state,'connected');
+  assert.equal((await status('ChatGPT','prefer')).preferred,true);
+  assert.equal((await status('Claude','prefer')).preferred,true);
+  assert.equal((await status('ChatGPT')).preferred,false);
+  assert.equal((await status('Claude','status',{},bob)).preferred,false);
+  assert.equal((await tool(bob,chatgpt,'get_active_research_project')).selected,false);
+  assert.equal((await tool(alice,chatgpt,'get_active_research_project')).project.name,'ALPHA');
+  assert.equal((await tool(alice,claude,'get_active_research_project')).selected,false);
+  const create={title:'Fixture study',idempotency_key:'prod-sync-fixture-01'};
+  const stored=await tool(alice,chatgpt,'create_research_project',create);
+  assert.equal(stored.saved,true,JSON.stringify(stored));
+  assert.equal((await tool(alice,claude,'create_research_project',create)).replayed,true);
+  assert.equal((await tool(alice,chatgpt,'create_research_project',{...create,idempotency_key:'prod-sync-fixture-02'})).saved,undefined);
+  const id=stored.project.id;
+  const read={research_project_id:id};
+  const browserState=async()=> (await webCall('/api/state')).json();
+  assert.equal((await browserState()).papers.filter((p:{id:string})=>p.id===id).length,1);
+  assert.equal((await tool(bob,claude,'get_research_project',read)).project,undefined);
+  await status('Claude','open',{project:id});
+  const record=(await tool(alice,claude,'get_research_project',read)).project;
+  const edit={...read,description:'Updated by Claude',expected_updated_at:record.updated_at,idempotency_key:'claude-change-01'};
+  assert.equal((await tool(alice,claude,'update_research_project',edit)).error_code,'APPROVAL_REQUIRED');
+  const review=(await status('Claude')).review;
+  assert.equal(review.changes.arguments.description,edit.description);
+  assert.equal((await webCall(panel,{action:'approve',provider:'Claude',id:review.id},bob)).status,409);
+  await status('Claude','approve',{id:review.id});
+  assert.equal((await tool(alice,claude,'update_research_project',edit)).saved,true);
+  assert.equal((await tool(alice,claude,'update_research_project',edit)).replayed,true);
+  assert.equal((await tool(alice,chatgpt,'get_research_project',read)).project.description,edit.description);
+  const saved=(await browserState()).papers.find((p:{id:string})=>p.id===id);
+  assert.equal(saved.abstract,edit.description);
+  assert.equal((await tool(alice,claude,'list_research_activity',read)).results[0].origin,'Claude');
+  assert.equal((await tool(alice,chatgpt,'search_research_workspace',{research_project_id:'same',query:'ALPHA'})).total,1);
+  const note=await tool(alice,chatgpt,'create_research_note',{...read,title:'Source notes',content:'Isolated marker phrasing',idempotency_key:'note-indexed-1'});
+  assert.equal(note.saved,true);
+  const found=await tool(alice,claude,'search_research_workspace',{...read,query:'marker phrasing'});
+  assert.equal(found.total,1);
+  assert(!JSON.stringify(found.results).includes('marker phrasing'));
+  const latest=(await tool(alice,claude,'get_research_project',read)).project;
+  const pendingEdit={...edit,description:'Must not overwrite a newer version',expected_updated_at:latest.updated_at,
+    idempotency_key:'parallel-change-1'};
+  assert.equal((await tool(alice,claude,'update_research_project',pendingEdit)).error_code,'APPROVAL_REQUIRED');
+  const pendingReview=(await status('Claude')).review;
+  await status('Claude','approve',{id:pendingReview.id});
+  const latestWeb=(await browserState()).papers.find((p:{id:string})=>p.id===id);
+  const webSave=await webCall('/api/save-record',{kind:'papers',baseline:latestWeb,data:{...latestWeb,abstract:'Updated on the website'}});
+  assert.equal(webSave.status,200);
+  assert.equal((await tool(alice,claude,'update_research_project',pendingEdit)).saved,undefined);
+  for (const c of [chatgpt,claude])
+    assert.equal((await tool(alice,c,'get_research_project',read)).project.description,'Updated on the website');
+  const stale=await tool(alice,claude,'update_research_project',{...edit,idempotency_key:'stale-change-1'});
+  assert(!stale.saved);
+  assert.equal((await tool(alice,claude,'list',{},-1)).status,401);
+  await admin();
+  await sql('update auth.sessions set not_after=clock_timestamp() where id=$1',sessionId.get(alice+claude)!);
+  assert.equal((await tool(alice,claude,'list')).status,401);
+  assert.equal((await status('Claude')).state,'reconnect');
+  await admin();
+  await sql('update auth.sessions set not_after=null where id=$1',sessionId.get(alice+claude)!);
+  await admin();
+  await sql("update research_mcp.assistant_connections set valid_until=clock_timestamp()-interval '2 seconds' where user_id=$1 and client_id=$2",alice,claude);
+  assert.equal((await status('Claude')).state,'reconnect');
+  assert.equal((await tool(alice,claude,'list')).status,200);
+  assert.equal((await status('Claude')).state,'connected');
+  assert.equal((await webCall(panel,{action:'disconnect',provider:'Claude'})).status,400);
+  assert.equal((await status('Claude','disconnect',{confirm:true})).state,'connect');
+  assert.equal((await tool(alice,claude,'list')).status,401);
+  assert.equal((await tool(bob,claude,'list')).status,200);
+  await admin();
+  await sql('update research_mcp.assistant_connections set request_count=90,window_start=clock_timestamp() where user_id=$1 and client_id=$2',alice,chatgpt);
+  assert.equal((await tool(alice,chatgpt,'list')).status,429);
+  assert.equal((await tool(bob,chatgpt,'list')).status,200);
+  console.log('PASS production handlers, consent and session gates, preference and active project isolation, web ↔ MCP, approval, retry, expiry, revocation, rate limit.');
   await sql('rollback');
 }
 
