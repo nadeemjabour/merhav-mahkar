@@ -1,5 +1,15 @@
 # Project status · Research Workspace
 
+## Workspace reading direction
+
+The interface follows the selected language. Options and free-text inputs take their direction from their content. The existing study dialog aligns each title independently, and customizable study dropdowns wrap long titles. Explicit directions on identifiers and credential fields are preserved. The shared rules and regression tests are in `app/studio-preferences.ts`, `app/aurora-system.css` and `tests/browser/agenda-design.mts`. Checks use synthetic data in Chromium at desktop and phone widths. Physical Android/iOS verification is pending. On Linux, `npm run verify` passed 295 tests. The agenda, email-link and state-version Chromium suites passed 41 tests, including 360 combinations of view, language, theme and width. The Git review branch is `codex/mobile-file-scrolling` with automatic deployment disabled.
+
+## Mobile file scrolling · review candidate
+
+Based on `e61ff19`. The stacked file list and detail in `app/file-cabinet.css` use page scrolling. The cover gives the filename and study the full card width. The Chromium regression in `tests/browser/agenda-design.mts` starts a touch gesture on the cover and checks page movement and return navigation.
+
+Local synthetic workspace checks at widths 320, 390 and 1440 verified the four visible layer counts and the corresponding caption below the model. The touch gesture moved the page at both phone widths after the fix. Authenticated production verification is pending access to the signed-in tab. The scrolling change is included in the Git review branch.
+
 ## Primary sign-in and analysis release
 
 Serve the Atlas film on the primary login and opening page. Keep the sample workspace restricted to the Nadeem Test profile. This release uses the merged analysis workspace and the existing primary authorization binding. The rollback deployment is `dpl_6eHRG2yEoyfMxzrc2nmXKnpNLjBs`.

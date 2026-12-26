@@ -203,3 +203,60 @@
   html body button[aria-current="page"] { border:2px solid Highlight; }
 }
 @media print { .aurora-skip-link { display:none; } }
+
+/* The page lays out the controls. The option or editing value owns its text direction. */
+@media screen {
+  :root { --workspace-direction: ltr; }
+  :root[dir="rtl"] { --workspace-direction: rtl; }
+  :where(select, option, textarea, input[type="text"], input[type="search"]) { text-align: start; }
+  :is(textarea, input)[dir="auto"]:placeholder-shown { direction: inherit; }
+  html[data-theme] textarea[dir="auto"] { unicode-bidi: plaintext; }
+
+  /* Keep native selection, keyboard and form behavior. Browsers that render
+     customizable pickers can also wrap long study titles inside the viewport. */
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    :where(main, dialog) select:is(
+      [name="paperId"], [data-study-options], [data-qual-study], [data-source-study],
+      [data-field="paper"], #chat-study, #backup-paper, #activity-study,
+      #analysis-paper, #statistics-paper, #publication-study, .gallery-jump select
+    ):not([multiple], [size], [hidden]) {
+      &, &::picker(select) { appearance: base-select; }
+      min-inline-size: 0;
+      max-inline-size: 100%;
+
+      &::picker(select) {
+        box-sizing: border-box;
+        max-inline-size: min(36rem, calc(100vw - 1.5rem));
+        max-block-size: min(28rem, 65dvh);
+        overflow: auto;
+        background: var(--aurora-surface);
+        color: var(--aurora-ink);
+        border: 1px solid var(--aurora-controlBorder);
+        border-radius: .75rem;
+        box-shadow: var(--aurora-shadow);
+      }
+      & option:not([hidden]) {
+        display: block;
+        position: relative;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.45;
+        padding: .65rem 2rem;
+        text-align: start;
+      }
+      & option::checkmark {
+        direction: var(--workspace-direction);
+        position: absolute;
+        inset-inline-start: .6rem;
+      }
+      & option:checked {
+        background-color: var(--aurora-tint);
+        color: var(--aurora-accentDeep);
+      }
+      & option:focus-visible {
+        outline: 2px solid var(--aurora-focus);
+        outline-offset: -2px;
+      }
+    }
+  }
+}

@@ -25,8 +25,8 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
     'למידה בקבוצות קטנות בכיתה רב־לשונית',
     'הקשר בין סקרנות לקריאה עצמאית',
     'סביבות למידה חדשות והוראה יצירתית',
-    'التعلّم بين البيت والمدرسة',
-    'Collaborative writing in higher education',
+    'التعلّم بين البيت والمدرسة في صف متعدد اللغات (Diglossia)',
+    'Collaborative writing in higher education: language, research methods and classroom practice (2026)',
   ];
   const readings = [
     'מרחבי למידה גמישים והשפעתם על מעורבות התלמידים בכיתות רב־לשוניות',
@@ -141,6 +141,59 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
 
   return {page, issues, titles, readings, data, origin};
 }
+
+test('study choices follow the title direction inside the current interface language', async t => {
+  const {page, issues} = await openFixture(t);
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({width, height: 820});
+    for (const language of ['he', 'ar', 'en']) {
+      await page.evaluate(lang => window.MerhavUI.setLanguage(lang), language);
+      await page.evaluate("go('opportunities')");
+      const field = page.locator('#publication-study');
+      assert.equal(await field.evaluate(el => getComputedStyle(el).direction), language === 'en' ? 'ltr' : 'rtl');
+      await field.click();
+      for (const [value, direction] of [['p0','rtl'], ['p3','rtl'], ['p4','ltr']]) {
+        const row = field.locator('option[value="' + value + '"]');
+        assert.equal(await row.evaluate(el => getComputedStyle(el).direction), direction);
+        const rect = await row.boundingBox();
+        assert.ok(rect && rect.width > 0 && rect.x >= -1 && rect.x + rect.width <= width + 1);
+        assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      }
+      await field.locator('option[value="p4"]').click();
+      assert.equal(await field.inputValue(), 'p4');
+      await field.click();
+      await page.keyboard.press('Escape');
+      assert.equal(await field.inputValue(), 'p4');
+      await field.selectOption('all');
+    }
+  }
+  assert.deepEqual(issues, []);
+});
+
+test('an upward swipe on the mobile file cover scrolls to version history', async t => {
+  const {page, issues} = await openFixture(t);
+  await page.setViewportSize({width: 360, height: 540});
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', {enabled: true});
+  await page.evaluate("go('files')");
+  await page.locator('.cab-file[data-file="f0"]').click();
+  const cover = page.locator('.cab-selected-file');
+  await cover.scrollIntoViewIfNeeded();
+  const before = await cover.boundingBox();
+  assert.ok(before);
+  const x = before.x + before.width / 2;
+  const y = Math.min(before.y + before.height * .8, 500);
+  await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
+  for (let step = 1; step <= 10; step++) {
+    await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y - step * 14}]});
+  }
+  await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+  await page.waitForFunction(start =>
+    document.querySelector('.cab-selected-file')!.getBoundingClientRect().top < start - 40, before.y);
+  await page.locator('.cab-back').click();
+  assert.ok(await page.locator('.cab-file[data-file="f0"]').isVisible());
+  assert.deepEqual(issues, []);
+});
 
 test('a lost initial read or a blocked application download has a manual recovery path', async t => {
   const { page, issues, origin } = await openFixture(t);

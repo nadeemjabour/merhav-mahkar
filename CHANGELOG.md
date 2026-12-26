@@ -1,5 +1,13 @@
 # Change history
 
+## RTL and mixed-language reading
+
+Hebrew and Arabic workspaces align navigation, table labels and study choices from the right. English titles and text fields follow their own reading direction inside those workspaces. Compatible browsers display long research choices in a wrapped menu.
+
+## Mobile files and versions
+
+In the stacked library, a swipe inside the file cover scrolls the page to version history. The file type and illustration share a row above the full-width filename and study name.
+
 ## Nadeem Test · sign-in and sample workspace
 
 The login film shows its caption from the first frame without playback buttons. A dedicated link opens a read-only analysis demo with synthetic data on Nadeem Test. The hosted workspace and its API still require authentication.

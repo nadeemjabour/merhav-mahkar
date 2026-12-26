@@ -107,9 +107,13 @@
   }
 
   const annotations = { 'data-ui-placeholder': 'placeholder', 'data-ui-title': 'title', 'data-ui-aria': 'aria-label' };
-  const markedSelector = '[data-ui-text], [data-ui-placeholder], [data-ui-title], [data-ui-aria]';
+  // HTML's first-strong direction follows the actual label or editing value, including
+  // later changes. Keep explicit directions (for example scientific identifiers).
+  const autoDirectionFields = ':is(option,textarea,input:not([type]),input[type=text],input[type=search]):not([dir])';
+  const markedSelector = '[data-ui-text], [data-ui-placeholder], [data-ui-title], [data-ui-aria], ' + autoDirectionFields;
   function applyLabels(root: Document | Element) {
     function apply(node: Element) {
+      if (node.matches(autoDirectionFields)) node.setAttribute('dir', 'auto');
       if (node.hasAttribute('data-ui-text')) setText(node, t((node as HTMLElement).dataset.uiText!));
       for (const [source, attr] of Object.entries(annotations)) {
         if (node.hasAttribute(source)) setAttr(node, attr, t(node.getAttribute(source)!));
@@ -263,6 +267,7 @@ function closeToolbarWidgets(host: HTMLElement) {
     for (const [value, name] of Object.entries(names)) {
       const option = new Option(name, value);
       option.lang = value;
+      option.dir = 'auto';
       select.add(option);
     }
     select.addEventListener('change', () => setLanguage(select.value));
