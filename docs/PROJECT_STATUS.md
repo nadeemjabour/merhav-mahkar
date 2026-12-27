@@ -2,7 +2,7 @@
 
 ## Private researcher enrollment and integrated launch checks
 
-Added docs/production/provision-researcher.sql for administrator provisioning and the tests/browser PostgreSQL + Chrome checks. Use the disposable runner from .github/workflows/verify.yml. External authentication remains simulated. Verify live recovery, private schema, grants and both real providers before promotion. No hosted database update.
+Added docs/production/provision-researcher.sql for administrator provisioning and the tests/browser PostgreSQL + Chrome checks. Use the disposable runner from .github/workflows/verify.yml. [CI 52105961368](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/52105961368) passed on 44e8343 (Windows and Linux). Chrome exercised the two account contexts, project selection through both buttons, approval and a fresh page load backed by the disposable PostgreSQL cluster. External authentication remains simulated. CI now also checks the private production build with generated fixture settings, type checks, Vercel tests and dependency audit. Verify live recovery, private schema, grants and both real providers before promotion. No hosted database update.
 
 ## Assistant launch ordering · follow-up to 70bf9db
 

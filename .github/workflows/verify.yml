@@ -33,3 +33,27 @@ jobs:
           node --experimental-strip-types --test tests/browser/assistant-connections.mts
           export PATH="$(pg_config --bindir):$PATH"
           node --experimental-strip-types scripts/check-private-workspaces.cjs
+      - name: Validate private production packaging with synthetic configuration
+        if: runner.os == 'Linux'
+        run: |
+          npm run typecheck
+          npm run test:vercel
+          node <<'NODE'
+          const {randomUUID,createHash}=require('node:crypto');
+          const {execFileSync}=require('node:child_process');
+          const digest=value=>createHash('sha256').update(value).digest('hex');
+          const workspace=randomUUID(),user=randomUUID();
+          const env={...process.env,VERCEL:'1',VERCEL_ENV:'production',
+            VERCEL_PROJECT_ID:'prj_fixture',RW_PRIMARY_PROJECT_ID:'prj_fixture',
+            RW_PRIMARY_ACCESS:'private-assignments',RW_PRIMARY_ASSISTANTS:'v1',
+            APP_URL:'https://merhav-mahkar-wine.vercel.app',
+            RW_PRIMARY_PROVIDER:'https://synthetic.supabase.co',SUPABASE_URL:'https://synthetic.supabase.co',
+            RESEARCH_WORKSPACE_ID:workspace,RW_PRIMARY_WORKSPACE_SHA256:digest(workspace),
+            RW_PRIMARY_BINDING_SHA256:digest('workspace-owner-v1|'+workspace+'|'+user),
+            SUPABASE_PUBLISHABLE_KEY:'fixture',MCP_OAUTH_CLIENT_ID:randomUUID(),MCP_CLAUDE_OAUTH_CLIENT_ID:randomUUID(),
+            MCP_OAUTH_REDIRECT_URI:'https://chatgpt.com/connector/oauth/fixture',
+            MCP_DATABASE_URL:'postgresql://research_mcp_vercel:fixture@db.synthetic.supabase.co/postgres',
+            MCP_DATABASE_CA:'fixture'};
+          execFileSync('npm',['run','build'],{env,stdio:'inherit'});
+          NODE
+          npm audit --audit-level=high
