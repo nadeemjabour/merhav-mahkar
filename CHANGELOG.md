@@ -1,5 +1,9 @@
 # Change history
 
+## Private researcher enrollment and integrated launch checks
+
+Added docs/production/provision-researcher.sql for administrator provisioning and the tests/browser PostgreSQL + Chrome checks. Use the disposable runner from .github/workflows/verify.yml. External authentication remains simulated. Verify live recovery, private schema, grants and both real providers before promotion. No hosted database update.
+
 ## Assistant panel
 
 Keep provider clicks responsive during background status checks. Ignore stale responses after a newer action. Exercise launches during delayed checks in Linux CI.

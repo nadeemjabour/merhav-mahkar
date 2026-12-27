@@ -1,5 +1,9 @@
 # Project status · Research Workspace
 
+## Private researcher enrollment and integrated launch checks
+
+Added docs/production/provision-researcher.sql for administrator provisioning and the tests/browser PostgreSQL + Chrome checks. Use the disposable runner from .github/workflows/verify.yml. External authentication remains simulated. Verify live recovery, private schema, grants and both real providers before promotion. No hosted database update.
+
 ## Assistant launch ordering · follow-up to 70bf9db
 
 The panel can drop clicks during background checks. Local Node 24 synthetic handler checks reproduced 16 dropped actions on 70bf9db and passed 16/16 after the change in app/research-chat-ui.ts and .js. Linux CI runs tests/browser/assistant-connections.mts with an isolated Playwright install and runner Chrome. This exercises intercepted traffic only. No hosted client test or rollout. Production remains pending private assignments, schema readiness, recovery verification and authenticated client tests.

@@ -265,6 +265,9 @@ async function check(db: Connection) {
       primary key(user_id,client_id));
     create table auth.sessions(id uuid primary key,user_id uuid,oauth_client_id uuid,created_at timestamptz,not_after timestamptz);`);
   await sql(readFileSync(join(__dirname,'../docs/production/assistant-connections.sql'),'utf8'));
+  await sql("alter table public.research_workspaces add column name text not null default 'Existing'; alter table public.research_workspaces alter column name drop default");
+  await sql(readFileSync(join(__dirname,'../docs/production/provision-researcher.sql'),'utf8'));
+  await sql(readFileSync(join(__dirname,'../tests/browser/provision-researcher.sql'),'utf8'));
   const production = 'https://merhav-mahkar-wine.vercel.app';
   const prodEnv = {...env, APP_URL:production,SUPABASE_URL:'https://primary.example',VERCEL_ENV:'production',VERCEL_PROJECT_ID:'prj_fixture',
     RW_PRIMARY_ACCESS:'private-assignments',RW_PRIMARY_ASSISTANTS:'v1'};
@@ -378,8 +381,13 @@ async function check(db: Connection) {
   const review=(await status('Claude')).review;
   assert.equal(review.changes.arguments.description,edit.description);
   assert.equal((await webCall(panel,{action:'approve',provider:'Claude',id:review.id},bob)).status,409);
-  await status('Claude','approve',{id:review.id});
-  assert.equal((await tool(alice,claude,'update_research_project',edit)).saved,true);
+  if (process.env.PLAYWRIGHT_TEST_MODULE) {
+    const suite = '../tests/browser/assistant-postgres.mts';
+    await (await import(suite)).exercise({production,webCall,tool,alice,bob,chatgpt,claude,id,edit,read});
+  } else {
+    await status('Claude','approve',{id:review.id});
+    assert.equal((await tool(alice,claude,'update_research_project',edit)).saved,true);
+  }
   assert.equal((await tool(alice,claude,'update_research_project',edit)).replayed,true);
   assert.equal((await tool(alice,chatgpt,'get_research_project',read)).project.description,edit.description);
   const saved=(await browserState()).papers.find((p:{id:string})=>p.id===id);

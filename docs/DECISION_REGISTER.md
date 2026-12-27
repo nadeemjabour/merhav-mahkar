@@ -1,5 +1,9 @@
 # Decision register — v1.2
 
+### Private enrollment and integrated assistant checks
+
+Create a new UUID and named workspace only for an explicitly approved Auth UUID. Require a restricted administrator and a known site. Reject legacy membership and disabled assignments. Replays with identical permissions must return the original workspace without rewriting it. Keep hosted activation separate. Verify actual Chrome clicks against the production handlers and disposable PostgreSQL with synthetic identities and isolated provider navigation.
+
 ### Assistant panel refresh ordering
 
 A background status refresh must allow an immediate user gesture to open the selected provider. Keep writes serialized and ignore superseded reads, including late errors. Verify both providers with delayed status responses before release.
