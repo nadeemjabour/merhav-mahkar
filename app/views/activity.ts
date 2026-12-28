@@ -43,7 +43,7 @@ function activity() {
     )
     .join(
       '',
-    )}</select><select aria-label="${uiText('מאמר ביומן')}" onchange="window.activityPaper=this.value;renderBody()"><option value="">${uiText('כל המאמרים')}</option>${S.papers.map((p) => `<option value="${p.id}" ${window.activityPaper === p.id ? 'selected' : ''}>${esc(p.code + ' — ' + p.title)}</option>`).join('')}</select><small>${uiText('שמירות שוטפות וטיוטות אינן מוצגות')}</small></div><div class="important-timeline">${
+    )}</select><select data-study-options aria-label="${uiText('מאמר ביומן')}" onchange="window.activityPaper=this.value;renderBody()"><option value="">${uiText('כל המאמרים')}</option>${S.papers.map((p) => `<option value="${p.id}" ${window.activityPaper === p.id ? 'selected' : ''}>${esc(p.code + ' — ' + p.title)}</option>`).join('')}</select><small>${uiText('שמירות שוטפות וטיוטות אינן מוצגות')}</small></div><div class="important-timeline">${
     selected
       .slice(0, limit)
       .map((g) => {

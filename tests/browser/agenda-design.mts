@@ -10,7 +10,7 @@ const { chromium }: typeof import('playwright') = createRequire(import.meta.url)
 );
 
 // Run after npm run build. All browser requests and database reads use local fixtures.
-async function openFixture(t: import('node:test').TestContext, withCsv = false) {
+async function openFixture(t: import('node:test').TestContext, withCsv = false, hasTouch = false) {
   const origin = 'https://merhav-mahkar-nadeem-test.vercel.app';
   const env = {
     APP_URL: origin,
@@ -25,8 +25,8 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
     'למידה בקבוצות קטנות בכיתה רב־לשונית',
     'הקשר בין סקרנות לקריאה עצמאית',
     'סביבות למידה חדשות והוראה יצירתית',
-    'التعلّم بين البيت والمدرسة',
-    'Collaborative writing in higher education',
+    'التعلّم بين البيت والمدرسة في صف متعدد اللغات (Diglossia)',
+    'Collaborative writing in higher education: language, research methods and classroom practice (2026)',
   ];
   const readings = [
     'מרחבי למידה גמישים והשפעתם על מעורבות התלמידים בכיתות רב־לשוניות',
@@ -113,6 +113,7 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
   });
   t.after(() => browser.close());
   const page = await browser.newPage({
+    hasTouch,
     serviceWorkers: 'block',
     reducedMotion: 'reduce',
     viewport: { width: 1440, height: 900 },
@@ -141,6 +142,265 @@ async function openFixture(t: import('node:test').TestContext, withCsv = false) 
 
   return {page, issues, titles, readings, data, origin};
 }
+
+test('dashboard reminders and writing controls keep separate touch targets', async t => {
+  const {page} = await openFixture(t, false, true);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({width, height:900});
+    const sections = await page.locator('.workspace-top > section').evaluateAll(nodes =>
+      nodes.map(node => node.getBoundingClientRect()).sort((a,b) => a.top - b.top)
+        .map(({top,bottom}) => ({top,bottom})));
+    for (let i = 1; i < sections.length; i++) assert.ok(sections[i].top - sections[i-1].bottom >= 15);
+    const picker = await page.locator('.writing-picker').boundingBox();
+    const draft = await page.locator('.writing-preview').boundingBox();
+    const edit = await page.locator('.writing-open').boundingBox();
+    assert.ok(picker && draft && edit);
+    assert.ok(draft.y - picker.y - picker.height >= 15);
+    assert.ok(edit.y - draft.y - draft.height >= 15);
+    if (width < 540) {
+      const controls = page.locator('.reminder-controls button, .writing-outline li button');
+      assert.ok(await controls.evaluateAll(nodes => nodes.every(n => {
+        const r = n.getBoundingClientRect();
+        return r.height >= 44 && r.left >= 0 && r.right <= innerWidth;
+      })));
+    }
+  }
+});
+
+test('upcoming task cards have a distinct surface in both themes', async t => {
+  const {page} = await openFixture(t);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({width, height:900});
+    for (const theme of ['light', 'dark'] as const) {
+      await page.evaluate(mode => window.MerhavUI.setTheme(mode), theme);
+      const panel = page.locator('.dashboard-upcoming');
+      const card = panel.locator('.task:not(.urgent-near)').first();
+      const background = (el: Element) => getComputedStyle(el).backgroundColor;
+      assert.notEqual(await panel.evaluate(background), await card.evaluate(background));
+    }
+  }
+});
+
+test('recent file rows expose the original download across touch, keyboard and reading directions', async t => {
+  const {page, issues} = await openFixture(t, false, true);
+  const names = ['العلاقة بين القراءة والكتابة في المدرسة (Form Responses) 1.csv',
+    'סקירת מקורות להצעת המחקר.docx', 'Climate_analysis_' + 'x'.repeat(65) + '.xlsx', 'README'];
+  await page.evaluate(`S.files = ${JSON.stringify(names)}.map((name,i) => ({
+    id:'file '+i, name, paperId:'p0', date:'2026-12-09'
+  })); S.files.push({...S.files[0], id:'private', sensitive:true}); renderBody();`);
+  for (const [width, language, theme] of [[360, 'he', 'light'], [390, 'ar', 'dark'], [1440, 'en', 'light']] as const) {
+    await page.setViewportSize({width, height:820});
+    await page.evaluate(([lang, mode]) => {
+      window.MerhavUI.setLanguage(lang);
+      window.MerhavUI.setTheme(mode);
+    }, [language, theme]);
+    const rows = page.locator('.recent-file-row');
+    assert.equal(await rows.count(), names.length);
+    for (const [i, name] of names.entries()) {
+      const link = rows.nth(i);
+      assert.equal(await link.getAttribute('aria-label'), name);
+      assert.equal(await link.getAttribute('href'), '/api/file/file%20' + i);
+      assert.equal(await link.locator('.recent-file-type').innerText(), ['CSV','DOCX','XLSX',''][i]);
+      await link.scrollIntoViewIfNeeded();
+      const fits = await link.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth &&
+          el.scrollWidth <= el.clientWidth + 1 &&
+          el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 3));
+      });
+      assert.ok(fits, 'the entire row is reachable at width ' + width);
+    }
+  }
+  const target = page.locator('.recent-file-row').first();
+  await page.route('**/api/file/file%200', route => route.fulfill({status:204}));
+  const request = page.waitForRequest(req => new URL(req.url()).pathname === '/api/file/file%200');
+  await target.focus();
+  await page.keyboard.press('Enter');
+  assert.equal((await request).method(), 'GET');
+  assert.deepEqual(issues, []);
+});
+
+for (const measuredFallback of [false, true]) {
+  test('writing fields fit saved text, wrapped lines, pasted paragraphs and deletions (' +
+    (measuredFallback ? 'fallback' : 'native') + ')', async t => {
+    const {page, issues} = await openFixture(t, false, true);
+    if (measuredFallback) {
+      await page.addInitScript(() => {
+        const supports = CSS.supports.bind(CSS);
+        CSS.supports = (property: string, value?: string) => property === 'field-sizing'
+          ? false : value === undefined ? supports(property) : supports(property, value);
+      });
+      await page.reload();
+      await page.waitForSelector('#body');
+      await page.addStyleTag({content:'textarea { field-sizing: fixed !important; }'});
+    }
+    const phrase = 'מה הקשר בין המשתנים? العلاقة بين المتغيرات (Research question). ';
+    const question = phrase.repeat(12);
+    const field = page.locator('.analysis-planner textarea[name=questionText]');
+    const measure = async () => {
+      await page.waitForFunction(() => {
+        const el = document.querySelector<HTMLTextAreaElement>('.analysis-planner textarea[name=questionText]');
+        return el && el.clientHeight > 0 && el.scrollHeight <= el.clientHeight + 1;
+      });
+      return field.evaluate(el => el.getBoundingClientRect().height);
+    };
+    await page.setViewportSize({width:390, height:844});
+    await page.evaluate(`S.analyses = [{id:'sized-plan',type:'analysis_plan',paperId:'p0',title:'Plan',
+      questionText:${JSON.stringify(question)},outcome:'Outcome',predictor:'Predictor',
+      outcomeScale:'ordinal',predictorScale:'ordinal',statisticsTest:'spearman'}]; openDataAnalysisPlan(S.analyses[0]);`);
+    const mobile = await measure();
+    assert.equal(await field.inputValue(), question);
+    assert.equal(await field.evaluate(el => getComputedStyle(el).resize), 'none');
+    await page.setViewportSize({width:1440, height:900});
+    await page.waitForFunction(height => document.querySelector('textarea[name=questionText]')!.getBoundingClientRect().height < height, mobile);
+    const desktop = await measure();
+    await field.fill('טקסט');
+    const oneLine = await measure();
+    assert.ok(oneLine < desktop);
+    await field.press('End');
+    const paragraphs = ('\n' + phrase).repeat(10);
+    await page.keyboard.insertText(paragraphs);
+    assert.equal(await field.inputValue(), 'טקסט' + paragraphs);
+    assert.ok(await measure() > oneLine * 2);
+    await field.fill('');
+    assert.ok(await measure() <= oneLine + 1);
+    // These two editors previously imposed their own fixed or maximum heights.
+    await page.setViewportSize({width:390, height:844});
+    await page.evaluate(`S.chapters[0].content=${JSON.stringify(paragraphs)};openChapterWriting('p0','c0')`);
+    const chapter = page.locator('#chapter-draft');
+    assert.equal(await chapter.inputValue(), paragraphs);
+    await page.waitForFunction(() => {
+      const el = document.querySelector<HTMLTextAreaElement>('#chapter-draft')!;
+      return el.clientHeight > 0 && el.scrollHeight <= el.clientHeight + 1;
+    });
+    await page.evaluate("go('chat')");
+    const message = page.locator('#research-question');
+    await message.fill(paragraphs);
+    await page.waitForFunction(() => {
+      const el = document.querySelector<HTMLTextAreaElement>('#research-question')!;
+      return el.scrollHeight <= el.clientHeight + 1;
+    });
+    assert.deepEqual(issues, []);
+  });
+}
+
+test('study choices follow the title direction inside the current interface language', async t => {
+  const {page, issues} = await openFixture(t);
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({width, height: 820});
+    for (const language of ['he', 'ar', 'en']) {
+      await page.evaluate(lang => window.MerhavUI.setLanguage(lang), language);
+      await page.evaluate("go('opportunities')");
+      const field = page.locator('#publication-study');
+      assert.equal(await field.evaluate(el => getComputedStyle(el).direction), language === 'en' ? 'ltr' : 'rtl');
+      await field.click();
+      for (const [value, direction] of [['p0','rtl'], ['p3','rtl'], ['p4','ltr']]) {
+        const row = field.locator('option[value="' + value + '"]');
+        assert.equal(await row.evaluate(el => getComputedStyle(el).direction), direction);
+        const rect = await row.boundingBox();
+        assert.ok(rect && rect.width > 0 && rect.x >= -1 && rect.x + rect.width <= width + 1);
+        assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      }
+      await field.locator('option[value="p4"]').click();
+      assert.equal(await field.inputValue(), 'p4');
+      await field.click();
+      await page.keyboard.press('Escape');
+      assert.equal(await field.inputValue(), 'p4');
+      await field.selectOption('all');
+    }
+  }
+  assert.deepEqual(issues, []);
+});
+
+for (const width of [390, 1440]) {
+  test('the active study picker navigates while editing a saved plan at width ' + width, async t => {
+    const mobile = width === 390;
+    const {page, issues} = await openFixture(t, false, mobile);
+    await page.setViewportSize({width, height: 844});
+    await page.evaluate(`S.analyses = [0, 1].map(i => ({
+      id: 'plan' + i, type: 'analysis_plan', paperId: 'p' + i, title: 'Plan ' + i,
+      questionText: 'Question ' + i, outcome: 'Outcome', predictor: 'Predictor',
+      outcomeScale: 'ordinal', predictorScale: 'ordinal', statisticsTest: 'spearman'
+    })); openDataAnalysisPlan(S.analyses[0]);`);
+    const before = await page.evaluate('JSON.stringify(S.analyses)');
+    const field = page.locator('.analysis-planner select[name="paperId"]');
+    const title = page.locator('.analysis-planner input[name="title"]');
+    const choose = async (id: string) => {
+      assert.ok(await field.isEnabled());
+      const option = field.locator('option[value="' + id + '"]');
+      if (mobile) {
+        await field.tap();
+        await option.tap();
+      } else {
+        await field.click();
+        await option.click();
+      }
+      assert.equal(await field.inputValue(), id);
+      assert.equal(await page.locator('#workspace-project select').inputValue(), id);
+    };
+    await title.fill('Unsaved first plan');
+    await choose('p1');
+    assert.equal(await page.locator('[data-plan-row="plan0"]').count(), 0);
+    await page.locator('[data-plan-row="plan1"]').click();
+    await page.locator('[data-edit-analysis-plan="plan1"]').click();
+    assert.equal(await title.inputValue(), 'Plan 1');
+    await choose('p0');
+    assert.equal(await title.inputValue(), 'Unsaved first plan');
+    assert.equal(await page.evaluate('analysisPlanner.baseline.id'), 'plan0');
+    assert.equal(await page.evaluate('JSON.stringify(S.analyses)'), before);
+
+    const snapshot = JSON.parse(await page.evaluate<string>('JSON.stringify(S)'));
+    const release = Promise.withResolvers<void>();
+    const endpoint = '**/api/save-record';
+    await page.route(endpoint, async route => {
+      const {data, baseline} = route.request().postDataJSON();
+      assert.equal(data.id, 'plan0');
+      assert.equal(data.paperId, 'p0');
+      assert.equal(baseline.paperId, 'p0');
+      await release.promise;
+      snapshot.analyses[0] = data;
+      await route.fulfill({json: {...snapshot, rev: snapshot.rev + 1}});
+    });
+    const started = page.waitForRequest(endpoint);
+    await page.locator('[data-save-plan]').click();
+    await started;
+    try {
+      assert.ok(await field.isDisabled());
+    } finally {
+      release.resolve();
+    }
+    await page.waitForFunction("!analysisPlanner.saving");
+    assert.ok(await field.isEnabled());
+    assert.equal(await page.evaluate("S.analyses[1].title"), 'Plan 1');
+    await choose('p1');
+    assert.deepEqual(issues, []);
+  });
+}
+
+test('an upward swipe on the mobile file cover scrolls to version history', async t => {
+  const {page, issues} = await openFixture(t);
+  await page.setViewportSize({width: 360, height: 540});
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', {enabled: true});
+  await page.evaluate("go('files')");
+  await page.locator('.cab-file[data-file="f0"]').click();
+  const cover = page.locator('.cab-selected-file');
+  await cover.scrollIntoViewIfNeeded();
+  const before = await cover.boundingBox();
+  assert.ok(before);
+  const x = before.x + before.width / 2;
+  const y = Math.min(before.y + before.height * .8, 500);
+  await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
+  for (let step = 1; step <= 10; step++) {
+    await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y - step * 14}]});
+  }
+  await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+  await page.waitForFunction(start =>
+    document.querySelector('.cab-selected-file')!.getBoundingClientRect().top < start - 40, before.y);
+  await page.locator('.cab-back').click();
+  assert.ok(await page.locator('.cab-file[data-file="f0"]').isVisible());
+  assert.deepEqual(issues, []);
+});
 
 test('a lost initial read or a blocked application download has a manual recovery path', async t => {
   const { page, issues, origin } = await openFixture(t);

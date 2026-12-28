@@ -72,11 +72,11 @@
   const savedAnalysisStyle = document.createElement('style');
   savedAnalysisStyle.textContent = `
     .analysis-existing-picker { position:relative; min-width:0 }
-    .analysis-existing-toggle { width:100%; min-height:38px; padding:8px 11px; border:1px solid #d0dceb; border-radius:9px; background:#fff; color:#40526d; font:inherit; text-align:right; cursor:pointer }
+    .analysis-existing-toggle { width:100%; min-height:38px; padding:8px 11px; border:1px solid #d0dceb; border-radius:9px; background:#fff; color:#40526d; font:inherit; text-align:start; cursor:pointer }
     .analysis-existing-menu { position:fixed; z-index:1000; top:12px; right:12px; box-sizing:border-box; width:min(520px,calc(100vw - 24px)); max-height:min(65vh,440px); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; padding:10px; border:1px solid #d5e0ee; border-radius:12px; background:linear-gradient(150deg,#fff,#f8fbfa); box-shadow:0 12px 32px #2d3a5024 }
     .analysis-existing-list { display:grid; gap:5px }
     .analysis-existing-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:6px 7px; border:1px solid #e4ebf4; border-radius:9px; background:#fff }
-    .analysis-existing-file { display:grid; min-width:0; gap:2px; padding:3px 4px; border:0; background:transparent; color:#40516c; text-align:right; font:inherit; cursor:pointer }
+    .analysis-existing-file { display:grid; min-width:0; gap:2px; padding:3px 4px; border:0; background:transparent; color:#40516c; text-align:start; font:inherit; cursor:pointer }
     .analysis-existing-file b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px }
     .analysis-existing-file small { color:#6f83a6; font-size:11px }
     .analysis-existing-actions { display:flex; gap:4px; direction:ltr }

@@ -59,6 +59,17 @@
     border-color:var(--aurora-border); border-radius:var(--aurora-radius-card);
     box-shadow:var(--aurora-shadow);
   }
+  html[data-theme] body.dashboard-view #body .dashboard-detail > .panel.dashboard-upcoming {
+    background: var(--aurora-high);
+  }
+  html[data-theme="dark"] body.dashboard-view #body .dashboard-detail > .panel.dashboard-upcoming {
+    background: var(--aurora-canvas);
+  }
+  html[data-theme] body.dashboard-view .dashboard-upcoming > .task:not(.urgent-near) {
+    background: var(--aurora-surface);
+    border-color: var(--aurora-border);
+  }
+  .dashboard-upcoming .urgent-label { margin-inline-end: .5rem; }
   html[data-theme] body.dashboard-view #body .desk-reading-heading {
     color:var(--aurora-ink); background:var(--aurora-surface); border-color:var(--aurora-border); box-shadow:none;
   }
@@ -203,3 +214,128 @@
   html body button[aria-current="page"] { border:2px solid Highlight; }
 }
 @media print { .aurora-skip-link { display:none; } }
+
+/* The page lays out the controls. The option or editing value owns its text direction. */
+@media screen {
+  :root { --workspace-direction: ltr; }
+  :root[dir="rtl"] { --workspace-direction: rtl; }
+  :where(select, option, textarea, input[type="text"], input[type="search"]) { text-align: start; }
+  :is(textarea, input)[dir="auto"]:placeholder-shown { direction: inherit; }
+  html[data-theme] textarea[dir="auto"] { unicode-bidi: plaintext; }
+
+  /* Keep native selection, keyboard and form behavior. Browsers that render
+     customizable pickers can also wrap long study titles inside the viewport. */
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    :where(main, dialog) select:is(
+      [name="paperId"], [data-study-options], [data-qual-study], [data-source-study],
+      [data-field="paper"], #chat-study, #backup-paper, #activity-study,
+      #analysis-paper, #statistics-paper, #publication-study, .gallery-jump select
+    ):not([multiple], [size], [hidden]) {
+      &, &::picker(select) { appearance: base-select; }
+      min-inline-size: 0;
+      max-inline-size: 100%;
+
+      &::picker(select) {
+        box-sizing: border-box;
+        max-inline-size: min(36rem, calc(100vw - 1.5rem));
+        max-block-size: min(28rem, 65dvh);
+        overflow: auto;
+        background: var(--aurora-surface);
+        color: var(--aurora-ink);
+        border: 1px solid var(--aurora-controlBorder);
+        border-radius: .75rem;
+        box-shadow: var(--aurora-shadow);
+      }
+      & option:not([hidden]) {
+        display: block;
+        position: relative;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.45;
+        padding: .65rem 2rem;
+        text-align: start;
+      }
+      & option::checkmark {
+        direction: var(--workspace-direction);
+        position: absolute;
+        inset-inline-start: .6rem;
+      }
+      & option:checked {
+        background-color: var(--aurora-tint);
+        color: var(--aurora-accentDeep);
+      }
+      & option:focus-visible {
+        outline: 2px solid var(--aurora-focus);
+        outline-offset: -2px;
+      }
+    }
+  }
+}
+
+/* Editors share one sizing rule, including legacy templates with inline minimums. */
+@media screen {
+  html[data-theme] textarea:not([readonly]) {
+    box-sizing: border-box;
+    field-sizing: content;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    block-size: var(--workspace-writing-height, auto) !important;
+    min-block-size: 2.75rem !important;
+    max-block-size: none !important;
+    resize: none !important;
+    align-self: start;
+  }
+}
+
+@media screen {
+  .recent-file-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .recent-file-list > li + li { border-block-start: 1px solid var(--aurora-border); }
+  html[data-theme] main .recent-file-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .8rem;
+    min-block-size: 3.5rem;
+    padding: .55rem .25rem;
+    border-radius: .45rem;
+    color: var(--aurora-ink);
+    text-decoration: none;
+    line-height: 1.4;
+  }
+  .recent-file-row:is(:hover, :focus-visible) { background: var(--aurora-low); }
+  .recent-file-row:focus-visible { outline: 2px solid var(--aurora-focus); outline-offset: 1px; }
+  .recent-file-type {
+    display: grid;
+    place-items: center;
+    min-inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding-inline: .25rem;
+    border-radius: .4rem;
+    background: var(--aurora-tint);
+    color: var(--aurora-accentDeep);
+    font-size: .7rem;
+    font-weight: 750;
+    letter-spacing: .035em;
+  }
+  .recent-file-type:is([data-type="CSV"], [data-type="XLS"], [data-type="XLSX"]) {
+    background: var(--aurora-successSurface);
+    color: var(--aurora-success);
+  }
+  .recent-file-details { display: grid; justify-items: start; min-inline-size: 0; gap: .15rem; }
+  .recent-file-name { overflow-wrap: anywhere; text-align: start; font-weight: 600; }
+  .recent-file-date { font-size: .82rem; font-variant-numeric: tabular-nums; }
+  .recent-file-arrow {
+    inline-size: .52rem;
+    block-size: .52rem;
+    border-block-start: 1.5px solid var(--aurora-muted);
+    border-inline-end: 1.5px solid var(--aurora-muted);
+    transform: rotate(45deg);
+    margin-inline: .25rem;
+  }
+  [dir="rtl"] .recent-file-arrow { transform: rotate(-45deg); }
+}

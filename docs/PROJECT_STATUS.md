@@ -1,5 +1,35 @@
 # Project status · Research Workspace
 
+## Dashboard writing layout · review branch
+
+Based on `c831d0e`. The dashboard stack and the writing preview in `app/dashboard-orbit.css` use a shared one-rem gap. The browser regression in `tests/browser/agenda-design.mts` checks the actual space between rendered sections and writing controls at 320, 390 and 1440 px with synthetic records. Phone-width reminder and outline buttons were at least 44 px tall. Physical device testing is pending.
+
+## Upcoming task surfaces · review branch
+
+Based on `fe97848`. The dashboard task group uses the existing Aurora theme colors in `app/aurora-system.css`. The regression in `tests/browser/agenda-design.mts` checks the card and panel colors at 390 and 1440 pixels in both themes. Synthetic Chromium checks measured a minimum text contrast of 6.33:1 across the tested heading, task title, metadata, overdue label, urgent label and priority tag. Physical phone review is pending.
+
+## Recent dashboard files · review branch
+
+Based on `ba54fb7`. The dashboard opts into a compact layout in `app/views/files.ts` and `app/aurora-system.css`. The Chromium regression in `tests/browser/agenda-design.mts` covers Hebrew, Arabic and English at 360, 390 and 1440 pixels. It exercises wrapping, touch target geometry, focus and activation of the original file URL using synthetic data. Light and dark themes were exercised. Physical phone verification is pending.
+
+## Multiline writing fields · review branch
+
+Based on `c263c36`. The shared screen stylesheet in `app/aurora-system.css` sizes editable textareas to their content. `app/studio-preferences.ts` supplies a measured fallback for browsers without native field sizing. The Chromium regression in `tests/browser/agenda-design.mts` checks prefilling, mixed-language wrapping at 390 and 1440 pixels, multiline insertion, deletion, and the chapter and chat editors against synthetic data. It exercises both native sizing and the fallback. On Linux, `npm run verify` passed 295 tests and the agenda-design Chromium suite passed 15 tests. Physical phone verification is pending.
+
+## Saved analysis plan study selector
+
+Review branch based on `231d0ef`. In `app/analysis-planner-page.ts`, the study selector uses the existing study-scoped draft navigation during saved-plan editing. The browser regression in `tests/browser/agenda-design.mts` exercises switching away and back, draft isolation and a delayed save in synthetic storage. It covers Chromium at desktop and emulated touch widths.
+
+## Workspace reading direction
+
+The interface follows the selected language. Options and free-text inputs take their direction from their content. The existing study dialog aligns each title independently, and customizable study dropdowns wrap long titles. Explicit directions on identifiers and credential fields are preserved. The shared rules and regression tests are in `app/studio-preferences.ts`, `app/aurora-system.css` and `tests/browser/agenda-design.mts`. Checks use synthetic data in Chromium at desktop and phone widths. Physical Android/iOS verification is pending. On Linux, `npm run verify` passed 295 tests. The agenda, email-link and state-version Chromium suites passed 41 tests, including 360 combinations of view, language, theme and width. The Git review branch is `codex/mobile-file-scrolling` with automatic deployment disabled.
+
+## Mobile file scrolling · review candidate
+
+Based on `e61ff19`. The stacked file list and detail in `app/file-cabinet.css` use page scrolling. The cover gives the filename and study the full card width. The Chromium regression in `tests/browser/agenda-design.mts` starts a touch gesture on the cover and checks page movement and return navigation.
+
+Local synthetic workspace checks at widths 320, 390 and 1440 verified the four visible layer counts and the corresponding caption below the model. The touch gesture moved the page at both phone widths after the fix. Authenticated production verification is pending access to the signed-in tab. The scrolling change is included in the Git review branch.
+
 ## Primary sign-in and analysis release
 
 Serve the Atlas film on the primary login and opening page. Keep the sample workspace restricted to the Nadeem Test profile. This release uses the merged analysis workspace and the existing primary authorization binding. The rollback deployment is `dpl_6eHRG2yEoyfMxzrc2nmXKnpNLjBs`.

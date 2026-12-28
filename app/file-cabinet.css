@@ -534,7 +534,17 @@ html body main .file-cabinet :is(.cab-file,.cab-version-select,.cab-back):focus-
   html body main .file-cabinet .cab-inspector.orbital-library-detail {
     position: static;
     max-block-size: none;
-    overflow: hidden;
+    overflow: clip;
+    overscroll-behavior: auto;
+  }
+  html body main .file-cabinet .cab-index {
+    grid-template-rows: auto auto;
+    max-block-size: none;
+    overflow: clip;
+  }
+  .file-cabinet [data-cab-list] {
+    overflow: visible;
+    overscroll-behavior: auto;
   }
   html body main .file-cabinet[data-cab-reading] .cab-back {
     display: flex;
@@ -565,7 +575,16 @@ html body main .file-cabinet :is(.cab-file,.cab-version-select,.cab-back):focus-
   }
   .file-cabinet .cab-back:dir(rtl)::before { transform: rotate(45deg); }
   .file-cabinet .cab-back > [aria-hidden] { display: none; }
-  html body main .file-cabinet .cab-selected-file { grid-template-columns: minmax(0,1fr) minmax(4.95rem,27%); padding: .87rem .78rem; }
+  html body main .file-cabinet .cab-selected-file {
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas: "type art" "name name" "study study";
+    padding: .87rem .78rem;
+  }
+  .file-cabinet .cab-file-main { display: contents; }
+  .file-cabinet .cab-file-main .cab-mark { grid-area: type; justify-self: start; inline-size: auto; }
+  .file-cabinet .cab-file-main .cab-name { grid-area: name; }
+  .file-cabinet .cab-file-main p { grid-area: study; }
+  .file-cabinet .cab-selected-file .cab-art { grid-area: art; inline-size: 3rem; }
   html body main .file-cabinet .cab-selected-file .cab-name { font-size: clamp(1.38rem,6.2vw,2.15rem); }
   .file-cabinet .cab-art { border-radius: .65rem; }
 }

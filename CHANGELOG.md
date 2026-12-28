@@ -1,5 +1,33 @@
 # Change history
 
+## Dashboard reminder and writing spacing
+
+The dashboard now separates successive panels and the stages of continuing a chapter. On narrow screens the reminder action has its own row and each chapter in the outline has a full-width touch target.
+
+## Upcoming dashboard tasks
+
+A blue-lavender panel separates light task cards on the dashboard. Dark mode places the cards on a deeper navy surface. Urgent tasks keep their distinct label and fill.
+
+## Recent files on the dashboard
+
+Each recent file has a full-row link, a format badge and a date underneath its name. Long names wrap on phones, including names that mix languages.
+
+## Writing fields
+
+Multiline editors fit the text when a form opens, lines wrap, or the researcher types, pastes or deletes paragraphs. This includes the analysis question, chapter draft and chat composer on desktop and mobile.
+
+## Analysis planner study navigation
+
+The active study selector works while editing a saved plan. Returning to a study restores its in-tab plan draft and planning step. The selector pauses during a save.
+
+## RTL and mixed-language reading
+
+Hebrew and Arabic workspaces align navigation, table labels and study choices from the right. English titles and text fields follow their own reading direction inside those workspaces. Compatible browsers display long research choices in a wrapped menu.
+
+## Mobile files and versions
+
+In the stacked library, a swipe inside the file cover scrolls the page to version history. The file type and illustration share a row above the full-width filename and study name.
+
 ## Nadeem Test · sign-in and sample workspace
 
 The login film shows its caption from the first frame without playback buttons. A dedicated link opens a read-only analysis demo with synthetic data on Nadeem Test. The hosted workspace and its API still require authentication.

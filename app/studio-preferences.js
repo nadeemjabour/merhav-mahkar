@@ -112,9 +112,14 @@
             node.setAttribute(attr, value);
     }
     const annotations = { 'data-ui-placeholder': 'placeholder', 'data-ui-title': 'title', 'data-ui-aria': 'aria-label' };
-    const markedSelector = '[data-ui-text], [data-ui-placeholder], [data-ui-title], [data-ui-aria]';
+    // HTML's first-strong direction follows the actual label or editing value, including
+    // later changes. Keep explicit directions (for example scientific identifiers).
+    const autoDirectionFields = ':is(option,textarea,input:not([type]),input[type=text],input[type=search]):not([dir])';
+    const markedSelector = '[data-ui-text], [data-ui-placeholder], [data-ui-title], [data-ui-aria], ' + autoDirectionFields;
     function applyLabels(root) {
         function apply(node) {
+            if (node.matches(autoDirectionFields))
+                node.setAttribute('dir', 'auto');
             if (node.hasAttribute('data-ui-text'))
                 setText(node, t(node.dataset.uiText));
             for (const [source, attr] of Object.entries(annotations)) {
@@ -274,6 +279,7 @@
         for (const [value, name] of Object.entries(names)) {
             const option = new Option(name, value);
             option.lang = value;
+            option.dir = 'auto';
             select.add(option);
         }
         select.addEventListener('change', () => setLanguage(select.value));
@@ -361,7 +367,56 @@
         if (event.key === themeKey || event.key === null)
             setTheme(read(themeKey), false);
     });
+    // Older engines need a measured height. Native field sizing also tracks value and font changes.
+    function installWritingSizeFallback() {
+        if (typeof ResizeObserver === 'undefined' || globalThis.CSS?.supports('field-sizing', 'content'))
+            return;
+        const selector = 'textarea:not([readonly])';
+        const widths = new WeakMap();
+        function fit(field) {
+            if (!field.clientWidth || field.readOnly)
+                return;
+            field.style.setProperty('--workspace-writing-height', '0px');
+            const borders = field.offsetHeight - field.clientHeight;
+            field.style.setProperty('--workspace-writing-height', (field.scrollHeight + borders) + 'px');
+        }
+        const observer = new ResizeObserver(entries => {
+            for (const entry of entries) {
+                const field = entry.target;
+                const width = entry.contentRect.width;
+                if (width === widths.get(field))
+                    continue;
+                widths.set(field, width);
+                fit(field);
+            }
+        });
+        function track(root, add) {
+            const fields = root.matches(selector) ? [root] : root.querySelectorAll(selector);
+            for (const field of fields) {
+                if (add)
+                    observer.observe(field);
+                else {
+                    observer.unobserve(field);
+                    widths.delete(field);
+                }
+            }
+        }
+        function refresh() {
+            document.querySelectorAll(selector).forEach(fit);
+        }
+        for (const type of ['input', 'focusin'])
+            document.addEventListener(type, event => {
+                if (event.target instanceof HTMLTextAreaElement)
+                    fit(event.target);
+            });
+        for (const type of ['change', 'reset'])
+            document.addEventListener(type, () => requestAnimationFrame(refresh));
+        document.fonts?.addEventListener('loadingdone', refresh);
+        track(document.body, true);
+        return track;
+    }
     function start() {
+        const trackWritingFields = installWritingSizeFallback();
         document.title = t('מרחב מחקר | פוסט דוקטורט');
         createControls();
         applyLabels(document);
@@ -375,6 +430,14 @@
         const observer = new MutationObserver(records => {
             let chromeChanged = false;
             for (const record of records) {
+                if (trackWritingFields) {
+                    for (const node of record.removedNodes)
+                        if (node instanceof Element)
+                            trackWritingFields(node, false);
+                    for (const node of record.addedNodes)
+                        if (node instanceof Element)
+                            trackWritingFields(node, true);
+                }
                 if (record.target.parentElement?.closest('.studio-preferences, .studio-font'))
                     continue;
                 if ([...record.addedNodes].some(node => ['statistics-top-assistant', 'instrument-add-tool'].includes(node.id)))

@@ -126,11 +126,11 @@ html[data-theme="dark"] .task-landscape {
 .task-tools .task-search { position:relative; flex:0 1 16rem }
 .task-tools .task-search svg { position:absolute; inset-inline-start:.8rem; top:50%; translate:0 -50%; pointer-events:none; color:var(--secondary) }
 #body .task-workspace .task-tools .task-search input {
-  width:100%; padding-inline-start:2.45rem; margin:0; background:var(--subtle); text-align:match-parent;
+  width:100%; padding-inline-start:2.45rem; margin:0; background:var(--subtle); text-align:start;
 }
-html[dir=rtl] #body .task-workspace .task-tools .task-search input { padding-right:2.45rem; padding-left:.82rem; text-align:right }
+html[dir=rtl] #body .task-workspace .task-tools .task-search input { padding-right:2.45rem; padding-left:.82rem; }
 html[dir=ltr] #body .task-workspace .task-tools .task-search input {
-  padding-left:2.45rem; padding-right:.82rem; text-align:left;
+  padding-left:2.45rem; padding-right:.82rem;
 }
 .task-tools .task-filter-toggle b {
   display:grid; place-items:center; border-radius:50%; background:var(--aurora-accent); color:var(--aurora-onAccent);
