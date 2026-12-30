@@ -114,6 +114,8 @@ async function scores(folder: string) {
     coding: '1 = low; 5 = high',
     observedNums: [1, 2, 3, 4, 5],
     treat99Missing: true,
+    scaleMin: 1,
+    scaleMax: 5,
   }));
   state.rows = [
     ['1', 'high', '1'],
@@ -141,7 +143,114 @@ test('workbench preserves coded responses, reverse scoring, missing rules and it
   assert.equal(expected.scores[1].scores.at(-1), 5);
   assert.equal(expected.reliability[0].validN, 4);
   assert.ok(Number.isFinite(expected.reliability[0].alpha));
-  assert.deepEqual(await scores('app'), expected);
+  const active = await scores('app');
+  // The confirmed 1–5 scale gives the original scores. Only the recorded range is new.
+  for (const measure of [...active.scores, ...active.reliability]) {
+    assert.deepEqual(measure.reverseRanges, [[1, 5]]);
+    delete measure.reverseRanges;
+  }
+  assert.deepEqual(active, expected);
+});
+
+function workbench(mapping: object[], rows: string[][]) {
+  const errors: string[] = [];
+  const context = vm.createContext({
+    window: {},
+    document: {
+      head: { append() {} },
+      createElement: () => ({}),
+      querySelector: () => null,
+      querySelectorAll: () => [],
+    },
+    renderBody() {},
+    go() {},
+    clearTimeout() {},
+    uiText: String,
+    uiFormat: (s: string, fields: Record<string, unknown>) =>
+      s.replace(/\{(\w+)\}/g, (_, key) => String(fields[key])),
+    workspaceError: String,
+    toast(message: string, error?: boolean) {
+      if (error) errors.push(message);
+    },
+    StatisticsEngine: require('../app/statistics-engine.cjs'),
+  });
+  const file = require.resolve('../app/analysis-workbench.js');
+  vm.runInContext(require('node:fs').readFileSync(file, 'utf8'), context);
+  Object.assign(context.window.analysisWorkbench, {
+    rows,
+    mapping: mapping.map((m, index) => ({ index, coding: '', observedNums: [], treat99Missing: false, ...m })),
+  });
+  return { window: context.window, state: context.window.analysisWorkbench, errors };
+}
+
+test('reverse scoring follows the confirmed questionnaire scale, including text answers and 99', async () => {
+  const labels = 'never,rarely,seldom,sometimes,often,usually,always'.split(',');
+  const { window: w, state, errors } = workbench(
+    [
+      { name: 'text', scale: 'ordinal', coding: labels.map((label, i) => `${i + 1} = ${label}`).join('; '), treat99Missing: true },
+      { name: 'zero', scale: 'ordinal', coding: '0 = no', observedNums: [0, 1, 3] },
+    ],
+    [['never', '0'], ['usually', '1'], ['always', '3'], ['99', '3']],
+  );
+  state.measures = [0, 1].map((i) => ({
+    name: 'm' + i, items: [i], reverse: [i], rule: 'mean', missing: 'complete', minimum: 1, stats: [],
+  }));
+  await w.analysisCalculate();
+  assert.equal(state.results, null);
+  assert.match(errors.pop()!, /מינימום ומקסימום.*text/);
+
+  Object.assign(state.mapping[0], { scaleMin: 1, scaleMax: 5 });
+  Object.assign(state.mapping[1], { scaleMin: 0, scaleMax: 3 });
+  await w.analysisCalculate();
+  assert.equal(state.results, null);
+  assert.match(errors.pop()!, /6.*text.*1–5/);
+
+  state.mapping[0].scaleMax = 7;
+  await w.analysisCalculate();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(structuredClone(state.results.map((r: MeasureResult) => r.scores)), [[7, 2, 1, null], [3, 2, 0, 0]]);
+  assert.deepEqual(structuredClone(state.results.map((r: MeasureResult) => r.reverseRanges)), [[[1, 7]], [[0, 3]]]);
+
+  // Two reversed items on a seven-point scale. Alpha is unchanged when both items are reversed.
+  state.rows = [['1', '2'], ['4', '4'], ['7', '6'], ['5', '7']];
+  Object.assign(state.mapping[1], { scaleMin: 1, scaleMax: 7 });
+  const alpha = (reverse: number[]) => {
+    state.measures = [{ name: 'm', items: [0, 1], reverse }];
+    w.analysisRunCronbach();
+    assert.equal(state.reliabilityResults[0].error, undefined);
+    return state.reliabilityResults[0].alpha;
+  };
+  assert.ok(Math.abs(alpha([0, 1]) - alpha([])) < 1e-12);
+  state.mapping[1].scaleMax = null;
+  w.analysisRunCronbach();
+  state.measures[0].reverse = [1];
+  w.analysisRunCronbach();
+  assert.match(state.reliabilityResults[0].error, /מינימום ומקסימום.*zero/);
+});
+
+test('chi-square ignores categories that occur only beside a missing value', () => {
+  const rows = [[12, '1', '1'], [5, '1', '2'], [7, '2', '1'], [10, '2', '2']].flatMap(([n, a, b]) =>
+    Array.from({ length: n as number }, () => [a, b] as string[]),
+  );
+  const run = (extra: string[][], treat99Missing = false) => {
+    const { window: w, state } = workbench(
+      ['x', 'y'].map((name) => ({ name, scale: 'nominal', treat99Missing })),
+      [...rows, ...extra],
+    );
+    state.inferentialConfig = { method: 'chi_square', x: '0', y: '1' };
+    w.analysisRunInferential();
+    assert.equal(state.inferentialResult.error, undefined);
+    return Object.fromEntries(state.inferentialResult.stats);
+  };
+  const clean = run([]);
+  // scipy.stats.chi2_contingency([[12, 5], [7, 10]], correction=False)
+  assert.equal(clean['χ²'], '2.982');
+  assert.equal(clean['p'], '0.084');
+  assert.equal(clean['דרגות חופש'], 1);
+  assert.equal(clean['N תקף'], 34);
+  assert.deepEqual(run([['3', ''], ['', '4'], ['', '']]), clean);
+  assert.deepEqual(run([['99', '1'], ['2', '99']], true), clean);
+  assert.equal(run([['99', '1'], ['2', '99']])['דרגות חופש'], 4);
 });
 
 test('Word report preserves the complete RTL document XML, cells and rounded values', async () => {

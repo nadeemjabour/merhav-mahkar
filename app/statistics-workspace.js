@@ -253,7 +253,15 @@ function statisticsContinueLabel(current, save = false) {
     return (copy[language] || copy.he)[save ? 'save' : current];
 }
 function parseResearchCsv(text) {
-    const rows = [];
+    const rows = [], rowNumbers = [];
+    let record = 0;
+    const addRow = (values) => {
+        record++;
+        if (!values.some((x) => x.trim()))
+            return;
+        rows.push(values);
+        rowNumbers.push(record);
+    };
     let row = [], cell = '', quoted = false;
     for (let i = 0; i < text.length; i++) {
         const c = text[i];
@@ -276,8 +284,7 @@ function parseResearchCsv(text) {
         else if (c === '\n') {
             row.push(cell.replace(/\r$/, ''));
             cell = '';
-            if (row.some((x) => x.trim()))
-                rows.push(row);
+            addRow(row);
             row = [];
         }
         else
@@ -287,19 +294,21 @@ function parseResearchCsv(text) {
         throw Error(uiText('הקובץ מכיל שדה טקסט שלא נסגר במירכאות.'));
     if (cell.length || row.length) {
         row.push(cell.replace(/\r$/, ''));
-        if (row.some((x) => x.trim()))
-            rows.push(row);
+        addRow(row);
     }
     if (rows.length < 2)
         throw Error(uiText('נדרשת שורת כותרת ולפחות שורת נתונים אחת.'));
+    rowNumbers.shift();
     const headers = rows.shift().map((h, i) => h.trim() || 'עמודה ' + (i + 1));
     if (new Set(headers).size !== headers.length)
         throw Error(uiText('נמצאו שמות עמודות כפולים. שנו אותם לפני הטעינה.'));
     const width = headers.length, normalized = rows.map((r, i) => {
         if (r.length > width && r.slice(width).some((x) => x.trim()))
-            throw Error(uiFormat('מספר הערכים בשורה {row} גדול ממספר העמודות. בדקו את מפרידי ה־CSV.', { row: i + 2 }));
+            throw Error(uiFormat('מספר הערכים בשורה {row} גדול ממספר העמודות. בדקו את מפרידי ה־CSV.', { row: rowNumbers[i] }));
         return Array.from({ length: width }, (_, j) => r[j] ?? '');
     });
+    // Compare lengths before the padding above hides them.
+    const irregularRows = rowNumbers.filter((_, i) => rows[i].length !== width);
     const blanks = headers.map((_, j) => normalized.reduce((n, r) => n + (!r[j].trim() ? 1 : 0), 0));
     const signatures = new Set();
     let duplicateRows = 0;
@@ -319,6 +328,7 @@ function parseResearchCsv(text) {
             blankCells: blanks.reduce((a, b) => a + b, 0),
             blankByColumn: headers.map((name, i) => ({ name, count: blanks[i] })),
             duplicateRows,
+            irregularRows,
         },
     };
 }
@@ -495,6 +505,7 @@ function statisticsPage() {
     ${statisticsStudioHeader(savedAction)}
     ${statisticsStage === 'data' || statisticsStage === 'mapping' ? statisticsStudioSteps(statisticsSteps.slice(0, 2), statisticsStage) : ''}
     ${plan ? statisticsPlanCard(plan) : ''}
+    ${irregularCsvNotice(statisticsDraft.quality?.irregularRows)}
     ${renderStage()}
     ${statisticsSavedSection()}
   </div>`;
@@ -572,7 +583,9 @@ async function previewResearchCsv(file) {
         const text = (await file.text()).replace(/^\uFEFF/, '');
         if (statisticsDraft !== draft)
             return;
-        Object.assign(draft, parseResearchCsv(text));
+        const parsed = parseResearchCsv(text);
+        requireCsvApproval(parsed.quality.irregularRows);
+        Object.assign(draft, parsed);
         draft.analysis = analyzeResearchRows(draft.headers, draft.rows);
     }
     catch (error) {

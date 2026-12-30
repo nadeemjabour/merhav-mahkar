@@ -7,6 +7,9 @@ interface ColumnSelection {
   coding: string;
   codingStatus: string;
   treat99Missing: boolean;
+  /** Questionnaire scale limits confirmed by the researcher for reverse scoring. */
+  scaleMin?: number | null;
+  scaleMax?: number | null;
 }
 interface WorkColumn extends ColumnSelection {
   idLike: boolean;
@@ -56,6 +59,7 @@ interface Workbench extends WorkSettings {
   encoding: string;
   duplicates: string[];
   issues: string[];
+  irregularRows: number[];
   mapping: WorkColumn[];
   showLikertOnly: boolean;
   paperId: string;

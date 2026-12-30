@@ -11,6 +11,8 @@ interface MeasureResult extends Omit<WorkDescription, 'n'> {
   name: string;
   items: string[];
   reverse: string[];
+  /** Scale limits used per reversed item. Absent in results saved under the fixed 1–5 formula. */
+  reverseRanges?: [number, number][];
   rule: string;
   missingRule: string;
   valid: number;
@@ -26,6 +28,8 @@ interface WorkReliability {
   name: string;
   itemCount: number;
   reverse: string[];
+  /** Scale limits used per reversed item. Absent in results saved under the fixed 1–5 formula. */
+  reverseRanges?: [number, number][];
   error?: string;
   validN?: number;
   alpha?: number;

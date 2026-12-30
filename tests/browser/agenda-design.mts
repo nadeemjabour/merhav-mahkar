@@ -946,3 +946,53 @@ for (const width of [390, 1440]) test('calendar layout persists and monthly navi
   assert.equal(await page.locator('[data-agenda-day]').count(),7);
   assert.deepEqual(issues,[]);
 });
+
+test('the analysis workbench asks about uneven CSV rows and records the scale of reversed items', async t => {
+  const {page, issues, origin} = await openFixture(t, true);
+  const load = async (body: string, accept: boolean) => {
+    await page.route(origin+'/api/file/csv1', route => route.fulfill({contentType:'text/csv', body}), {times:1});
+    const asked: string[] = [];
+    const answer = (dialog: import('playwright').Dialog) => {
+      asked.push(dialog.message());
+      return accept ? dialog.accept() : dialog.dismiss();
+    };
+    page.on('dialog', answer);
+    const toggle = page.locator('#analysis-existing-toggle');
+    await toggle.evaluate(element => element.scrollIntoView({block:'center',behavior:'instant'}));
+    await page.evaluate(() => new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    await toggle.click();
+    await page.locator('.analysis-inactive-files summary').click();
+    await page.locator('[data-existing-load=csv1]').click();
+    await page.waitForFunction('analysisWorkbench.name || analysisWorkbench.error');
+    page.off('dialog', answer);
+    return asked;
+  };
+  await page.evaluate("go('statistics','p1')");
+  const uneven = 'q1,q2\n1,2\n6\n7,3\n';
+  assert.match((await load(uneven, false))[0], /3/);
+  assert.equal(await page.evaluate('analysisWorkbench.name'), '');
+  assert.match(await page.locator('.analysis-alert.error').innerText(), /3/);
+  assert.equal((await load(uneven, true)).length, 1);
+  assert.match(await page.locator('[data-irregular-csv]').innerText(), /3/);
+  assert.deepEqual(await load('q1,q2\n1,2\n6,4\n7,3\n', true), []);
+  assert.equal(await page.locator('[data-irregular-csv]').count(), 0);
+  assert.match((await load('q1,q2\n1,"2\n6,4\n', true)).join() + await page.locator('.analysis-alert.error').innerText(), /מירכאות/);
+
+  await load('q1,q2\n1,2\n6,4\n7,3\n', true);
+  // The fixture blocks writes. Keep saving out of this calculation check.
+  await page.evaluate("queuedMutation=async()=>S; analysisWorkbench.mapping.forEach(m=>{m.selected=true;m.scale='ordinal'}); analysisContinue()");
+  await page.locator('[data-m-name="0"]').fill('Seven');
+  await page.locator('[data-m-reverse-item="0:0"]').check();
+  await page.locator('[data-m-reverse-item="0:1"]').check();
+  await page.locator('[data-m-scale="0:scaleMin"]').fill('1');
+  await page.locator('[data-m-scale="0:scaleMax"]').fill('7');
+  await page.locator('[data-m-scale-all]').click();
+  assert.equal(await page.locator('[data-m-scale="1:scaleMax"]').inputValue(), '7');
+  if (process.env.SCREENSHOT) await page.locator('#analysis-measure-panel').screenshot({path:process.env.SCREENSHOT});
+  await page.evaluate('analysisCalculate()');
+  assert.deepEqual(await page.evaluate('analysisWorkbench.results[0].scores'), [6.5, 3, 3]);
+  assert.equal(await page.locator('[data-fixed-reverse]').count(), 0);
+  await page.evaluate('delete analysisWorkbench.results[0].reverseRanges; renderBody()');
+  assert.match(await page.locator('[data-fixed-reverse]').innerText(), /Seven/);
+  assert.deepEqual(issues, []);
+});

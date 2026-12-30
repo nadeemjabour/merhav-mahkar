@@ -1,5 +1,9 @@
 # Change history
 
+## Statistical corrections
+
+Reverse scoring uses the scale range entered for each item. Chi-square ignores categories seen only beside a missing value. CSV rows whose length differs from the header are listed and need approval before loading. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
+
 ## Dashboard reminder and writing spacing
 
 The dashboard now separates successive panels and the stages of continuing a chapter. On narrow screens the reminder action has its own row and each chapter in the outline has a full-width touch target.

@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "claude/project-thread-tkoo2e": false,
       "codex/mobile-file-scrolling": false,
       "codex/primary-analysis-film": false,
       "codex/analysis-stages-test": false,

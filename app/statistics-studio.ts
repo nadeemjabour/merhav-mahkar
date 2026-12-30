@@ -57,3 +57,27 @@ function statisticsStudioPreview({headers, rows, observationCount, variableCount
     </div>
   </section>`;
 }
+
+// Row numbers count every record, including blank ones, as a spreadsheet does.
+function irregularCsvMessage(rows: number[]) {
+  const list = rows.slice(0, 10).join(', ');
+  return rows.length > 10
+    ? uiFormat('בשורות {rows} ובעוד {count} שורות מספר הערכים שונה ממספר העמודות. ייתכן שערכים מופיעים בעמודה הלא נכונה.', {
+        rows: list,
+        count: rows.length - 10,
+      })
+    : uiFormat('בשורות {rows} מספר הערכים שונה ממספר העמודות. ייתכן שערכים מופיעים בעמודה הלא נכונה.', { rows: list });
+}
+
+function requireCsvApproval(rows: number[]) {
+  if (!rows.length) return;
+  const message = irregularCsvMessage(rows);
+  if (!confirm(message + '\n\n' + uiText('לטעון את הקובץ בכל זאת? ערכים חסרים יסומנו כריקים וערכים עודפים לא ייכללו.')))
+    throw Error(message + ' ' + uiText('הקובץ לא נטען. תקנו את השורות וטענו אותו שוב.'));
+}
+
+function irregularCsvNotice(rows: number[] = []) {
+  return rows.length
+    ? `<p class="analysis-alert" role="status" data-irregular-csv>${esc(irregularCsvMessage(rows))}</p>`
+    : '';
+}

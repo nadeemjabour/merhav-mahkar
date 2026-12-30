@@ -51,6 +51,7 @@
         encoding: 'UTF-8',
         duplicates: [],
         issues: [],
+        irregularRows: [],
         mapping: [],
         showLikertOnly: false,
         measures: [],
@@ -205,8 +206,15 @@
     }
     const escA = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const csvParse = (text, delimiter) => {
-        const rows = [];
-        let row = [], field = '', quoted = false;
+        const rows = [], rowNumbers = [];
+        let row = [], field = '', quoted = false, record = 0;
+        const addRow = () => {
+            record++;
+            if (!row.some((x) => x !== ''))
+                return;
+            rows.push(row);
+            rowNumbers.push(record);
+        };
         for (let i = 0; i < text.length; i++) {
             const c = text[i];
             if (quoted) {
@@ -230,19 +238,20 @@
                     i++;
                 row.push(field);
                 field = '';
-                if (row.some((x) => x !== ''))
-                    rows.push(row);
+                addRow();
                 row = [];
             }
             else
                 field += c;
         }
+        // An unclosed quote swallows every following row into one field.
+        if (quoted)
+            throw Error(uiText('הקובץ מכיל שדה טקסט שלא נסגר במירכאות.'));
         if (field !== '' || row.length) {
             row.push(field);
-            if (row.some((x) => x !== ''))
-                rows.push(row);
+            addRow();
         }
-        return rows;
+        return { rows, rowNumbers };
     };
     const guessDelimiter = (text) => {
         const first = text.split(/\r?\n/).slice(0, 8);
@@ -297,6 +306,8 @@
                 coding: m.coding,
                 codingStatus: m.codingStatus,
                 treat99Missing: m.treat99Missing,
+                scaleMin: m.scaleMin ?? null,
+                scaleMax: m.scaleMax ?? null,
             })),
             measures: A.measures,
             results: A.results,
@@ -358,6 +369,7 @@
         A.headers = [];
         A.duplicates = [];
         A.issues = [];
+        A.irregularRows = [];
         A.mapping = [];
         A.measures = [];
         A.results = null;
@@ -435,6 +447,8 @@
                     coding: saved.coding ?? m.coding,
                     codingStatus: saved.codingStatus ?? m.codingStatus,
                     treat99Missing: !!saved.treat99Missing,
+                    scaleMin: saved.scaleMin ?? null,
+                    scaleMax: saved.scaleMax ?? null,
                 });
         });
         A.measures = Array.isArray(record.measures) ? record.measures : [];
@@ -465,7 +479,7 @@
             .match(/^(-?\d+)\s*(?:=|:)\s*(.+?)\s*$/);
         return match ? { code: Number(match[1]), raw: String(raw).trim() } : null;
     };
-    function parseFile(name, bytes) {
+    function parseFile(name, bytes, restoring = false) {
         let hash = 2166136261;
         for (let i = 0; i < bytes.length; i++)
             hash = Math.imul(hash ^ bytes[i], 16777619);
@@ -483,10 +497,14 @@
             catch { }
         }
         text = text.replace(/^\uFEFF/, '');
-        const delimiter = guessDelimiter(text), parsed = csvParse(text, delimiter);
+        const delimiter = guessDelimiter(text), { rows: parsed, rowNumbers } = csvParse(text, delimiter);
         if (parsed.length < 1)
             throw Error(uiText('לא נמצאה שורת כותרות או נתונים בקובץ.'));
         const headers = parsed[0].map((h, i) => String(h || '').trim() || `עמודה ${i + 1}`), duplicates = headers.filter((h, i) => headers.indexOf(h) !== i);
+        // Compare lengths before padding hides them. A saved analysis reopens with a notice instead.
+        const irregularRows = rowNumbers.filter((_, i) => parsed[i].length !== headers.length);
+        if (!restoring)
+            requireCsvApproval(irregularRows);
         const rows = parsed.slice(1).map((r) => headers.map((_, i) => r[i] ?? ''));
         const mapping = headers.map((name, i) => {
             const vals = rows.map((r) => escText(r[i])).filter(Boolean), nums = vals.map(nval), numeric = vals.length > 0 && nums.every(Number.isFinite), unique = [...new Set(vals)];
@@ -557,6 +575,8 @@
                         coding: old.coding,
                         codingStatus: old.codingStatus,
                         treat99Missing: old.treat99Missing,
+                        scaleMin: old.scaleMin,
+                        scaleMax: old.scaleMax,
                     });
             });
         if (!sameSource) {
@@ -592,9 +612,7 @@
         A.issues = [];
         if (duplicates.length)
             A.issues.push('כותרות כפולות: ' + [...new Set(duplicates)].join(', '));
-        const short = rows.filter((r) => r.length !== headers.length).length;
-        if (short)
-            A.issues.push(`${short} ${uiText('שורות אינן מכילות מספר שדות תואם לכותרות; שדות חסרים מולאו כריקים לתצוגה.')}`);
+        A.irregularRows = irregularRows;
         const potential99 = mapping.filter((m) => m.observedNums.includes(99)).map((m) => m.name);
         if (potential99.length)
             A.issues.push(`${uiText('הערך 99 נמצא ב־')}${potential99.join(', ')}${uiText('. הוא נשמר כערך רגיל; יש לאשר אם פירושו חסר לפני שימוש בו.')}`);
@@ -739,6 +757,8 @@
       ${statisticsStudioHeader(savedAnalysisPicker(savedAnalyses, files))}
       ${navigation}
       ${activeStage === 'source' || !renderStage ? '' : renderStageActions()}
+      ${A.name ? irregularCsvNotice(A.irregularRows) : ''}
+      ${activeStage === 'results' ? fixedReverseNotice() : ''}
       ${renderStage ? renderStage() : renderWaitingAnalysisStage()}
       ${A.name ? '<button type="button" class="analysis-back-top" onclick="window.scrollTo({top:0,behavior:\'smooth\'})" aria-label="' + uiText('חזרה לראש המסך') + '">↑ <span>' + uiText('חזרה למעלה') + '</span></button><div class="analysis-scroll-rail" aria-label="' + uiText('סרגל גלילה לעמוד') + '"><div class="analysis-scroll-track" role="scrollbar" aria-label="' + uiText('גלילה אנכית') + '" aria-orientation="vertical" tabindex="0"><div class="analysis-scroll-thumb" aria-hidden="true"></div></div></div><button type="button" class="analysis-scroll-to-bottom" aria-label="' + uiText('גלילה לסוף העמוד') + '" title="' + uiText('גלילה לסוף העמוד') + '">↓</button>' : ''}<div class="analysis-footnote">${uiText('המערכת אינה מסיקה שערכי 99 הם חסרים. לא נוצרים ציונים או ניתוחים עד שתבחרו משתנים, תאשרו את הכללים ותלחצו על חישוב.')}</div>`;
         body.querySelectorAll('[data-analysis-stage]').forEach((button) => {
@@ -1054,13 +1074,33 @@
                 .join('') +
             '</div>');
     }
+    // Suggested from the file only. A code nobody chose is absent, so the researcher must confirm.
+    function suggestedScale(item) {
+        const codes = (item.coding || '')
+            .split(/[;\n]/)
+            .map((x) => x.match(/^\s*(-?\d+)\s*[=:]/)?.[1])
+            .filter(Boolean)
+            .map(Number)
+            .concat(item.observedNums)
+            .filter((n) => !(item.treat99Missing && n === 99));
+        return codes.length ? [Math.min(...codes), Math.max(...codes)] : ['', ''];
+    }
+    function reverseScaleFields(index) {
+        const item = A.mapping[index], suggested = suggestedScale(item);
+        return `<span class="analysis-reverse-scale">${[
+            ['scaleMin', 'מינימום הסולם'],
+            ['scaleMax', 'מקסימום הסולם'],
+        ]
+            .map(([key, label], i) => `<input type="number" step="any" data-m-scale="${index}:${key}" value="${item[key] ?? ''}" placeholder="${suggested[i]}" aria-label="${escA(uiText(label))}: ${escA(item.name)}">`)
+            .join('<span aria-hidden="true">–</span>')}</span>`;
+    }
     function renderMeasureBuilder() {
         const vars = A.mapping;
         activeMeasure = Math.min(activeMeasure, A.measures.length - 1);
         return `<section id="analysis-measure-panel" class="analysis-panel analysis-measure-panel"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('שלב 3')}</span><h3>${uiText('מדדים מורכבים')}</h3></div><button type="button" class="primary" onclick="analysisAddMeasure()">${uiText('＋ מדד נוסף')}</button></div><p class="analysis-help">${uiText('בחרו את פריטי המדד בשורות הטבלה. אפשר לסמן כמה פריטים יחד ולהגדיר לכל אחד היפוך במידת הצורך. הוספת מדד אינה מוחקת מדדים קודמים; לאחר שסיימתם להגדיר את כולם לחצו „אשר וחשב” כדי לראות את כל התוצאות יחד.')}</p><div class="analysis-measure-layout">${measureChoices()}${A.measures
             .map((m, mi) => mi !== activeMeasure
             ? ''
-            : `<article class="analysis-measure"><div class="analysis-measure-heading"><span class="analysis-measure-number">${uiText('מדד')} ${String(mi + 1).padStart(2, '0')}</span><label class="analysis-field">${uiText('שם המדד')}<input data-m-name="${mi}" value="${escA(m.name)}" placeholder="${uiText('למשל: עמדות כלפי הוראה')}"></label></div><div class="analysis-measure-toolbar"><b>${m.items.length} ${uiText('פריטים נבחרו')}</b><button type="button" onclick="analysisSelectMeasureItems(${mi},'likert')">${uiText('בחר פריטי 1–5 אפשריים')}</button><button type="button" onclick="analysisSelectMeasureItems(${mi},'clear')">${uiText('נקה בחירה')}</button></div><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-measure-table"><colgroup><col class="measure-col-row"><col class="measure-col-check"><col class="measure-col-name"><col class="measure-col-scale"><col class="measure-col-values"><col class="measure-col-reverse"></colgroup><thead><tr><th class="spss-row-number">#</th><th>${uiText('לכלול')}</th><th>${uiText('שם משתנה')}</th><th>${uiText('סוג מדידה')}</th><th>${uiText('ערכים / טווח')}</th><th>${uiText('היפוך 1–5')}</th></tr></thead><tbody>${vars.map((v) => `<tr><th class="spss-row-number">${String(v.index + 1).padStart(2, '0')}</th><td><input type="checkbox" data-m-item="${mi}:${v.index}" aria-label="${escA(uiText('כלול'))}: ${escA(v.name)}" ${m.items.includes(v.index) ? 'checked' : ''}></td><td class="spss-name" title="${escA(v.name)}"><code>${escA(v.name)}</code></td><td>${uiText({ nominal: 'שמי', ordinal: 'סדרי', scale: 'סקאלרי', text: 'טקסט פתוח', identifier: 'מזהה' }[v.scale] || 'טרם סווג')}</td><td class="spss-values">${escA(v.examples.join(' · ') || '—')}${v.range ? `<small>${escA(v.range)}</small>` : ''}</td><td><input type="checkbox" data-m-reverse-item="${mi}:${v.index}" aria-label="${escA(uiText('היפוך'))}: ${escA(v.name)}" ${m.reverse.includes(v.index) ? 'checked' : ''} ${!m.items.includes(v.index) || v.scale !== 'ordinal' ? 'disabled' : ''}></td></tr>`).join('')}</tbody></table></div><div class="analysis-config-grid"><label class="analysis-field">${uiText('כלל ציון')}<select data-m-rule="${mi}"><option value="mean" ${m.rule === 'mean' ? 'selected' : ''}>${uiText('ממוצע הפריטים')}</option><option value="sum" ${m.rule === 'sum' ? 'selected' : ''}>${uiText('סכום הפריטים')}</option></select></label><label class="analysis-field">${uiText('טיפול בחסרים')}<select data-m-missing="${mi}"><option value="complete" ${m.missing === 'complete' ? 'selected' : ''}>${uiText('רק תשובות מלאות')}</option><option value="minimum" ${m.missing === 'minimum' ? 'selected' : ''}>${uiText('מספר מינימלי של תשובות')}</option></select></label><label class="analysis-field">${uiText('מינימום תשובות תקפות')}<input type="number" min="1" max="${Math.max(1, m.items.length)}" data-m-min="${mi}" value="${m.minimum || m.items.length}"></label></div><fieldset class="analysis-stat-picks"><legend>${uiText('סטטיסטיקות לתצוגה')}</legend>${[
+            : `<article class="analysis-measure"><div class="analysis-measure-heading"><span class="analysis-measure-number">${uiText('מדד')} ${String(mi + 1).padStart(2, '0')}</span><label class="analysis-field">${uiText('שם המדד')}<input data-m-name="${mi}" value="${escA(m.name)}" placeholder="${uiText('למשל: עמדות כלפי הוראה')}"></label></div><div class="analysis-measure-toolbar"><b>${m.items.length} ${uiText('פריטים נבחרו')}</b><button type="button" onclick="analysisSelectMeasureItems(${mi},'likert')">${uiText('בחר פריטי 1–5 אפשריים')}</button><button type="button" onclick="analysisSelectMeasureItems(${mi},'clear')">${uiText('נקה בחירה')}</button></div><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-measure-table"><colgroup><col class="measure-col-row"><col class="measure-col-check"><col class="measure-col-name"><col class="measure-col-scale"><col class="measure-col-values"><col class="measure-col-reverse"></colgroup><thead><tr><th class="spss-row-number">#</th><th>${uiText('לכלול')}</th><th>${uiText('שם משתנה')}</th><th>${uiText('סוג מדידה')}</th><th>${uiText('ערכים / טווח')}</th><th>${uiText('היפוך וטווח הסולם')}</th></tr></thead><tbody>${vars.map((v) => `<tr><th class="spss-row-number">${String(v.index + 1).padStart(2, '0')}</th><td><input type="checkbox" data-m-item="${mi}:${v.index}" aria-label="${escA(uiText('כלול'))}: ${escA(v.name)}" ${m.items.includes(v.index) ? 'checked' : ''}></td><td class="spss-name" title="${escA(v.name)}"><code>${escA(v.name)}</code></td><td>${uiText({ nominal: 'שמי', ordinal: 'סדרי', scale: 'סקאלרי', text: 'טקסט פתוח', identifier: 'מזהה' }[v.scale] || 'טרם סווג')}</td><td class="spss-values">${escA(v.examples.join(' · ') || '—')}${v.range ? `<small>${escA(v.range)}</small>` : ''}</td><td><input type="checkbox" data-m-reverse-item="${mi}:${v.index}" aria-label="${escA(uiText('היפוך'))}: ${escA(v.name)}" ${m.reverse.includes(v.index) ? 'checked' : ''} ${!m.items.includes(v.index) || v.scale !== 'ordinal' ? 'disabled' : ''}>${m.reverse.includes(v.index) ? reverseScaleFields(v.index) : ''}</td></tr>`).join('')}</tbody></table></div>${m.reverse.length ? `<p class="analysis-help">${uiText('לכל פריט הפוך הזינו את הערך הנמוך והגבוה ביותר בסולם השאלון, גם אם איש לא בחר בהם.')}${m.reverse.length > 1 ? ` <button type="button" data-m-scale-all="${mi}">${uiText('החלת הטווח הראשון על כל הפריטים ההפוכים')}</button>` : ''}</p>` : ''}<div class="analysis-config-grid"><label class="analysis-field">${uiText('כלל ציון')}<select data-m-rule="${mi}"><option value="mean" ${m.rule === 'mean' ? 'selected' : ''}>${uiText('ממוצע הפריטים')}</option><option value="sum" ${m.rule === 'sum' ? 'selected' : ''}>${uiText('סכום הפריטים')}</option></select></label><label class="analysis-field">${uiText('טיפול בחסרים')}<select data-m-missing="${mi}"><option value="complete" ${m.missing === 'complete' ? 'selected' : ''}>${uiText('רק תשובות מלאות')}</option><option value="minimum" ${m.missing === 'minimum' ? 'selected' : ''}>${uiText('מספר מינימלי של תשובות')}</option></select></label><label class="analysis-field">${uiText('מינימום תשובות תקפות')}<input type="number" min="1" max="${Math.max(1, m.items.length)}" data-m-min="${mi}" value="${m.minimum || m.items.length}"></label></div><fieldset class="analysis-stat-picks"><legend>${uiText('סטטיסטיקות לתצוגה')}</legend>${[
                 ['valid', 'ציונים תקפים'],
                 ['missing', 'ציונים חסרים'],
                 ['mean', 'ממוצע'],
@@ -1146,6 +1186,22 @@
             scheduleAnalysisSave();
             renderBody();
         }));
+        document.querySelectorAll('[data-m-scale]').forEach((e) => (e.onchange = () => {
+            const [i, key] = e.dataset.mScale.split(':');
+            A.mapping[+i][key] = nval(e.value);
+            A.reliabilityResults = [];
+            scheduleAnalysisSave();
+        }));
+        document.querySelectorAll('[data-m-scale-all]').forEach((e) => (e.onclick = () => {
+            const items = A.measures[+e.dataset.mScaleAll].reverse.map((i) => A.mapping[i]), range = items.map(scaleRange).find(Boolean);
+            if (!range)
+                return toast(uiText('הזינו תחילה טווח תקין לאחד הפריטים ההפוכים.'), true);
+            for (const item of items)
+                [item.scaleMin, item.scaleMax] = range;
+            A.reliabilityResults = [];
+            scheduleAnalysisSave();
+            renderBody();
+        }));
         document.querySelectorAll('[data-m-rule]').forEach((e) => (e.onchange = () => {
             A.measures[+e.dataset.mRule].rule = e.value;
             scheduleAnalysisSave();
@@ -1198,6 +1254,39 @@
             return +found[1];
         throw Error(`${uiText('הערך „')}${text}${uiText('” במשתנה „')}${m.name}${uiText('” אינו מספר ואינו מופיע בקידוד המפורש.')}`);
     }
+    function scaleRange(item) {
+        const { scaleMin: low, scaleMax: high } = item;
+        return Number.isFinite(low) && Number.isFinite(high) && low < high ? [low, high] : null;
+    }
+    // Reverse scoring needs the questionnaire's own limits, and every answer must fit them.
+    function reverseRange(index) {
+        const item = A.mapping[index], range = scaleRange(item);
+        if (!range)
+            throw Error(uiFormat('הזינו מינימום ומקסימום של הסולם לפריט ההפוך {item}.', { item: item.name }));
+        for (const row of A.rows) {
+            const value = mappedValue(row[index], item);
+            if (value !== null && (value < range[0] || value > range[1]))
+                throw Error(uiFormat('הערך {value} בפריט ההפוך {item} נמצא מחוץ לסולם {range}.', {
+                    value,
+                    item: item.name,
+                    range: range.join('–'),
+                }));
+        }
+        return range;
+    }
+    const reversed = (value, [low, high]) => low + high - value;
+    // Results saved before the scale was recorded were computed as 6 minus the value.
+    const savedReverseRange = (r, name) => r.reverseRanges?.[r.reverse.indexOf(name)] ?? [1, 5];
+    function fixedReverseNotice() {
+        const names = [...(A.results || []), ...(A.reliabilityResults || [])]
+            .filter((r) => r.reverse?.length && !r.reverseRanges && !('error' in r && r.error))
+            .map((r) => r.name);
+        return names.length
+            ? `<p class="analysis-alert" role="status" data-fixed-reverse>${escA(uiFormat('התוצאות של {names} חושבו בעבר בהיפוך קבוע לסולם 1–5. אם הסולם שונה, הזינו את הטווח בשלב הניתוח וחשבו מחדש.', {
+                names: [...new Set(names)].join(', '),
+            }))}</p>`
+            : '';
+    }
     window.analysisCalculate = async () => {
         try {
             const outputs = A.measures.map((m, mi) => {
@@ -1212,9 +1301,8 @@
                         const item = A.mapping[i];
                         if (item.scale !== 'ordinal')
                             throw Error(`${uiText('היפוך אפשרי רק אחרי אישור סוג סדרי:')} ${item.name}.`);
-                        if (!item.coding.trim() || !item.observedNums.every((n) => n >= 1 && n <= 5))
-                            throw Error(`${uiText('לפני היפוך')} ${item.name}${uiText(', אמתו קידוד וכל ערכי התשובה חייבים להשתייך לסולם 1–5.')}`);
                     }
+                const ranges = new Map(m.reverse.map((i) => [i, reverseRange(i)]));
                 const min = m.missing === 'complete' ? m.items.length : +m.minimum;
                 if (min < 1 || min > m.items.length)
                     throw Error(`${uiText('מינימום התשובות במדד „')}${m.name}${uiText('” מחוץ לטווח.')}`);
@@ -1224,7 +1312,10 @@
                         const item = A.mapping[i];
                         return mappedValue(row[i], item);
                     })
-                        .map((v, j) => (v === null ? null : m.reverse.includes(m.items[j]) ? 6 - v : v))
+                        .map((v, j) => {
+                        const range = ranges.get(m.items[j]);
+                        return v !== null && range ? reversed(v, range) : v;
+                    })
                         .filter((v) => v !== null);
                     if (vals.length < min)
                         return null;
@@ -1237,6 +1328,7 @@
                     name: m.name,
                     items: m.items.map((i) => A.mapping[i].name),
                     reverse: m.reverse.map((i) => A.mapping[i].name),
+                    reverseRanges: m.reverse.map((i) => ranges.get(i)),
                     rule: m.rule,
                     missingRule: m.missing === 'complete' ? 'תשובה לכל הפריטים' : 'לפחות ' + min + ' תשובות תקפות',
                     valid: ok.length,
@@ -1314,7 +1406,7 @@
             const vals = A.rows.map((row) => {
                 try {
                     let x = mappedValue(row[i], m);
-                    return x !== null && r.reverse.includes(name) ? 6 - x : x;
+                    return x !== null && r.reverse.includes(name) ? reversed(x, savedReverseRange(r, name)) : x;
                 }
                 catch {
                     return null;
@@ -1702,12 +1794,14 @@
             else if (c.method === 'chi_square') {
                 if (x.kind !== 'raw' || y.kind !== 'raw')
                     throw Error(uiText('חי־בריבוע זמין לשני משתנים מקוריים קטגוריאליים.'));
-                const rows = [...new Set(A.rows.map((r) => escText(r[x.sourceIndex])).filter(Boolean))], cols = [...new Set(A.rows.map((r) => escText(r[y.sourceIndex])).filter(Boolean))], table = rows.map(() => cols.map(() => 0));
-                A.rows.forEach((r) => {
-                    const i = rows.indexOf(escText(r[x.sourceIndex])), j = cols.indexOf(escText(r[y.sourceIndex]));
-                    if (i >= 0 && j >= 0)
-                        table[i][j]++;
-                });
+                const category = (row, v) => {
+                    const text = escText(row[v.sourceIndex]);
+                    return v.treat99Missing && text === '99' ? '' : text;
+                };
+                // Drop incomplete pairs first, so a category seen only beside a missing value adds no degrees of freedom.
+                const observed = A.rows.map((r) => [category(r, x), category(r, y)]).filter(([a, b]) => a && b), rows = [...new Set(observed.map(([a]) => a))], cols = [...new Set(observed.map(([, b]) => b))], table = rows.map(() => cols.map(() => 0));
+                for (const [a, b] of observed)
+                    table[rows.indexOf(a)][cols.indexOf(b)]++;
                 const a = StatisticsEngine.chiSquare(table), small = a.expected.flat().filter((v) => v < 5).length;
                 result = {
                     title: 'מבחן חי־בריבוע לאי־תלות',
@@ -1796,13 +1890,13 @@
                 return result;
             }
             try {
+                const ranges = new Map((measure.reverse || []).map((i) => [i, reverseRange(i)]));
+                result.reverseRanges = [...ranges.values()];
                 const complete = [];
                 for (const row of A.rows) {
                     const values = measure.items.map((index) => {
-                        let value = mappedValue(row[index], A.mapping[index]);
-                        if (value !== null && measure.reverse?.includes(index))
-                            value = 6 - value;
-                        return value;
+                        const value = mappedValue(row[index], A.mapping[index]), range = ranges.get(index);
+                        return value !== null && range ? reversed(value, range) : value;
                     });
                     if (values.every(Number.isFinite))
                         complete.push(values);
@@ -1874,7 +1968,7 @@
         if (!A.reliabilityResults?.length)
             return '';
         const f = (x) => (Number.isFinite(x) ? x.toFixed(3) : '—');
-        return `<section class="analysis-inferential-history analysis-reliability-results"><h4>${uiText('תוצאות אלפא קרונבאך (')}${A.reliabilityResults.length} ${uiText('מדדים)')}</h4><p class="analysis-help">${uiText('החישוב מתבצע לכל מדד שהוגדר, על נבדקים עם תשובות מלאות לכל ההיגדים באותו מדד. פריטים הפוכים שסומנו בשלב הגדרת המדד עוברים היפוך 1–5 לפני החישוב.')}</p>${A.reliabilityResults.map((r, i) => `<article class="analysis-stat-card analysis-inferential-result"><h4>${i + 1}. ${escA(r.name)}</h4>${r.error ? `<p class="analysis-alert error">${escA(uiText(r.error))}</p>` : `<div class="analysis-stat-cards"><div class="analysis-stat-card stat-0"><span>${uiText('אלפא קרונבאך')}</span><b>${f(r.alpha)}</b></div><div class="analysis-stat-card stat-1"><span>${uiText('היגדים')}</span><b>${r.itemCount}</b></div><div class="analysis-stat-card stat-2"><span>${uiText('נבדקים עם תשובות מלאות')}</span><b>${r.validN}</b></div></div><p class="analysis-result-meta">${escA(uiText(r.interpretation))}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr><th>${uiText('היגד')}</th><th>${uiText('מתאם פריט–סך מתוקן')}</th><th>${uiText('אלפא אם ההיגד הוסר')}</th><th>${uiText('שינוי באלפא')}</th><th>${uiText('בדיקה')}</th></tr></thead><tbody>${r.items.map((x) => `<tr><td class="spss-name">${escA(x.name)}${x.reverse ? '<small> ' + uiText('· היפוך 1–5') + '</small>' : ''}</td><td>${f(x.correctedItemTotal)}</td><td>${f(x.alphaIfDeleted)}</td><td>${Number.isFinite(x.alphaChange) ? (x.alphaChange > 0 ? '+' : '') + f(x.alphaChange) : '—'}</td><td>${x.review ? '<span class="analysis-chip id">' + uiText('כדאי לבדוק') + '</span>' : '—'}</td></tr>`).join('')}</tbody></table></div><p class="analysis-stop-note">${escA(r.note)}</p>`}</article>`).join('')}</section>`;
+        return `<section class="analysis-inferential-history analysis-reliability-results"><h4>${uiText('תוצאות אלפא קרונבאך (')}${A.reliabilityResults.length} ${uiText('מדדים)')}</h4><p class="analysis-help">${uiText('החישוב מתבצע לכל מדד שהוגדר, על נבדקים עם תשובות מלאות לכל ההיגדים באותו מדד. פריטים הפוכים שסומנו בשלב הגדרת המדד עוברים היפוך לפי טווח הסולם שהזנתם לפני החישוב.')}</p>${A.reliabilityResults.map((r, i) => `<article class="analysis-stat-card analysis-inferential-result"><h4>${i + 1}. ${escA(r.name)}</h4>${r.error ? `<p class="analysis-alert error">${escA(uiText(r.error))}</p>` : `<div class="analysis-stat-cards"><div class="analysis-stat-card stat-0"><span>${uiText('אלפא קרונבאך')}</span><b>${f(r.alpha)}</b></div><div class="analysis-stat-card stat-1"><span>${uiText('היגדים')}</span><b>${r.itemCount}</b></div><div class="analysis-stat-card stat-2"><span>${uiText('נבדקים עם תשובות מלאות')}</span><b>${r.validN}</b></div></div><p class="analysis-result-meta">${escA(uiText(r.interpretation))}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr><th>${uiText('היגד')}</th><th>${uiText('מתאם פריט–סך מתוקן')}</th><th>${uiText('אלפא אם ההיגד הוסר')}</th><th>${uiText('שינוי באלפא')}</th><th>${uiText('בדיקה')}</th></tr></thead><tbody>${r.items.map((x) => `<tr><td class="spss-name">${escA(x.name)}${x.reverse ? '<small> ' + uiText('· היפוך') + '</small>' : ''}</td><td>${f(x.correctedItemTotal)}</td><td>${f(x.alphaIfDeleted)}</td><td>${Number.isFinite(x.alphaChange) ? (x.alphaChange > 0 ? '+' : '') + f(x.alphaChange) : '—'}</td><td>${x.review ? '<span class="analysis-chip id">' + uiText('כדאי לבדוק') + '</span>' : '—'}</td></tr>`).join('')}</tbody></table></div><p class="analysis-stop-note">${escA(r.note)}</p>`}</article>`).join('')}</section>`;
     }
     function renderInferentialTools() {
         const c = A.inferentialConfig || { method: 'pearson', x: '', y: '' };
@@ -2456,7 +2550,7 @@
             const fileResponse = await fetch('/api/file/' + encodeURIComponent(file.id), { cache: 'no-store' });
             if (!fileResponse.ok)
                 throw Error(uiText('לא ניתן לפתוח את קובץ המקור השמור.'));
-            parseFile(file.name, new Uint8Array(await fileResponse.arrayBuffer()));
+            parseFile(file.name, new Uint8Array(await fileResponse.arrayBuffer()), true);
             await restoreAnalysisState(file.id);
             if (!A.results?.length)
                 A.saveStatus = uiText('ההגדרות שוחזרו; עדיין לא נשמרו תוצאות מחושבות.');
@@ -2498,7 +2592,7 @@
             if (!fileResponse.ok)
                 throw Error(uiText('לא ניתן לפתוח את קובץ המקור השמור.'));
             const bytes = new Uint8Array(await fileResponse.arrayBuffer());
-            parseFile(file.name, bytes);
+            parseFile(file.name, bytes, true);
             A.paperId = saved.paperId || file.paperId || '';
             selectInlineStudy(A.paperId);
             A.recordId = '';
