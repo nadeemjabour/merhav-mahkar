@@ -1431,6 +1431,21 @@
   // Results saved before the scale was recorded were computed as 6 minus the value.
   const savedReverseRange = (r: MeasureResult, name: string): [number, number] =>
     r.reverseRanges?.[r.reverse.indexOf(name)] ?? [1, 5];
+  function reversedItems(r: MeasureResult, language: AnalysisReportLanguage) {
+    return r.reverse
+      .map((item, i) => {
+        const range = r.reverseRanges?.[i];
+        return range ? uiFormat('{item} (סולם {low} עד {high})', { item, low: range[0], high: range[1] }, language) : item;
+      })
+      .join(', ');
+  }
+  function reverseRule(r: MeasureResult, language: AnalysisReportLanguage) {
+    if (!r.reverse.length) return '';
+    const items = reversedItems(r, language);
+    return r.reverseRanges
+      ? uiFormat('; הפריטים ההפוכים קודדו כסכום קצות הסולם פחות הערך המקורי: {items}', { items }, language)
+      : `${reportText(language)('; הפריטים ההפוכים קודדו כ־6 פחות הערך המקורי (')}${items})`;
+  }
   function fixedReverseNotice() {
     const names = [...(A.results || []), ...(A.reliabilityResults || [])]
       .filter((r) => r.reverse?.length && !r.reverseRanges && !('error' in r && r.error))
@@ -1605,7 +1620,7 @@
     const focus = ctx.text
       ? `${text('בפרק „')}${chapter}${text('” נכתב: „')}${ctx.text}${closeQuote}${/[.!?؟]$/.test(ctx.text) ? '' : '.'} `
       : text('לא נמצא עדיין תוכן שמור בפרקי המחקר מעבר לפרטי הכותרת; לכן ההתאמה כאן מוגבלת לשם המחקר ולשם המדד. ');
-    return `${text('במחקר „')}${ctx.paper?.title || text('לא נבחר מחקר')}${closeQuote}${language === 'he' ? ',' : '.'} ${focus}${text('במדגם נכללו')} ${r.valid} ${text('ציונים תקפים במדד „')}${r.name}${text('” (ממוצע')} ${f(r.mean)}${text(', חציון')} ${f(r.median)}${text(', סטיית תקן מדגמית')} ${f(r.sd)}${text(', שונות מדגמית')} ${f(r.variance)}${text(', וטווח')} ${f(r.range)}${text('). המדד חושב כ')}${language === 'he' ? rule : ' ' + rule.toLowerCase()} ${text('הפריטים')} ${r.items.join(', ')}${r.reverse.length ? `${text('; הפריטים ההפוכים קודדו כ־6 פחות הערך המקורי (')}${r.reverse.join(', ')})` : ''}${text(', עם כלל חסרים:')} ${reportMissingRule(r.missingRule, language)}${text('. התוצאות מתארות את המדגם ואפשר לדון בהן בזיקה למוקד המאמר; הן אינן מוכיחות כשלעצמן קשר או השפעה סיבתית. יש לוודא שהפריטים אכן מודדים את המושג שנדון בפרק וששיטת הניתוח מתאימה לשאלת המחקר.')}`;
+    return `${text('במחקר „')}${ctx.paper?.title || text('לא נבחר מחקר')}${closeQuote}${language === 'he' ? ',' : '.'} ${focus}${text('במדגם נכללו')} ${r.valid} ${text('ציונים תקפים במדד „')}${r.name}${text('” (ממוצע')} ${f(r.mean)}${text(', חציון')} ${f(r.median)}${text(', סטיית תקן מדגמית')} ${f(r.sd)}${text(', שונות מדגמית')} ${f(r.variance)}${text(', וטווח')} ${f(r.range)}${text('). המדד חושב כ')}${language === 'he' ? rule : ' ' + rule.toLowerCase()} ${text('הפריטים')} ${r.items.join(', ')}${reverseRule(r, language)}${text(', עם כלל חסרים:')} ${reportMissingRule(r.missingRule, language)}${text('. התוצאות מתארות את המדגם ואפשר לדון בהן בזיקה למוקד המאמר; הן אינן מוכיחות כשלעצמן קשר או השפעה סיבתית. יש לוודא שהפריטים אכן מודדים את המושג שנדון בפרק וששיטת הניתוח מתאימה לשאלת המחקר.')}`;
   }
   window.analysisSetResultView = (v) => {
     A.resultView = v;
@@ -2763,7 +2778,7 @@
                 `<tr><td>${j + 1}</td><td>${esc(x.name)}</td><td>${x.n}</td><td>${x.missing}</td><td>${f(x.mean)}</td><td>${f(x.sd)}</td><td>${f(x.variance)}</td><td>${f(x.median)}</td><td>${f(x.min)}</td><td>${f(x.max)}</td></tr>`,
             )
             .join('');
-          return `<section><h2>${esc(r.name)}</h2><p><b>${text('ציונים תקפים:')}</b> ${r.valid} · <b>${text('חסרים:')}</b> ${r.missing} · <b>${text('ממוצע:')}</b> ${f(r.mean)} · <b>${text('חציון:')}</b> ${f(r.median)} · <b>${text('סטיית תקן:')}</b> ${f(r.sd)} · <b>${text('טווח:')}</b> ${f(r.range)}</p><p>${text('פריטים:')} ${r.items.map(esc).join(' · ')}${text('. כלל חישוב:')} ${r.rule === 'sum' ? text('סכום') : text('ממוצע')} ${text('הפריטים; טיפול בחסרים:')} ${esc(reportMissingRule(r.missingRule, language))}${r.reverse.length ? text('; פריטים הפוכים: ') + r.reverse.map(esc).join(', ') : ''}.</p><table><thead><tr><th>#</th><th>${text('משתנה')}</th><th>${text('N תקף')}</th><th>${text('חסר')}</th><th>${text('ממוצע')}</th><th>${text('סטיית תקן')}</th><th>${text('שונות')}</th><th>${text('חציון')}</th><th>${text('מינימום')}</th><th>${text('מקסימום')}</th></tr></thead><tbody>${items}<tr class="total"><th>Σ</th><th>${text('סיכום המדד')}</th><td>${r.valid}</td><td>${r.missing}</td><td>${f(r.mean)}</td><td>${f(r.sd)}</td><td>${f(r.variance)}</td><td>${f(r.median)}</td><td>${f(r.min)}</td><td>${f(r.max)}</td></tr></tbody></table><h3>${text('טיוטה תיאורית למחקר')}</h3><p dir="auto">${esc(A.paragraphs[String(i)] ?? makeParagraph(r, ctx, language))}</p></section>`;
+          return `<section><h2>${esc(r.name)}</h2><p><b>${text('ציונים תקפים:')}</b> ${r.valid} · <b>${text('חסרים:')}</b> ${r.missing} · <b>${text('ממוצע:')}</b> ${f(r.mean)} · <b>${text('חציון:')}</b> ${f(r.median)} · <b>${text('סטיית תקן:')}</b> ${f(r.sd)} · <b>${text('טווח:')}</b> ${f(r.range)}</p><p>${text('פריטים:')} ${r.items.map(esc).join(' · ')}${text('. כלל חישוב:')} ${r.rule === 'sum' ? text('סכום') : text('ממוצע')} ${text('הפריטים; טיפול בחסרים:')} ${esc(reportMissingRule(r.missingRule, language))}${r.reverse.length ? text('; פריטים הפוכים: ') + esc(reversedItems(r, language)) : ''}.</p><table><thead><tr><th>#</th><th>${text('משתנה')}</th><th>${text('N תקף')}</th><th>${text('חסר')}</th><th>${text('ממוצע')}</th><th>${text('סטיית תקן')}</th><th>${text('שונות')}</th><th>${text('חציון')}</th><th>${text('מינימום')}</th><th>${text('מקסימום')}</th></tr></thead><tbody>${items}<tr class="total"><th>Σ</th><th>${text('סיכום המדד')}</th><td>${r.valid}</td><td>${r.missing}</td><td>${f(r.mean)}</td><td>${f(r.sd)}</td><td>${f(r.variance)}</td><td>${f(r.median)}</td><td>${f(r.min)}</td><td>${f(r.max)}</td></tr></tbody></table><h3>${text('טיוטה תיאורית למחקר')}</h3><p dir="auto">${esc(A.paragraphs[String(i)] ?? makeParagraph(r, ctx, language))}</p></section>`;
         })
         .join('');
     const title = ctx.paper?.title || text('מחקר ללא שיוך'),
@@ -2840,6 +2855,7 @@
           missingRule: r.missingRule,
           items: r.items,
           reverse: r.reverse,
+          reverseRanges: r.reverseRanges,
           itemsTable: itemDescriptives(r),
           paragraph: A.paragraphs[String(i)],
         })),

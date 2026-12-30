@@ -256,6 +256,8 @@ test('chi-square ignores categories that occur only beside a missing value', () 
 test('Word report preserves the complete RTL document XML, cells and rounded values', async () => {
   const { JSZip } = require('../app/document-libraries.cjs');
   const { scores: measures, reliability } = await scores('app');
+  // Results saved before the scale was recorded keep the original report.
+  for (const measure of measures) delete measure.reverseRanges;
   const data = {
     measures,
     reliabilityResults: reliability,
@@ -351,6 +353,29 @@ test('Word report language applies to content, date, styles and layout without t
   }
 });
 
+test('Word reports state the scale used for each reversed item', async () => {
+  const { JSZip } = require('../app/document-libraries.cjs');
+  const report: typeof import('../app/analysis-report.cjs') = require('../app/analysis-report.cjs');
+  const { scores: [measure] } = await scores('app');
+  Object.assign(measure, { reverse: ['q1', 'q2'], reverseRanges: [[1, 7], [0, 3]] });
+  for (const [reportLanguage, items, fixed] of [
+    ['he', 'q1 (סולם 1 עד 7), q2 (סולם 0 עד 3)', 'כ־6 פחות'],
+    ['en', 'q1 (scale 1 to 7), q2 (scale 0 to 3)', '6 minus'],
+    ['ar', 'q1 (المقياس من 1 إلى 7), q2 (المقياس من 0 إلى 3)', 'من 6'],
+  ] as const) {
+    const xml = async (entry: MeasureResult) => {
+      const buffer = await report({ measures: [entry], reportLanguage, paragraphContext: { excerpt: '' } });
+      return (await JSZip.loadAsync(buffer)).file('word/document.xml').async('string');
+    };
+    const recorded = await xml(measure);
+    // The measure summary and the generated paragraph both name the scales.
+    assert.equal(recorded.split(items).length, 3, reportLanguage);
+    assert.ok(!recorded.includes(fixed));
+    // Older results keep the fixed formula they used.
+    assert.ok((await xml({ ...measure, reverseRanges: undefined })).includes(fixed), reportLanguage);
+  }
+});
+
 test('the browser sends the chosen report language separately from the interface and source', async () => {
   const { scores: measures } = await scores('app');
   const original = 'فقرة أصلية · נוסח מקורי';
@@ -364,7 +389,7 @@ test('the browser sends the chosen report language separately from the interface
       changeLanguage = handler;
     },
   };
-  const posted: { reportLanguage: string; measures: { paragraph?: string }[] }[] = [];
+  const posted: { reportLanguage: string; measures: Pick<MeasureResult & { paragraph?: string }, 'paragraph' | 'reverseRanges'>[] }[] = [];
   const toasts: string[] = [];
   const context = vm.createContext({
     window: { MerhavUI: { language: 'en' } },
@@ -417,6 +442,7 @@ test('the browser sends the chosen report language separately from the interface
     ['en', 'ar'],
   );
   assert.ok(posted.every((x) => x.measures[0].paragraph === original));
+  assert.deepEqual(posted[0].measures[0].reverseRanges, [[1, 5]]);
   assert.equal(toasts.length, 2);
   assert.equal(paper.language, 'עברית');
 });

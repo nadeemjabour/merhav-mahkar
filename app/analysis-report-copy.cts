@@ -66,6 +66,11 @@ const copy = {
     'The measure was calculated as the {rule} ({items}){reversed}. The missing-data rule was: {missing}. ',
     'احتُسب المقياس باستخدام {rule} ({items}){reversed}. قاعدة معالجة القيم المفقودة: {missing}. ',
   ],
+  '{item} (סולם {low} עד {high})': ['{item} (scale {low} to {high})', '{item} (المقياس من {low} إلى {high})'],
+  '; הפריטים ההפוכים קודדו כסכום קצות הסולם פחות הערך המקורי: {items}': [
+    '. Reverse-scored items were recoded as the scale minimum plus the maximum minus the original value: {items}',
+    '؛ وأُعيد ترميز البنود المعكوسة بجمع الحدين الأدنى والأقصى للمقياس ثم طرح القيمة الأصلية: {items}',
+  ],
   '; הפריטים ההפוכים קודדו כ־6 פחות הערך המקורי ({items})': [
     '. Reverse-scored items were recoded as 6 minus their original value ({items})',
     '؛ وأُعيد ترميز البنود المعكوسة بطرح قيمتها الأصلية من 6 ({items})',

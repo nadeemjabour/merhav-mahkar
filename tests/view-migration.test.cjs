@@ -463,6 +463,21 @@ test('print and HTML follow the export choice, keep edited text and align varian
         }
         assert.equal(read('MerhavUI.language'), language);
         assert.equal(read("analysisWorkbench.paragraphs['0']"), 'ממוצע & نص <draft>');
+        // The report names each recorded scale. Older results keep the fixed formula they used.
+        const exported = async (ranges) => {
+            read(`Object.assign(analysisWorkbench,{paragraphs:{},results:[{...score,reverse:['q1'],reverseRanges:${ranges}}]});
+        analysisDownloadReport()`);
+            return read('savedBlob.text()');
+        };
+        const [scale, fixed] = {
+            he: ['q1 (סולם 1 עד 7)', 'כ־6 פחות הערך המקורי (q1)'],
+            en: ['q1 (scale 1 to 7)', '6 minus the original value (q1)'],
+            ar: ['q1 (المقياس من 1 إلى 7)', 'بطرح القيمة الأصلية من 6 (q1)'],
+        }[target];
+        const recorded = await exported('[[1,7]]');
+        assert.equal(recorded.split(scale).length, 3);
+        assert.ok(!recorded.includes(fixed));
+        assert.ok((await exported('undefined')).includes(fixed));
     }
 });
 function setSyntheticFramework(draft) {

@@ -2,7 +2,7 @@
 
 ## Statistical corrections
 
-Reverse scoring uses the scale range entered for each item. Chi-square ignores categories seen only beside a missing value. CSV rows whose length differs from the header are listed and need approval before loading. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
+Reverse scoring uses the scale range entered for each item, and the reports state that range. Chi-square ignores categories seen only beside a missing value. CSV rows whose length differs from the header are listed and need approval before loading. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
 
 ## Dashboard reminder and writing spacing
 

@@ -4,7 +4,7 @@
 
 Based on `146e08c`. [ADR-053](DECISION_REGISTER.md#adr-053--three-statistical-corrections) records the scope. Three defects could produce a wrong research result without a warning.
 
-- `app/analysis-workbench.ts` reverses items as minimum plus maximum minus the value, using limits the researcher enters per item. It rejects a missing range or an answer outside it. Results saved under the former fixed 1–5 formula stay unchanged and carry a notice.
+- `app/analysis-workbench.ts` reverses items as minimum plus maximum minus the value, using limits the researcher enters per item. It rejects a missing range or an answer outside it. The HTML and Word reports state the range used for each item. Results saved under the former fixed 1–5 formula stay unchanged and carry a notice.
 - Chi-square drops incomplete pairs, including 99 when it is marked missing, before listing categories.
 - `app/statistics-workspace.ts` and the workbench compare each CSV row with the header before padding, list the affected rows and require approval. Saved analyses reopen with a notice. The workbench also rejects an unclosed quote.
 

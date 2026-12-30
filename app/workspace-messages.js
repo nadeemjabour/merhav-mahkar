@@ -197,6 +197,8 @@ Object.assign(window.MerhavMessages ||= {}, {
     "החישוב מתבצע לכל מדד שהוגדר, על נבדקים עם תשובות מלאות לכל ההיגדים באותו מדד. פריטים הפוכים שסומנו בשלב הגדרת המדד עוברים היפוך לפי טווח הסולם שהזנתם לפני החישוב.": ["Each measure uses participants with complete responses to all its items. Items marked for reversal are reverse-scored using the scale range you entered before calculation.", "يُحسب كل مقياس باستخدام المشاركين الذين أجابوا عن جميع بنوده. يُعكس ترميز البنود المحددة وفق مدى المقياس الذي أدخلته قبل الحساب."],
 });
 const workspaceTemplates = {
+    "{item} (סולם {low} עד {high})": ["{item} (scale {low} to {high})", "{item} (المقياس من {low} إلى {high})"],
+    "; הפריטים ההפוכים קודדו כסכום קצות הסולם פחות הערך המקורי: {items}": [". Reverse-scored items were recoded as the scale minimum plus the maximum minus the original value: {items}", "؛ وأُعيد ترميز البنود المعكوسة بجمع الحدين الأدنى والأقصى للمقياس ثم طرح القيمة الأصلية: {items}"],
     "יוצא ונשמר קובץ {format}: {name}": ["Exported and saved {format} file: {name}", "صُدّر ملف {format} وحُفظ: {name}"],
     "גרירת {code} לשינוי עדיפות": ["Drag {code} to change priority", "اسحبوا {code} لتغيير الأولوية"],
     "למחוק את הקובץ ״{name}״ מהפרק? ניתן לשחזר אותו מסל המחזור בשמירה וגיבוי.": ["Remove “{name}” from this chapter? You can restore it from the recycle bin in Save and backup.", "هل تريدون حذف الملف «{name}» من الفصل؟ يمكنكم استعادته من سلة المحذوفات في قسم الحفظ والنسخ الاحتياطي."],
