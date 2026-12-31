@@ -1,5 +1,5 @@
 // Generated from server/auth-page.mts by npm run compile.
-import { atlasMark, atlasStyle, atlasVisual, startAtlas } from './atlas-login.mjs';
+import { atlasMark, atlasOrbits, atlasStyle, atlasVisual, startAtlas } from './atlas-login.mjs';
 import { mountEntranceTitle } from './entrance-particles.mjs';
 import { entranceMarkup, startEntrance } from './research-entrance.mjs';
 import { fieldDiagram } from './auth-art.mjs';
@@ -348,6 +348,7 @@ function atlasScreen(notice, showDemo) {
   </div>
 </header>
 <figure class="film-panel">${atlasVisual}<figcaption><strong>${localized('atlas')}</strong> · ${localized('atlasIntro')}</figcaption></figure>
+${atlasOrbits}
 <main>
   <h1>${text('welcome')}</h1>
   <p class="lead">${text('lead')}</p>

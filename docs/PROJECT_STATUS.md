@@ -57,6 +57,12 @@ Review branch based on `231d0ef`. In `app/analysis-planner-page.ts`, the study s
 
 The interface follows the selected language. Options and free-text inputs take their direction from their content. The existing study dialog aligns each title independently, and customizable study dropdowns wrap long titles. Explicit directions on identifiers and credential fields are preserved. The shared rules and regression tests are in `app/studio-preferences.ts`, `app/aurora-system.css` and `tests/browser/agenda-design.mts`. Checks use synthetic data in Chromium at desktop and phone widths. Physical Android/iOS verification is pending. On Linux, `npm run verify` passed 295 tests. The agenda, email-link and state-version Chromium suites passed 41 tests, including 360 combinations of view, language, theme and width. The Git review branch is `codex/mobile-file-scrolling` with automatic deployment disabled.
 
+## Sign-in screen design · review candidate
+
+Requested on 31 December 2026, based on `09fdebd`. `server/atlas-login.mts` and `server/auth-page.mts` move the caption to a full-width closing strip and place the form in a card. Sign-in handlers, copy and media files are unchanged. The Hebrew title inside the film is part of the video, so it still repeats the strip and stays in Hebrew in the other languages.
+
+`npm run verify` passed 308 tests on Linux with Node 22. The Chromium suite `tests/browser/email-link.mts` has 19 cases. One demo case timed out while other suites ran in parallel and passed in two separate reruns. Layout was viewed at widths from 320 to 1920 px across Hebrew, Arabic, English, light and dark, using a local page without real sign-in. Not deployed.
+
 ## Mobile file scrolling · review candidate
 
 Based on `e61ff19`. The stacked file list and detail in `app/file-cabinet.css` use page scrolling. The cover gives the filename and study the full card width. The Chromium regression in `tests/browser/agenda-design.mts` starts a touch gesture on the cover and checks page movement and return navigation.

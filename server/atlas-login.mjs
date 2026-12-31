@@ -119,11 +119,35 @@ main{max-width:470px}
 .login-methods{grid-template-columns:1fr 49px}
 footer{padding-bottom:max(14px,env(safe-area-inset-bottom))}
 }
-.film-panel{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;margin:0;background:#302d50;color:white}
-.film-panel .visual{flex:1}
-.film-panel figcaption{padding:.65rem 1rem;text-align:center;line-height:1.4}
+/* The caption leaves the figure box so the closing strip can span both columns. */
+.screen{--form:42%;--strip:#302d50;--wash:#f3f1fc;--card-edge:#e4e2f4;--orbit:#8f84d8;position:relative;isolation:isolate;grid-template-columns:minmax(0,1fr) var(--form);background:linear-gradient(200deg,var(--paper) 15%,var(--wash) 85%)}
+[data-theme=dark] .screen{--strip:#0f1224;--wash:#262a4a;--card-edge:#3a4066;--orbit:#a99df0}
+.film-panel{display:contents}
+.visual{grid-row:1/3}
+.film-panel figcaption{grid-column:1/-1;grid-row:3;padding:17px 24px;padding-right:calc(var(--form) + 24px);background:var(--strip);color:#fff;text-align:center;line-height:1.4}
+html[dir=rtl] .film-panel figcaption{direction:rtl}
+footer{position:relative;padding:10px 24px;color:#d9d7ee}
+.orbits{grid-column:2;grid-row:1/3;position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;fill:none;stroke:var(--orbit);opacity:.32}
+.orbits path{vector-effect:non-scaling-stroke;stroke-width:1}
+main{width:min(84%,474px);margin:20px 0 28px;padding:34px 38px 30px;background:var(--paper);border:1px solid var(--card-edge);border-radius:24px;box-shadow:0 24px 60px -28px #40338a57}
+[data-theme=dark] main{box-shadow:0 24px 60px -28px #000a}
 .demo-entry{display:block;text-align:center;padding:12px;border:1px solid var(--purple);border-radius:12px;margin-bottom:18px;color:var(--purple)}
-@media(max-width:760px){.film-panel .visual{flex:none}}
+@media(max-width:1080px) and (min-width:761px){
+.screen{--form:435px}
+main{width:88%;padding-inline:26px}
+}
+@media(max-height:760px) and (min-width:761px){
+header{padding-top:18px}
+main{margin:10px 0 14px;padding-block:20px 18px}
+.lead{margin-bottom:16px}
+.signup{margin-top:16px}
+}
+@media(max-width:760px){
+.orbits{display:none}
+main{width:calc(100% - 28px);margin:14px auto 18px;padding:22px 20px 16px;border-radius:20px;position:relative}
+.film-panel figcaption{order:1;margin-top:auto;padding:12px 20px 2px;font-size:14px}
+footer{order:2;background:var(--strip);padding-top:2px}
+}
 @media(max-width:380px){
 header{padding-inline:14px}
 .preferences{gap:5px}
@@ -131,7 +155,7 @@ header{padding-inline:14px}
 .brand svg{width:36px}
 .word{font-size:16px}
 .word small{font-size:7px}
-main{padding:18px}
+main{padding:20px 16px 14px}
 .primary{font-size:15px}
 }
 `;
@@ -143,8 +167,9 @@ export const atlasVisual = `<div class="visual">
   <svg aria-hidden="true" class="stars" viewBox="0 0 800 800" preserveAspectRatio="none">
 <g stroke-width="1" opacity=".48"><path d="M-40 214Q310 -13 915 100M-60 239Q240 20 830 73M-20 690Q460 815 860 527M-20 661Q414 800 860 552"/></g>
 <g fill="white" stroke="none"><circle cx="162" cy="117" r="4"/><circle cx="720" cy="74" r="3"/><circle cx="499" cy="688" r="3"/><circle cx="305" cy="64" r="1.8"/><circle cx="339" cy="725" r="2"/><circle cx="616" cy="144" r="1.5"/><circle cx="46" cy="304" r="2"/><circle cx="738" cy="298" r="2.7"/><circle cx="225" cy="660" r="1.8"/><path d="m97 475 2.7 10 10 2.7-10 2.7L97 501l-2.7-10.6-10-2.7 10-2.7ZM666 187l2 8 8 2-8 2-2 8-2-8-8-2 8-2Z"/></g></svg>
-
 </div>`;
+// Continues the film's orbit lines behind the form. Same vertical scale as .stars.
+export const atlasOrbits = `<svg class="orbits" aria-hidden="true" viewBox="800 0 580 800" preserveAspectRatio="none"><path d="M-40 214Q310 -13 915 100T1500 330M-60 239Q240 20 830 73T1500 270M-20 690Q460 815 860 527T1500 60M-20 661Q414 800 860 552T1500 120"/></svg>`;
 // Serialized into the login response after form setup. Keep closure dependencies explicit.
 export function startAtlas() {
     const video = document.querySelector('#atlas-video');
@@ -166,6 +191,10 @@ export function startAtlas() {
     }, { once: true });
     // Extend the edge colours above and below the film at the native progress cadence.
     const context = document.querySelector('.visual canvas')?.getContext('2d');
+    function extendEdges(source, width, height) {
+        context?.drawImage(source, 0, 0, width, 2, 0, 0, 80, 40);
+        context?.drawImage(source, 0, height - 2, width, 2, 0, 40, 80, 40);
+    }
     video.addEventListener('timeupdate', () => {
         if (video.readyState < 2 || video.error)
             return;
@@ -176,9 +205,16 @@ export function startAtlas() {
         }
         if (phone.matches || !still.hidden)
             return;
-        context?.drawImage(video, 0, 0, video.videoWidth, 2, 0, 0, 80, 40);
-        context?.drawImage(video, 0, video.videoHeight - 2, video.videoWidth, 2, 0, 40, 80, 40);
+        extendEdges(video, video.videoWidth, video.videoHeight);
     });
+    // The still needs the same treatment, before the film starts or when it never does.
+    const extendStill = () => {
+        if (!phone.matches && !still.hidden && still.naturalWidth)
+            extendEdges(still, still.naturalWidth, still.naturalHeight);
+    };
+    still.addEventListener('load', extendStill);
+    if (still.complete)
+        extendStill();
     motion.addEventListener('change', () => {
         if (motion.matches) {
             resume = false;

@@ -202,6 +202,9 @@ for (const width of [390, 1440]) {
     await page.goto(site + '/auth/login');
     const caption = await page.locator('.film-panel figcaption').boundingBox();
     assert.ok(caption && caption.y + caption.height <= 851);
+    const form = await page.locator('main').boundingBox();
+    assert.ok(form && caption.y >= form.y + form.height, 'the strip closes the page');
+    assert.ok(caption.x === 0 && Math.abs(caption.width - width) < 1, 'the strip spans the page');
     await page.locator('.demo-entry').click();
     await page.locator('.spectral-readout').waitFor();
     assert.equal(await page.evaluate(() => window.origin), 'null');

@@ -1,5 +1,9 @@
 # Change history
 
+## Sign-in screen
+
+The closing strip of the Atlas sign-in screen spans the full page width at the bottom, on desktop and phones, and holds the privacy line. The form sits in a card on a soft lavender wash, with the film's orbit lines continuing behind it. The colours around the film now match before it starts playing. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
+
 ## Backup and restore
 
 A file missing from storage no longer breaks the whole backup. The archive lists the missing files, its name says so, and it can be restored. Restore and the previous-version import reject record IDs that could run code, and the views encode IDs and saved result values. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
