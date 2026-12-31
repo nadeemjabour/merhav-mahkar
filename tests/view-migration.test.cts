@@ -1075,3 +1075,13 @@ test('analysis stages add and remove model layers with the active core on top', 
     assert.doesNotMatch(html, /data-spectral-motion/);
   }
 });
+
+test('an ID inside an inline handler stays one string argument', () => {
+  const read = workspace(false, 'he');
+  for (const id of ["x');alert(1);('", '"><img src=x>', 'x&#39;y', "\\');", '$&', 'line\nbreak', '\u2028', '😀']) {
+    const literal: string = read('inlineId(' + JSON.stringify(id) + ')');
+    assert.doesNotMatch(literal, /['"<>&$\n\u2028]/);
+    assert.equal(read("'" + literal + "'"), id);
+  }
+  for (const id of ['3f0c-9a_b', 'legacy-paper-1', 'פרק 1', 'فصل:2']) assert.equal(read('inlineId(' + JSON.stringify(id) + ')'), id);
+});

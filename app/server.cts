@@ -32,6 +32,7 @@ const thematic:typeof import('./qualitative-themes.cjs') = require('./qualitativ
 const reporting:typeof import('./qualitative-reports.cjs') = require('./qualitative-reports.cjs');
 const qualitativeWord:typeof import('./qualitative-word.cjs') = require('./qualitative-word.cjs');
 const qualitativeInterviews: typeof import('./qualitative-interviews.cjs') = require('./qualitative-interviews.cjs');
+const backups: typeof import('./paper-backup.cjs') = require('./paper-backup.cjs');
 const { validateStudyLinks }: typeof import('./research-links.cjs') = require('./research-links.cjs');
 const validateConversations: typeof import('./conversation-storage.cjs').validateConversations =
   require('./conversation-storage.cjs').validateConversations;
@@ -810,21 +811,34 @@ const server = http.createServer(async (req, res) => {
           createdAt: new Date().toISOString(),
         };
       if (scope) {
-        s = require('./paper-backup.cjs').selectPaperBackup(s, scope);
+        s = backups.selectPaperBackup(s as never, scope) as never;
         manifest.title = s.papers[0].title;
       }
       let zip = new JSZip();
-      zip.file('state.json', JSON.stringify(s, null, 2));
-      zip.file('backup.json', JSON.stringify(manifest, null, 2));
+      const missing: RuntimeFile[] = [];
       for (let f of [...s.files, ...(s.deletedFiles || [])]) {
         const file = location(f);
-        fs.accessSync(file, fs.constants.R_OK);
+        try {
+          fs.accessSync(file, fs.constants.R_OK);
+        } catch (e) {
+          if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+          missing.push(f);
+          continue;
+        }
         zip.file('files/' + f.id, fs.createReadStream(file));
       }
+      if (missing.length) {
+        const gaps = backups.describeMissing(missing, s);
+        manifest.missingFiles = gaps.missingFiles;
+        zip.file(backups.missingNoteName, gaps.note);
+      }
+      zip.file('state.json', JSON.stringify(s, null, 2));
+      zip.file('backup.json', JSON.stringify(manifest, null, 2));
       res.setHeader('Content-Type', 'application/zip');
       res.setHeader(
         'Content-Disposition',
-        'attachment; filename="' + (scope ? 'postdoc-article-backup' : 'postdoc-backup') + '.zip"',
+        'attachment; filename="' + (scope ? 'postdoc-article-backup' : 'postdoc-backup') +
+          (missing.length ? '-missing-files' : '') + '.zip"',
       );
       const stream = zip.generateNodeStream({ streamFiles: true, compression: 'STORE' });
       stream.on('error', (e) => {
@@ -840,6 +854,7 @@ const server = http.createServer(async (req, res) => {
         : Buffer.from((await body<{ data: string }>(req)).data, 'base64');
       const zip = await JSZip.loadAsync(payload);
       let s: RuntimeState = JSON.parse(await zip.file('state.json')!.async('string'));
+      backups.assertSafeIds(s);
       qualitativeInterviews.validateBackup(s);
       coding.validateBackup(s);
       categorization.validateBackup(s);
@@ -860,17 +875,24 @@ const server = http.createServer(async (req, res) => {
       ];
       validateConversations(restoredChats, s, scope ? manifest.paperId : undefined);
       if (scope) {
-        s = require('./paper-backup.cjs').mergePaperBackup(old, s, manifest.paperId);
+        s = backups.mergePaperBackup(old as never, s as never, manifest.paperId) as never;
         coding.validateBackup(s);
         categorization.validateBackup(s);
         thematic.validateBackup(s);
         reporting.validateBackup(s);
       }
       validateStudyLinks(s, old);
-      const staged: [string, Buffer][] = [];
+      const staged: [string, Buffer][] = [],
+        declared = backups.declaredMissing(manifest);
+      let absent = 0;
       for (const f of incomingFiles) {
         const entry = zip.file('files/' + f.id);
         if (!/^[a-f0-9-]+$/.test(f.id)) throw Error('מזהה לא תקין');
+        if (!entry && declared.has(f.id)) {
+          location(f);
+          absent++;
+          continue;
+        }
         if (!entry) throw Error('חסר קובץ בגיבוי');
         const dest = location(f),
           buf = await entry.async('nodebuffer');
@@ -889,6 +911,7 @@ const server = http.createServer(async (req, res) => {
         if (!fs.existsSync(dest)) fs.writeFileSync(dest, buf, { flag: 'wx' });
       }
       log(s, scope ? 'שוחזר ומוזג גיבוי מאמר' : 'שוחזר גיבוי', manifest.paperId);
+      if (absent) s.activity[0].missingFiles = absent;
       delete s.conversations;
       db.exec('BEGIN IMMEDIATE');
       try {

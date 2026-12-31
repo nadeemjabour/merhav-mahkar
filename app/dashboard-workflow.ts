@@ -11,17 +11,18 @@ const novemberPaperCard = paperCard;
   return novemberPaperCard(p)
     .replace(
       '<article class="card research-card">',
-      '<article class="card research-card" data-paper="' + p.id + '">',
+      // A replacement function keeps "$" sequences in an ID or code literal.
+      () => '<article class="card research-card" data-paper="' + esc(p.id) + '">',
     )
     .replace(
       '<div class="row">',
-      '<div class="paper-move-controls"><button draggable="true" class="paper-drag-handle" data-paper-handle="' +
-        p.id +
+      () => '<div class="paper-move-controls"><button draggable="true" class="paper-drag-handle" data-paper-handle="' +
+        esc(p.id) +
         '" aria-label="' +
         esc(uiFormat('גרירת {code} לשינוי עדיפות', { code: String(p.code ?? '') })) +
         ('">' + uiText('⠿ גרירה') + '</button>') +
-        action('→', "movePaper('" + p.id + "',-1)") +
-        action('←', "movePaper('" + p.id + "',1)") +
+        action('→', "movePaper('" + inlineId(p.id) + "',-1)") +
+        action('←', "movePaper('" + inlineId(p.id) + "',1)") +
         '</div><div class="row">',
     );
 };

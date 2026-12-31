@@ -28,6 +28,7 @@ const qualitativeWord = require('./qualitative-word.cjs');
 const qualitativeInterviews = require('./qualitative-interviews.cjs');
 const conversations = require('./conversation-storage.cjs');
 const { validateStudyLinks } = require('./research-links.cjs');
+const backups = require('./paper-backup.cjs');
 const baselines = new WeakMap();
 const json = (data, status = 200) => new Response(JSON.stringify(qualitativeInterviews.publicResponse(data)), {
     status,
@@ -79,6 +80,20 @@ async function save(env, s, etag, previous, advanceRevision = true) {
 }
 async function fileObject(env, f) {
     return (await env.BUCKET.get(fileKey(f))) || fail('קובץ לא נמצא באחסון');
+}
+async function missingFiles(env, files) {
+    const missing = new Set();
+    let next = 0;
+    // Only a confirmed absence counts. A storage error still stops the backup.
+    const check = async () => {
+        while (next < files.length) {
+            const file = files[next++];
+            if (!(await env.BUCKET.head(fileKey(file))))
+                missing.add(file);
+        }
+    };
+    await Promise.all(Array.from({ length: 6 }, check));
+    return files.filter((file) => missing.has(file));
 }
 async function generated(env, s, p, chapterId, format, chapters, documentLanguage) {
     if (!['md', 'docx'].includes(format))
@@ -293,6 +308,7 @@ export default {
                     fail('הנתונים כבר הועברו; לא נדרס דבר');
                 const b = (await request.json());
                 validate(b.state);
+                backups.assertSafeIds(b.state);
                 coding.validateBackup(b.state);
                 categorization.validateBackup(b.state);
                 thematic.validateBackup(b.state);
@@ -559,7 +575,8 @@ export default {
                 delete snapshot[conversations.field];
                 const pid = u.searchParams.get('paperId');
                 if (pid)
-                    snapshot = require('./paper-backup.cjs').selectPaperBackup(snapshot, pid);
+                    snapshot = backups.selectPaperBackup(snapshot, pid);
+                const files = [...snapshot.files, ...(snapshot.deletedFiles || [])], missing = await missingFiles(env, files), gaps = missing.length ? backups.describeMissing(missing, snapshot) : null;
                 const entries = [
                     { name: 'state.json', data: Buffer.from(JSON.stringify(snapshot, null, 2)) },
                     {
@@ -569,9 +586,11 @@ export default {
                             scope: pid ? 'paper' : 'all',
                             paperId: pid || null,
                             createdAt: new Date().toISOString(),
+                            ...(gaps && { missingFiles: gaps.missingFiles }),
                         })),
                     },
-                    ...[...snapshot.files, ...(snapshot.deletedFiles || [])].map((f) => ({
+                    ...(gaps ? [{ name: backups.missingNoteName, data: Buffer.from(gaps.note) }] : []),
+                    ...files.filter((f) => !missing.includes(f)).map((f) => ({
                         name: 'files/' + f.id,
                         file: f,
                     })),
@@ -579,7 +598,7 @@ export default {
                 return new Response(zipStream(env, entries), {
                     headers: {
                         'Content-Type': 'application/zip',
-                        'Content-Disposition': 'attachment; filename="postdoc-backup.zip"',
+                        'Content-Disposition': 'attachment; filename="postdoc-backup' + (gaps ? '-missing-files' : '') + '.zip"',
                         'Cache-Control': 'no-store',
                     },
                 });
@@ -605,13 +624,27 @@ export default {
                     }
                 }
                 validate(incoming || {});
+                backups.assertSafeIds(incoming);
                 qualitativeInterviews.validateBackup(incoming);
                 coding.validateBackup(incoming);
                 categorization.validateBackup(incoming);
                 thematic.validateBackup(incoming);
                 reporting.validateBackup(incoming);
+                const declared = backups.declaredMissing(manifest), known = new Map([...(s.deletedFiles || []), ...s.files].map((f) => [f.id, f]));
+                let absent = 0;
                 for (const f of [...incoming.files, ...(incoming.deletedFiles || [])]) {
                     const staged = restored.get(f.id);
+                    if (!staged && declared.has(f.id)) {
+                        // Keep the record and any copy this workspace has. Never use a storage key from the archive.
+                        const current = known.get(f.id);
+                        delete f.cloudKey;
+                        if (current?.cloudKey)
+                            f.cloudKey = current.cloudKey;
+                        if (current)
+                            f.size = current.size;
+                        absent++;
+                        continue;
+                    }
                     if (!staged || staged.size !== f.size)
                         fail('קובץ חסר בגיבוי');
                     f.cloudKey = staged.key;
@@ -621,7 +654,7 @@ export default {
                 delete incoming[conversations.field];
                 const scope = manifest?.scope === 'paper', pid = manifest?.paperId;
                 let next = scope
-                    ? require('./paper-backup.cjs').mergePaperBackup(s, incoming, pid)
+                    ? backups.mergePaperBackup(s, incoming, pid)
                     : incoming;
                 next.rev = s.rev;
                 if (scope) {
@@ -634,6 +667,8 @@ export default {
                 conversations.validateConversations(chats, next, scope ? pid : undefined);
                 require('./file-versions.cjs').repairVersionHeads(next);
                 log(next, scope ? 'שוחזר ומוזג גיבוי מאמר' : 'שוחזר גיבוי', pid);
+                if (absent)
+                    next.activity[0].missingFiles = absent;
                 const safety = { ...s, conversations: await conversations.readConversations(env.BUCKET, s) };
                 const secured = await env.BUCKET.put('safety/before-restore-' + crypto.randomUUID() + '.json', JSON.stringify(safety));
                 if (!secured)

@@ -21,11 +21,11 @@ async function deleteChapterFile(id: string) {
           .map(
             (f) =>
               '<div class="chapter-file"><a href="/api/file/' +
-              f.id +
+              encodeURIComponent(f.id) +
               '">' +
               esc(f.name) +
               '</a>' +
-              action(uiText('מחיקה'), "deleteChapterFile('" + f.id + "')", 'danger') +
+              action(uiText('מחיקה'), "deleteChapterFile('" + inlineId(f.id) + "')", 'danger') +
               '</div>',
           )
           .join('') +
@@ -48,8 +48,8 @@ async function deleteChapterFile(id: string) {
               '</p>' +
               chapterAttachments(x) +
               '<div class="row">' +
-              action(uiText('עריכת תת־פרק'), "edit('chapters','" + x.id + "')") +
-              action(uiText('העלאת קובץ'), "uploadToChapter('" + x.id + "')") +
+              action(uiText('עריכת תת־פרק'), "edit('chapters','" + inlineId(x.id) + "')") +
+              action(uiText('העלאת קובץ'), "uploadToChapter('" + inlineId(x.id) + "')") +
               '</div>' +
               chapterChildren(x, all) +
               '</section>',

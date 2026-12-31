@@ -48,6 +48,7 @@ interface ActivityRecord {
   message?: string;
   important?: boolean;
   manual?: boolean;
+  missingFiles?: number;
   paperId?: string;
   type?: string;
 }

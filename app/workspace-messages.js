@@ -195,8 +195,10 @@ Object.assign(window.MerhavMessages ||= {}, {
     "לטעון את הקובץ בכל זאת? ערכים חסרים יסומנו כריקים וערכים עודפים לא ייכללו.": ["Load the file anyway? Missing values will be left blank and extra values will be left out.", "هل تريد تحميل الملف رغم ذلك؟ ستُترك القيم الناقصة فارغة ولن تُضمَّن القيم الزائدة."],
     "הקובץ לא נטען. תקנו את השורות וטענו אותו שוב.": ["The file was not loaded. Fix the rows and load it again.", "لم يُحمَّل الملف. صحّح الصفوف ثم حمّله مجددًا."],
     "החישוב מתבצע לכל מדד שהוגדר, על נבדקים עם תשובות מלאות לכל ההיגדים באותו מדד. פריטים הפוכים שסומנו בשלב הגדרת המדד עוברים היפוך לפי טווח הסולם שהזנתם לפני החישוב.": ["Each measure uses participants with complete responses to all its items. Items marked for reversal are reverse-scored using the scale range you entered before calculation.", "يُحسب كل مقياس باستخدام المشاركين الذين أجابوا عن جميع بنوده. يُعكس ترميز البنود المحددة وفق مدى المقياس الذي أدخلته قبل الحساب."],
+    "הגיבוי לא שוחזר: יש בו מזהה לא תקין. בדקו שהקובץ הגיע ממקור מוכר.": ["The backup was not restored because it contains an invalid ID. Check that the file came from a source you know.", "لم تُستعَد النسخة الاحتياطية لأنها تحتوي على معرّف غير صالح. تأكدوا من أن الملف من مصدر معروف."],
 });
 const workspaceTemplates = {
+    "הגיבוי שוחזר. מספר הקבצים שלא היו בו: {count}": ["Backup restored. Files that were not in it: {count}", "استُعيدت النسخة الاحتياطية. عدد الملفات التي لم تكن فيها: {count}"],
     "{item} (סולם {low} עד {high})": ["{item} (scale {low} to {high})", "{item} (المقياس من {low} إلى {high})"],
     "; הפריטים ההפוכים קודדו כסכום קצות הסולם פחות הערך המקורי: {items}": [". Reverse-scored items were recoded as the scale minimum plus the maximum minus the original value: {items}", "؛ وأُعيد ترميز البنود المعكوسة بجمع الحدين الأدنى والأقصى للمقياس ثم طرح القيمة الأصلية: {items}"],
     "יוצא ונשמר קובץ {format}: {name}": ["Exported and saved {format} file: {name}", "صُدّر ملف {format} وحُفظ: {name}"],
