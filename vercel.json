@@ -4,6 +4,7 @@
     "deploymentEnabled": {
       "main": false,
       "claude/project-thread-tkoo2e": false,
+      "claude/project-thread-nd786d": false,
       "codex/mobile-file-scrolling": false,
       "codex/primary-analysis-film": false,
       "codex/analysis-stages-test": false,
