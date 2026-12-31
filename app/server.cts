@@ -873,6 +873,15 @@ const server = http.createServer(async (req, res) => {
           (file) => manifest.includesRecycledFileBytes || zip.file('files/' + file.id),
         ),
       ];
+      const declared = backups.declaredMissing(manifest),
+        known = new Map([...(old.deletedFiles || []), ...old.files].map((f) => [f.id, f]));
+      for (const f of incomingFiles) {
+        const current = known.get(f.id);
+        if (!current || !declared.has(f.id) || zip.file('files/' + f.id)) continue;
+        // The archive has no bytes for this file, so keep pointing at this workspace's own copy.
+        f.storage = current.storage;
+        f.size = current.size;
+      }
       validateConversations(restoredChats, s, scope ? manifest.paperId : undefined);
       if (scope) {
         s = backups.mergePaperBackup(old as never, s as never, manifest.paperId) as never;
@@ -882,8 +891,7 @@ const server = http.createServer(async (req, res) => {
         reporting.validateBackup(s);
       }
       validateStudyLinks(s, old);
-      const staged: [string, Buffer][] = [],
-        declared = backups.declaredMissing(manifest);
+      const staged: [string, Buffer][] = [];
       let absent = 0;
       for (const f of incomingFiles) {
         const entry = zip.file('files/' + f.id);

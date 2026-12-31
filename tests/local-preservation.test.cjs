@@ -175,6 +175,16 @@ test('local preservation: transactional rollback, scoped chat clearing, legacy r
             const state = await api('/api/restore', { data });
             assert.equal(state.activity[0].missingFiles, 1);
             assert.ok(state.files.some((row) => row.id === file.id));
+            // The archive names another path for a file whose local copy is intact.
+            const moved = await JSZip.loadAsync(Buffer.from(data, 'base64')), archived = JSON.parse(await moved.file('state.json').async('string'));
+            archived.files.find((row) => row.id === other.id).storage = 'elsewhere/kept.txt';
+            moved.remove('files/' + other.id);
+            moved.file('state.json', JSON.stringify(archived));
+            moved.file('backup.json', JSON.stringify({
+                ...manifest, missingFiles: [...manifest.missingFiles, { id: other.id }],
+            }));
+            await api('/api/restore', { data: await moved.generateAsync({ type: 'base64' }) });
+            assert.equal(await (await request('/api/file/' + other.id)).text(), 'kept bytes');
             zip.file('backup.json', JSON.stringify({ ...manifest, missingFiles: [] }));
             const undeclared = await zip.generateAsync({ type: 'base64', compression: 'STORE' });
             assert.equal((await request('/api/restore', { data: undeclared })).status, 400);
