@@ -1,4 +1,4 @@
-import { atlasMark, atlasOrbits, atlasStyle, atlasVisual, startAtlas } from './atlas-login.mjs';
+import { atlasMark, atlasPlanet, atlasStyle, startAtlas } from './atlas-login.mjs';
 import { mountEntranceTitle } from './entrance-particles.mjs';
 import { entranceMarkup, startEntrance } from './research-entrance.mjs';
 import { fieldDiagram } from './auth-art.mjs';
@@ -368,8 +368,7 @@ function atlasScreen(notice: string, showDemo: boolean) {
     </label>
   </div>
 </header>
-<figure class="film-panel">${atlasVisual}<figcaption><strong>${localized('atlas')}</strong> · ${localized('atlasIntro')}</figcaption></figure>
-${atlasOrbits}
+<figure class="hero">${atlasPlanet}<figcaption><strong>${localized('atlas')}</strong> · ${localized('atlasIntro')}</figcaption></figure>
 <main>
   <h1>${text('welcome')}</h1>
   <p class="lead">${text('lead')}</p>

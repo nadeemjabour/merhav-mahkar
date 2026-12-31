@@ -107,8 +107,8 @@ for (const [lang, title] of Object.entries({
   }
 }
 
-for (const mode of ['reduce', 'saveData', 'slow', 'blocked', 'stalled']) {
-  test('Atlas login works independently of the teaser / ' + mode, async (t) => {
+for (const mode of ['reduce', 'motion']) {
+  test('Atlas login works beside the spinning planet / ' + mode, async (t) => {
     const context = await browser.newContext({
       viewport: {width: 360, height: 740},
       reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference',
@@ -119,11 +119,6 @@ for (const mode of ['reduce', 'saveData', 'slow', 'blocked', 'stalled']) {
     p.setDefaultTimeout(5000);
     const errors: string[] = [], media: string[] = [], posts: string[] = [];
     p.on('pageerror', e => errors.push(e.message));
-    await p.addInitScript((mode) => {
-      Object.defineProperty(navigator, 'connection', {
-        value: {saveData: mode === 'saveData', effectiveType: mode === 'slow' ? '2g' : '4g'},
-      });
-    },mode);
     await context.route('**/*', async route => {
       const req = route.request();
       const path = new URL(req.url()).pathname;
@@ -134,23 +129,20 @@ for (const mode of ['reduce', 'saveData', 'slow', 'blocked', 'stalled']) {
         assert.deepEqual(Object.keys(req.postDataJSON()), path === '/auth/google' ? [] : ['email','password']);
         return route.fulfill({json: {error: 'service'}, status: 503});
       }
-      if (path.endsWith('.mp4')) {
-        media.push(path);
-        if (mode === 'stalled') return;
-      }
+      if (path.endsWith('.mp4')) media.push(path);
       return route.abort();
     });
     await p.goto(site + '/auth/login', {waitUntil:'domcontentloaded'});
     assert.equal(await p.locator('#login-submit').isEnabled(), true);
-    const posterOnly = ['reduce','saveData','slow'].includes(mode);
-    assert.equal(await p.locator('.controls, video[controls]').count(), 0);
-    assert.equal(await p.locator('.film-panel figcaption').isVisible(), true);
-    if (posterOnly) {
-      await p.evaluate(() => new Promise<void>(resolve =>
-        requestAnimationFrame(() => requestAnimationFrame(() => requestIdleCallback(() => resolve())))));
-      assert.deepEqual(media, []);
+    assert.equal(await p.locator('.controls, video').count(), 0);
+    assert.equal(await p.locator('.hero figcaption').isVisible(), true);
+    const turn = () => p.locator('#atlas-planet').getAttribute('data-turn');
+    if (mode === 'reduce') {
+      await p.waitForTimeout(300);
+      assert.equal(await turn(), null);
+    } else {
+      await p.waitForFunction(() => Number(document.querySelector<HTMLElement>('#atlas-planet')!.dataset.turn) > 2);
     }
-    if (mode === 'blocked') await p.waitForSelector('#atlas-video', {state:'hidden'});
     await p.fill('input[name=email]', 'test@example.invalid');
     await p.click('[data-method=password]');
     await p.fill('#login-password', 'only-a-fixture');
@@ -166,7 +158,7 @@ for (const mode of ['reduce', 'saveData', 'slow', 'blocked', 'stalled']) {
     await p.click('#google-signin');
     await p.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#google-signin')!.disabled);
     assert.deepEqual(posts, ['/auth/login','/auth/signup','/auth/google']);
-    assert.deepEqual(media, posterOnly ? [] : ['/media/atlas-640.mp4']);
+    assert.deepEqual(media, []);
     assert.deepEqual(errors, []);
   });
 }
@@ -200,7 +192,7 @@ for (const width of [390, 1440]) {
       return route.abort();
     });
     await page.goto(site + '/auth/login');
-    const caption = await page.locator('.film-panel figcaption').boundingBox();
+    const caption = await page.locator('.hero figcaption').boundingBox();
     assert.ok(caption && caption.y + caption.height <= 851);
     const form = await page.locator('main').boundingBox();
     assert.ok(form && caption.y >= form.y + form.height, 'the strip closes the page');

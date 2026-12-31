@@ -59,9 +59,9 @@ The interface follows the selected language. Options and free-text inputs take t
 
 ## Sign-in screen design · review candidate
 
-Requested on 31 December 2026, based on `09fdebd`. `server/atlas-login.mts` and `server/auth-page.mts` move the caption to a full-width closing strip and place the form in a card. Sign-in handlers, copy and media files are unchanged. The Hebrew title inside the film is part of the video, so it still repeats the strip and stays in Hebrew in the other languages.
+Requested on 31 December 2026, based on `09fdebd`. The owner chose a centred dark layout with a continuously spinning planet. `server/atlas-login.mts` draws the planet on a canvas and `server/auth-page.mts` no longer renders the film. Sign-in handlers and copy are unchanged. The film files stay in `app/media`. Release preflight and tests now look for `id="atlas-planet"`.
 
-`npm run verify` passed 308 tests on Linux with Node 22. The Chromium suite `tests/browser/email-link.mts` has 19 cases. One demo case timed out while other suites ran in parallel and passed in two separate reruns. Layout was viewed at widths from 320 to 1920 px across Hebrew, Arabic, English, light and dark, using a local page without real sign-in. Not deployed.
+`npm run verify` passed 308 tests on Linux with Node 22. The Chromium suite `tests/browser/email-link.mts` passed 16 cases, with two planet cases replacing five film-loading cases. Layout was viewed from 320 to 1440 px in Hebrew, Arabic and English on a local page without real sign-in. Not deployed.
 
 ## Mobile file scrolling · review candidate
 

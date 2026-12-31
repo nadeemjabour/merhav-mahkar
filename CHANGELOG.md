@@ -2,7 +2,7 @@
 
 ## Sign-in screen
 
-The closing strip of the Atlas sign-in screen spans the full page width at the bottom, on desktop and phones, and holds the privacy line. The form sits in a card on a soft lavender wash, with the film's orbit lines continuing behind it. The colours around the film now match before it starts playing. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
+The Atlas sign-in screen is a night sky with a centred form card, a continuously spinning planet above it and a full-width closing strip. The planet is drawn on a canvas in the page and replaces the film, so the screen requests no video. Reduced-motion users see it still. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
 
 ## Backup and restore
 
