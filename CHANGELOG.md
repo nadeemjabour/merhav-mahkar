@@ -4,6 +4,10 @@
 
 The results stage fits narrow screens, and only wide tables scroll sideways. Each study keeps its own saved analysis of a data file. Measures or columns that share a name keep their own alpha and item statistics. Tests list only variables with a suitable measurement type; earlier tests on unsuitable variables carry a warning and stay out of the Word report. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
 
+## Sign-in screen
+
+The Atlas sign-in screen is a night sky with a centred form card, a continuously spinning planet above it and a full-width closing strip. The planet is drawn on a canvas in the page and replaces the film, so the screen requests no video. Reduced-motion users see it still. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
+
 ## Backup and restore
 
 A file missing from storage no longer breaks the whole backup. The archive lists the missing files, its name says so, and it can be restored. Restore and the previous-version import reject record IDs that could run code, and the views encode IDs and saved result values. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
