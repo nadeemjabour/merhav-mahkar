@@ -212,6 +212,12 @@ const workspaceTemplates = {
     "הזינו מינימום ומקסימום של הסולם לפריט ההפוך {item}.": ["Enter the scale minimum and maximum for reversed item {item}.", "أدخل الحد الأدنى والحد الأقصى للمقياس للبند المعكوس {item}."],
     "הערך {value} בפריט ההפוך {item} נמצא מחוץ לסולם {range}.": ["Value {value} in reversed item {item} is outside the {range} scale.", "القيمة {value} في البند المعكوس {item} تقع خارج المقياس {range}."],
     "התוצאות של {names} חושבו בעבר בהיפוך קבוע לסולם 1–5. אם הסולם שונה, הזינו את הטווח בשלב הניתוח וחשבו מחדש.": ["Results for {names} were calculated earlier with fixed 1–5 reverse scoring. If the scale differs, enter its range in the analysis stage and calculate again.", "حُسبت نتائج {names} سابقًا بعكس ثابت على مقياس 1–5. إذا كان المقياس مختلفًا، فأدخل مداه في مرحلة التحليل وأعد الحساب."],
+    "התוצאות של {names} אינן תואמות להגדרות הנוכחיות. חשבו מחדש לפני שמשתמשים בהן או מורידים דוח.": ["Results for {names} do not match the current settings. Calculate again before using them or downloading a report.", "نتائج {names} لا تطابق الإعدادات الحالية. أعد الحساب قبل استخدامها أو تنزيل تقرير."],
+    "חישוב מחדש": ["Calculate again", "إعادة الحساب"],
+    "ההגדרות השתנו אחרי החישוב הזה. התוצאה אינה מעודכנת ולא תיכלל בדוח Word. הריצו אותו שוב.": ["Settings changed after this calculation. The result is out of date and is left out of the Word report. Run it again.", "تغيّرت الإعدادات بعد هذا الحساب. النتيجة غير محدّثة ولن تُدرج في تقرير Word. أعد تشغيله."],
+    "חלק מהתוצאות אינן מעודכנות. חשבו מחדש לפני ההורדה או ההדפסה.": ["Some results are out of date. Calculate again before downloading or printing.", "بعض النتائج غير محدّثة. أعد الحساب قبل التنزيل أو الطباعة."],
+    "ערכתם את הפסקה לפני החישוב האחרון. בדקו שהמספרים בה מעודכנים.": ["You edited this paragraph before the latest calculation. Check that its numbers are up to date.", "عدّلت هذه الفقرة قبل آخر عملية حساب. تحقّق من أن أرقامها محدّثة."],
+    "לא נשמר: לקובץ הזה כבר יש ניתוח שמור אחר, אולי במחקר אחר. פתחו אותו כדי להמשיך ממנו, או מחקו אותו כדי לשמור ניתוח חדש.": ["Not saved: this file already has another saved analysis, possibly in another study. Open it to continue from it, or delete it to save a new analysis.", "لم يُحفظ: لهذا الملف تحليل محفوظ آخر، وربما في دراسة أخرى. افتحه للمتابعة منه، أو احذفه لحفظ تحليل جديد."],
     "שרת הקבצים החזיר {status}": ["The file server returned {status}", "أعاد خادم الملفات الرمز {status}"],
     "לפחות {count} תשובות תקפות": ["At least {count} valid responses", "عدد الإجابات الصالحة لا يقل عن {count}"],
 };

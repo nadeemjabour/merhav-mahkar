@@ -1,5 +1,9 @@
 # Change history
 
+## Saved analyses and outdated results
+
+Opening a CSV that has a saved analysis restores it, so the next edit no longer replaces it with an empty one. The workbench refuses to save over an analysis of the same file that is not open. Results whose settings changed after the calculation carry a notice and must be recalculated before export. Outdated tests and tables are marked and left out of the Word report.
+
 ## Statistical corrections
 
 Reverse scoring uses the scale range entered for each item, and the reports state that range. Chi-square ignores categories seen only beside a missing value. The option to treat 99 as missing now takes effect when ticked. ANOVA and the averages by group leave out a group coded 99 when 99 is marked missing. CSV rows whose length differs from the header are listed and need approval before loading. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).

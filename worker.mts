@@ -450,6 +450,7 @@ export default {
           inferentialHistory: Array.isArray(b.inferentialHistory) ? b.inferentialHistory : [],
           reliabilityResults: Array.isArray(b.reliabilityResults) ? b.reliabilityResults : [],
           paragraphs: b.paragraphs || {},
+          paragraphBasis: b.paragraphBasis || {},
           resultView: b.resultView === 'cards' ? 'cards' : 'spss',
           updated: new Date().toISOString(),
         };

@@ -156,4 +156,16 @@ test('workbench summary strips individual scores, exploratory raw values, and un
     { label: 'r', value: '0.61' },
   ]);
   assert.equal(JSON.stringify(row).includes('private'), false);
+  const [saved] = study.analyses;
+  const changed = {
+    ...study,
+    analyses: [{
+      ...saved,
+      results: [{ ...saved.results[0], outdated: true }],
+      inferentialResult: { ...saved.inferentialResult, outdated: true },
+    }],
+  };
+  const flagged = readAnalysis(changed, { research_project_id: 'p1', section: 'results' }, TestError).results[0];
+  assert.equal(flagged.measures[0].needs_recalculation, true);
+  assert.equal(flagged.latest_inference.needs_recalculation, true);
 });

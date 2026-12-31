@@ -57,6 +57,7 @@
     resultView: 'spss',
     paperId: '',
     paragraphs: {},
+    paragraphBasis: {},
     inferentialHistory: [],
     reliabilityResults: [],
     showDataConsolidation: false,
@@ -304,6 +305,123 @@
     return xs.reduce((s, x) => s + (x - mean!) ** 2, 0) / (xs.length - 1);
   };
   const escText = (x: unknown) => String(x ?? '').trim();
+
+  // Each calculation keeps a fingerprint of the settings it used. When the current
+  // settings give another fingerprint, the saved numbers are out of date.
+  const unverifiedBasis = 'unverified';
+  function fingerprint(value: unknown) {
+    const text = JSON.stringify(value);
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+    return text.length + ':' + (hash >>> 0);
+  }
+  function columnBasis(index: number, reverse = false) {
+    const m = A.mapping[index];
+    return m
+      ? [index, m.name, m.scale, escText(m.coding), !!m.treat99Missing,
+          reverse ? [m.scaleMin ?? null, m.scaleMax ?? null] : null]
+      : null;
+  }
+  function measureBasis(m?: WorkMeasure) {
+    if (!m) return '';
+    return fingerprint([
+      escText(m.name),
+      [...m.items].sort((a, b) => a - b).map((i) => columnBasis(i, m.reverse.includes(i))),
+      m.rule,
+      m.missing === 'complete' ? 'complete' : Number(m.minimum),
+    ]);
+  }
+  /** Calculated measures are numbered after the file's own columns. */
+  function inputsBasis(inputs: number[], current: boolean) {
+    return fingerprint(
+      inputs.map((index) => {
+        const k = index - A.mapping.length;
+        if (k < 0) return columnBasis(index);
+        return (!current && A.results?.[k]?.basis) || measureBasis(A.measures[k]);
+      }),
+    );
+  }
+  const stamped = <T>(entry: T, inputs: number[]): T & CalculationBasis => ({
+    ...entry,
+    inputs,
+    basis: inputsBasis(inputs, false),
+  });
+  const outdated = (entry?: CalculationBasis | null) =>
+    !!entry?.basis && !!entry.inputs && entry.basis !== inputsBasis(entry.inputs, true);
+  const outdatedMeasure = (index: number) => {
+    const basis = A.results?.[index]?.basis,
+      measure = A.measures[index];
+    return basis === unverifiedBasis || (!!basis && !!measure && basis !== measureBasis(measure));
+  };
+  const outdatedMeasures = () => (A.results || []).filter((_, i) => outdatedMeasure(i));
+  function outdatedNotice() {
+    const names = outdatedMeasures().map((r) => r.name);
+    return names.length
+      ? `<div class="analysis-alert" role="status" data-outdated-results><p>${escA(
+          uiFormat('התוצאות של {names} אינן תואמות להגדרות הנוכחיות. חשבו מחדש לפני שמשתמשים בהן או מורידים דוח.', {
+            names: names.join(', '),
+          }),
+        )}</p><button type="button" class="primary" onclick="analysisCalculate()">${uiText('חישוב מחדש')}</button></div>`
+      : '';
+  }
+  const outdatedNote = (entry?: CalculationBasis | null) =>
+    outdated(entry)
+      ? `<p class="analysis-alert" role="status" data-outdated-entry>${uiText('ההגדרות השתנו אחרי החישוב הזה. התוצאה אינה מעודכנת ולא תיכלל בדוח Word. הריצו אותו שוב.')}</p>`
+      : '';
+  function resultsAreCurrent() {
+    if (!outdatedMeasures().length) return true;
+    toast(uiText('חלק מהתוצאות אינן מעודכנות. חשבו מחדש לפני ההורדה או ההדפסה.'), true);
+    return false;
+  }
+  /** Compares results saved without a fingerprint against a fresh calculation. */
+  function savedBasis(r: MeasureResult, m?: WorkMeasure) {
+    try {
+      const names = (indexes: number[]) => indexes.map((i) => A.mapping[i].name).sort().join('\n');
+      if (
+        !m || escText(m.name) !== r.name.trim() || m.rule !== r.rule ||
+        names(m.items) !== [...r.items].sort().join('\n') ||
+        names(m.reverse) !== [...r.reverse].sort().join('\n')
+      )
+        return unverifiedBasis;
+      const ranges = new Map(
+        m.reverse.map((i) => [i, r.reverseRanges ? scaleRange(A.mapping[i])! : ([1, 5] as [number, number])]),
+      );
+      if ([...ranges.values()].some((range) => !range)) return unverifiedBasis;
+      const same = measureScores(m, ranges).every((score, i) => {
+        const saved = r.scores[i] ?? null;
+        return score === null || saved === null ? score === saved : Math.abs(score - saved) < 1e-9;
+      });
+      return same ? measureBasis(m) : unverifiedBasis;
+    } catch {
+      return unverifiedBasis;
+    }
+  }
+  /** Tests saved without a fingerprint are taken as matching the settings saved with them. */
+  function stampSaved<T extends CalculationBasis & { error?: string }>(
+    entry: T | null | undefined,
+    used: (string | undefined)[],
+  ): T | null {
+    if (!entry || entry.error || entry.basis) return entry || null;
+    const names = [...A.mapping, ...(A.results || [])].map((v) => v.name),
+      known = used.length > 0 && used.every((name) => names.filter((x) => x === name).length === 1);
+    return stamped(entry, known ? used.map((name) => names.indexOf(name!)) : names.map((_, i) => i));
+  }
+  const stampInference = (entry: WorkInference | null | undefined) => {
+    const v = entry?.variables;
+    return stampSaved(entry, v?.outcomes ? [v.group, ...v.outcomes] : [v?.x, v?.y]);
+  };
+  /** Another saved analysis of this file that is not the one open now. */
+  const unopenedAnalysis = () =>
+    (S?.analyses || []).some(
+      (x) =>
+        x.type === 'analysis_workbench_state' && x.fileId === A.savedFileId && x.id !== A.recordId,
+    );
+  function keepUnopenedAnalysis() {
+    if (!unopenedAnalysis()) return false;
+    A.saveStatus = uiText('לא נשמר: לקובץ הזה כבר יש ניתוח שמור אחר, אולי במחקר אחר. פתחו אותו כדי להמשיך ממנו, או מחקו אותו כדי לשמור ניתוח חדש.');
+    updateSaveLabel();
+    return true;
+  }
   function analysisSavePayload() {
     return {
       paperId: A.paperId,
@@ -321,14 +439,17 @@
         scaleMax: m.scaleMax ?? null,
       })),
       measures: A.measures,
-      results: A.results,
+      results: A.results && A.results.map((r, i) => ({ ...r, outdated: outdatedMeasure(i) })),
       outputConfig: A.outputConfig || {},
       outputTables: A.outputTables || null,
       inferentialConfig: A.inferentialConfig || {},
-      inferentialResult: A.inferentialResult || null,
+      inferentialResult: A.inferentialResult
+        ? { ...A.inferentialResult, outdated: outdated(A.inferentialResult) }
+        : null,
       inferentialHistory: A.inferentialHistory || [],
       reliabilityResults: A.reliabilityResults || [],
       paragraphs: A.paragraphs || {},
+      paragraphBasis: A.paragraphBasis || {},
       resultView: A.resultView,
     };
   }
@@ -394,6 +515,7 @@
     A.inferentialHistory = [];
     A.reliabilityResults = [];
     A.paragraphs = {};
+    A.paragraphBasis = {};
     A.resultView = 'spss';
     A.error = '';
     A.saveStatus = '';
@@ -406,6 +528,9 @@
       updateSaveLabel();
       return false;
     }
+    if (keepUnopenedAnalysis()) return false;
+    // The server keeps one analysis per file under this id. From here on it is the open one.
+    A.recordId = 'analysis-workbench-' + A.savedFileId;
     const generation = fileGeneration;
     A.saveStatus = uiText('שומר את הגדרות המדדים והתוצאות…');
     updateSaveLabel();
@@ -429,12 +554,15 @@
       return;
     }
     clearTimeout(A.persistTimer);
+    A.persistTimer = 0;
+    if (keepUnopenedAnalysis()) return;
     A.saveStatus = uiText('שומר את הגדרות המדדים והתוצאות…');
     updateSaveLabel();
     A.persistTimer = setTimeout(() => persistAnalysisNow(), 700);
   }
   async function restoreAnalysisState(fileId: string, recordId?: string) {
     A.savedFileId = fileId || '';
+    A.recordId = '';
     if (!fileId) return;
     const record = (S?.analyses || []).find(
       (x) =>
@@ -467,22 +595,34 @@
     A.measures = Array.isArray(record.measures) ? record.measures : [];
     A.results =
       Array.isArray(record.results) && record.results.length
-        ? record.results.map((r) => ({
+        ? record.results.map((r, i) => ({
             ...r,
+            basis: r.basis || savedBasis(r, A.measures[i]),
             variance: Number.isFinite(r.variance) ? r.variance : sampleVariance(r.scores),
           }))
         : null;
     A.outputConfig = record.outputConfig || {};
-    A.outputTables = record.outputTables || null;
+    const tables = record.outputTables;
+    A.outputTables = tables
+      ? {
+          ...tables,
+          group: stampSaved(tables.group, [tables.group?.groupName, tables.group?.variableName]),
+          correlation: stampSaved(tables.correlation, [tables.correlation?.xName, tables.correlation?.yName]),
+        }
+      : null;
     A.inferentialConfig = record.inferentialConfig || {};
-    A.inferentialResult = record.inferentialResult || null;
-    A.inferentialHistory = Array.isArray(record.inferentialHistory)
-      ? record.inferentialHistory
-      : record.inferentialResult
-        ? [record.inferentialResult]
-        : [];
+    A.inferentialResult = stampInference(record.inferentialResult);
+    A.inferentialHistory = (
+      Array.isArray(record.inferentialHistory)
+        ? record.inferentialHistory
+        : record.inferentialResult
+          ? [record.inferentialResult]
+          : []
+    ).map((entry) => stampInference(entry)!);
     A.reliabilityResults = Array.isArray(record.reliabilityResults) ? record.reliabilityResults : [];
     A.paragraphs = record.paragraphs || {};
+    A.paragraphBasis = { ...record.paragraphBasis };
+    for (const key of Object.keys(A.paragraphs)) A.paragraphBasis[key] ??= A.results?.[+key]?.basis || '';
     A.resultView = record.resultView || 'spss';
     A.saveStatus = uiText('✓ הגדרות המדדים והתוצאות הקודמות שוחזרו');
   }
@@ -505,7 +645,8 @@
       oldInferentialResult = sameSource ? A.inferentialResult : null,
       oldInferentialHistory = sameSource ? A.inferentialHistory : [],
       oldReliabilityResults = sameSource ? A.reliabilityResults : [],
-      oldParagraphs = sameSource ? A.paragraphs : {};
+      oldParagraphs = sameSource ? A.paragraphs : {},
+      oldParagraphBasis = sameSource ? A.paragraphBasis : {};
     let decoder = new TextDecoder('utf-8', { fatal: false }),
       text = decoder.decode(bytes),
       encoding = 'UTF-8';
@@ -643,6 +784,7 @@
     A.inferentialHistory = oldInferentialHistory;
     A.reliabilityResults = oldReliabilityResults;
     A.paragraphs = oldParagraphs;
+    A.paragraphBasis = oldParagraphBasis;
     A.error = '';
     A.saveStatus = '';
     A.issues = [];
@@ -823,7 +965,7 @@
       ${navigation}
       ${activeStage === 'source' || !renderStage ? '' : renderStageActions()}
       ${A.name ? irregularCsvNotice(A.irregularRows) : ''}
-      ${activeStage === 'results' ? fixedReverseNotice() : ''}
+      ${activeStage === 'results' ? outdatedNotice() + fixedReverseNotice() : ''}
       ${renderStage ? renderStage() : renderWaitingAnalysisStage()}
       ${A.name ? '<button type="button" class="analysis-back-top" onclick="window.scrollTo({top:0,behavior:\'smooth\'})" aria-label="' + uiText('חזרה לראש המסך') + '">↑ <span>' + uiText('חזרה למעלה') + '</span></button><div class="analysis-scroll-rail" aria-label="' + uiText('סרגל גלילה לעמוד') + '"><div class="analysis-scroll-track" role="scrollbar" aria-label="' + uiText('גלילה אנכית') + '" aria-orientation="vertical" tabindex="0"><div class="analysis-scroll-thumb" aria-hidden="true"></div></div></div><button type="button" class="analysis-scroll-to-bottom" aria-label="' + uiText('גלילה לסוף העמוד') + '" title="' + uiText('גלילה לסוף העמוד') + '">↓</button>' : ''}<div class="analysis-footnote">${uiText('המערכת אינה מסיקה שערכי 99 הם חסרים. לא נוצרים ציונים או ניתוחים עד שתבחרו משתנים, תאשרו את הכללים ותלחצו על חישוב.')}</div>`;
     body.querySelectorAll<HTMLElement>('[data-analysis-stage]').forEach((button) => {
@@ -856,6 +998,10 @@
     const loadExistingFile = async (fileId: string) => {
       const file = files.find((item) => item.id === fileId);
       if (!file || (activeStudyId && file.paperId !== activeStudyId)) return;
+      const opened = fileGeneration;
+      if (A.persistTimer && !(await persistAnalysisNow())) return toast(A.saveStatus, true);
+      await mutationQueue.catch(() => {});
+      if (opened !== fileGeneration || (activeStudyId && file.paperId !== activeStudyId)) return;
       clearLoadedAnalysis();
       const generation = fileGeneration;
       try {
@@ -872,8 +1018,10 @@
         if (!response.ok) throw Error(uiText('לא ניתן לפתוח את הקובץ השמור.'));
         const bytes = new Uint8Array(await response.arrayBuffer());
         if (generation !== fileGeneration || A.paperId !== activeStudyId) return;
-        parseFile(file.name, bytes);
-        A.saveStatus = uiText('הקובץ נטען. לשחזור ניתוח שמור, השתמשו בכפתור ↻ ליד שם הקובץ.');
+        parseFile(file.name, bytes, unopenedAnalysis());
+        // A file with a saved analysis opens with it, so later edits continue the saved work.
+        await restoreAnalysisState(file.id);
+        keepUnopenedAnalysis();
         renderBody();
       } catch (error) {
         if (generation !== fileGeneration || A.paperId !== activeStudyId) return;
@@ -1044,6 +1192,7 @@
         (el.onchange = () => {
           // dataset keeps a hyphen that comes before a digit.
           A.mapping[Number(el.dataset['analysis-99'])].treat99Missing = el.checked;
+          A.reliabilityResults = [];
           scheduleAnalysisSave();
         }),
     );
@@ -1054,7 +1203,7 @@
         renderBody();
       };
     // Loading the analysis section must stay neutral. Restoration happens only
-    // from an explicit saved-record selection in the list above.
+    // when the researcher selects a saved record or a file that has one.
   }
   let activeCsvRead: File | null;
   async function readFile(file: File) {
@@ -1064,6 +1213,7 @@
       return;
     }
     const selectedPaper = document.querySelector<HTMLSelectElement>('#analysis-paper')?.value || A.paperId;
+    if (A.persistTimer) void persistAnalysisNow();
     clearLoadedAnalysis();
     A.paperId = selectedPaper;
     activeCsvRead = file;
@@ -1249,6 +1399,7 @@
     m.reverse = m.reverse.filter((i) => m.items.includes(i));
     m.minimum = Math.min(m.minimum || m.items.length, m.items.length || 1);
     A.reliabilityResults = [];
+    scheduleAnalysisSave();
     renderBody();
   };
   function bindMeasureControls() {
@@ -1285,6 +1436,7 @@
             }
           }
           A.measures[mi].items = [...new Set(out)];
+          A.reliabilityResults = [];
           scheduleAnalysisSave();
           renderBody();
         }),
@@ -1359,6 +1511,7 @@
       (e) =>
         (e.onchange = () => {
           A.measures[+e.dataset.mReverse!].reverse = [...e.selectedOptions].map((x) => +x.value);
+          A.reliabilityResults = [];
           scheduleAnalysisSave();
         }),
     );
@@ -1459,6 +1612,22 @@
         )}</p>`
       : '';
   }
+  const requiredAnswers = (m: WorkMeasure) => (m.missing === 'complete' ? m.items.length : +m.minimum);
+  function measureScores(m: WorkMeasure, ranges: Map<number, [number, number]>) {
+    const min = requiredAnswers(m);
+    return A.rows.map((row) => {
+      const vals = m.items
+        .map((i) => {
+          const value = mappedValue(row[i], A.mapping[i]),
+            range = ranges.get(i);
+          return value !== null && range ? reversed(value, range) : value;
+        })
+        .filter((v) => v !== null);
+      if (vals.length < min) return null;
+      const sum = vals.reduce((a, b) => a + b, 0);
+      return m.rule === 'sum' ? sum : sum / vals.length;
+    });
+  }
   window.analysisCalculate = async () => {
     try {
       const outputs = A.measures.map((m, mi) => {
@@ -1472,31 +1641,17 @@
               throw Error(`${uiText('היפוך אפשרי רק אחרי אישור סוג סדרי:')} ${item.name}.`);
           }
         const ranges = new Map(m.reverse.map((i) => [i, reverseRange(i)]));
-        const min = m.missing === 'complete' ? m.items.length : +m.minimum;
+        const min = requiredAnswers(m);
         if (min < 1 || min > m.items.length)
           throw Error(`${uiText('מינימום התשובות במדד „')}${m.name}${uiText('” מחוץ לטווח.')}`);
-        const scores = A.rows.map((row) => {
-          const vals = m.items
-            .map((i) => {
-              const item = A.mapping[i];
-              return mappedValue(row[i], item);
-            })
-            .map((v, j) => {
-              const range = ranges.get(m.items[j]);
-              return v !== null && range ? reversed(v, range) : v;
-            })
-            .filter((v) => v !== null);
-          if (vals.length < min) return null;
-          return m.rule === 'sum'
-            ? vals.reduce((a, b) => a + b, 0)
-            : vals.reduce((a, b) => a + b, 0) / vals.length;
-        });
+        const scores = measureScores(m, ranges);
         const ok = scores.filter(Number.isFinite as (x: unknown) => x is number).sort((a, b) => a - b),
           mean = ok.length ? ok.reduce((a, b) => a + b, 0) / ok.length : null,
           variance =
             ok.length > 1 ? ok.reduce((sum, x) => sum + (x - mean!) ** 2, 0) / (ok.length - 1) : null;
         return {
           name: m.name,
+          basis: measureBasis(m),
           items: m.items.map((i) => A.mapping[i].name),
           reverse: m.reverse.map((i) => A.mapping[i].name),
           reverseRanges: m.reverse.map((i) => ranges.get(i)!),
@@ -1663,7 +1818,10 @@
     document.querySelectorAll<HTMLTextAreaElement>('[data-result-paragraph]').forEach(
       (el) =>
         (el.oninput = () => {
-          A.paragraphs[el.dataset.resultParagraph!] = el.value;
+          const key = el.dataset.resultParagraph!;
+          A.paragraphs[key] = el.value;
+          A.paragraphBasis[key] = A.results?.[+key]?.basis || '';
+          document.querySelector(`[data-outdated-paragraph="${key}"]`)?.remove();
           scheduleAnalysisSave();
         }),
     );
@@ -1755,7 +1913,10 @@
     const rows = [...groups.entries()]
       .sort((a, b) => a[0].localeCompare(b[0], 'he'))
       .map(([name, values]) => ({ name, ...describeValues(values) }));
-    return { groupName: group.name, variableName: measure.name, rows, total: describeValues(all) };
+    return stamped(
+      { groupName: group.name, variableName: measure.name, rows, total: describeValues(all) },
+      [gi!, yi!],
+    );
   }
   function describeValues(values: number[]) {
     const a = values
@@ -1834,11 +1995,11 @@
       out = A.outputTables;
     const table =
       out?.group && !out.group.error
-        ? `<section class="analysis-spss-output"><h4>${uiText('Descriptive Statistics · לפי קבוצת')} ${escA(out.group.groupName)}</h4><p class="analysis-result-meta">${uiText('משתנה לתיאור:')} ${escA(out.group.variableName)}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr><th>${uiText('קבוצה')}</th><th>Mean</th><th>N</th><th>Std. Deviation</th></tr></thead><tbody>${out.group.rows!.map((x) => `<tr><td>${escA(x.name)}</td><td>${f(x.mean)}</td><td>${x.n}</td><td>${f(x.sd)}</td></tr>`).join('')}<tr class="analysis-spss-total"><th>Total</th><td>${f(out.group.total!.mean)}</td><td>${out.group.total!.n}</td><td>${f(out.group.total!.sd)}</td></tr></tbody></table></div></section>`
+        ? `<section class="analysis-spss-output"><h4>${uiText('Descriptive Statistics · לפי קבוצת')} ${escA(out.group.groupName)}</h4>${outdatedNote(out.group)}<p class="analysis-result-meta">${uiText('משתנה לתיאור:')} ${escA(out.group.variableName)}</p><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr><th>${uiText('קבוצה')}</th><th>Mean</th><th>N</th><th>Std. Deviation</th></tr></thead><tbody>${out.group.rows!.map((x) => `<tr><td>${escA(x.name)}</td><td>${f(x.mean)}</td><td>${x.n}</td><td>${f(x.sd)}</td></tr>`).join('')}<tr class="analysis-spss-total"><th>Total</th><td>${f(out.group.total!.mean)}</td><td>${out.group.total!.n}</td><td>${f(out.group.total!.sd)}</td></tr></tbody></table></div></section>`
         : '';
     const corr =
       out?.correlation && !out.correlation.error
-        ? `<section class="analysis-spss-output"><h4>Correlations · Spearman’s rho</h4><div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr><th>${uiText('משתנה')}</th><th></th><th>${escA(out.correlation.xName)}</th><th>${escA(out.correlation.yName)}</th></tr></thead><tbody><tr><th rowspan="3">${escA(out.correlation.xName)}</th><td>Correlation Coefficient</td><td>1.000</td><td>${f(out.correlation.rho)}${out.correlation.p! < 0.01 ? ' **' : out.correlation.p! < 0.05 ? ' *' : ''}</td></tr><tr><td>Sig. (2-tailed)</td><td>—</td><td>${out.correlation.p! < 0.001 ? '< .001' : f(out.correlation.p)}</td></tr><tr><td>N</td><td>${out.correlation.n}</td><td>${out.correlation.n}</td></tr><tr><th rowspan="3">${escA(out.correlation.yName)}</th><td>Correlation Coefficient</td><td>${f(out.correlation.rho)}${out.correlation.p! < 0.01 ? ' **' : out.correlation.p! < 0.05 ? ' *' : ''}</td><td>1.000</td></tr><tr><td>Sig. (2-tailed)</td><td>${out.correlation.p! < 0.001 ? '< .001' : f(out.correlation.p)}</td><td>—</td></tr><tr><td>N</td><td>${out.correlation.n}</td><td>${out.correlation.n}</td></tr></tbody></table></div><p class="analysis-stop-note">${out.correlation.pMethod}${uiText('. * p &lt; .05; ** p &lt; .01. ה־p הוא קירוב אסימפטוטי, במיוחד כשיש קשרים בין דירוגים.')}</p></section>`
+        ? `<section class="analysis-spss-output"><h4>Correlations · Spearman’s rho</h4>${outdatedNote(out.correlation)}<div class="analysis-table-scroll analysis-spss-scroll"><table class="analysis-vars analysis-spss analysis-result-table"><thead><tr><th>${uiText('משתנה')}</th><th></th><th>${escA(out.correlation.xName)}</th><th>${escA(out.correlation.yName)}</th></tr></thead><tbody><tr><th rowspan="3">${escA(out.correlation.xName)}</th><td>Correlation Coefficient</td><td>1.000</td><td>${f(out.correlation.rho)}${out.correlation.p! < 0.01 ? ' **' : out.correlation.p! < 0.05 ? ' *' : ''}</td></tr><tr><td>Sig. (2-tailed)</td><td>—</td><td>${out.correlation.p! < 0.001 ? '< .001' : f(out.correlation.p)}</td></tr><tr><td>N</td><td>${out.correlation.n}</td><td>${out.correlation.n}</td></tr><tr><th rowspan="3">${escA(out.correlation.yName)}</th><td>Correlation Coefficient</td><td>${f(out.correlation.rho)}${out.correlation.p! < 0.01 ? ' **' : out.correlation.p! < 0.05 ? ' *' : ''}</td><td>1.000</td></tr><tr><td>Sig. (2-tailed)</td><td>${out.correlation.p! < 0.001 ? '< .001' : f(out.correlation.p)}</td><td>—</td></tr><tr><td>N</td><td>${out.correlation.n}</td><td>${out.correlation.n}</td></tr></tbody></table></div><p class="analysis-stop-note">${out.correlation.pMethod}${uiText('. * p &lt; .05; ** p &lt; .01. ה־p הוא קירוב אסימפטוטי, במיוחד כשיש קשרים בין דירוגים.')}</p></section>`
         : '';
     return `<section class="analysis-spss-output analysis-spss-builder"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('פלט לבחירת החוקר')}</span><h4>${uiText('טבלאות בסגנון SPSS')}</h4></div></div><p class="analysis-help">${uiText('בחרו משתנים והפיקו פלט. החישוב משתמש רק בזוגות/תצפיות תקפים ואינו משנה את קובץ המקור. המדדים המחושבים מופיעים בראש הרשימות כ„מדד מחושב”.')}</p><div class="analysis-config-grid">${outputSelect('groupIndex', 'משתנה קבוצה', groups)}${outputSelect('groupValueIndex', 'משתנה לתיאור', numeric)}${outputSelect('correlationX', 'משתנה 1 למתאם', numeric)}${outputSelect('correlationY', 'משתנה 2 למתאם', numeric)}</div><button type="button" class="primary" onclick="analysisBuildSpssTables()">${uiText('הפק טבלאות פלט')}</button>${out?.error ? `<p class="analysis-alert error">${escA(uiText(out.error))}</p>` : ''}${out?.group?.error ? `<p class="analysis-alert error">${escA(uiText(out.group.error))}</p>` : ''}${out?.correlation?.error ? `<p class="analysis-alert error">${escA(uiText(out.correlation.error))}</p>` : ''}${table}${corr}</section>`;
   }
@@ -1944,7 +2105,8 @@
     const c = A.inferentialConfig || {},
       x = outputVariable(c.x),
       y = outputVariable(c.y),
-      entry = {
+      inputs = (c.method === 'anova' ? [c.x, ...new Set(c.ys || [])] : [c.x, c.y]).map(Number),
+      entry = stamped({
         ...result,
         variables:
           c.method === 'anova'
@@ -1958,7 +2120,7 @@
               }
             : { x: x?.name, y: y?.name },
         createdAt: new Date().toISOString(),
-      };
+      }, inputs);
     A.inferentialHistory = Array.isArray(A.inferentialHistory) ? A.inferentialHistory : [];
     A.inferentialHistory.push(entry);
     A.inferentialResult = entry;
@@ -2311,7 +2473,7 @@
           stats = !r.outcomes
             ? `<div class="analysis-stat-cards">${(r.stats || []).map(([k, v], i) => `<div class="analysis-stat-card stat-${i % 6}"><span>${escA(uiText(k as string))}</span><b>${escA(v)}</b></div>`).join('')}</div>${r.groups ? `<div class="analysis-table-scroll"><table class="analysis-vars analysis-spss"><thead><tr><th>${uiText('קבוצה')}</th><th>N</th><th>${uiText('ממוצע')}</th><th>${uiText('סטיית תקן')}</th></tr></thead><tbody>${r.groups.map((g) => `<tr><td>${escA(g.name)}</td><td>${g.n}</td><td>${Number(g.mean).toFixed(2)}</td><td>${Number.isFinite(g.sd) ? g.sd!.toFixed(2) : '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}`
             : '';
-        return `<article class="analysis-stat-card analysis-inferential-result"><h4>${index + 1}. ${escA(uiText(r.title || 'תוצאה'))}</h4>${vars ? `<p class="analysis-result-meta">${vars}</p>` : ''}${outcomes}${stats}<p class="analysis-stop-note">${escA(uiText(r.note || 'יש לבדוק התאמת סולם, תכנון מדגם והנחות לפני דיווח.'))}</p></article>`;
+        return `<article class="analysis-stat-card analysis-inferential-result"><h4>${index + 1}. ${escA(uiText(r.title || 'תוצאה'))}</h4>${outdatedNote(r)}${vars ? `<p class="analysis-result-meta">${vars}</p>` : ''}${outcomes}${stats}<p class="analysis-stop-note">${escA(uiText(r.note || 'יש לבדוק התאמת סולם, תכנון מדגם והנחות לפני דיווח.'))}</p></article>`;
       })
       .join('');
     return `<section class="analysis-spss-output"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('כלי ניתוח')}</span><h4>${uiText('מבחנים ומתאמים')}</h4></div></div><p class="analysis-help">${anova ? uiText('ב־ANOVA בוחרים משתנה קבוצה מקורי ושני משתני תוצאה סדריים או סקאלריים לפחות. כל משתנה תוצאה נבדק בנפרד; נדרשות לפחות שלוש קבוצות תקפות.') : uiText('בחרו סוג בדיקה ושני משתנים. המערכת תציג תוצאה והנחות מרכזיות; אין כאן ניתוח אוטומטי בלי בחירה.')}</p><div class="analysis-config-grid"><label class="analysis-field">${uiText('סוג הניתוח')}<select data-test-choice="method"><option value="paired_t" ${c.method === 'paired_t' ? 'selected' : ''}>${uiText('מבחן t מזווג')}</option><option value="anova" ${c.method === 'anova' ? 'selected' : ''}>${uiText('ANOVA חד־כיוונית')}</option><option value="pearson" ${c.method === 'pearson' ? 'selected' : ''}>Pearson</option><option value="spearman" ${c.method === 'spearman' ? 'selected' : ''}>Spearman</option><option value="chi_square" ${c.method === 'chi_square' ? 'selected' : ''}>${uiText('חי־בריבוע')}</option><option value="regression" ${c.method === 'regression' ? 'selected' : ''}>${uiText('רגרסיה לינארית')}</option><option value="r_coefficient" ${c.method === 'r_coefficient' ? 'selected' : ''}>${uiText('מקדם R ו־R²')}</option></select></label>${opt('x', anova ? 'משתנה קבוצה' : c.method === 'regression' ? 'משתנה מסביר X' : 'משתנה 1', anova ? groupChoices : choices)}${anova ? multi : opt('y', c.method === 'regression' ? 'משתנה מוסבר Y' : 'משתנה 2')}</div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisRunInferential()">${uiText('חשב והצג תוצאה')}</button><button type="button" class="primary" onclick="analysisRunCronbach()">${uiText('אלפא קרונבאך')}</button></div>${A.inferentialResult?.error ? `<p class="analysis-alert error">${escA(uiText(A.inferentialResult.error))}</p>` : ''}${resultMarkup ? `<div class="analysis-inferential-history"><h4>${uiText('תוצאות המבחנים שנשמרו (')}${visibleResults.length})</h4>${resultMarkup}</div>` : ''}${renderReliabilityResults()}<p class="analysis-stop-note">${uiText('כלי עזר מחקרי; יש לבדוק התאמת סולם, תכנון המדגם, הנחות וערכים צפויים לפני דיווח.')}</p></section>`;
@@ -2397,6 +2559,7 @@
   };
   window.analysisPrintConsolidation = () => {
     if (!A.results?.length) return toast(uiText('אין עדיין תוצאות להדפסה.'), true);
+    if (!resultsAreCurrent()) return;
     const language = reportLanguage();
     const text = reportText(language);
     // Print an isolated copy so the report language never changes the live editor.
@@ -2525,6 +2688,7 @@
   window.analysisDownloadConsolidationExcel = () => {
     const data = consolidatedData();
     if (!data.length) return toast(uiText('אין עדיין תוצאות לריכוז.'), true);
+    if (!resultsAreCurrent()) return;
     const language = reportLanguage(),
       text = reportText(language),
       ctx = articleContext(),
@@ -2757,8 +2921,13 @@
     ).join('');
     const draft = A.results!.map((r, i) => {
       const key = String(i),
-        value = A.paragraphs[key] ?? makeParagraph(r, ctx);
-      return `<article class="analysis-paragraph-card"><div><span class="analysis-step">${uiText('טיוטה למאמר')}</span><h4>${escA(r.name)} · ${escA(ctx.paper?.code || '')}</h4></div><label class="analysis-field">${uiText('פסקה מותאמת למחקר הנבחר')}<textarea data-result-paragraph="${key}" rows="6">${escA(value)}</textarea></label><button type="button" data-copy-paragraph="${key}">${uiText('העתקת פסקה')}</button></article>`;
+        value = A.paragraphs[key] ?? makeParagraph(r, ctx),
+        edited = A.paragraphs[key] !== undefined && A.paragraphBasis[key],
+        note =
+          edited && r.basis && edited !== r.basis
+            ? `<p class="analysis-alert" role="status" data-outdated-paragraph="${key}">${uiText('ערכתם את הפסקה לפני החישוב האחרון. בדקו שהמספרים בה מעודכנים.')}</p>`
+            : '';
+      return `<article class="analysis-paragraph-card"><div><span class="analysis-step">${uiText('טיוטה למאמר')}</span><h4>${escA(r.name)} · ${escA(ctx.paper?.code || '')}</h4></div>${note}<label class="analysis-field">${uiText('פסקה מותאמת למחקר הנבחר')}<textarea data-result-paragraph="${key}" rows="6">${escA(value)}</textarea></label><button type="button" data-copy-paragraph="${key}">${uiText('העתקת פסקה')}</button></article>`;
     }).join('');
     const contextPanel = ctx.paper
       ? `<details class="analysis-context-card"><summary><b>${uiText('הקשר מהמחקר:')} ${escA(ctx.paper.code || '')} — ${escA(ctx.paper.title)}</b><span>${ctx.text ? `${uiText('מקור:')} ${escA(ctx.chapter?.title || uiText('פרק מחקר'))}` : uiText('אין טקסט פרק שנמצא; מוצג רקע כללי מהמחקר אם נשמר')}</span></summary>${ctx.text ? `<p>${escA(ctx.text)}${ctx.text.length >= 520 ? '…' : ''}</p>` : `<p>${uiText('לא נמצא תוכן בפרקים או בשדות התקציר, המטרה, השאלות, השיטה והתרומה של המחקר.')}</p>`}</details>`
@@ -2769,6 +2938,7 @@
   }
   window.analysisDownloadReport = () => {
     if (!A.results?.length) return toast(uiText('חשבו מדד אחד לפחות לפני הפקת דוח.'), true);
+    if (!resultsAreCurrent()) return;
     const language = reportLanguage(),
       text = reportText(language),
       esc = escA,
@@ -2796,8 +2966,11 @@
     setTimeout(() => URL.revokeObjectURL(url), 3000);
     scheduleAnalysisSave();
   };
+  const reportable = <T extends CalculationBasis & { error?: string }>(entry?: T | null) =>
+    entry && !entry.error && !outdated(entry) ? entry : null;
   window.analysisDownloadWordReport = async () => {
     if (!A.results?.length) return toast(uiText('חשבו מדד אחד לפחות לפני הפקת דוח Word.'), true);
+    if (!resultsAreCurrent()) return;
     A.paperId = document.querySelector<HTMLSelectElement>('#analysis-paper')?.value || A.paperId;
     if (!A.paperId) return toast(uiText('בחרו מחקר לפני הפקת דוח Word.'), true);
     const button = document.querySelector<HTMLButtonElement>('.analysis-word-report');
@@ -2876,18 +3049,13 @@
           paperTitle: ctx.paper?.title || 'לא נבחר מחקר',
           fileName: A.name,
           measures,
-          group: A.outputTables?.group && !A.outputTables.group.error ? A.outputTables.group : null,
-          correlation:
-            A.outputTables?.correlation && !A.outputTables.correlation.error
-              ? A.outputTables.correlation
-              : null,
+          group: reportable(A.outputTables?.group),
+          correlation: reportable(A.outputTables?.correlation),
           comparisons,
-          inferentialResult: A.inferentialResult || null,
-          inferentialResults: (A.inferentialHistory || []).length
-            ? A.inferentialHistory
-            : A.inferentialResult && !A.inferentialResult.error
-              ? [A.inferentialResult]
-              : [],
+          inferentialResult: outdated(A.inferentialResult) ? null : A.inferentialResult || null,
+          inferentialResults: (A.inferentialHistory?.length ? A.inferentialHistory : [A.inferentialResult])
+            .map(reportable)
+            .filter(Boolean),
           reliabilityResults: A.reliabilityResults || [],
         };
       const res = await fetch('/api/analysis-report', {
@@ -3057,6 +3225,7 @@
     }
   }
   window.analysisDownload = () => {
+    if (!resultsAreCurrent()) return;
     const head = [...A.headers, ...A.results!.map((r) => r.name)],
       rows = A.rows.map((row, i) => [...row, ...A.results!.map((r) => r.scores[i] ?? '')]),
       csv = [head, ...rows]

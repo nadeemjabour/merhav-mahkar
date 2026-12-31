@@ -7,7 +7,15 @@ interface WorkDescription {
   min: number | null;
   max: number | null;
 }
-interface MeasureResult extends Omit<WorkDescription, 'n'> {
+/** The settings a saved calculation used, for telling whether it is still up to date. */
+interface CalculationBasis {
+  basis?: string;
+  /** Variables used. Calculated measures are numbered after the file's own columns. */
+  inputs?: number[];
+  /** Written on save for readers that cannot compare the settings. */
+  outdated?: boolean;
+}
+interface MeasureResult extends Omit<WorkDescription, 'n'>, Omit<CalculationBasis, 'inputs'> {
   name: string;
   items: string[];
   reverse: string[];
@@ -44,7 +52,7 @@ interface WorkReliability {
     reverse: boolean;
   }[];
 }
-interface WorkInference {
+interface WorkInference extends CalculationBasis {
   title?: string;
   error?: string;
   note?: string;
@@ -63,8 +71,8 @@ interface WorkInference {
 interface WorkOutput {
   error?: string;
   group?:
-    | { error: string; groupName?: never; variableName?: never; rows?: never; total?: never }
-    | {
+    | CalculationBasis & { error: string; groupName?: never; variableName?: never; rows?: never; total?: never }
+    | CalculationBasis & {
         error?: undefined;
         groupName: string;
         variableName: string;
@@ -73,8 +81,8 @@ interface WorkOutput {
       }
     | null;
   correlation?:
-    | { error: string; xName?: never; yName?: never; n?: never; rho?: never; p?: never; pMethod?: never }
-    | {
+    | CalculationBasis & { error: string; xName?: never; yName?: never; n?: never; rho?: never; p?: never; pMethod?: never }
+    | CalculationBasis & {
         error?: undefined;
         xName: string;
         yName: string;

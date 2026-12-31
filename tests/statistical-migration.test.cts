@@ -144,7 +144,11 @@ test('workbench preserves coded responses, reverse scoring, missing rules and it
   assert.equal(expected.reliability[0].validN, 4);
   assert.ok(Number.isFinite(expected.reliability[0].alpha));
   const active = await scores('app');
-  // The confirmed 1–5 scale gives the original scores. Only the recorded range is new.
+  // The confirmed 1–5 scale gives the original scores. Only the recorded range and settings are new.
+  for (const measure of active.scores) {
+    assert.ok(measure.basis);
+    delete measure.basis;
+  }
   for (const measure of [...active.scores, ...active.reliability]) {
     assert.deepEqual(measure.reverseRanges, [[1, 5]]);
     delete measure.reverseRanges;
@@ -226,6 +230,53 @@ test('reverse scoring follows the confirmed questionnaire scale, including text 
   state.measures[0].reverse = [1];
   w.analysisRunCronbach();
   assert.match(state.reliabilityResults[0].error, /מינימום ומקסימום.*zero/);
+});
+
+test('a setting changed after the calculation blocks exports until it is recalculated or restored', async () => {
+  const { window: w, state, errors } = workbench(
+    [
+      { name: 'q1', scale: 'scale', scaleMin: 1, scaleMax: 5 },
+      { name: 'q2', scale: 'scale' },
+      { name: 'other', scale: 'scale' },
+    ],
+    [['1', '2', '1'], ['99', '4', '2'], ['5', '3', '3']],
+  );
+  state.measures = [
+    { name: 'm', items: [0, 1], reverse: [], rule: 'mean', missing: 'complete', minimum: 2, stats: [] },
+  ];
+  await w.analysisCalculate();
+  const blocked = () => {
+    errors.length = 0;
+    try {
+      w.analysisDownloadConsolidationExcel();
+    } catch {
+      // The harness has no download support. Only the check before it matters here.
+    }
+    return errors.some((message) => /אינן מעודכנות/.test(message));
+  };
+  assert.equal(blocked(), false);
+  const [measure] = state.measures, [q1, q2, other] = state.mapping;
+  const changes: [Record<string, unknown>, string, unknown][] = [
+    [q1, 'treat99Missing', true], [q2, 'coding', '2 = low'], [q2, 'scale', 'ordinal'],
+    [measure, 'rule', 'sum'], [measure, 'missing', 'partial'], [measure, 'items', [0]],
+    [measure, 'name', 'renamed'],
+  ];
+  for (const [target, key, value] of changes) {
+    const before = target[key];
+    target[key] = value;
+    assert.equal(blocked(), true, key);
+    target[key] = before;
+    assert.equal(blocked(), false, key);
+  }
+  // Neither an unrelated variable nor the scale of an item that is not reversed changes the numbers.
+  other.treat99Missing = true;
+  q1.scaleMax = 7;
+  assert.equal(blocked(), false);
+  q1.treat99Missing = true;
+  assert.equal(blocked(), true);
+  await w.analysisCalculate();
+  assert.equal(blocked(), false);
+  assert.deepEqual(structuredClone(state.results[0].scores), [1.5, null, 4]);
 });
 
 test('ANOVA and group averages leave out a group code marked as missing', () => {

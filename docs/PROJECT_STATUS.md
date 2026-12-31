@@ -1,5 +1,15 @@
 # Project status · Research Workspace
 
+## Saved analyses and outdated results · review branch
+
+Stacked on the statistical corrections branch at `9b15b04`. [ADR-054](DECISION_REGISTER.md#adr-054--saved-analyses-and-outdated-results) records the scope.
+
+- In `app/analysis-workbench.ts`, choosing a stored CSV restores its saved analysis. A pending save finishes before another file opens. If the file has a saved analysis that is not open, saving stops with an explanation.
+- Each measure, test and output table keeps a fingerprint of the settings it used. A different current fingerprint marks it as outdated, and restoring the setting clears the mark. Measure exports wait for recalculation. The Word report omits outdated tests and tables. An edited paragraph older than the latest calculation carries a reminder.
+- `worker.mts` stores the paragraph fingerprints. `mcp-analysis.cts` adds `needs_recalculation` to outdated results.
+
+Tests with synthetic data are in `tests/statistical-migration.test.cts`, `test-mcp-analysis.cts` and `tests/browser/agenda-design.mts`. Test results are on the pull request. Measures saved earlier are compared with a fresh calculation on opening. Earlier tests and tables cannot be checked this way and are assumed to match the settings saved with them. Analyses overwritten before this change are not recovered. One analysis per file across studies remains the storage limit. On a 390 px screen the results stage is wider than the page, with or without the new notice; this needs separate work. Next action: review. No merge, deployment, migration or access to research records.
+
 ## Statistical corrections · review branch
 
 Based on `146e08c`. [ADR-053](DECISION_REGISTER.md#adr-053--three-statistical-corrections) records the scope. Five defects could produce a wrong research result without a warning.
