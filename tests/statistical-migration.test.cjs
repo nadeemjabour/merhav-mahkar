@@ -201,6 +201,32 @@ test('reverse scoring follows the confirmed questionnaire scale, including text 
     w.analysisRunCronbach();
     assert.match(state.reliabilityResults[0].error, /מינימום ומקסימום.*zero/);
 });
+test('ANOVA and group averages leave out a group code marked as missing', () => {
+    const rows = [
+        ['a', '1', '4'], ['a', '2', '3'], ['a', '3', '5'], ['a', '4', '2'],
+        ['b', '2', '3'], ['b', '4', '3'], ['b', '5', '4'], ['b', '5', '6'],
+        ['c', '5', '1'], ['c', '6', '2'], ['c', '6', '2'], ['c', '9', '3'],
+    ];
+    const run = (extra, treat99Missing) => {
+        const { window: w, state } = workbench([{ name: 'group', scale: 'nominal', treat99Missing }, { name: 'x', scale: 'scale' }, { name: 'y', scale: 'scale' }], [...rows, ...extra]);
+        state.inferentialConfig = { method: 'anova', x: '0', ys: ['1', '2'] };
+        w.analysisRunInferential();
+        assert.equal(state.inferentialResult.error, undefined);
+        state.outputConfig = { groupIndex: '0', groupValueIndex: '1' };
+        w.analysisBuildSpssTables();
+        return structuredClone({ outcomes: state.inferentialResult.outcomes, group: state.outputTables.group });
+    };
+    const clean = run([], true);
+    // scipy.stats.f_oneway on the three groups. Eta squared is SSB / SST.
+    assert.deepEqual(clean.outcomes.map((o) => o.stats.map(([, value]) => value)), [[3, 12, '7.350 (2, 9)', '0.013', '0.620'], [3, 12, '3.000 (2, 9)', '0.100', '0.400']]);
+    assert.equal(clean.group.total.n, 12);
+    const extra = [['99', '1', '9'], ['99', '2', '8'], ['', '3', '7']];
+    assert.deepEqual(run(extra, true), clean);
+    // Without the missing mark, 99 is a real group.
+    const kept = run(extra, false);
+    assert.equal(kept.outcomes[0].stats[0][1], 4);
+    assert.deepEqual(kept.group.rows.map((r) => r.name), ['99', 'a', 'b', 'c']);
+});
 test('chi-square ignores categories that occur only beside a missing value', () => {
     const rows = [[12, '1', '1'], [5, '1', '2'], [7, '2', '1'], [10, '2', '2']].flatMap(([n, a, b]) => Array.from({ length: n }, () => [a, b]));
     const run = (extra, treat99Missing = false) => {

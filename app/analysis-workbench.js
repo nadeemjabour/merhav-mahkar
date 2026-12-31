@@ -1534,6 +1534,11 @@
             ? variable.result.scores[rowIndex]
             : mappedValue(row[variable.sourceIndex], variable);
     }
+    /** Category text of an original variable, or an empty string when the answer is missing. */
+    function categoryLabel(row, index) {
+        const text = escText(row[index]);
+        return A.mapping[index].treat99Missing && text === '99' ? '' : text;
+    }
     function outputDescriptives() {
         const gi = A.outputConfig.groupIndex === '' ? null : Number(A.outputConfig.groupIndex), yi = A.outputConfig.groupValueIndex === '' ? null : Number(A.outputConfig.groupValueIndex);
         if (!Number.isInteger(gi) || !Number.isInteger(yi) || gi === yi)
@@ -1546,7 +1551,7 @@
             return { error: 'סוגי המדידה אינם מתאימים לתיאור לפי קבוצות.' };
         const groups = new Map(), all = [];
         A.rows.forEach((row, rowIndex) => {
-            const label = escText(row[gi]);
+            const label = categoryLabel(row, gi);
             if (!label)
                 return;
             const val = outputVariableValue(measure, row, rowIndex);
@@ -1733,7 +1738,7 @@
                 const results = outcomes.map((measure) => {
                     const groups = new Map();
                     A.rows.forEach((row, i) => {
-                        const label = escText(row[gi]), value = outputVariableValue(measure, row, i);
+                        const label = categoryLabel(row, gi), value = outputVariableValue(measure, row, i);
                         if (label && Number.isFinite(value)) {
                             if (!groups.has(label))
                                 groups.set(label, []);
@@ -1810,12 +1815,10 @@
             else if (c.method === 'chi_square') {
                 if (x.kind !== 'raw' || y.kind !== 'raw')
                     throw Error(uiText('חי־בריבוע זמין לשני משתנים מקוריים קטגוריאליים.'));
-                const category = (row, v) => {
-                    const text = escText(row[v.sourceIndex]);
-                    return v.treat99Missing && text === '99' ? '' : text;
-                };
                 // Drop incomplete pairs first, so a category seen only beside a missing value adds no degrees of freedom.
-                const observed = A.rows.map((r) => [category(r, x), category(r, y)]).filter(([a, b]) => a && b), rows = [...new Set(observed.map(([a]) => a))], cols = [...new Set(observed.map(([, b]) => b))], table = rows.map(() => cols.map(() => 0));
+                const observed = A.rows
+                    .map((r) => [categoryLabel(r, x.sourceIndex), categoryLabel(r, y.sourceIndex)])
+                    .filter(([a, b]) => a && b), rows = [...new Set(observed.map(([a]) => a))], cols = [...new Set(observed.map(([, b]) => b))], table = rows.map(() => cols.map(() => 0));
                 for (const [a, b] of observed)
                     table[rows.indexOf(a)][cols.indexOf(b)]++;
                 const a = StatisticsEngine.chiSquare(table), small = a.expected.flat().filter((v) => v < 5).length;

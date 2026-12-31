@@ -2,13 +2,14 @@
 
 ## Statistical corrections · review branch
 
-Based on `146e08c`. [ADR-053](DECISION_REGISTER.md#adr-053--three-statistical-corrections) records the scope. Three defects could produce a wrong research result without a warning.
+Based on `146e08c`. [ADR-053](DECISION_REGISTER.md#adr-053--three-statistical-corrections) records the scope. Four defects could produce a wrong research result without a warning.
 
 - `app/analysis-workbench.ts` reverses items as minimum plus maximum minus the value, using limits the researcher enters per item. It rejects a missing range or an answer outside it. The HTML and Word reports state the range used for each item. Results saved under the former fixed 1–5 formula stay unchanged and carry a notice.
 - Chi-square drops incomplete pairs, including 99 when it is marked missing, before listing categories.
+- One-way ANOVA and the description by groups leave out rows whose group is 99 when it is marked missing.
 - `app/statistics-workspace.ts` and the workbench compare each CSV row with the header before padding, list the affected rows and require approval. Saved analyses reopen with a notice. The workbench also rejects an unclosed quote.
 
-Regression tests are in `tests/statistical-migration.test.cts`, `tests/view-migration.test.cts` and `tests/browser/agenda-design.mts`, with synthetic data. The chi-square reference is SciPy `chi2_contingency` without continuity correction. Test results are on the pull request. Saved chi-square results are not flagged automatically and need recalculation. No deployment, migration or access to research records.
+Regression tests are in `tests/statistical-migration.test.cts`, `tests/view-migration.test.cts` and `tests/browser/agenda-design.mts`, with synthetic data. The chi-square reference is SciPy `chi2_contingency` without continuity correction, and the ANOVA reference is SciPy `f_oneway`. Test results are on the pull request. Saved chi-square, ANOVA and group description results are not flagged automatically and need recalculation. No deployment, migration or access to research records.
 
 ## Dashboard writing layout · review branch
 
