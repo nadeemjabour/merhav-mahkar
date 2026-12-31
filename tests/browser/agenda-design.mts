@@ -947,26 +947,28 @@ for (const width of [390, 1440]) test('calendar layout persists and monthly navi
   assert.deepEqual(issues,[]);
 });
 
+async function loadCsv(page: import('playwright').Page, origin: string, body: string, accept: boolean) {
+  await page.route(origin+'/api/file/csv1', route => route.fulfill({contentType:'text/csv', body}), {times:1});
+  const asked: string[] = [];
+  const answer = (dialog: import('playwright').Dialog) => {
+    asked.push(dialog.message());
+    return accept ? dialog.accept() : dialog.dismiss();
+  };
+  page.on('dialog', answer);
+  const toggle = page.locator('#analysis-existing-toggle');
+  await toggle.evaluate(element => element.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.evaluate(() => new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  await toggle.click();
+  await page.locator('.analysis-inactive-files summary').click();
+  await page.locator('[data-existing-load=csv1]').click();
+  await page.waitForFunction('analysisWorkbench.name || analysisWorkbench.error');
+  page.off('dialog', answer);
+  return asked;
+}
+
 test('the analysis workbench asks about uneven CSV rows and records the scale of reversed items', async t => {
   const {page, issues, origin} = await openFixture(t, true);
-  const load = async (body: string, accept: boolean) => {
-    await page.route(origin+'/api/file/csv1', route => route.fulfill({contentType:'text/csv', body}), {times:1});
-    const asked: string[] = [];
-    const answer = (dialog: import('playwright').Dialog) => {
-      asked.push(dialog.message());
-      return accept ? dialog.accept() : dialog.dismiss();
-    };
-    page.on('dialog', answer);
-    const toggle = page.locator('#analysis-existing-toggle');
-    await toggle.evaluate(element => element.scrollIntoView({block:'center',behavior:'instant'}));
-    await page.evaluate(() => new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
-    await toggle.click();
-    await page.locator('.analysis-inactive-files summary').click();
-    await page.locator('[data-existing-load=csv1]').click();
-    await page.waitForFunction('analysisWorkbench.name || analysisWorkbench.error');
-    page.off('dialog', answer);
-    return asked;
-  };
+  const load = (body: string, accept: boolean) => loadCsv(page, origin, body, accept);
   await page.evaluate("go('statistics','p1')");
   const uneven = 'q1,q2\n1,2\n6\n7,3\n';
   assert.match((await load(uneven, false))[0], /3/);
@@ -994,5 +996,23 @@ test('the analysis workbench asks about uneven CSV rows and records the scale of
   assert.equal(await page.locator('[data-fixed-reverse]').count(), 0);
   await page.evaluate('delete analysisWorkbench.results[0].reverseRanges; renderBody()');
   assert.match(await page.locator('[data-fixed-reverse]').innerText(), /Seven/);
+  assert.deepEqual(issues, []);
+});
+
+test('ticking 99 as missing reaches the calculation and survives a redraw', async t => {
+  const {page, issues, origin} = await openFixture(t, true);
+  await page.evaluate("queuedMutation=async()=>S;go('statistics','p1')");
+  await loadCsv(page, origin, 'g,x,y\n1,1,4\n1,2,3\n2,2,3\n2,4,5\n3,5,1\n3,6,2\n99,1,9\n99,3,8\n', true);
+  await page.evaluate(`analysisWorkbench.mapping.forEach((m,i)=>{m.scale=i?'scale':'nominal'});
+    analysisWorkbench.inferentialConfig={method:'anova',x:'0',ys:['1','2']};renderBody()`);
+  const validGroups = () => page.evaluate('analysisRunInferential();analysisWorkbench.inferentialResult.outcomes[0].stats[0][1]');
+  assert.equal(await validGroups(), 4);
+  await page.locator('[data-analysis-continue][data-analysis-stage=variables]').click();
+  await page.locator('[data-analysis-99="0"]').check();
+  assert.equal(await page.evaluate('analysisWorkbench.mapping[0].treat99Missing'), true);
+  assert.equal(await validGroups(), 3);
+  assert.equal(await page.locator('[data-analysis-99="0"]').isChecked(), true);
+  await page.locator('[data-analysis-99="0"]').uncheck();
+  assert.equal(await validGroups(), 4);
   assert.deepEqual(issues, []);
 });

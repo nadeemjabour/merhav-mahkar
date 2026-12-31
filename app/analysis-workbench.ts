@@ -1042,7 +1042,8 @@
     document.querySelectorAll<HTMLInputElement>('[data-analysis-99]').forEach(
       (el) =>
         (el.onchange = () => {
-          A.mapping[Number(el.dataset.analysis99)].treat99Missing = el.checked;
+          // dataset keeps a hyphen that comes before a digit.
+          A.mapping[Number(el.dataset['analysis-99'])].treat99Missing = el.checked;
           scheduleAnalysisSave();
         }),
     );

@@ -357,6 +357,6 @@ The quantitative model shows one plate for each stage up to the current selectio
 - Build the chi-square table from complete pairs only. Respect 99 when it is marked missing.
 - Treat a CSV row whose length differs from the header as possibly shifted data. List the row numbers and load only after approval. Keep the source file unchanged.
 
-31 December 2026. Waseem asked to continue fixing. One-way ANOVA and the description by groups now treat a group value of 99 as missing when the researcher marked it so, as the other tests do. An unmarked 99 stays a real group.
+31 December 2026. Waseem asked to continue fixing. One-way ANOVA and the description by groups now treat a group value of 99 as missing when the researcher marked it so, as the other tests do. An unmarked 99 stays a real group. The checkbox that marks it never saved the choice, so its handler is corrected in the same change.
 
 The other audit findings need separate approval. No merge, deployment or migration. Reverting the change restores the former calculation. Saved range fields are additional and older code ignores them.
