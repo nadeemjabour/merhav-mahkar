@@ -999,6 +999,70 @@ test('the analysis workbench asks about uneven CSV rows and records the scale of
   assert.deepEqual(issues, []);
 });
 
+test('opening a file continues its saved analysis and changed settings mark results as outdated', async t => {
+  const {page, issues, origin} = await openFixture(t, true);
+  const id = 'analysis-workbench-csv1';
+  const csv = 'q1,q2\n1,2\n3,4\n5,4\n4,3\n';
+  const read = (code: string) => page.evaluate(code);
+  const record = `S.analyses.find(a=>a.id==='${id}')`;
+  // Stands in for the server: one record per file, replaced on every save.
+  await read(`queuedMutation=async(url,body)=>{S={...S,rev:S.rev+1,analyses:[...(S.analyses||[]).filter(a=>a.id!=='${id}'),
+    {...structuredClone(body),id:'${id}',type:'analysis_workbench_state',updated:'2026-12-31T08:00:00Z'}]};return S};
+    go('statistics','p1')`);
+  await loadCsv(page, origin, csv, true);
+  await read(`analysisWorkbench.mapping.forEach(m=>{m.selected=true;m.scale='scale'});analysisContinue();
+    Object.assign(analysisWorkbench.measures[0],{name:'Kept'});analysisCalculate()`);
+  await page.waitForFunction(`${record}?.results?.length`);
+  await read(`analysisWorkbench.inferentialConfig={method:'pearson',x:'0',y:'1'};analysisRunInferential();
+    analysisSetOutputChoice('correlationX','0');analysisSetOutputChoice('correlationY','1');analysisBuildSpssTables()`);
+  await page.waitForFunction(`${record}.outputTables?.correlation`);
+  assert.equal(await page.locator('[data-outdated-results]').count(), 0);
+
+  const reopen = async () => {
+    await read("hostedStatisticsView.selectStage('data');analysisWorkbench.name=''");
+    await page.route(origin+'/api/file/csv1', route => route.fulfill({contentType:'text/csv', body:csv}), {times:1});
+    // Scrolling closes the menu, so open it and choose the file in one step.
+    await read("analysisWorkbench.existingFilesOpen=true;renderBody();document.querySelector('[data-existing-load=csv1]').click()");
+    await page.waitForFunction('analysisWorkbench.name && analysisWorkbench.recordId');
+  };
+  await reopen();
+  assert.deepEqual(await read('[analysisWorkbench.measures[0].name,analysisWorkbench.results[0].mean]'), ['Kept', 3.25]);
+
+  // One edit after opening keeps the saved work, and marks what it made out of date.
+  await read("hostedStatisticsView.selectStage('data');document.querySelector('[data-analysis-stage=variables]').click()");
+  await page.locator('[data-analysis-coding="1"]').fill('2 = low');
+  await page.waitForFunction(`${record}.results?.[0].outdated`);
+  assert.equal(await read(`${record}.measures.length`), 1);
+  assert.equal(await read(`${record}.inferentialResult.outdated`), true);
+  await reopen();
+  assert.match(await page.locator('[data-outdated-results]').innerText(), /Kept/);
+  assert.equal(await page.locator('[data-outdated-entry]').count(), 1);
+  await page.locator('[data-result-paragraph="0"]').fill('Mean 3.25');
+  if (process.env.SCREENSHOT) await page.screenshot({path:process.env.SCREENSHOT});
+  await page.locator('[data-outdated-results] button').click();
+  assert.equal(await page.locator('[data-outdated-results]').count(), 0);
+  assert.equal(await page.locator('[data-outdated-paragraph="0"]').count(), 1);
+  // The earlier correlation was not repeated, so it stays marked.
+  assert.equal(await page.locator('[data-outdated-entry]').count(), 1);
+  await page.waitForFunction(`!${record}.results[0].outdated`);
+
+  // Records saved before this change have no fingerprint. Matching scores pass and others are marked.
+  for (const shift of [0, 1]) {
+    await read(`{const r=${record};delete r.paragraphBasis;delete r.results[0].basis;delete r.results[0].outdated;
+      r.results[0].scores=r.results[0].scores.map(x=>x+${shift})}`);
+    await reopen();
+    assert.equal(await page.locator('[data-outdated-results]').count(), shift);
+  }
+
+  // A saved analysis that cannot be matched to the file is never replaced by an edit.
+  await read(`${record}.sourceKey='changed';analysisWorkbench.recordId='';analysisWorkbench.measures=[];
+    analysisWorkbench.results=null;analysisSetResultView('cards')`);
+  assert.equal(await read('analysisWorkbench.persistTimer'), 0);
+  assert.match(await read('analysisWorkbench.saveStatus') as string, /לא נשמר/);
+  assert.equal(await read(`${record}.measures.length`), 1);
+  assert.deepEqual(issues, []);
+});
+
 test('ticking 99 as missing reaches the calculation and survives a redraw', async t => {
   const {page, issues, origin} = await openFixture(t, true);
   await page.evaluate("queuedMutation=async()=>S;go('statistics','p1')");

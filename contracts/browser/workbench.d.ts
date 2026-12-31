@@ -42,6 +42,8 @@ interface WorkSettings {
   inferentialHistory: WorkInference[];
   reliabilityResults: WorkReliability[];
   paragraphs: Record<string, string>;
+  /** Fingerprint of the results shown when each paragraph was last edited. */
+  paragraphBasis: Record<string, string>;
   resultView: string;
 }
 interface Workbench extends WorkSettings {

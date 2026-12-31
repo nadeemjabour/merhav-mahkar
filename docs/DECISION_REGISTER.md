@@ -360,3 +360,13 @@ The quantitative model shows one plate for each stage up to the current selectio
 31 December 2026. Waseem asked to continue fixing. One-way ANOVA and the description by groups now treat a group value of 99 as missing when the researcher marked it so, as the other tests do. An unmarked 99 stays a real group. The checkbox that marks it never saved the choice, so its handler is corrected in the same change.
 
 The other audit findings need separate approval. No merge, deployment or migration. Reverting the change restores the former calculation. Saved range fields are additional and older code ignores them.
+
+## ADR-054 · Saved analyses and outdated results
+
+31 December 2026. Waseem approved fixing the two remaining urgent defects from the 31 December check, before the statistical corrections are merged.
+
+- Choosing a stored CSV that has a saved analysis restores it. Never save over an analysis of the same file that is not the open one. Explain it and leave the choice to the researcher.
+- Keep calculated results after a setting changes, mark them as outdated, and require recalculation before export. Do not recalculate or delete them automatically.
+- Compare a fingerprint of the settings used, so a change that cannot affect a result does not mark it.
+
+No merge, deployment or migration. The fingerprint fields are additional and older code ignores them.
