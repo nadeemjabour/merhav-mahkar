@@ -1,5 +1,27 @@
 # Project status · Research Workspace
 
+## Saved analyses and outdated results · review branch
+
+Stacked on the statistical corrections branch at `9b15b04`. [ADR-054](DECISION_REGISTER.md#adr-054--saved-analyses-and-outdated-results) records the scope.
+
+- In `app/analysis-workbench.ts`, choosing a stored CSV restores its saved analysis. A pending save finishes before another file opens. If the file has a saved analysis that is not open, saving stops with an explanation.
+- Each measure, test and output table keeps a fingerprint of the settings it used. A different current fingerprint marks it as outdated, and restoring the setting clears the mark. Measure exports wait for recalculation. The Word report omits outdated tests and tables. An edited paragraph older than the latest calculation carries a reminder.
+- `worker.mts` stores the paragraph fingerprints. `mcp-analysis.cts` adds `needs_recalculation` to outdated results.
+
+Tests with synthetic data are in `tests/statistical-migration.test.cts`, `test-mcp-analysis.cts` and `tests/browser/agenda-design.mts`. Test results are on the pull request. Measures saved earlier are compared with a fresh calculation on opening. Earlier tests and tables cannot be checked this way and are assumed to match the settings saved with them. Analyses overwritten before this change are not recovered. One analysis per file across studies remains the storage limit. On a 390 px screen the results stage is wider than the page, with or without the new notice; this needs separate work. Next action: review. No merge, deployment, migration or access to research records.
+
+## Statistical corrections · review branch
+
+Based on `146e08c`. [ADR-053](DECISION_REGISTER.md#adr-053--three-statistical-corrections) records the scope. Five defects could produce a wrong research result without a warning.
+
+- `app/analysis-workbench.ts` reverses items as minimum plus maximum minus the value, using limits the researcher enters per item. It rejects a missing range or an answer outside it. The HTML and Word reports state the range used for each item. Results saved under the former fixed 1–5 formula stay unchanged and carry a notice.
+- Chi-square drops incomplete pairs, including 99 when it is marked missing, before listing categories.
+- The "99 missing" checkbox read a dataset key that does not exist, so ticking it threw an error and no calculation used it. It now saves the choice.
+- One-way ANOVA and the description by groups leave out rows whose group is 99 when it is marked missing.
+- `app/statistics-workspace.ts` and the workbench compare each CSV row with the header before padding, list the affected rows and require approval. Saved analyses reopen with a notice. The workbench also rejects an unclosed quote.
+
+Regression tests are in `tests/statistical-migration.test.cts`, `tests/view-migration.test.cts` and `tests/browser/agenda-design.mts`, with synthetic data. The chi-square reference is SciPy `chi2_contingency` without continuity correction, and the ANOVA reference is SciPy `f_oneway`. Test results are on the pull request. Saved chi-square, ANOVA and group description results are not flagged automatically and need recalculation. So does every saved analysis of a file where 99 means no answer, after ticking the box again. No deployment, migration or access to research records.
+
 ## Dashboard writing layout · review branch
 
 Based on `c831d0e`. The dashboard stack and the writing preview in `app/dashboard-orbit.css` use a shared one-rem gap. The browser regression in `tests/browser/agenda-design.mts` checks the actual space between rendered sections and writing controls at 320, 390 and 1440 px with synthetic records. Phone-width reminder and outline buttons were at least 44 px tall. Physical device testing is pending.

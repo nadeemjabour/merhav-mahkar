@@ -348,3 +348,25 @@ Use the test startup profile and synthetic studies. P4 must reuse Jerusalem date
 Keep the code-free entry separate from authentication. Only the Nadeem Test profile can serve the exact demo query on its opening page. Give the browser an opaque sandbox, transient state and a sample study. Deny network connections and form submissions in that document. Never create a guest identity, issue a session or change workspace authorization.
 
 The quantitative model shows one plate for each stage up to the current selection. Only the active plate carries the core. Moving back removes later plates. The caption stays below the model, and the three planning steps do not change the main stage. Preserve the same information with reduced motion.
+
+## ADR-053 · Three statistical corrections
+
+30 December 2026. Waseem approved correcting the three statistical defects from the 29 December audit, with tests and a pull request for review.
+
+- Reverse scoring requires a scale minimum and maximum entered by the researcher for each reversed item. Observed values only appear as a hint, because an extreme answer nobody chose is absent from the file. Preserve saved results and mark those computed with the fixed 1–5 formula.
+- Build the chi-square table from complete pairs only. Respect 99 when it is marked missing.
+- Treat a CSV row whose length differs from the header as possibly shifted data. List the row numbers and load only after approval. Keep the source file unchanged.
+
+31 December 2026. Waseem asked to continue fixing. One-way ANOVA and the description by groups now treat a group value of 99 as missing when the researcher marked it so, as the other tests do. An unmarked 99 stays a real group. The checkbox that marks it never saved the choice, so its handler is corrected in the same change.
+
+The other audit findings need separate approval. No merge, deployment or migration. Reverting the change restores the former calculation. Saved range fields are additional and older code ignores them.
+
+## ADR-054 · Saved analyses and outdated results
+
+31 December 2026. Waseem approved fixing the two remaining urgent defects from the 31 December check, before the statistical corrections are merged.
+
+- Choosing a stored CSV that has a saved analysis restores it. Never save over an analysis of the same file that is not the open one. Explain it and leave the choice to the researcher.
+- Keep calculated results after a setting changes, mark them as outdated, and require recalculation before export. Do not recalculate or delete them automatically.
+- Compare a fingerprint of the settings used, so a change that cannot affect a result does not mark it.
+
+No merge, deployment or migration. The fingerprint fields are additional and older code ignores them.

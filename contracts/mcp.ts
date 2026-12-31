@@ -72,6 +72,7 @@ export interface RecordRow {
   inferentialResult?: {
     title?: string;
     createdAt?: string;
+    outdated?: boolean;
     stats?: unknown;
     outcomes?: { name?: string; error?: string; stats?: unknown }[];
   };

@@ -946,3 +946,139 @@ for (const width of [390, 1440]) test('calendar layout persists and monthly navi
   assert.equal(await page.locator('[data-agenda-day]').count(),7);
   assert.deepEqual(issues,[]);
 });
+
+async function loadCsv(page: import('playwright').Page, origin: string, body: string, accept: boolean) {
+  await page.route(origin+'/api/file/csv1', route => route.fulfill({contentType:'text/csv', body}), {times:1});
+  const asked: string[] = [];
+  const answer = (dialog: import('playwright').Dialog) => {
+    asked.push(dialog.message());
+    return accept ? dialog.accept() : dialog.dismiss();
+  };
+  page.on('dialog', answer);
+  const toggle = page.locator('#analysis-existing-toggle');
+  await toggle.evaluate(element => element.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.evaluate(() => new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  await toggle.click();
+  await page.locator('.analysis-inactive-files summary').click();
+  await page.locator('[data-existing-load=csv1]').click();
+  await page.waitForFunction('analysisWorkbench.name || analysisWorkbench.error');
+  page.off('dialog', answer);
+  return asked;
+}
+
+test('the analysis workbench asks about uneven CSV rows and records the scale of reversed items', async t => {
+  const {page, issues, origin} = await openFixture(t, true);
+  const load = (body: string, accept: boolean) => loadCsv(page, origin, body, accept);
+  await page.evaluate("go('statistics','p1')");
+  const uneven = 'q1,q2\n1,2\n6\n7,3\n';
+  assert.match((await load(uneven, false))[0], /3/);
+  assert.equal(await page.evaluate('analysisWorkbench.name'), '');
+  assert.match(await page.locator('.analysis-alert.error').innerText(), /3/);
+  assert.equal((await load(uneven, true)).length, 1);
+  assert.match(await page.locator('[data-irregular-csv]').innerText(), /3/);
+  assert.deepEqual(await load('q1,q2\n1,2\n6,4\n7,3\n', true), []);
+  assert.equal(await page.locator('[data-irregular-csv]').count(), 0);
+  assert.match((await load('q1,q2\n1,"2\n6,4\n', true)).join() + await page.locator('.analysis-alert.error').innerText(), /מירכאות/);
+
+  await load('q1,q2\n1,2\n6,4\n7,3\n', true);
+  // The fixture blocks writes. Keep saving out of this calculation check.
+  await page.evaluate("queuedMutation=async()=>S; analysisWorkbench.mapping.forEach(m=>{m.selected=true;m.scale='ordinal'}); analysisContinue()");
+  await page.locator('[data-m-name="0"]').fill('Seven');
+  await page.locator('[data-m-reverse-item="0:0"]').check();
+  await page.locator('[data-m-reverse-item="0:1"]').check();
+  await page.locator('[data-m-scale="0:scaleMin"]').fill('1');
+  await page.locator('[data-m-scale="0:scaleMax"]').fill('7');
+  await page.locator('[data-m-scale-all]').click();
+  assert.equal(await page.locator('[data-m-scale="1:scaleMax"]').inputValue(), '7');
+  if (process.env.SCREENSHOT) await page.locator('#analysis-measure-panel').screenshot({path:process.env.SCREENSHOT});
+  await page.evaluate('analysisCalculate()');
+  assert.deepEqual(await page.evaluate('analysisWorkbench.results[0].scores'), [6.5, 3, 3]);
+  assert.equal(await page.locator('[data-fixed-reverse]').count(), 0);
+  await page.evaluate('delete analysisWorkbench.results[0].reverseRanges; renderBody()');
+  assert.match(await page.locator('[data-fixed-reverse]').innerText(), /Seven/);
+  assert.deepEqual(issues, []);
+});
+
+test('opening a file continues its saved analysis and changed settings mark results as outdated', async t => {
+  const {page, issues, origin} = await openFixture(t, true);
+  const id = 'analysis-workbench-csv1';
+  const csv = 'q1,q2\n1,2\n3,4\n5,4\n4,3\n';
+  const read = (code: string) => page.evaluate(code);
+  const record = `S.analyses.find(a=>a.id==='${id}')`;
+  // Stands in for the server: one record per file, replaced on every save.
+  await read(`queuedMutation=async(url,body)=>{S={...S,rev:S.rev+1,analyses:[...(S.analyses||[]).filter(a=>a.id!=='${id}'),
+    {...structuredClone(body),id:'${id}',type:'analysis_workbench_state',updated:'2026-12-31T08:00:00Z'}]};return S};
+    go('statistics','p1')`);
+  await loadCsv(page, origin, csv, true);
+  await read(`analysisWorkbench.mapping.forEach(m=>{m.selected=true;m.scale='scale'});analysisContinue();
+    Object.assign(analysisWorkbench.measures[0],{name:'Kept'});analysisCalculate()`);
+  await page.waitForFunction(`${record}?.results?.length`);
+  await read(`analysisWorkbench.inferentialConfig={method:'pearson',x:'0',y:'1'};analysisRunInferential();
+    analysisSetOutputChoice('correlationX','0');analysisSetOutputChoice('correlationY','1');analysisBuildSpssTables()`);
+  await page.waitForFunction(`${record}.outputTables?.correlation`);
+  assert.equal(await page.locator('[data-outdated-results]').count(), 0);
+
+  const reopen = async () => {
+    await read("hostedStatisticsView.selectStage('data');analysisWorkbench.name=''");
+    await page.route(origin+'/api/file/csv1', route => route.fulfill({contentType:'text/csv', body:csv}), {times:1});
+    // Scrolling closes the menu, so open it and choose the file in one step.
+    await read("analysisWorkbench.existingFilesOpen=true;renderBody();document.querySelector('[data-existing-load=csv1]').click()");
+    await page.waitForFunction('analysisWorkbench.name && analysisWorkbench.recordId');
+  };
+  await reopen();
+  assert.deepEqual(await read('[analysisWorkbench.measures[0].name,analysisWorkbench.results[0].mean]'), ['Kept', 3.25]);
+
+  // A table calculated in this session needs no reopening to be recognised as outdated.
+  await read('analysisBuildSpssTables()');
+  // One edit after opening keeps the saved work, and marks what it made out of date.
+  await read("hostedStatisticsView.selectStage('data');document.querySelector('[data-analysis-stage=variables]').click()");
+  await page.locator('[data-analysis-coding="1"]').fill('2 = low');
+  await page.waitForFunction(`${record}.results?.[0].outdated`);
+  assert.equal(await read(`${record}.measures.length`), 1);
+  assert.equal(await read(`${record}.inferentialResult.outdated`), true);
+  await reopen();
+  assert.match(await page.locator('[data-outdated-results]').innerText(), /Kept/);
+  assert.equal(await page.locator('[data-outdated-entry]').count(), 1);
+  await page.locator('[data-result-paragraph="0"]').fill('Mean 3.25');
+  if (process.env.SCREENSHOT) await page.screenshot({path:process.env.SCREENSHOT});
+  await page.locator('[data-outdated-results] button').click();
+  assert.equal(await page.locator('[data-outdated-results]').count(), 0);
+  assert.equal(await page.locator('[data-outdated-paragraph="0"]').count(), 1);
+  // The earlier correlation was not repeated, so it stays marked.
+  assert.equal(await page.locator('[data-outdated-entry]').count(), 1);
+  await page.waitForFunction(`!${record}.results[0].outdated`);
+
+  // Records saved before this change have no fingerprint. Matching scores pass and others are marked.
+  for (const shift of [0, 1]) {
+    await read(`{const r=${record};delete r.paragraphBasis;delete r.results[0].basis;delete r.results[0].outdated;
+      r.results[0].scores=r.results[0].scores.map(x=>x+${shift})}`);
+    await reopen();
+    assert.equal(await page.locator('[data-outdated-results]').count(), shift);
+  }
+
+  // A saved analysis that cannot be matched to the file is never replaced by an edit.
+  await read(`${record}.sourceKey='changed';analysisWorkbench.recordId='';analysisWorkbench.measures=[];
+    analysisWorkbench.results=null;analysisSetResultView('cards')`);
+  assert.equal(await read('analysisWorkbench.persistTimer'), 0);
+  assert.match(await read('analysisWorkbench.saveStatus') as string, /לא נשמר/);
+  assert.equal(await read(`${record}.measures.length`), 1);
+  assert.deepEqual(issues, []);
+});
+
+test('ticking 99 as missing reaches the calculation and survives a redraw', async t => {
+  const {page, issues, origin} = await openFixture(t, true);
+  await page.evaluate("queuedMutation=async()=>S;go('statistics','p1')");
+  await loadCsv(page, origin, 'g,x,y\n1,1,4\n1,2,3\n2,2,3\n2,4,5\n3,5,1\n3,6,2\n99,1,9\n99,3,8\n', true);
+  await page.evaluate(`analysisWorkbench.mapping.forEach((m,i)=>{m.scale=i?'scale':'nominal'});
+    analysisWorkbench.inferentialConfig={method:'anova',x:'0',ys:['1','2']};renderBody()`);
+  const validGroups = () => page.evaluate('analysisRunInferential();analysisWorkbench.inferentialResult.outcomes[0].stats[0][1]');
+  assert.equal(await validGroups(), 4);
+  await page.locator('[data-analysis-continue][data-analysis-stage=variables]').click();
+  await page.locator('[data-analysis-99="0"]').check();
+  assert.equal(await page.evaluate('analysisWorkbench.mapping[0].treat99Missing'), true);
+  assert.equal(await validGroups(), 3);
+  assert.equal(await page.locator('[data-analysis-99="0"]').isChecked(), true);
+  await page.locator('[data-analysis-99="0"]').uncheck();
+  assert.equal(await validGroups(), 4);
+  assert.deepEqual(issues, []);
+});

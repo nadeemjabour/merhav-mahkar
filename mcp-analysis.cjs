@@ -257,6 +257,8 @@ function resultRecord(row, file) {
         const aggregateMeasures = measures.slice(0, 50).map((measure) => ({
             name: plain(measure.name),
             statistics: Object.fromEntries(numericFields.filter((key) => Number.isFinite(measure[key])).map((key) => [key, measure[key]])),
+            // Settings changed after this result was calculated.
+            ...(measure.outdated === true ? { needs_recalculation: true } : {}),
         }));
         const latest = row.inferentialResult;
         // Saved workbench tests use display pairs (some numeric expressions are formatted as strings).
@@ -283,6 +285,7 @@ function resultRecord(row, file) {
                 ? {
                     title: plain(latest.title),
                     calculated_at: plain(latest.createdAt),
+                    ...(latest.outdated === true ? { needs_recalculation: true } : {}),
                     statistics: statPairs(latest.stats),
                     outcomes: Array.isArray(latest.outcomes)
                         ? latest.outcomes
