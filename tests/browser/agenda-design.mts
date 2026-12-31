@@ -1028,6 +1028,8 @@ test('opening a file continues its saved analysis and changed settings mark resu
   await reopen();
   assert.deepEqual(await read('[analysisWorkbench.measures[0].name,analysisWorkbench.results[0].mean]'), ['Kept', 3.25]);
 
+  // A table calculated in this session needs no reopening to be recognised as outdated.
+  await read('analysisBuildSpssTables()');
   // One edit after opening keeps the saved work, and marks what it made out of date.
   await read("hostedStatisticsView.selectStage('data');document.querySelector('[data-analysis-stage=variables]').click()");
   await page.locator('[data-analysis-coding="1"]').fill('2 = low');

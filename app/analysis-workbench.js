@@ -1742,14 +1742,7 @@
         if (pairs.length < 4)
             return { error: 'נדרשים לפחות ארבעה זוגות תקפים.' };
         const result = StatisticsEngine.spearman(pairs.map((p) => p[0]), pairs.map((p) => p[1]));
-        return {
-            xName: x.name,
-            yName: y.name,
-            n: result.n,
-            rho: result.rho,
-            p: result.p,
-            pMethod: result.pMethod,
-        };
+        return stamped({ xName: x.name, yName: y.name, n: result.n, rho: result.rho, p: result.p, pMethod: result.pMethod }, [xi, yi]);
     }
     window.analysisBuildSpssTables = () => {
         try {
