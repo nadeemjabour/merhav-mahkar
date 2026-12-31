@@ -1,5 +1,16 @@
 # Project status · Research Workspace
 
+## Backup and restore · review branch
+
+Based on `bfeacf8`. [ADR-055](DECISION_REGISTER.md#adr-055--incomplete-backups-and-crafted-archives) records the scope.
+
+- `worker.mts` and `app/server.cts` check stored files before the ZIP starts. Confirmed absences go into `missingFiles` in `backup.json` and into `missing-files.txt`, and the archive name ends with `-missing-files`. Any other storage error still stops the backup, now before the download starts.
+- Restore accepts a missing file only if the archive declares it. It keeps the record, reuses the copy this workspace has and ignores storage keys from the archive.
+- `assertSafeIds` in `app/paper-backup.cts` rejects IDs containing quotes, markup, backslashes or control characters in a restore, the first migration and the previous-version import.
+- `inlineId` in `app/workspace-core.ts` encodes IDs inside inline handlers. Other raw ID attributes, the activity type and saved analysis values are escaped.
+
+Tests with synthetic data are in `tests/preservation.test.cts`, `tests/local-preservation.test.cts`, `tests/view-migration.test.cts` and `tests/browser/agenda-design.mts`. Test results are on the pull request. The hosted storage check reads the start of every file, so a backup with many files starts later; this was not measured on the live site. Inline handlers remain, so a Content-Security-Policy that blocks inline code is separate work. Next action: review. No merge, deployment, migration or access to research records.
+
 ## Saved analyses and outdated results · review branch
 
 Stacked on the statistical corrections branch at `9b15b04`. [ADR-054](DECISION_REGISTER.md#adr-054--saved-analyses-and-outdated-results) records the scope.

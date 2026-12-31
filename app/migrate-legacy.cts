@@ -1,5 +1,6 @@
 import type { StoredRecord, StorageEvent } from '../contracts/storage.js';
 const crypto: typeof import('node:crypto') = require('node:crypto');
+const { assertSafeIds }: typeof import('./paper-backup.cjs') = require('./paper-backup.cjs');
 interface LegacyItem {
   start?:string;
   id: string;
@@ -30,6 +31,7 @@ type Target = Record<ImportKind, StoredRecord[]> & {
 function migrate(s: Target, old: LegacyData, defaults: LegacyItem[] = []) {
   if (!old?.project || !Array.isArray(old.chapters) || !Array.isArray(old.sources))
     throw Error('זה אינו גיבוי מוכר של האפליקציה הקודמת');
+  assertSafeIds(old);
   s.legacySnapshots ??= [];
   s.analyses ??= [];
   s.legacySnapshots.push({ id: crypto.randomUUID(), date: new Date().toISOString(), data: old });

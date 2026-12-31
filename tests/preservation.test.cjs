@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const JSZip = require('../vendor/jszip.js');
-const { selectPaperBackup, mergePaperBackup } = require('../app/paper-backup.cjs');
+const { selectPaperBackup, mergePaperBackup, assertSafeIds } = require('../app/paper-backup.cjs');
 const { validateStudyLinks } = require('../app/research-links.cjs');
 const { field } = require('../app/conversation-storage.cjs');
 const workerPromise = import('data:text/javascript;base64,' +
@@ -398,4 +398,80 @@ test('Worker full-state, record, restore and first migration paths reject invali
     }), { BUCKET: bucket });
     assert.equal(response.status, 400);
     assert.equal(bucket.map.size, 0);
+});
+test('a file missing from storage is listed in the backup and the rest is saved and restored', async () => {
+    const f = await fixture();
+    const current = f.bucket.json('state.json');
+    current.files.push({ id: 'gone', paperId: 'p1', name: 'lost.txt', size: 5, storage: 'cloud' });
+    current.deletedFiles = [{ id: 'bin-gone', paperId: 'p2', name: 'binned.txt', size: 5, storage: 'cloud' }];
+    await f.bucket.put('state.json', JSON.stringify(current));
+    const response = await f.request('/api/backup');
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('Content-Disposition'), /postdoc-backup-missing-files\.zip/);
+    const bytes = Buffer.from(await response.arrayBuffer()), zip = await JSZip.loadAsync(bytes), manifest = JSON.parse(await zip.file('backup.json').async('string'));
+    assert.deepEqual(manifest.missingFiles.map((file) => file.id), ['gone', 'bin-gone']);
+    assert.equal(await zip.file('files/f1').async('string'), 'old file');
+    assert.equal(zip.file('files/gone'), null);
+    assert.match(await zip.file('missing-files.txt').async('string'), /lost\.txt[^]*binned\.txt/);
+    const restored = await f.request('/api/restore', bytes, true);
+    assert.equal(restored.status, 200, JSON.stringify(await restored.clone().json()));
+    const after = f.bucket.json('state.json');
+    assert.deepEqual(after.files.map((file) => file.id), ['f1', 'gone']);
+    assert.equal(after.activity[0].missingFiles, 2);
+    assert.equal(await (await f.request('/api/file/f1')).text(), 'old file');
+    assert.equal((await f.request('/api/file/gone')).status, 400);
+    // A restored workspace can be backed up again.
+    assert.equal((await f.request('/api/backup')).status, 200);
+});
+test('a complete backup keeps its name and contents, and a storage error is not reported as a missing file', async () => {
+    const f = await fixture();
+    const response = await f.request('/api/backup');
+    assert.match(response.headers.get('Content-Disposition'), /"postdoc-backup\.zip"/);
+    const zip = await JSZip.loadAsync(await response.arrayBuffer());
+    assert.deepEqual(Object.keys(zip.files).filter((name) => !name.endsWith('/')), ['state.json', 'backup.json', 'files/f1']);
+    assert.equal('missingFiles' in JSON.parse(await zip.file('backup.json').async('string')), false);
+    f.bucket.head = async () => {
+        throw Error('storage offline');
+    };
+    assert.equal((await f.request('/api/backup')).status, 400);
+});
+test('restore accepts only declared gaps, keeps the local copy and ignores storage keys from the archive', async () => {
+    const f = await fixture();
+    const zip = await JSZip.loadAsync(await f.archive());
+    zip.remove('files/f1');
+    const pack = () => zip.generateAsync({ type: 'nodebuffer', compression: 'STORE' });
+    assert.equal((await f.request('/api/restore', await pack(), true)).status, 400);
+    f.incoming.files[0].cloudKey = 'state.json';
+    f.incoming.files.push({ id: 'other', name: 'other.txt', size: 1, cloudKey: 'state.json' });
+    zip.file('state.json', JSON.stringify(f.incoming));
+    zip.file('backup.json', JSON.stringify({ scope: 'all', missingFiles: [{ id: 'f1' }, { id: 'other' }] }));
+    assert.equal((await f.request('/api/restore', await pack(), true)).status, 200);
+    assert.ok(f.bucket.json('state.json').files.every((file) => !('cloudKey' in file)));
+    assert.equal(await (await f.request('/api/file/f1')).text(), 'old file');
+    assert.equal((await f.request('/api/file/other')).status, 400);
+});
+test('restore and legacy import reject IDs that could run code and accept the ID forms in use', async () => {
+    for (const [kind, patch] of [
+        ['papers', { id: "x');alert(1);('" }],
+        ['notes', { paperId: 'p1', chapterId: '"><img src=x>' }],
+        ['tools', { id: 'tool', paperIds: ['p1', 'x&#39;'] }],
+        ['sources', { id: ['x\\'] }],
+    ]) {
+        const f = await fixture(), before = await f.visible();
+        f.incoming[kind].push({ id: 'crafted', ...patch });
+        const response = await f.request('/api/restore', await f.archive(), true);
+        assert.equal(response.status, 400);
+        assert.match((await response.json()).error, /מזהה לא תקין/);
+        assert.deepEqual(await f.visible(), before);
+    }
+    const f = await fixture(), before = await f.visible();
+    const legacy = { project: { title: 'Old' }, chapters: [{ id: "1');alert(1);('", title: 'A' }], sources: [] };
+    assert.equal((await f.request('/api/import-legacy', { backup: legacy })).status, 400);
+    assert.deepEqual(await f.visible(), before);
+    legacy.chapters[0].id = 'פרק 1';
+    assert.equal((await f.request('/api/import-legacy', { backup: legacy })).status, 200);
+    assertSafeIds({
+        papers: [{ id: 'legacy-paper-research-1', title: `Quotes " ' < > & stay in text`, paperIds: null }],
+        tasks: [{ id: 7, fileId: '' }, { id: 'research-chat:p1' }, { id: 'فصل_1.2' }],
+    });
 });

@@ -87,6 +87,7 @@ export interface StoredPaper extends StoredRecord {
 export interface StorageEvent {
   id:string; date:string; message:string; paperId?:string;
   createdAt?:string; important?:boolean; manual?:boolean; type?:string;
+  missingFiles?:number;
 }
 export type RecordKind = 'papers' | Exclude<StudyCollection,'files'|'deletedFiles'|'qualitativeInterviews'|'qualitativeCoding'|'qualitativeCategories'|'qualitativeThemes'|'qualitativeReports'>;
 export type RecordState = Record<RecordKind, StoredRecord[]> & {

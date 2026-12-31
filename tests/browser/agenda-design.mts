@@ -1082,3 +1082,90 @@ test('ticking 99 as missing reaches the calculation and survives a redraw', asyn
   assert.equal(await validGroups(), 4);
   assert.deepEqual(issues, []);
 });
+
+test('records from a crafted backup never run code in any workspace', async t => {
+  const {page, origin} = await openFixture(t, true);
+  const markup = `"><img src=x onerror="window.__ran='markup'">`;
+  // The two forms cover a quoted handler argument and replacement patterns such as $'.
+  const ids = [`x');window.__ran='handler';('`, `$' onmouseover=window.__ran=1 x`, `y&#39;);window.__ran='entity';(&#39;`,
+    '\\\');window.__ran=2;//' + markup];
+  await page.evaluate(`(() => {
+    const markup=${JSON.stringify(markup)}, ids=${JSON.stringify(ids)};
+    const day=new Date().toISOString(), rows=[];
+    ids.forEach((id,i) => rows.push({id, paperId:ids[i], paperIds:ids, chapterId:'c'+id, fileId:'f'+id, noteId:id,
+      title:markup, name:markup, code:markup, topic:markup, partners:markup, content:markup, status:markup,
+      work:markup, type:markup, priority:markup, language:markup, authors:markup, field:markup, version:markup,
+      link:'javascript:window.__ran=3', questionnaireUrl:'javascript:window.__ran=3', message:markup, text:markup,
+      due:day.slice(0,10), start:day.slice(0,10), date:day, updated:day, deletedAt:day, order:i, important:true,
+      category:markup, year:markup, purpose:markup, validity:markup}));
+    const copy=(patch=()=>({})) => rows.map((row,i) => ({...structuredClone(row),...patch(row,i)}));
+    S={...S, papers:copy(), chapters:copy(r=>({id:'c'+r.id,chapterId:''})), tasks:copy((r,i)=>({id:'t'+r.id,
+      status:i%2?'לביצוע':markup})), files:copy(r=>({id:'f'+r.id})), deletedFiles:copy(r=>({id:'d'+r.id})),
+      notes:copy(), sources:copy(), tools:copy(), opportunities:copy(), submissions:copy(), requirements:copy(),
+      activity:copy((r,i)=>({type:i%2?'milestone':markup})), analyses:copy(()=>({type:'analysis_plan'}))};
+    S.chapters.push({...S.chapters[0],id:'child'+ids[0],parentId:S.chapters[0].id});
+    window.__calls=[];
+  })()`);
+  // Click every inline handler that carries a hostile ID and record the argument it receives.
+  const inspect = async (label: string) => {
+    const result = await page.evaluate(`(() => {
+      const ids=${JSON.stringify(ids)}, bad=[]; let clicked=0;
+      for (const el of document.querySelectorAll('*')) {
+        if (el.matches('a[href^="javascript:" i]')) bad.push('javascript link');
+        if (el.hasAttribute("onerror") || el.hasAttribute("onmouseover")) bad.push(el.parentElement.outerHTML.slice(0,300));
+        const code=el.getAttribute('onclick') || '';
+        if (!code.includes('__ran')) continue;
+        const call=code.match(/^(\\w+)\\(/)?.[1], original=window[call];
+        if (!original) { bad.push(code); continue; }
+        window[call]=(...args) => window.__calls.push(JSON.stringify(args));
+        const before=window.__calls.length;
+        el.onclick(new MouseEvent('click'));
+        window[call]=original;
+        clicked++;
+        const args=window.__calls.slice(before);
+        if (args.length!==1 || !ids.some(id => args[0].includes(JSON.stringify(id).slice(1,-1)))) bad.push(code);
+      }
+      return {bad, clicked, ran:window.__ran};
+    })()`) as {bad:string[]; clicked:number; ran?:unknown};
+    assert.deepEqual(result.bad, [], label);
+    assert.equal(result.ran, undefined, label);
+    return result.clicked;
+  };
+  let clicked = 0;
+  for (const view of await page.evaluate<string[]>('Object.keys(menus)')) {
+    await page.evaluate(`go('${view}')`);
+    await page.waitForTimeout(60);
+    clicked += await inspect(view);
+  }
+  const sections = ['overview','chapters','tasks','gantt','files','sources','tools','notes','submissions','requirements','analyses'];
+  for (const [index] of ids.entries()) for (const section of sections) {
+    await page.evaluate(`openPaper(S.papers[${index}].id,'${section}')`);
+    clicked += await inspect('study ' + section);
+  }
+  await page.evaluate("go('dashboard');document.body.insertAdjacentHTML('beforeend','<div id=cards>'+S.papers.map(paperCard).join('')+['notes','tools','sources','submissions'].map(k=>records(k)).join('')+'</div>')");
+  clicked += await inspect('record cards');
+  assert.ok(clicked > 40, 'handlers exercised: ' + clicked);
+  await page.evaluate("document.querySelector('#cards').remove()");
+
+  // Saved analysis results are shown as they were stored, so their numbers are not trusted either.
+  await page.evaluate(`S.papers=[{id:'p1',code:'P',title:'P'}];S.analyses=[];
+    S.files=[{id:'csv1',name:'Example1.csv',paperId:'p1',date:'2026-12-31',size:9}];
+    queuedMutation=async()=>S;go('statistics','p1')`);
+  await loadCsv(page, origin, 'g,x,y\n1,1,4\n1,2,3\n2,2,3\n2,4,5\n');
+  for (const view of ['spss','cards','inferential']) {
+    await page.evaluate(`{const m=${JSON.stringify(markup)}, A=analysisWorkbench;
+      A.mapping.forEach(v=>{v.scale='ordinal';v.selected=true;v.scaleMin=v.scaleMax=m});
+      A.measures=[{name:m,items:[1,2],reverse:[1],rule:'mean',missing:'complete',minimum:m,stats:['valid','missing']}];
+      A.results=[{name:m,items:['x','y'],reverse:[],scores:[1,2],valid:m,missing:m,mean:m,rule:m,missingRule:m}];
+      A.outputTables={group:{groupName:m,variableName:m,rows:[{name:m,n:m,mean:1,sd:1}],total:{n:m,mean:1,sd:1}},
+        correlation:{xName:m,yName:m,rho:.5,p:.1,n:m,pMethod:m}};
+      A.inferentialHistory=[{title:m,note:m,groups:[{name:m,n:m,mean:m}],stats:[[m,m]]},
+        {title:m,outcomes:[{name:m,groups:[{name:m,n:m,mean:m}],stats:[[m,m]]}]}];
+      A.reliabilityResults=[{name:m,itemCount:m,validN:m,interpretation:m,note:m,items:[{name:m}]}];
+      A.resultView='${view}';}`);
+    for (const stage of ['data','analysis','results']) {
+      await page.evaluate(`hostedStatisticsView.selectStage('${stage}');renderBody()`);
+      await inspect('analysis ' + view + ' ' + stage);
+    }
+  }
+});

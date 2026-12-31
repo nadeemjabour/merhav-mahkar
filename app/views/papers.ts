@@ -121,7 +121,7 @@ function paper() {
   return `<section class="workspace-project-hero ${onOverview ? 'research-overview-header' : ''}">
     <div class="workspace-project-path">${action(uiText('שולחן המחקר'), "go('papers')", 'workspace-back')} <span aria-hidden="true">‹</span> <span>${esc(uiText(tabs[tab]))}</span></div>
     <div class="workspace-project-heading"><h2 dir="auto">${esc(p.title)}</h2><div class="row">${badge(p.work)}<span class="tag">${esc(displayChoice(p.status, statuses))}</span>${late(p)}</div></div>
-    <div class="workspace-project-actions row">${action(uiText('עריכת מחקר'), `edit('papers','${p.id}')`)}${action(uiText('סיום מפגש ושמירת Word'), `endSession('${p.id}')`)}
+    <div class="workspace-project-actions row">${action(uiText('עריכת מחקר'), `edit('papers','${inlineId(p.id)}')`)}${action(uiText('סיום מפגש ושמירת Word'), `endSession('${inlineId(p.id)}')`)}
       ${!onOverview && current ? researchOverviewWritingButton(p, current, `${workspaceIcon('writing')} ${esc(uiText('המשך כתיבה'))}`, 'class="primary"') : ''}
     </div>
     ${onOverview && meta.length ? `<dl class="workspace-project-meta">${meta.map(([label, value]) => `<div><dt>${esc(uiText(label))}</dt><dd dir="auto">${esc(value)}</dd></div>`).join('')}</dl>` : ''}
@@ -206,7 +206,7 @@ function researchOverview(paper: DashboardPaper, current?: WorkspaceChapter) {
         </section>
         <section class="panel research-overview-panel research-overview-manuscript">
           <div class="research-overview-panel-heading"><h3>${workspaceIcon('papers')} ${esc(uiText('מבנה כתב היד'))}</h3>
-          ${action(uiText('כל הפרקים'), `openPaperTab('${paper.id}','chapters')`, 'workspace-back')}</div>
+          ${action(uiText('כל הפרקים'), `openPaperTab('${inlineId(paper.id)}','chapters')`, 'workspace-back')}</div>
           ${chapterRows ? `<ul class="research-overview-chapters">${chapterRows}</ul>` : `<p class="muted">${esc(uiText('טרם נוספו פרקים.'))}</p>`}
         </section>
       </div>
@@ -250,7 +250,7 @@ function chapters() {
           .replace(/\s+/g, ' ')
           .trim(),
         stage = c.status === 'הושלם' ? 'הושלם' : preview ? 'טיוטה' : 'טרם התחיל';
-      return `<article class="chapter-card"><div class="chapter-topline"><span class="chapter-number">${uiText('פרק')} ${String(i + 1).padStart(2, '0')}</span>${c.parentId ? '<span class="chapter-sub">' + uiText('תת־פרק') + '</span>' : ''}</div><h3 title="${esc(c.title)}">${esc(c.title)}</h3><p class="chapter-preview">${esc(preview ? preview.slice(0, 150) + (preview.length > 150 ? '…' : '') : uiText('הפרק מוכן לרעיונות, לתובנות ולטיוטה הראשונה שלך.…'))}</p><div class="chapter-status"><span class="tag ${stage === 'הושלם' ? 'green' : stage === 'טיוטה' ? 'orange' : 'gray'}">${esc(uiText(stage))}</span>${c.status !== stage && c.status !== 'טרם התחיל' ? badge(c.status) : ''}</div>${chapterChildren(c, all)}${chapterAttachments(c)}<button type="button" class="chapter-upload" onclick="uploadToChapter('${c.id}')">${uiText('＋ העלאת קובץ לפרק')}</button><div class="chapter-actions">${action(uiText('פתיחת הפרק ←'), `edit('chapters','${c.id}')`, 'primary')}<div class="chapter-exports">${action('MD ↓', `exportWriting('md','${c.id}')`)}${action('Word ↓', `exportWriting('docx','${c.id}')`)}</div></div></article>`;
+      return `<article class="chapter-card"><div class="chapter-topline"><span class="chapter-number">${uiText('פרק')} ${String(i + 1).padStart(2, '0')}</span>${c.parentId ? '<span class="chapter-sub">' + uiText('תת־פרק') + '</span>' : ''}</div><h3 title="${esc(c.title)}">${esc(c.title)}</h3><p class="chapter-preview">${esc(preview ? preview.slice(0, 150) + (preview.length > 150 ? '…' : '') : uiText('הפרק מוכן לרעיונות, לתובנות ולטיוטה הראשונה שלך.…'))}</p><div class="chapter-status"><span class="tag ${stage === 'הושלם' ? 'green' : stage === 'טיוטה' ? 'orange' : 'gray'}">${esc(uiText(stage))}</span>${c.status !== stage && c.status !== 'טרם התחיל' ? badge(c.status) : ''}</div>${chapterChildren(c, all)}${chapterAttachments(c)}<button type="button" class="chapter-upload" onclick="uploadToChapter('${inlineId(c.id)}')">${uiText('＋ העלאת קובץ לפרק')}</button><div class="chapter-actions">${action(uiText('פתיחת הפרק ←'), `edit('chapters','${inlineId(c.id)}')`, 'primary')}<div class="chapter-exports">${action('MD ↓', `exportWriting('md','${inlineId(c.id)}')`)}${action('Word ↓', `exportWriting('docx','${inlineId(c.id)}')`)}</div></div></article>`;
     })
     .join(
       '',
@@ -414,7 +414,7 @@ function chapterChildren(c: WorkspaceChapter, all: WorkspaceChapter[]) {
           '<div class="chapter-child"><span>' +
           esc(child.title) +
           '</span>' +
-          action(uiText('פתיחה'), "edit('chapters','" + child.id + "')") +
+          action(uiText('פתיחה'), "edit('chapters','" + inlineId(child.id) + "')") +
           '</div>',
       )
       .join('') +
@@ -429,7 +429,7 @@ function chapterAttachments(c: WorkspaceChapter) {
         uiText('קבצים בפרק (') +
         files.length +
         ')</b>' +
-        files.map((f) => '<a href="/api/file/' + f.id + '">' + esc(f.name) + '</a>').join('') +
+        files.map((f) => '<a href="/api/file/' + encodeURIComponent(f.id) + '">' + esc(f.name) + '</a>').join('') +
         '</div>'
     : '';
 }

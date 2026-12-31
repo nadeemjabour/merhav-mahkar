@@ -1,5 +1,9 @@
 # Change history
 
+## Backup and restore
+
+A file missing from storage no longer breaks the whole backup. The archive lists the missing files, its name says so, and it can be restored. Restore and the previous-version import reject record IDs that could run code, and the views encode IDs and saved result values. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
+
 ## Saved analyses and outdated results
 
 Opening a CSV that has a saved analysis restores it, so the next edit no longer replaces it with an empty one. The workbench refuses to save over an analysis of the same file that is not open. Results whose settings changed after the calculation carry a notice and must be recalculated before export. Outdated tests and tables are marked and left out of the Word report.

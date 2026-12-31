@@ -88,7 +88,7 @@ function archiveRefreshInventory() {
 function archiveExportBody() {
     const c = archiveText();
     if (archiveView.scope === 'full') {
-        return `<p>${c.fullHint}</p><a class="archive-button archive-primary" href="/api/backup">${archiveIcon('download')}${c.downloadFull}</a>`;
+        return `<p>${c.fullHint}</p><a class="archive-button archive-primary" href="/api/backup" download>${archiveIcon('download')}${c.downloadFull}</a>`;
     }
     const options = S.papers.map(paper => `<option value="${esc(paper.id)}" ${paper.id === archiveView.paper ? 'selected' : ''}>${esc([paper.code, paper.title].filter(Boolean).join(' — '))}</option>`).join('');
     return `<p>${S.papers.length ? c.paperHint : c.noPapers}</p>

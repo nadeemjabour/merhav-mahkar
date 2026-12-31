@@ -94,6 +94,7 @@ const conversations: Omit<typeof import('./app/conversation-storage.cjs'), 'vali
   validateConversations: (chats: unknown, state: RuntimeState, paperId?: string) => void;
 } = require('./conversation-storage.cjs');
 const { validateStudyLinks } = require('./research-links.cjs');
+const backups: typeof import('./app/paper-backup.cjs') = require('./paper-backup.cjs');
 const baselines = new WeakMap<RuntimeState, RuntimeState>();
 const json = (data: object, status = 200) =>
   new Response(JSON.stringify(qualitativeInterviews.publicResponse(data)), {
@@ -150,6 +151,19 @@ async function save(
 }
 async function fileObject(env: Environment, f: RuntimeFile) {
   return (await env.BUCKET.get(fileKey(f))) || fail('קובץ לא נמצא באחסון');
+}
+async function missingFiles(env: Environment, files: RuntimeFile[]) {
+  const missing = new Set<RuntimeFile>();
+  let next = 0;
+  // Only a confirmed absence counts. A storage error still stops the backup.
+  const check = async () => {
+    while (next < files.length) {
+      const file = files[next++];
+      if (!(await env.BUCKET.head(fileKey(file)))) missing.add(file);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, check));
+  return files.filter((file) => missing.has(file));
 }
 async function generated(
   env: Environment,
@@ -369,6 +383,7 @@ export default {
           rev: number;
         };
         validate(b.state);
+        backups.assertSafeIds(b.state);
         coding.validateBackup(b.state);
         categorization.validateBackup(b.state);
         thematic.validateBackup(b.state);
@@ -653,7 +668,10 @@ export default {
         snapshot.conversations = await conversations.readConversations(env.BUCKET, s);
         delete snapshot[conversations.field];
         const pid = u.searchParams.get('paperId');
-        if (pid) snapshot = require('./paper-backup.cjs').selectPaperBackup(snapshot, pid);
+        if (pid) snapshot = backups.selectPaperBackup(snapshot as never, pid) as never;
+        const files = [...snapshot.files, ...(snapshot.deletedFiles || [])],
+          missing = await missingFiles(env, files),
+          gaps = missing.length ? backups.describeMissing(missing, snapshot) : null;
         const entries = [
           { name: 'state.json', data: Buffer.from(JSON.stringify(snapshot, null, 2)) },
           {
@@ -664,10 +682,12 @@ export default {
                 scope: pid ? 'paper' : 'all',
                 paperId: pid || null,
                 createdAt: new Date().toISOString(),
+                ...(gaps && { missingFiles: gaps.missingFiles }),
               }),
             ),
           },
-          ...[...snapshot.files, ...(snapshot.deletedFiles || [])].map((f) => ({
+          ...(gaps ? [{ name: backups.missingNoteName, data: Buffer.from(gaps.note) }] : []),
+          ...files.filter((f) => !missing.includes(f)).map((f) => ({
             name: 'files/' + f.id,
             file: f,
           })),
@@ -675,7 +695,8 @@ export default {
         return new Response(zipStream(env, entries), {
           headers: {
             'Content-Type': 'application/zip',
-            'Content-Disposition': 'attachment; filename="postdoc-backup.zip"',
+            'Content-Disposition':
+              'attachment; filename="postdoc-backup' + (gaps ? '-missing-files' : '') + '.zip"',
             'Cache-Control': 'no-store',
           },
         });
@@ -690,7 +711,9 @@ export default {
         const reader = new ZipReader(input!),
           prefix = 'restore/' + crypto.randomUUID() + '/',
           restored = new Map<string, { size: number; key: string }>();
-        let incoming!: RuntimeState, manifest: { scope?: string; paperId?: string } | undefined;
+        let incoming!: RuntimeState, manifest:
+          | (Parameters<typeof backups.declaredMissing>[0] & { scope?: string; paperId?: string })
+          | undefined;
         while (true) {
           const entry = await reader.next();
           if (!entry) break;
@@ -703,13 +726,26 @@ export default {
           }
         }
         validate(incoming || {});
+        backups.assertSafeIds(incoming);
         qualitativeInterviews.validateBackup(incoming);
         coding.validateBackup(incoming);
         categorization.validateBackup(incoming);
         thematic.validateBackup(incoming);
         reporting.validateBackup(incoming);
+        const declared = backups.declaredMissing(manifest),
+          known = new Map([...(s.deletedFiles || []), ...s.files].map((f) => [f.id, f]));
+        let absent = 0;
         for (const f of [...incoming.files, ...(incoming.deletedFiles || [])]) {
           const staged = restored.get(f.id);
+          if (!staged && declared.has(f.id)) {
+            // Keep the record and any copy this workspace has. Never use a storage key from the archive.
+            const current = known.get(f.id);
+            delete f.cloudKey;
+            if (current?.cloudKey) f.cloudKey = current.cloudKey;
+            if (current) f.size = current.size;
+            absent++;
+            continue;
+          }
           if (!staged || staged.size !== f.size) fail('קובץ חסר בגיבוי');
           f.cloudKey = staged.key;
         }
@@ -719,7 +755,7 @@ export default {
         const scope = manifest?.scope === 'paper',
           pid = manifest?.paperId;
         let next: RuntimeState = scope
-          ? require('./paper-backup.cjs').mergePaperBackup(s, incoming, pid)
+          ? (backups.mergePaperBackup(s as never, incoming as never, pid as string) as never)
           : incoming;
         next.rev = s.rev;
         if (scope) {
@@ -732,6 +768,7 @@ export default {
         conversations.validateConversations(chats, next, scope ? pid : undefined);
         require('./file-versions.cjs').repairVersionHeads(next);
         log(next, scope ? 'שוחזר ומוזג גיבוי מאמר' : 'שוחזר גיבוי', pid);
+        if (absent) next.activity[0].missingFiles = absent;
         const safety = { ...s, conversations: await conversations.readConversations(env.BUCKET, s) };
         const secured = await env.BUCKET.put(
           'safety/before-restore-' + crypto.randomUUID() + '.json',

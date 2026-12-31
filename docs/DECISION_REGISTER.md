@@ -370,3 +370,13 @@ The other audit findings need separate approval. No merge, deployment or migrati
 - Compare a fingerprint of the settings used, so a change that cannot affect a result does not mark it.
 
 No merge, deployment or migration. The fingerprint fields are additional and older code ignores them.
+
+## ADR-055 · Incomplete backups and crafted archives
+
+31 December 2026. Waseem approved fixing the two backup defects from the 29 December audit.
+
+- Prefer a backup with declared gaps over none. Name the missing files in the archive. Report only a confirmed absence as missing; a storage outage must not produce a backup that looks nearly empty.
+- Restore still rejects an archive with an undeclared missing file, because that indicates damage.
+- Reject IDs that could leave an attribute or a handler, and encode them in the views too, since records may already be stored. Titles and other text may contain any character.
+
+No merge, deployment or migration. The new manifest field is additional. Older code cannot restore an archive with missing files, as before.

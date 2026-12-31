@@ -56,7 +56,10 @@ function recordDraftPrefix() {
     return 'postdoc-draft:' + (scope ? scope + ':' : '');
 }
 let S, view = 'dashboard', paperId = '', tab = 'overview', q = '', filter = '', sort = 'updated', storage = '';
-const $ = ((s) => document.querySelector(s)), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), uid = () => crypto.randomUUID(), now = () => new Date().toISOString(), calendarOptions = {
+const $ = ((s) => document.querySelector(s)), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), 
+// An ID inside a quoted string in an inline handler. HTML escaping is not enough there:
+// the browser decodes &#39; back to a quote before it runs the handler.
+inlineId = (id) => String(id ?? '').replace(/[^A-Za-z0-9 _.:@/\-\u0590-\u05ff\u0600-\u06ff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')), uid = () => crypto.randomUUID(), now = () => new Date().toISOString(), calendarOptions = {
     timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
 }, optimizedOpening = typeof workspaceOpening !== 'undefined', calendarFormatter = optimizedOpening ? new Intl.DateTimeFormat('en-CA', calendarOptions) : undefined, dateFormatters = new Map(), today = () => (calendarFormatter ?? new Intl.DateTimeFormat('en-CA', calendarOptions)).format(new Date()), date = (value) => {
     if (!value)
@@ -448,7 +451,7 @@ function bindWorkspaceBody(content, topLevel) {
 }
 function paperCard(p) {
     let v = progress(p);
-    return `<article class="card research-card"><div class="row"><span class="eyebrow">${esc(p.code)}</span>${badge(p.work)}${late(p)}</div><h2 title="${esc(p.title)}"><a href="#" onclick="openPaper('${p.id}');return false">${esc(p.title)}</a></h2><div class="muted">${esc(p.topic || uiText('נושא לא הוזן'))} · ${esc(uiPaperLanguage(p.language))}<br>${esc(p.partners || uiText('שותפים לא הוזנו'))}</div><p>${esc(displayChoice(p.status, statuses))} ${uiText('· יעד')} ${date(p.due)}</p><progress value="${v.pct}" max="100"></progress><div class="muted">${v.n}/${v.total} ${uiText('משימות ופרקים הושלמו')} ${v.total ? '· ' + v.pct + '%' : ''}</div><p>${uiText('הצעד הבא:')} ${esc(next(p, uiText('טרם הוגדרה משימה הבאה')))}</p><div class="card-actions">${action(uiText('פתיחת מחקר ←'), `openPaper('${p.id}')`)}${action(uiText('✎ עריכת מחקר'), `edit('papers','${p.id}')`, 'edit-action')}<span class="card-update">${uiText('עודכן')} ${date(p.updated)}</span></div></article>`;
+    return `<article class="card research-card"><div class="row"><span class="eyebrow">${esc(p.code)}</span>${badge(p.work)}${late(p)}</div><h2 title="${esc(p.title)}"><a href="#" onclick="openPaper('${inlineId(p.id)}');return false">${esc(p.title)}</a></h2><div class="muted">${esc(p.topic || uiText('נושא לא הוזן'))} · ${esc(uiPaperLanguage(p.language))}<br>${esc(p.partners || uiText('שותפים לא הוזנו'))}</div><p>${esc(displayChoice(p.status, statuses))} ${uiText('· יעד')} ${date(p.due)}</p><progress value="${v.pct}" max="100"></progress><div class="muted">${v.n}/${v.total} ${uiText('משימות ופרקים הושלמו')} ${v.total ? '· ' + v.pct + '%' : ''}</div><p>${uiText('הצעד הבא:')} ${esc(next(p, uiText('טרם הוגדרה משימה הבאה')))}</p><div class="card-actions">${action(uiText('פתיחת מחקר ←'), `openPaper('${inlineId(p.id)}')`)}${action(uiText('✎ עריכת מחקר'), `edit('papers','${inlineId(p.id)}')`, 'edit-action')}<span class="card-update">${uiText('עודכן')} ${date(p.updated)}</span></div></article>`;
 }
 async function openAppWindow() {
     try {
