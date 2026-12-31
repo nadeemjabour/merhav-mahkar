@@ -19,7 +19,7 @@ html body #workspace-sidebar #workspace-project button.study-trigger {
 }
 .study-trigger bdi {
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
-  overflow:hidden; overflow-wrap:anywhere;
+  overflow:hidden; overflow-wrap:anywhere; text-align:start;
 }
 html body :is(#app,#workspace-sidebar,#editor) button.study-trigger svg,
 #study-picker svg { inline-size:1.12rem; block-size:1.12rem; flex:none; color:inherit; }
@@ -79,6 +79,7 @@ html[data-theme] body #study-picker input:focus-visible { outline:none !importan
 #study-picker .study-results small {
   display:block; color:var(--aurora-muted); font-size:.83rem; margin-block-end:.16rem;
 }
+#study-picker .study-results bdi { display:block; text-align:start; }
 #study-picker .study-picker-head button:hover,
 #study-picker .study-results button:hover { background:var(--aurora-low); border-color:var(--aurora-controlBorder); }
 #study-picker .study-results button[aria-pressed=true] {

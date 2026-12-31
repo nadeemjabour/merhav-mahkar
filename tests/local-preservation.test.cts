@@ -185,6 +185,51 @@ test('local preservation: transactional rollback, scoped chat clearing, legacy r
         assert.deepEqual(Buffer.from(await (await request('/api/file/' + id)).arrayBuffer()), originalBytes);
       },
     );
+    await t.test('a file missing on disk is listed, and that backup can be restored', async () => {
+      const kept = await api('/api/upload', {
+        paperId: 'p2', name: 'kept.txt', data: Buffer.from('kept bytes').toString('base64'),
+      });
+      fs.renameSync(filePath, filePath + '.lost');
+      const response = await request('/api/backup');
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-disposition')!, /-missing-files\.zip/);
+      const zip = await JSZip.loadAsync(Buffer.from(await response.arrayBuffer()));
+      const manifest = JSON.parse(await zip.file('backup.json').async('string'));
+      assert.deepEqual(manifest.missingFiles.map((row: { id: string }) => row.id), [file.id]);
+      assert.match(await zip.file('missing-files.txt').async('string'), /preserve\.txt/);
+      const other = kept.files.find((row: { name: string }) => row.name === 'kept.txt');
+      assert.equal(await zip.file('files/' + other.id).async('string'), 'kept bytes');
+      const data = await zip.generateAsync({ type: 'base64', compression: 'STORE' });
+      const state = await api('/api/restore', { data });
+      assert.equal(state.activity[0].missingFiles, 1);
+      assert.ok(state.files.some((row: { id: string }) => row.id === file.id));
+      // The archive names another path for a file whose local copy is intact.
+      const moved = await JSZip.loadAsync(Buffer.from(data, 'base64')),
+        archived = JSON.parse(await moved.file('state.json').async('string'));
+      archived.files.find((row: { id: string }) => row.id === other.id).storage = 'elsewhere/kept.txt';
+      moved.remove('files/' + other.id);
+      moved.file('state.json', JSON.stringify(archived));
+      moved.file('backup.json', JSON.stringify({
+        ...manifest, missingFiles: [...manifest.missingFiles, { id: other.id }],
+      }));
+      await api('/api/restore', { data: await moved.generateAsync({ type: 'base64' }) });
+      assert.equal(await (await request('/api/file/' + other.id)).text(), 'kept bytes');
+      zip.file('backup.json', JSON.stringify({ ...manifest, missingFiles: [] }));
+      const undeclared = await zip.generateAsync({ type: 'base64', compression: 'STORE' });
+      assert.equal((await request('/api/restore', { data: undeclared })).status, 400);
+    });
+    await t.test('a crafted ID is rejected without changing saved records', async () => {
+      const before = await api('/api/state'),
+        zip = await JSZip.loadAsync(backup),
+        incoming = JSON.parse(await zip.file('state.json').async('string'));
+      incoming.papers.push({ id: "x');alert(1);('", title: 'Crafted' });
+      zip.file('state.json', JSON.stringify(incoming));
+      const data = await zip.generateAsync({ type: 'base64', compression: 'STORE' });
+      const response = await request('/api/restore', { data });
+      assert.equal(response.status, 400);
+      assert.match((await response.json()).error, /מזהה לא תקין/);
+      assert.deepEqual(await api('/api/state'), before);
+    });
   } finally {
     database?.close();
     child.kill();

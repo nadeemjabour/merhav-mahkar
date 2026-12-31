@@ -43,12 +43,12 @@ function activity() {
     )
     .join(
       '',
-    )}</select><select aria-label="${uiText('מאמר ביומן')}" onchange="window.activityPaper=this.value;renderBody()"><option value="">${uiText('כל המאמרים')}</option>${S.papers.map((p) => `<option value="${p.id}" ${window.activityPaper === p.id ? 'selected' : ''}>${esc(p.code + ' — ' + p.title)}</option>`).join('')}</select><small>${uiText('שמירות שוטפות וטיוטות אינן מוצגות')}</small></div><div class="important-timeline">${
+    )}</select><select data-study-options aria-label="${uiText('מאמר ביומן')}" onchange="window.activityPaper=this.value;renderBody()"><option value="">${uiText('כל המאמרים')}</option>${S.papers.map((p) => `<option value="${esc(p.id)}" ${window.activityPaper === p.id ? 'selected' : ''}>${esc(p.code + ' — ' + p.title)}</option>`).join('')}</select><small>${uiText('שמירות שוטפות וטיוטות אינן מוצגות')}</small></div><div class="important-timeline">${
     selected
       .slice(0, limit)
       .map((g) => {
         let [name, icon] = types[g.type] || ['אבן דרך', '✓'];
-        return `<article class="important-event ${g.type}"><div class="event-icon">${icon}</div><div class="event-content"><div class="event-top"><span class="event-kind">${name}</span><time>${new Date(g.date).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'medium', timeStyle: 'short' })}</time></div><h3>${esc(g.items[0].message)}</h3><p>${esc(pname(g.paperId))}</p>${g.items.length > 1 ? '<details><summary>' + g.items.length + (' ' + uiText('פעולות באותו יום') + '</summary>') + g.items.map((x) => '<div class="event-detail">' + esc(x.message) + '</div>').join('') + '</details>' : ''}</div>${g.paperId ? action(uiText('פתיחת המחקר'), `openPaper('${g.paperId}')`) : ''}</article>`;
+        return `<article class="important-event ${esc(g.type)}"><div class="event-icon">${icon}</div><div class="event-content"><div class="event-top"><span class="event-kind">${name}</span><time>${new Date(g.date).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'medium', timeStyle: 'short' })}</time></div><h3>${esc(g.items[0].message)}</h3><p>${esc(pname(g.paperId))}</p>${g.items.length > 1 ? '<details><summary>' + g.items.length + (' ' + uiText('פעולות באותו יום') + '</summary>') + g.items.map((x) => '<div class="event-detail">' + esc(x.message) + '</div>').join('') + '</details>' : ''}</div>${g.paperId ? action(uiText('פתיחת המחקר'), `openPaper('${inlineId(g.paperId)}')`) : ''}</article>`;
       })
       .join('') || empty(uiText('עדיין אין אירועים חשובים המתאימים לבחירה.'))
   }</div>${selected.length > limit ? action(uiText('הצגת אירועים נוספים'), `window.activityLimit=${limit + 20};renderBody()`) : ''}`;

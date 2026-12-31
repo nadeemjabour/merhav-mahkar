@@ -144,4 +144,49 @@ function mergePaperBackup(current: PaperArchive, incoming: PaperArchive, paperId
   merged.rev = current.rev;
   return merged;
 }
-export = { selectPaperBackup, mergePaperBackup };
+// Quotes, markup and escapes never occur in IDs created here. In a crafted archive they could
+// leave an attribute or an inline handler and run code. The views encode IDs as well.
+const unsafeId = /['"`<>&\\\u0000-\u001f\u007f\u2028\u2029]/;
+function assertSafeIds(archive: unknown) {
+  const pending: unknown[] = [archive];
+  while (pending.length) {
+    const node = pending.pop();
+    if (!node || typeof node !== 'object') continue;
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'id' || /Ids?$/.test(key)) {
+        const ids: unknown[] = Array.isArray(value) ? value.flat(Infinity) : [value];
+        if (ids.some((id) => typeof id === 'string' && unsafeId.test(id)))
+          throw Error('הגיבוי לא שוחזר: יש בו מזהה לא תקין. בדקו שהקובץ הגיע ממקור מוכר.');
+      }
+      if (value && typeof value === 'object') pending.push(value);
+    }
+  }
+}
+interface BackupManifest {
+  missingFiles?: { id: string; name?: string; paperId?: string }[];
+}
+// The archive names every file whose bytes are gone from storage, so a restore can tell
+// a known gap from a damaged archive.
+function describeMissing(files: BackupRecord[], state: Pick<PaperArchive, 'papers'>) {
+  const missingFiles = files.map(({ id, name, paperId }) => ({ id, name, paperId }));
+  const rows = missingFiles.map(({ id, name, paperId }) => {
+    const study = state.papers.find((paper) => paper.id === paperId)?.title;
+    return '- ' + (name || id) + (study ? ' (' + study + ')' : '');
+  });
+  const note = [
+    'הקבצים הבאים לא נמצאו באחסון ולכן אינם בגיבוי. שאר הגיבוי שלם.',
+    'These files were not found in storage and are not in this backup. Everything else is included.',
+    '',
+    ...rows,
+    '',
+  ].join('\r\n');
+  return { missingFiles, note: '\ufeff' + note };
+}
+function declaredMissing(manifest?: BackupManifest) {
+  const rows = Array.isArray(manifest?.missingFiles) ? manifest.missingFiles : [];
+  return new Set(rows.map((file) => file?.id));
+}
+const missingNoteName = 'missing-files.txt';
+export = {
+  selectPaperBackup, mergePaperBackup, assertSafeIds, describeMissing, declaredMissing, missingNoteName,
+};

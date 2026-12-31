@@ -12,6 +12,7 @@ const thematic = require('./qualitative-themes.cjs');
 const reporting = require('./qualitative-reports.cjs');
 const qualitativeWord = require('./qualitative-word.cjs');
 const qualitativeInterviews = require('./qualitative-interviews.cjs');
+const backups = require('./paper-backup.cjs');
 const { validateStudyLinks } = require('./research-links.cjs');
 const validateConversations = require('./conversation-storage.cjs').validateConversations;
 const { synthesizeLocalSpeech, speechLanguages, } = require('./research-chat-speech.cjs');
@@ -741,19 +742,34 @@ const server = http.createServer(async (req, res) => {
                 createdAt: new Date().toISOString(),
             };
             if (scope) {
-                s = require('./paper-backup.cjs').selectPaperBackup(s, scope);
+                s = backups.selectPaperBackup(s, scope);
                 manifest.title = s.papers[0].title;
             }
             let zip = new JSZip();
-            zip.file('state.json', JSON.stringify(s, null, 2));
-            zip.file('backup.json', JSON.stringify(manifest, null, 2));
+            const missing = [];
             for (let f of [...s.files, ...(s.deletedFiles || [])]) {
                 const file = location(f);
-                fs.accessSync(file, fs.constants.R_OK);
+                try {
+                    fs.accessSync(file, fs.constants.R_OK);
+                }
+                catch (e) {
+                    if (e.code !== 'ENOENT')
+                        throw e;
+                    missing.push(f);
+                    continue;
+                }
                 zip.file('files/' + f.id, fs.createReadStream(file));
             }
+            if (missing.length) {
+                const gaps = backups.describeMissing(missing, s);
+                manifest.missingFiles = gaps.missingFiles;
+                zip.file(backups.missingNoteName, gaps.note);
+            }
+            zip.file('state.json', JSON.stringify(s, null, 2));
+            zip.file('backup.json', JSON.stringify(manifest, null, 2));
             res.setHeader('Content-Type', 'application/zip');
-            res.setHeader('Content-Disposition', 'attachment; filename="' + (scope ? 'postdoc-article-backup' : 'postdoc-backup') + '.zip"');
+            res.setHeader('Content-Disposition', 'attachment; filename="' + (scope ? 'postdoc-article-backup' : 'postdoc-backup') +
+                (missing.length ? '-missing-files' : '') + '.zip"');
             const stream = zip.generateNodeStream({ streamFiles: true, compression: 'STORE' });
             stream.on('error', (e) => {
                 console.error(e.message);
@@ -768,6 +784,7 @@ const server = http.createServer(async (req, res) => {
                 : Buffer.from((await body(req)).data, 'base64');
             const zip = await JSZip.loadAsync(payload);
             let s = JSON.parse(await zip.file('state.json').async('string'));
+            backups.assertSafeIds(s);
             qualitativeInterviews.validateBackup(s);
             coding.validateBackup(s);
             categorization.validateBackup(s);
@@ -784,9 +801,18 @@ const server = http.createServer(async (req, res) => {
                 ...s.files,
                 ...(s.deletedFiles || []).filter((file) => manifest.includesRecycledFileBytes || zip.file('files/' + file.id)),
             ];
+            const declared = backups.declaredMissing(manifest), known = new Map([...(old.deletedFiles || []), ...old.files].map((f) => [f.id, f]));
+            for (const f of incomingFiles) {
+                const current = known.get(f.id);
+                if (!current || !declared.has(f.id) || zip.file('files/' + f.id))
+                    continue;
+                // The archive has no bytes for this file, so keep pointing at this workspace's own copy.
+                f.storage = current.storage;
+                f.size = current.size;
+            }
             validateConversations(restoredChats, s, scope ? manifest.paperId : undefined);
             if (scope) {
-                s = require('./paper-backup.cjs').mergePaperBackup(old, s, manifest.paperId);
+                s = backups.mergePaperBackup(old, s, manifest.paperId);
                 coding.validateBackup(s);
                 categorization.validateBackup(s);
                 thematic.validateBackup(s);
@@ -794,10 +820,16 @@ const server = http.createServer(async (req, res) => {
             }
             validateStudyLinks(s, old);
             const staged = [];
+            let absent = 0;
             for (const f of incomingFiles) {
                 const entry = zip.file('files/' + f.id);
                 if (!/^[a-f0-9-]+$/.test(f.id))
                     throw Error('מזהה לא תקין');
+                if (!entry && declared.has(f.id)) {
+                    location(f);
+                    absent++;
+                    continue;
+                }
                 if (!entry)
                     throw Error('חסר קובץ בגיבוי');
                 const dest = location(f), buf = await entry.async('nodebuffer');
@@ -813,6 +845,8 @@ const server = http.createServer(async (req, res) => {
                     fs.writeFileSync(dest, buf, { flag: 'wx' });
             }
             log(s, scope ? 'שוחזר ומוזג גיבוי מאמר' : 'שוחזר גיבוי', manifest.paperId);
+            if (absent)
+                s.activity[0].missingFiles = absent;
             delete s.conversations;
             db.exec('BEGIN IMMEDIATE');
             try {

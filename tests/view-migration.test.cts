@@ -401,6 +401,40 @@ test('generated text preserves filenames, manual activity, CSV line numbers and 
   }
 });
 
+test('CSV rows with a different length are listed and need approval before loading', async () => {
+  for (const language of ['he', 'en', 'ar'] as const) {
+    const read = workspace(false, language);
+    // Row 3 is blank. Spreadsheet numbering still counts it.
+    const parse = (csv: string) => structuredClone(read('parseResearchCsv(' + JSON.stringify(csv) + ')'));
+    const parsed = parse('a,b,c\n1,2,3\n\n4,5\n6,,7,\n8,"x\ny",9\n');
+    assert.deepEqual(parsed.quality.irregularRows, [4, 5]);
+    assert.deepEqual(parsed.rows[1], ['4', '5', '']);
+    assert.deepEqual(parse('a,b\n1,\n2,3').quality.irregularRows, []);
+    assert.throws(() => parse('a,b\n\n1,2,3'), /3/);
+    read('var asked=[],answer=false; confirm=message=>{asked.push(message);return answer}');
+    read('requireCsvApproval([])');
+    assert.equal(read('asked.length'), 0);
+    assert.throws(() => read('requireCsvApproval([4,5])'), /4, 5/);
+    read('answer=true; requireCsvApproval([4,5])');
+    assert.equal(read('asked.length'), 2);
+    const long = read('irregularCsvNotice(Array.from({length:14},(_,i)=>i+2))');
+    assert.match(long, /11\D+4/);
+    if (language !== 'he') assert.doesNotMatch(read('asked[0]') + long, /[א-ת]/);
+
+    // Declining keeps the draft empty. Accepting keeps a visible notice.
+    read(`renderBody=()=>{};
+      var file={name:'x.csv',size:20,type:'text/csv',text:async()=>'a,b\\n1,2\\n3'};
+      statisticsDraft=createStatisticsDraft('p1','quant','');answer=false;`);
+    await read('previewResearchCsv(file)');
+    assert.equal(read('statisticsDraft.analysis'), null);
+    assert.match(read('statisticsDraft.parseError'), /3/);
+    read('answer=true');
+    await read('previewResearchCsv(file)');
+    assert.equal(read('statisticsDraft.rows.length'), 2);
+    assert.match(read('statisticsPage()'), /data-irregular-csv/);
+  }
+});
+
 test('print and HTML follow the export choice, keep edited text and align variance with its header', async () => {
   const workbench = fs.readFileSync(require.resolve('../app/analysis-workbench.js'), 'utf8');
   for (const [language, target, heading, missing] of [
@@ -450,6 +484,22 @@ test('print and HTML follow the export choice, keep edited text and align varian
     }
     assert.equal(read('MerhavUI.language'), language);
     assert.equal(read("analysisWorkbench.paragraphs['0']"), 'ממוצע & نص <draft>');
+
+    // The report names each recorded scale. Older results keep the fixed formula they used.
+    const exported = async (ranges: string): Promise<string> => {
+      read(`Object.assign(analysisWorkbench,{paragraphs:{},results:[{...score,reverse:['q1'],reverseRanges:${ranges}}]});
+        analysisDownloadReport()`);
+      return read('savedBlob.text()');
+    };
+    const [scale, fixed] = {
+      he: ['q1 (סולם 1 עד 7)', 'כ־6 פחות הערך המקורי (q1)'],
+      en: ['q1 (scale 1 to 7)', '6 minus the original value (q1)'],
+      ar: ['q1 (المقياس من 1 إلى 7)', 'بطرح القيمة الأصلية من 6 (q1)'],
+    }[target];
+    const recorded = await exported('[[1,7]]');
+    assert.equal(recorded.split(scale).length, 3);
+    assert.ok(!recorded.includes(fixed));
+    assert.ok((await exported('undefined')).includes(fixed));
   }
 });
 
@@ -1024,4 +1074,14 @@ test('analysis stages add and remove model layers with the active core on top', 
     assert.ok(html.includes(`class="spectral-readout">${titles[index]}</span>`));
     assert.doesNotMatch(html, /data-spectral-motion/);
   }
+});
+
+test('an ID inside an inline handler stays one string argument', () => {
+  const read = workspace(false, 'he');
+  for (const id of ["x');alert(1);('", '"><img src=x>', 'x&#39;y', "\\');", '$&', 'line\nbreak', '\u2028', '😀']) {
+    const literal: string = read('inlineId(' + JSON.stringify(id) + ')');
+    assert.doesNotMatch(literal, /['"<>&$\n\u2028]/);
+    assert.equal(read("'" + literal + "'"), id);
+  }
+  for (const id of ['3f0c-9a_b', 'legacy-paper-1', 'פרק 1', 'فصل:2']) assert.equal(read('inlineId(' + JSON.stringify(id) + ')'), id);
 });

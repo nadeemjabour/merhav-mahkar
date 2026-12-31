@@ -18,7 +18,7 @@ interface WorkspaceAnalysis {
 interface StatisticsDraft {
   paperId:string; approach:string; planId:string; planRevision:string; planColumns:Record<string,string>;
   planMappingApplied:boolean; file:File|null; fileLabel:string; savedFileId:string; rows:string[][]; headers:string[];
-  quality:ReturnType<typeof parseResearchCsv>['quality']|null; analysis:ColumnProfile|null; parseError:string;
+  quality:(Omit<ReturnType<typeof parseResearchCsv>['quality'],'irregularRows'>&{irregularRows?:number[]})|null; analysis:ColumnProfile|null; parseError:string;
   attachmentOnly:boolean; loading:boolean; variableMap:VariableMap[]; mappingKey:string; mappingSearch:string;
   method:string; analysisX:string; analysisY:string; groupIndex:string; groupA:string; groupB:string;
   analysisQuestion:string; assumptionsAcknowledged:boolean; inferenceResult:InferenceResult|null;

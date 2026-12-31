@@ -13,7 +13,7 @@ function openQuestionnaireAssistant(pid = paperId || activeStudyId) {
             '</option>' +
             S.papers
                 .map((p) => '<option value="' +
-                p.id +
+                esc(p.id) +
                 '" ' +
                 (questionnaireContext.paperId === p.id ? 'selected' : '') +
                 '>' +
@@ -62,7 +62,7 @@ function showQuestionnaireComparison() {
                 ? '<div class="questionnaire-comparison">' +
                     questionnaireCandidates
                         .map(({ tool: t, broad, matched }, i) => '<article class="panel"><label><input type="checkbox" value="' +
-                        t.id +
+                        esc(t.id) +
                         '" ' +
                         (questionnaireContext.selected.includes(t.id) ? 'checked' : '') +
                         ' onchange="chooseQuestionnaire(this)"> <b>' +
@@ -139,7 +139,7 @@ paper = function () {
             ? '<section class="panel"><div class="sectionhead"><h3>' +
                 uiText('שאלונים שנבחרו למחקר') +
                 '</h3>' +
-                action(uiText('הצע שאלונים מהמאגר'), "openQuestionnaireAssistant('" + p.id + "')") +
+                action(uiText('הצע שאלונים מהמאגר'), "openQuestionnaireAssistant('" + inlineId(p.id) + "')") +
                 '</div>' +
                 (p.questionnaireSelections || [])
                     .map((x) => '<article><h4>' +

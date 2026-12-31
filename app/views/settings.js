@@ -12,7 +12,10 @@ $('#restore').onchange = async (e) => {
             body: f,
         }, 'השחזור נכשל');
         render();
-        toast(uiText('הגיבוי שוחזר עם הקבצים והקישורים'));
+        const absent = S.activity[0]?.missingFiles;
+        toast(absent
+            ? uiFormat('הגיבוי שוחזר. מספר הקבצים שלא היו בו: {count}', { count: String(absent) })
+            : uiText('הגיבוי שוחזר עם הקבצים והקישורים'));
     }
     catch (e) {
         toast(e.message, true);
@@ -60,6 +63,7 @@ function downloadPaperBackup() {
     }
     let link = document.createElement('a');
     link.href = '/api/backup?paperId=' + encodeURIComponent(id);
+    link.download = '';
     document.body.append(link);
     link.click();
     link.remove();

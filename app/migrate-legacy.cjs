@@ -1,9 +1,11 @@
 // Generated from app/migrate-legacy.cts by npm run compile.
 "use strict";
 const crypto = require('node:crypto');
+const { assertSafeIds } = require('./paper-backup.cjs');
 function migrate(s, old, defaults = []) {
     if (!old?.project || !Array.isArray(old.chapters) || !Array.isArray(old.sources))
         throw Error('זה אינו גיבוי מוכר של האפליקציה הקודמת');
+    assertSafeIds(old);
     s.legacySnapshots ??= [];
     s.analyses ??= [];
     s.legacySnapshots.push({ id: crypto.randomUUID(), date: new Date().toISOString(), data: old });

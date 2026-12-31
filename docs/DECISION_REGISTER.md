@@ -360,3 +360,35 @@ The quantitative model shows one plate for each stage up to the current selectio
 ## Production assistant connections · decision before implementation
 
 Deploy compiled routes only. Keep source and emitted checks, the independent primary owner binding, and an explicit opt-in to audited private assignments. No fallback to a shared site. Keep preference, selected project and verification separate from research. Only the OAuth client can initiate its grant. A redirect, a stored preference and consent alone do not prove a working connection. Require current membership, consent, session and a verified MCP interaction. Test in disposable storage. Hold promotion for review of primary schema, assignment, client flows and rollback. No test environment changes.
+
+## ADR-053 · Three statistical corrections
+
+30 December 2026. Waseem approved correcting the three statistical defects from the 29 December audit, with tests and a pull request for review.
+
+- Reverse scoring requires a scale minimum and maximum entered by the researcher for each reversed item. Observed values only appear as a hint, because an extreme answer nobody chose is absent from the file. Preserve saved results and mark those computed with the fixed 1–5 formula.
+- Build the chi-square table from complete pairs only. Respect 99 when it is marked missing.
+- Treat a CSV row whose length differs from the header as possibly shifted data. List the row numbers and load only after approval. Keep the source file unchanged.
+
+31 December 2026. Waseem asked to continue fixing. One-way ANOVA and the description by groups now treat a group value of 99 as missing when the researcher marked it so, as the other tests do. An unmarked 99 stays a real group. The checkbox that marks it never saved the choice, so its handler is corrected in the same change.
+
+The other audit findings need separate approval. No merge, deployment or migration. Reverting the change restores the former calculation. Saved range fields are additional and older code ignores them.
+
+## ADR-054 · Saved analyses and outdated results
+
+31 December 2026. Waseem approved fixing the two remaining urgent defects from the 31 December check, before the statistical corrections are merged.
+
+- Choosing a stored CSV that has a saved analysis restores it. Never save over an analysis of the same file that is not the open one. Explain it and leave the choice to the researcher.
+- Keep calculated results after a setting changes, mark them as outdated, and require recalculation before export. Do not recalculate or delete them automatically.
+- Compare a fingerprint of the settings used, so a change that cannot affect a result does not mark it.
+
+No merge, deployment or migration. The fingerprint fields are additional and older code ignores them.
+
+## ADR-055 · Incomplete backups and crafted archives
+
+31 December 2026. Waseem approved fixing the two backup defects from the 29 December audit.
+
+- Prefer a backup with declared gaps over none. Name the missing files in the archive. Report only a confirmed absence as missing; a storage outage must not produce a backup that looks nearly empty.
+- Restore still rejects an archive with an undeclared missing file, because that indicates damage.
+- Reject IDs that could leave an attribute or a handler, and encode them in the views too, since records may already be stored. Titles and other text may contain any character.
+
+No merge, deployment or migration. The new manifest field is additional. Older code cannot restore an archive with missing files, as before.

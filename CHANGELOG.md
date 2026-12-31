@@ -1,5 +1,9 @@
 # Change history
 
+## Assistant search and sensitive files
+
+`search_research_workspace` applies the visibility rules of `get_research_analysis`. It omits analyses whose file is sensitive, archived, missing or in another study. The branch includes main at `09fdebd`.
+
 ## Private researcher enrollment and integrated launch checks
 
 Added docs/production/provision-researcher.sql for administrator provisioning and the tests/browser PostgreSQL + Chrome checks. Use the disposable runner from .github/workflows/verify.yml. External authentication remains simulated. Verify live recovery, private schema, grants and both real providers before promotion. No hosted database update.
@@ -11,6 +15,46 @@ Keep provider clicks responsive during background status checks. Ignore stale re
 ## Primary assistant connections · candidate
 
 Move TypeScript sources to `routes/`, retain three `api/` entry points, verify emitted files in CI and check the primary profile during builds. Add the scoped connection panel, server-side MCP verification, activity, selection, record search and change review. The [SQL proposal and release checklist](docs/production/ASSISTANTS.md) require separate review. No live schema or researcher data change.
+
+## Backup and restore
+
+A file missing from storage no longer breaks the whole backup. The archive lists the missing files, its name says so, and it can be restored. Restore and the previous-version import reject record IDs that could run code, and the views encode IDs and saved result values. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
+
+## Saved analyses and outdated results
+
+Opening a CSV that has a saved analysis restores it, so the next edit no longer replaces it with an empty one. The workbench refuses to save over an analysis of the same file that is not open. Results whose settings changed after the calculation carry a notice and must be recalculated before export. Outdated tests and tables are marked and left out of the Word report.
+
+## Statistical corrections
+
+Reverse scoring uses the scale range entered for each item, and the reports state that range. Chi-square ignores categories seen only beside a missing value. The option to treat 99 as missing now takes effect when ticked. ANOVA and the averages by group leave out a group coded 99 when 99 is marked missing. CSV rows whose length differs from the header are listed and need approval before loading. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).
+
+## Dashboard reminder and writing spacing
+
+The dashboard now separates successive panels and the stages of continuing a chapter. On narrow screens the reminder action has its own row and each chapter in the outline has a full-width touch target.
+
+## Upcoming dashboard tasks
+
+A blue-lavender panel separates light task cards on the dashboard. Dark mode places the cards on a deeper navy surface. Urgent tasks keep their distinct label and fill.
+
+## Recent files on the dashboard
+
+Each recent file has a full-row link, a format badge and a date underneath its name. Long names wrap on phones, including names that mix languages.
+
+## Writing fields
+
+Multiline editors fit the text when a form opens, lines wrap, or the researcher types, pastes or deletes paragraphs. This includes the analysis question, chapter draft and chat composer on desktop and mobile.
+
+## Analysis planner study navigation
+
+The active study selector works while editing a saved plan. Returning to a study restores its in-tab plan draft and planning step. The selector pauses during a save.
+
+## RTL and mixed-language reading
+
+Hebrew and Arabic workspaces align navigation, table labels and study choices from the right. English titles and text fields follow their own reading direction inside those workspaces. Compatible browsers display long research choices in a wrapped menu.
+
+## Mobile files and versions
+
+In the stacked library, a swipe inside the file cover scrolls the page to version history. The file type and illustration share a row above the full-width filename and study name.
 
 ## Nadeem Test · sign-in and sample workspace
 

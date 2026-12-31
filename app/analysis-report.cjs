@@ -7,6 +7,13 @@ function fP(x) {
 }
 module.exports = async function analysisReport(data) {
     const { tag, rtl, font, text, format, known, missingRule, reliabilityInterpretation } = reportCopy(data.reportLanguage);
+    // Results saved before the scale was recorded list only the item names.
+    const reversedItems = ({ reverse, reverseRanges }) => reverse
+        .map((item, i) => {
+        const range = reverseRanges?.[i];
+        return range ? format('{item} (סולם {low} עד {high})', { item, low: range[0], high: range[1] }) : item;
+    })
+        .join(', ');
     const blue = '384968', berry = '9D5068', border = { style: 'single', size: 1, color: 'CBD6E5' };
     // Preserve the original layout for callers that omit the language.
     const explicitLayout = data.reportLanguage !== undefined;
@@ -114,9 +121,9 @@ module.exports = async function analysisReport(data) {
                         : known(measure.rule || 'לא צוין'),
                 items: (measure.items || []).join(', '),
                 reversed: measure.reverse?.length
-                    ? format('; הפריטים ההפוכים קודדו כ־6 פחות הערך המקורי ({items})', {
-                        items: measure.reverse.join(', '),
-                    })
+                    ? format(measure.reverseRanges
+                        ? '; הפריטים ההפוכים קודדו כסכום קצות הסולם פחות הערך המקורי: {items}'
+                        : '; הפריטים ההפוכים קודדו כ־6 פחות הערך המקורי ({items})', { items: reversedItems(measure) })
                     : '',
                 missing: measure.missingRule ? missingRule(measure.missingRule) : text('לא צוין'),
             }) +
@@ -165,7 +172,7 @@ module.exports = async function analysisReport(data) {
             items: (measure.items || []).join(', ') || text('לא צוין'),
         }) +
             (measure.reverse?.length
-                ? format(' · פריטים הפוכים: {items}', { items: measure.reverse.join(', ') })
+                ? format(' · פריטים הפוכים: {items}', { items: reversedItems(measure) })
                 : '')));
         if (measure.itemsTable?.length)
             children.push(table([

@@ -96,6 +96,8 @@ async function scores(folder) {
         coding: '1 = low; 5 = high',
         observedNums: [1, 2, 3, 4, 5],
         treat99Missing: true,
+        scaleMin: 1,
+        scaleMax: 5,
     }));
     state.rows = [
         ['1', 'high', '1'],
@@ -123,11 +125,181 @@ test('workbench preserves coded responses, reverse scoring, missing rules and it
     assert.equal(expected.scores[1].scores.at(-1), 5);
     assert.equal(expected.reliability[0].validN, 4);
     assert.ok(Number.isFinite(expected.reliability[0].alpha));
-    assert.deepEqual(await scores('app'), expected);
+    const active = await scores('app');
+    // The confirmed 1–5 scale gives the original scores. Only the recorded range and settings are new.
+    for (const measure of active.scores) {
+        assert.ok(measure.basis);
+        delete measure.basis;
+    }
+    for (const measure of [...active.scores, ...active.reliability]) {
+        assert.deepEqual(measure.reverseRanges, [[1, 5]]);
+        delete measure.reverseRanges;
+    }
+    assert.deepEqual(active, expected);
+});
+function workbench(mapping, rows) {
+    const errors = [];
+    const context = vm.createContext({
+        window: {},
+        document: {
+            head: { append() { } },
+            createElement: () => ({}),
+            querySelector: () => null,
+            querySelectorAll: () => [],
+        },
+        renderBody() { },
+        go() { },
+        clearTimeout() { },
+        uiText: String,
+        uiFormat: (s, fields) => s.replace(/\{(\w+)\}/g, (_, key) => String(fields[key])),
+        workspaceError: String,
+        toast(message, error) {
+            if (error)
+                errors.push(message);
+        },
+        StatisticsEngine: require('../app/statistics-engine.cjs'),
+    });
+    const file = require.resolve('../app/analysis-workbench.js');
+    vm.runInContext(require('node:fs').readFileSync(file, 'utf8'), context);
+    Object.assign(context.window.analysisWorkbench, {
+        rows,
+        mapping: mapping.map((m, index) => ({ index, coding: '', observedNums: [], treat99Missing: false, ...m })),
+    });
+    return { window: context.window, state: context.window.analysisWorkbench, errors };
+}
+test('reverse scoring follows the confirmed questionnaire scale, including text answers and 99', async () => {
+    const labels = 'never,rarely,seldom,sometimes,often,usually,always'.split(',');
+    const { window: w, state, errors } = workbench([
+        { name: 'text', scale: 'ordinal', coding: labels.map((label, i) => `${i + 1} = ${label}`).join('; '), treat99Missing: true },
+        { name: 'zero', scale: 'ordinal', coding: '0 = no', observedNums: [0, 1, 3] },
+    ], [['never', '0'], ['usually', '1'], ['always', '3'], ['99', '3']]);
+    state.measures = [0, 1].map((i) => ({
+        name: 'm' + i, items: [i], reverse: [i], rule: 'mean', missing: 'complete', minimum: 1, stats: [],
+    }));
+    await w.analysisCalculate();
+    assert.equal(state.results, null);
+    assert.match(errors.pop(), /מינימום ומקסימום.*text/);
+    Object.assign(state.mapping[0], { scaleMin: 1, scaleMax: 5 });
+    Object.assign(state.mapping[1], { scaleMin: 0, scaleMax: 3 });
+    await w.analysisCalculate();
+    assert.equal(state.results, null);
+    assert.match(errors.pop(), /6.*text.*1–5/);
+    state.mapping[0].scaleMax = 7;
+    await w.analysisCalculate();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(structuredClone(state.results.map((r) => r.scores)), [[7, 2, 1, null], [3, 2, 0, 0]]);
+    assert.deepEqual(structuredClone(state.results.map((r) => r.reverseRanges)), [[[1, 7]], [[0, 3]]]);
+    // Two reversed items on a seven-point scale. Alpha is unchanged when both items are reversed.
+    state.rows = [['1', '2'], ['4', '4'], ['7', '6'], ['5', '7']];
+    Object.assign(state.mapping[1], { scaleMin: 1, scaleMax: 7 });
+    const alpha = (reverse) => {
+        state.measures = [{ name: 'm', items: [0, 1], reverse }];
+        w.analysisRunCronbach();
+        assert.equal(state.reliabilityResults[0].error, undefined);
+        return state.reliabilityResults[0].alpha;
+    };
+    assert.ok(Math.abs(alpha([0, 1]) - alpha([])) < 1e-12);
+    state.mapping[1].scaleMax = null;
+    w.analysisRunCronbach();
+    state.measures[0].reverse = [1];
+    w.analysisRunCronbach();
+    assert.match(state.reliabilityResults[0].error, /מינימום ומקסימום.*zero/);
+});
+test('a setting changed after the calculation blocks exports until it is recalculated or restored', async () => {
+    const { window: w, state, errors } = workbench([
+        { name: 'q1', scale: 'scale', scaleMin: 1, scaleMax: 5 },
+        { name: 'q2', scale: 'scale' },
+        { name: 'other', scale: 'scale' },
+    ], [['1', '2', '1'], ['99', '4', '2'], ['5', '3', '3']]);
+    state.measures = [
+        { name: 'm', items: [0, 1], reverse: [], rule: 'mean', missing: 'complete', minimum: 2, stats: [] },
+    ];
+    await w.analysisCalculate();
+    const blocked = () => {
+        errors.length = 0;
+        try {
+            w.analysisDownloadConsolidationExcel();
+        }
+        catch {
+            // The harness has no download support. Only the check before it matters here.
+        }
+        return errors.some((message) => /אינן מעודכנות/.test(message));
+    };
+    assert.equal(blocked(), false);
+    const [measure] = state.measures, [q1, q2, other] = state.mapping;
+    const changes = [
+        [q1, 'treat99Missing', true], [q2, 'coding', '2 = low'], [q2, 'scale', 'ordinal'],
+        [measure, 'rule', 'sum'], [measure, 'missing', 'partial'], [measure, 'items', [0]],
+        [measure, 'name', 'renamed'],
+    ];
+    for (const [target, key, value] of changes) {
+        const before = target[key];
+        target[key] = value;
+        assert.equal(blocked(), true, key);
+        target[key] = before;
+        assert.equal(blocked(), false, key);
+    }
+    // Neither an unrelated variable nor the scale of an item that is not reversed changes the numbers.
+    other.treat99Missing = true;
+    q1.scaleMax = 7;
+    assert.equal(blocked(), false);
+    q1.treat99Missing = true;
+    assert.equal(blocked(), true);
+    await w.analysisCalculate();
+    assert.equal(blocked(), false);
+    assert.deepEqual(structuredClone(state.results[0].scores), [1.5, null, 4]);
+});
+test('ANOVA and group averages leave out a group code marked as missing', () => {
+    const rows = [
+        ['a', '1', '4'], ['a', '2', '3'], ['a', '3', '5'], ['a', '4', '2'],
+        ['b', '2', '3'], ['b', '4', '3'], ['b', '5', '4'], ['b', '5', '6'],
+        ['c', '5', '1'], ['c', '6', '2'], ['c', '6', '2'], ['c', '9', '3'],
+    ];
+    const run = (extra, treat99Missing) => {
+        const { window: w, state } = workbench([{ name: 'group', scale: 'nominal', treat99Missing }, { name: 'x', scale: 'scale' }, { name: 'y', scale: 'scale' }], [...rows, ...extra]);
+        state.inferentialConfig = { method: 'anova', x: '0', ys: ['1', '2'] };
+        w.analysisRunInferential();
+        assert.equal(state.inferentialResult.error, undefined);
+        state.outputConfig = { groupIndex: '0', groupValueIndex: '1' };
+        w.analysisBuildSpssTables();
+        return structuredClone({ outcomes: state.inferentialResult.outcomes, group: state.outputTables.group });
+    };
+    const clean = run([], true);
+    // scipy.stats.f_oneway on the three groups. Eta squared is SSB / SST.
+    assert.deepEqual(clean.outcomes.map((o) => o.stats.map(([, value]) => value)), [[3, 12, '7.350 (2, 9)', '0.013', '0.620'], [3, 12, '3.000 (2, 9)', '0.100', '0.400']]);
+    assert.equal(clean.group.total.n, 12);
+    const extra = [['99', '1', '9'], ['99', '2', '8'], ['', '3', '7']];
+    assert.deepEqual(run(extra, true), clean);
+    // Without the missing mark, 99 is a real group.
+    const kept = run(extra, false);
+    assert.equal(kept.outcomes[0].stats[0][1], 4);
+    assert.deepEqual(kept.group.rows.map((r) => r.name), ['99', 'a', 'b', 'c']);
+});
+test('chi-square ignores categories that occur only beside a missing value', () => {
+    const rows = [[12, '1', '1'], [5, '1', '2'], [7, '2', '1'], [10, '2', '2']].flatMap(([n, a, b]) => Array.from({ length: n }, () => [a, b]));
+    const run = (extra, treat99Missing = false) => {
+        const { window: w, state } = workbench(['x', 'y'].map((name) => ({ name, scale: 'nominal', treat99Missing })), [...rows, ...extra]);
+        state.inferentialConfig = { method: 'chi_square', x: '0', y: '1' };
+        w.analysisRunInferential();
+        assert.equal(state.inferentialResult.error, undefined);
+        return Object.fromEntries(state.inferentialResult.stats);
+    };
+    const clean = run([]);
+    // scipy.stats.chi2_contingency([[12, 5], [7, 10]], correction=False)
+    assert.equal(clean['χ²'], '2.982');
+    assert.equal(clean['p'], '0.084');
+    assert.equal(clean['דרגות חופש'], 1);
+    assert.equal(clean['N תקף'], 34);
+    assert.deepEqual(run([['3', ''], ['', '4'], ['', '']]), clean);
+    assert.deepEqual(run([['99', '1'], ['2', '99']], true), clean);
+    assert.equal(run([['99', '1'], ['2', '99']])['דרגות חופש'], 4);
 });
 test('Word report preserves the complete RTL document XML, cells and rounded values', async () => {
     const { JSZip } = require('../app/document-libraries.cjs');
     const { scores: measures, reliability } = await scores('app');
+    // Results saved before the scale was recorded keep the original report.
+    for (const measure of measures)
+        delete measure.reverseRanges;
     const data = {
         measures,
         reliabilityResults: reliability,
@@ -224,6 +396,28 @@ test('Word report language applies to content, date, styles and layout without t
         assert.deepEqual(data, original);
     }
 });
+test('Word reports state the scale used for each reversed item', async () => {
+    const { JSZip } = require('../app/document-libraries.cjs');
+    const report = require('../app/analysis-report.cjs');
+    const { scores: [measure] } = await scores('app');
+    Object.assign(measure, { reverse: ['q1', 'q2'], reverseRanges: [[1, 7], [0, 3]] });
+    for (const [reportLanguage, items, fixed] of [
+        ['he', 'q1 (סולם 1 עד 7), q2 (סולם 0 עד 3)', 'כ־6 פחות'],
+        ['en', 'q1 (scale 1 to 7), q2 (scale 0 to 3)', '6 minus'],
+        ['ar', 'q1 (المقياس من 1 إلى 7), q2 (المقياس من 0 إلى 3)', 'من 6'],
+    ]) {
+        const xml = async (entry) => {
+            const buffer = await report({ measures: [entry], reportLanguage, paragraphContext: { excerpt: '' } });
+            return (await JSZip.loadAsync(buffer)).file('word/document.xml').async('string');
+        };
+        const recorded = await xml(measure);
+        // The measure summary and the generated paragraph both name the scales.
+        assert.equal(recorded.split(items).length, 3, reportLanguage);
+        assert.ok(!recorded.includes(fixed));
+        // Older results keep the fixed formula they used.
+        assert.ok((await xml({ ...measure, reverseRanges: undefined })).includes(fixed), reportLanguage);
+    }
+});
 test('the browser sends the chosen report language separately from the interface and source', async () => {
     const { scores: measures } = await scores('app');
     const original = 'فقرة أصلية · נוסח מקורי';
@@ -287,6 +481,7 @@ test('the browser sends the chosen report language separately from the interface
     await context.window.analysisDownloadWordReport();
     assert.deepEqual(posted.map((x) => x.reportLanguage), ['en', 'ar']);
     assert.ok(posted.every((x) => x.measures[0].paragraph === original));
+    assert.deepEqual(posted[0].measures[0].reverseRanges, [[1, 5]]);
     assert.equal(toasts.length, 2);
     assert.equal(paper.language, 'עברית');
 });
