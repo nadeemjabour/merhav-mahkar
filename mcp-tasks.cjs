@@ -524,8 +524,9 @@ function connectionRead(state, tool, input, selected) {
         for (const kind of ['tasks', 'chapters', 'sources', 'notes', 'tools', 'analyses', 'opportunities', 'files']) {
             const scoped = kind === 'files' ? resources.fileFamilies(state, project.id).flat()
                 : kind === 'sources' ? resources.visibleSources(state, project.id)
-                    : kind === 'notes' || kind === 'tools' || kind === 'opportunities' ? studyWork.searchableRecords(state, kind, project.id)
-                        : (state[kind] || []).filter(row => row.paperId === project.id);
+                    : kind === 'analyses' ? analysis.analysisScope(state, project.id).records
+                        : kind === 'notes' || kind === 'tools' || kind === 'opportunities' ? studyWork.searchableRecords(state, kind, project.id)
+                            : (state[kind] || []).filter(row => row.paperId === project.id);
             for (const row of scoped) {
                 if (!available(row))
                     continue;

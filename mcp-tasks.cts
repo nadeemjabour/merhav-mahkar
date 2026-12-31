@@ -655,6 +655,7 @@ function connectionRead(state: ResearchState,tool:Tool,input:unknown,selected:st
     for (const kind of ['tasks','chapters','sources','notes','tools','analyses','opportunities','files'] as const) {
       const scoped = kind==='files' ? resources.fileFamilies(state,project.id).flat()
         : kind==='sources' ? resources.visibleSources(state,project.id)
+        : kind==='analyses' ? analysis.analysisScope(state,project.id).records
         : kind==='notes'||kind==='tools'||kind==='opportunities' ? studyWork.searchableRecords(state,kind,project.id)
         : (state[kind] || []).filter(row=>row.paperId===project.id);
       for (const row of scoped) {
