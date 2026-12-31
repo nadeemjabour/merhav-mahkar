@@ -362,8 +362,10 @@ export default {
                     !Array.isArray(b.mapping) ||
                     !Array.isArray(b.measures))
                     fail('מצב הניתוח אינו תקין');
+                // Each study keeps its own analysis of a file. Records saved before that keep their id.
+                const own = s.analyses.find((x) => x.type === 'analysis_workbench_state' && x.fileId === f.id && x.paperId === p.id);
                 const data = {
-                    id: 'analysis-workbench-' + f.id,
+                    id: own?.id || `analysis-workbench-${f.id}-${p.id}`,
                     type: 'analysis_workbench_state',
                     paperId: p.id,
                     fileId: f.id,

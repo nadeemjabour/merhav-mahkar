@@ -683,6 +683,20 @@ class Bucket {
 
   const csv = 'score\n2\n3\n4\n';
   const sourceFile = (await uploadCopy('localized-report.csv', csv)).file;
+  // Each study keeps its own analysis of one file. A record saved under the former id stays in use.
+  const saveWorkbench = async (paperId: string, name: string) =>
+    ((await (await request('/api/analysis-workbench', {
+      paperId, fileId: sourceFile.id, sourceKey: 'key', mapping: [], measures: [{ name }],
+    })).json()).analyses as { id: string; type: string; fileId: string; paperId: string; measures: { name: string }[] }[])
+      .filter((row) => row.type === 'analysis_workbench_state' && row.fileId === sourceFile.id)
+      .map((row) => [row.id, row.paperId, row.measures[0].name]);
+  const ownId = (paperId: string) => `analysis-workbench-${sourceFile.id}-${paperId}`;
+  await saveWorkbench(study.id, 'first');
+  await saveWorkbench('paper1', 'second');
+  assert.deepEqual(await saveWorkbench(study.id, 'edited'), [
+    [ownId(study.id), study.id, 'edited'],
+    [ownId('paper1'), 'paper1', 'second'],
+  ]);
   const reportRequest = {
     paperId: study.id,
     fileId: sourceFile.id,

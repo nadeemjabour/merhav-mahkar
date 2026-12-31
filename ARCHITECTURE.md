@@ -134,7 +134,7 @@ All routes below are same-origin routes handled by `worker.js`. On the live Site
 | `POST /api/reassign-file` | Change project/chapter/category assignment | Validates the project and chapter relationship, then updates metadata. |
 | `GET /api/chat?paperId={id}` | Read chat history for a project | Reads that project's separate chat object. |
 | `POST /api/chat` | Ask a question about saved research records | Calls the local `research-chat.cjs` record-based answerer and stores the conversation. It searches structured project/task/chapter/file records; it does not analyze the contents of uploaded files. |
-| `POST /api/analysis-workbench` | Save the user's analysis setup and results | Checks the saved file/project and input shape; upserts one analysis record per source file. |
+| `POST /api/analysis-workbench` | Save the user's analysis setup and results | Checks the saved file/project and input shape; upserts one analysis record per source file and study. |
 | `POST /api/analysis-report` | Generate and save a statistical DOCX report | Requires an existing source file, project, and at least one measure; report is then accessible through `GET /api/file/{id}` and Files and versions. |
 | `POST /api/export-writing` | Export one chapter or the full manuscript | Supports Markdown and DOCX; generated output is saved and returned with updated state. |
 | `POST /api/session` | End a writing session/export updated content | Creates Word versions for changed chapters plus a full manuscript, and records them as generated files. |

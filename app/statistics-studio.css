@@ -30,6 +30,8 @@ html[data-theme="dark"] .statistics-workspace.statistics-studio {
 .statistics-studio #statistics-analysis-workbench,
 .statistics-studio .analysis-workbench {
   display: grid;
+  /* An implicit column grows to its widest table and pushes the page past a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
   gap: inherit;
 }
@@ -509,3 +511,11 @@ html body .statistics-studio .analysis-back-top {
     outline-offset: 3px;
   }
 }
+
+/* Long variable and measure names wrap, and only wide tables scroll sideways. */
+.statistics-studio .analysis-results-panel { overflow-wrap: anywhere; }
+.statistics-studio .analysis-results-panel :is(div, section, article, fieldset, label, select, textarea, h4, h5, p) { min-inline-size: 0; max-inline-size: 100%; }
+.statistics-studio .analysis-results-panel table { overflow-wrap: break-word; }
+.statistics-studio .analysis-data-consolidation .analysis-result-table { min-inline-size: 1320px !important; }
+.statistics-studio .analysis-data-consolidation :is(th, td):is(:first-child, :nth-child(3)) { inline-size: 180px; }
+.statistics-studio .analysis-results-panel .analysis-vars.analysis-spss tbody :is(td, .spss-name) { max-inline-size: none; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
