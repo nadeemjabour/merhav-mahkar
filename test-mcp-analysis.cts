@@ -127,10 +127,14 @@ test('datasets and aggregate results require the matching visible file ID', () =
   for (const id of ['dataB', 'hidden', 'missing', 'arch'])
     assert.throws(() => read({ section: 'results', record_id: id }), { code: 'ANALYSIS_NOT_FOUND' });
 });
-test('workspace search returns only analyses whose study file is visible', async () => {
+test('workspace search covers task progress and only analyses whose study file is visible', async () => {
   const named = {
     ...state,
     analyses: state.analyses.map((row) => ({ ...row, title: 'Quarterly ' + row.id })),
+    tasks: [
+      { id: 'todo', paperId: 'p1', title: 'Fieldwork', remaining: 'Interview recruitment' },
+      { id: 'log', paperId: 'p1', title: 'Pilot', done: 'Consent forms', notes: 'Call the clinic' },
+    ],
   };
   const search = async (query: string) => {
     const request = new Request('https://workspace.invalid/mcp', {
@@ -156,6 +160,9 @@ test('workspace search returns only analyses whose study file is visible', async
   );
   assert.equal(found.total, 4);
   assert.equal((await search('quarterly hidden')).total, 0);
+  for (const [query, id] of [['recruitment', 'todo'], ['consent', 'log'], ['clinic', 'log']])
+    assert.deepEqual((await search(query)).results.map((row: { id: string }) => row.id), [id]);
+  assert.equal((await search('remaining work')).total, 0);
 });
 
 test('workbench summary strips individual scores, exploratory raw values, and unrequested result history', () => {

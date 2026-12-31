@@ -661,7 +661,8 @@ function connectionRead(state: ResearchState,tool:Tool,input:unknown,selected:st
       for (const row of scoped) {
         if (!available(row)) continue;
         const name = String(row.title || row.name || '');
-        const extra = kind==='chapters' ? row.content : kind==='tasks' ? row.description :
+        const extra = kind==='chapters' ? row.content : kind==='tasks'
+          ? [row.description,row.notes || row.note,row.done,row.remaining].filter(v=>typeof v==='string').join('\n') :
           kind==='sources' ? row.authors : kind==='notes' ? row.content : undefined;
         if (fold(name).includes(q) || (typeof extra==='string' && fold(extra).includes(q)))
           results.push({kind,id:row.id,name:name.slice(0,500)});
