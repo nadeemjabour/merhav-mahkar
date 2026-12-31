@@ -2,7 +2,7 @@
 
 ## Assistant search and sensitive files · PR 50
 
-`analysisScope` in `mcp-analysis.cts` now also filters analyses in `search_research_workspace` (`mcp-tasks.cts`). Before this, the search returned the title and ID of an analysis linked to a sensitive, archived or missing file. The regression test with synthetic data is in `test-mcp-analysis.cts`. Main at `09fdebd` is merged into the branch. Test results are on the pull request. Next action: review. The [release gates](production/ASSISTANTS.md#gates-and-recovery) still apply. No merge to main, deployment, database change or access to research records.
+`analysisScope` in `mcp-analysis.cts` now also filters analyses in `search_research_workspace` (`mcp-tasks.cts`). Before this, the search returned the title and ID of an analysis linked to a sensitive, archived or missing file. The regression test with synthetic data is in `test-mcp-analysis.cts`. Main at `78574f3` is merged into the branch. Test results are on the pull request. Next action: review. The [release gates](production/ASSISTANTS.md#gates-and-recovery) still apply. No merge to main, deployment, database change or access to research records.
 
 ## Private researcher enrollment and integrated launch checks
 
@@ -16,7 +16,18 @@ The panel can drop clicks during background checks. Local Node 24 synthetic hand
 
 Branch `codex/production-assistant-connections` starts at `e61ff19`. On Linux with Node 24.22.3, compile, build, typecheck, syntax, targeted ESLint and npm audit passed. The full suite passed 295 tests including the 127-test Vercel subset. Four Chromium runs covered HE/AR/EN and 360–1440px with locally intercepted traffic. A disposable PostgreSQL 17 cluster exercised the production handlers with two synthetic identities, simulated Auth, version conflicts, approval, isolation, rate limits and revocation. See [capability map and gates](production/ASSISTANTS.md). The live primary profile remains owner-bound. A live read-only ChatGPT check returned zero results for a synthetic ID. Claude authentication, both new live buttons, the production schema and account verification remain open. Do not promote on simulated results alone.
 
-## Backup and restore · review branch
+## Statistics on phones and shared data files · merged in PR 55
+
+Based on `09fdebd`. [ADR-056](DECISION_REGISTER.md#adr-056--one-analysis-per-file-and-study-and-suitable-test-variables) records the scope.
+
+- `worker.mts` saves one analysis per file and study. A record under the former per-file ID stays in use by its study. `app/analysis-workbench.ts` applies the same rule and opens a study's analysis after its file moved to another study.
+- Results record the column positions of their items. Item statistics use them instead of names, and alpha is matched by the order of the measures. Repeated names show a column or measure number in the variable lists.
+- Pearson, Spearman, the paired t-test, regression and R accept ordinal or scale variables. Chi-square accepts original variables other than identifiers and open text. Earlier tests on unsuitable variables carry a warning and are left out of the Word report.
+- `app/statistics-studio.css` limits the workbench column to the page width. Wide tables scroll inside their frame.
+
+Tests with synthetic data are in `tests/statistical-migration.test.cts`, `test-cloud.cts` and `tests/browser/agenda-design.mts`, which checks the results at 320 and 390 px in three languages. Test results are on the pull request. Physical phones were not tested. The connector still lists an analysis only while its file belongs to the same study. Next action: review. No merge, deployment, migration or access to research records.
+
+## Backup and restore · merged in PR 54
 
 Based on `bfeacf8`. [ADR-055](DECISION_REGISTER.md#adr-055--incomplete-backups-and-crafted-archives) records the scope.
 
@@ -25,7 +36,7 @@ Based on `bfeacf8`. [ADR-055](DECISION_REGISTER.md#adr-055--incomplete-backups-a
 - `assertSafeIds` in `app/paper-backup.cts` rejects IDs containing quotes, markup, backslashes or control characters in a restore, the first migration and the previous-version import.
 - `inlineId` in `app/workspace-core.ts` encodes IDs inside inline handlers. Other raw ID attributes, the activity type and saved analysis values are escaped.
 
-Tests with synthetic data are in `tests/preservation.test.cts`, `tests/local-preservation.test.cts`, `tests/view-migration.test.cts` and `tests/browser/agenda-design.mts`. Test results are on the pull request. The hosted storage check reads the start of every file, so a backup with many files starts later; this was not measured on the live site. Inline handlers remain, so a Content-Security-Policy that blocks inline code is separate work. Next action: review. No merge, deployment, migration or access to research records.
+Tests with synthetic data are in `tests/preservation.test.cts`, `tests/local-preservation.test.cts`, `tests/view-migration.test.cts` and `tests/browser/agenda-design.mts`. Test results are on the pull request. The hosted storage check reads the start of every file, so a backup with many files starts later; this was not measured on the live site. Inline handlers remain, so a Content-Security-Policy that blocks inline code is separate work. Merged to `main` as `09fdebd` with Waseem's approval. Next action: deployment by the site's manager. No deployment, migration or access to research records.
 
 ## Saved analyses and outdated results · review branch
 
@@ -35,7 +46,7 @@ Stacked on the statistical corrections branch at `9b15b04`. [ADR-054](DECISION_R
 - Each measure, test and output table keeps a fingerprint of the settings it used. A different current fingerprint marks it as outdated, and restoring the setting clears the mark. Measure exports wait for recalculation. The Word report omits outdated tests and tables. An edited paragraph older than the latest calculation carries a reminder.
 - `worker.mts` stores the paragraph fingerprints. `mcp-analysis.cts` adds `needs_recalculation` to outdated results.
 
-Tests with synthetic data are in `tests/statistical-migration.test.cts`, `test-mcp-analysis.cts` and `tests/browser/agenda-design.mts`. Test results are on the pull request. Measures saved earlier are compared with a fresh calculation on opening. Earlier tests and tables cannot be checked this way and are assumed to match the settings saved with them. Analyses overwritten before this change are not recovered. One analysis per file across studies remains the storage limit. On a 390 px screen the results stage is wider than the page, with or without the new notice; this needs separate work. Next action: review. No merge, deployment, migration or access to research records.
+Tests with synthetic data are in `tests/statistical-migration.test.cts`, `test-mcp-analysis.cts` and `tests/browser/agenda-design.mts`. Test results are on the pull request. Measures saved earlier are compared with a fresh calculation on opening. Earlier tests and tables cannot be checked this way and are assumed to match the settings saved with them. Analyses overwritten before this change are not recovered. The remaining limits, one analysis per file across studies and a results stage wider than a 390 px screen, are addressed by ADR-056 above. No deployment, migration or access to research records.
 
 ## Statistical corrections · review branch
 
@@ -72,6 +83,12 @@ Review branch based on `231d0ef`. In `app/analysis-planner-page.ts`, the study s
 ## Workspace reading direction
 
 The interface follows the selected language. Options and free-text inputs take their direction from their content. The existing study dialog aligns each title independently, and customizable study dropdowns wrap long titles. Explicit directions on identifiers and credential fields are preserved. The shared rules and regression tests are in `app/studio-preferences.ts`, `app/aurora-system.css` and `tests/browser/agenda-design.mts`. Checks use synthetic data in Chromium at desktop and phone widths. Physical Android/iOS verification is pending. On Linux, `npm run verify` passed 295 tests. The agenda, email-link and state-version Chromium suites passed 41 tests, including 360 combinations of view, language, theme and width. The Git review branch is `codex/mobile-file-scrolling` with automatic deployment disabled.
+
+## Sign-in screen design · review candidate
+
+Requested on 31 December 2026, based on `09fdebd`. The owner chose a centred dark layout with a continuously spinning planet. `server/atlas-login.mts` draws the planet on a canvas and `server/auth-page.mts` no longer renders the film. Sign-in handlers and copy are unchanged. The film files stay in `app/media`. Release preflight and tests now look for `id="atlas-planet"`.
+
+`npm run verify` passed 308 tests on Linux with Node 22. The Chromium suite `tests/browser/email-link.mts` passed 16 cases, with two planet cases replacing five film-loading cases. Layout was viewed from 320 to 1440 px in Hebrew, Arabic and English on a local page without real sign-in. Not deployed.
 
 ## Mobile file scrolling · review candidate
 

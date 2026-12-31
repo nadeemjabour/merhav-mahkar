@@ -126,10 +126,14 @@ test('workbench preserves coded responses, reverse scoring, missing rules and it
     assert.equal(expected.reliability[0].validN, 4);
     assert.ok(Number.isFinite(expected.reliability[0].alpha));
     const active = await scores('app');
-    // The confirmed 1–5 scale gives the original scores. Only the recorded range and settings are new.
+    // The confirmed 1–5 scale gives the original scores. Only the recorded range, settings and columns are new.
     for (const measure of active.scores) {
         assert.ok(measure.basis);
         delete measure.basis;
+        assert.deepEqual(measure.itemColumns, [0, 1, 2]);
+        delete measure.itemColumns;
+        assert.deepEqual(measure.reverseColumns, [1]);
+        delete measure.reverseColumns;
     }
     for (const measure of [...active.scores, ...active.reliability]) {
         assert.deepEqual(measure.reverseRanges, [[1, 5]]);
@@ -138,12 +142,15 @@ test('workbench preserves coded responses, reverse scoring, missing rules and it
     assert.deepEqual(active, expected);
 });
 function workbench(mapping, rows) {
-    const errors = [];
+    const errors = [], elements = [];
     const context = vm.createContext({
         window: {},
         document: {
             head: { append() { } },
-            createElement: () => ({}),
+            createElement() {
+                elements.push({});
+                return elements.at(-1);
+            },
             querySelector: () => null,
             querySelectorAll: () => [],
         },
@@ -165,7 +172,7 @@ function workbench(mapping, rows) {
         rows,
         mapping: mapping.map((m, index) => ({ index, coding: '', observedNums: [], treat99Missing: false, ...m })),
     });
-    return { window: context.window, state: context.window.analysisWorkbench, errors };
+    return { window: context.window, state: context.window.analysisWorkbench, errors, elements };
 }
 test('reverse scoring follows the confirmed questionnaire scale, including text answers and 99', async () => {
     const labels = 'never,rarely,seldom,sometimes,often,usually,always'.split(',');
@@ -274,6 +281,60 @@ test('ANOVA and group averages leave out a group code marked as missing', () => 
     const kept = run(extra, false);
     assert.equal(kept.outcomes[0].stats[0][1], 4);
     assert.deepEqual(kept.group.rows.map((r) => r.name), ['99', 'a', 'b', 'c']);
+});
+test('measures and columns that share a name keep their own numbers', async () => {
+    const { window: w, state, errors, elements } = workbench(['q', 'q', 'a', 'b'].map((name) => ({ name, scale: 'ordinal', coding: '1 = low; 5 = high', scaleMin: 1, scaleMax: 5 })), [['1', '5', '1', '2'], ['2', '4', '4', '4'], ['3', '4', '2', '3'], ['5', '1', '5', '4']]);
+    const measure = (items, reverse = []) => ({
+        name: 'same', items, reverse, rule: 'mean', missing: 'complete', minimum: 2, stats: [],
+    });
+    state.measures = [measure([1, 2], [1]), measure([2, 3])];
+    await w.analysisCalculate();
+    w.analysisRunCronbach();
+    assert.deepEqual(errors, []);
+    // The printed table reads the same rows as the screen and the Excel file.
+    const table = () => {
+        try {
+            w.analysisPrintConsolidation();
+        }
+        catch {
+            // The harness cannot print. The table is built before that.
+        }
+        const html = elements.findLast((element) => element.innerHTML).innerHTML;
+        const rows = [...html.matchAll(/<tr class="[^"]*">(.*?)<\/tr>/g)].map(([, row]) => [...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell]) => cell.replace(/<[^>]+>/g, '')));
+        return rows.map((row) => [row[2], row[5], row[15]]);
+    };
+    const [first, second] = state.reliabilityResults.map((r) => r.alpha.toFixed(2));
+    assert.notEqual(first, second);
+    // The second column named q holds 5, 4, 4, 1. Reversed on a 1 to 5 scale it averages 2.5.
+    const expected = [['q', '2.50', '—'], ['a', '3.00', '—'], ['same', '2.75', first],
+        ['a', '3.00', '—'], ['b', '3.25', '—'], ['same', '3.13', second]];
+    assert.deepEqual(table(), expected);
+    // Results saved before the positions were recorded take them from the measure.
+    for (const r of state.results) {
+        delete r.itemColumns;
+        delete r.reverseColumns;
+    }
+    assert.deepEqual(table(), expected);
+});
+test('tests reject identifiers, categories and open text', () => {
+    const { window: w, state } = workbench(['identifier', 'nominal', 'text', 'ordinal', 'scale'].map((scale) => ({ name: scale, scale, coding: scale === 'ordinal' ? '1 = low' : '' })), [[1, 1, 2, 1, 4], [2, 1, 1, 2, 3], [3, 2, 2, 2, 5], [4, 2, 1, 4, 6], [5, 1, 1, 5, 7]].map((row) => row.map(String)));
+    const run = (method, x, y) => {
+        state.inferentialConfig = { method, x: String(x), y: String(y) };
+        w.analysisRunInferential();
+        return state.inferentialResult.error;
+    };
+    for (const method of ['pearson', 'spearman', 'paired_t', 'regression', 'r_coefficient']) {
+        for (const wrong of [0, 1, 2]) {
+            const name = state.mapping[wrong].name;
+            assert.match(run(method, wrong, 4), new RegExp(name), method);
+            assert.match(run(method, 4, wrong), new RegExp(name), method);
+        }
+        assert.equal(run(method, 3, 4), undefined, method);
+    }
+    for (const wrong of [0, 2])
+        assert.match(run('chi_square', wrong, 1), new RegExp(state.mapping[wrong].name));
+    assert.equal(run('chi_square', 1, 3), undefined);
+    assert.equal(state.inferentialHistory.length, 6);
 });
 test('chi-square ignores categories that occur only beside a missing value', () => {
     const rows = [[12, '1', '1'], [5, '1', '2'], [7, '2', '1'], [10, '2', '2']].flatMap(([n, a, b]) => Array.from({ length: n }, () => [a, b]));

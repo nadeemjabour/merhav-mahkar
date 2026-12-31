@@ -990,7 +990,6 @@ test('the analysis workbench asks about uneven CSV rows and records the scale of
   await page.locator('[data-m-scale="0:scaleMax"]').fill('7');
   await page.locator('[data-m-scale-all]').click();
   assert.equal(await page.locator('[data-m-scale="1:scaleMax"]').inputValue(), '7');
-  if (process.env.SCREENSHOT) await page.locator('#analysis-measure-panel').screenshot({path:process.env.SCREENSHOT});
   await page.evaluate('analysisCalculate()');
   assert.deepEqual(await page.evaluate('analysisWorkbench.results[0].scores'), [6.5, 3, 3]);
   assert.equal(await page.locator('[data-fixed-reverse]').count(), 0);
@@ -1001,11 +1000,11 @@ test('the analysis workbench asks about uneven CSV rows and records the scale of
 
 test('opening a file continues its saved analysis and changed settings mark results as outdated', async t => {
   const {page, issues, origin} = await openFixture(t, true);
-  const id = 'analysis-workbench-csv1';
+  const id = 'analysis-workbench-csv1-p1';
   const csv = 'q1,q2\n1,2\n3,4\n5,4\n4,3\n';
   const read = (code: string) => page.evaluate(code);
   const record = `S.analyses.find(a=>a.id==='${id}')`;
-  // Stands in for the server: one record per file, replaced on every save.
+  // Stands in for the server: one record per file and study, replaced on every save.
   await read(`queuedMutation=async(url,body)=>{S={...S,rev:S.rev+1,analyses:[...(S.analyses||[]).filter(a=>a.id!=='${id}'),
     {...structuredClone(body),id:'${id}',type:'analysis_workbench_state',updated:'2026-12-31T08:00:00Z'}]};return S};
     go('statistics','p1')`);
@@ -1040,7 +1039,6 @@ test('opening a file continues its saved analysis and changed settings mark resu
   assert.match(await page.locator('[data-outdated-results]').innerText(), /Kept/);
   assert.equal(await page.locator('[data-outdated-entry]').count(), 1);
   await page.locator('[data-result-paragraph="0"]').fill('Mean 3.25');
-  if (process.env.SCREENSHOT) await page.screenshot({path:process.env.SCREENSHOT});
   await page.locator('[data-outdated-results] button').click();
   assert.equal(await page.locator('[data-outdated-results]').count(), 0);
   assert.equal(await page.locator('[data-outdated-paragraph="0"]').count(), 1);
@@ -1080,6 +1078,108 @@ test('ticking 99 as missing reaches the calculation and survives a redraw', asyn
   assert.equal(await page.locator('[data-analysis-99="0"]').isChecked(), true);
   await page.locator('[data-analysis-99="0"]').uncheck();
   assert.equal(await validGroups(), 4);
+  assert.deepEqual(issues, []);
+});
+
+test('one file keeps a separate analysis per study and tests list only suitable variables', async t => {
+  const {page, issues, origin} = await openFixture(t, true);
+  const read = (code: string) => page.evaluate(code);
+  const csv = 'id,q,q,kind\n1,1,5,a\n2,3,4,b\n3,5,4,a\n4,4,2,b\n5,2,3,a\n';
+  // Applies the same id rule as the server. The first study's record has the former id.
+  await read(`queuedMutation=async(url,body)=>{const own=(S.analyses||[]).find(a=>a.fileId===body.fileId&&a.paperId===body.paperId);
+    const id=own?.id||'analysis-workbench-'+body.fileId+'-'+body.paperId;
+    S={...S,rev:S.rev+1,analyses:[...(S.analyses||[]).filter(a=>a.id!==id),
+      {...structuredClone(body),id,type:'analysis_workbench_state',updated:'2026-12-31T08:00:00Z'}]};return S};
+    go('statistics','p1')`);
+  await loadCsv(page, origin, csv, true);
+  const calculate = (name: string) => read(`{const A=analysisWorkbench;
+    A.mapping.forEach((m,i)=>m.scale=['identifier','scale','scale','nominal'][i]);
+    A.measures=[{name:'${name}',items:[1,2],reverse:[],rule:'mean',missing:'complete',minimum:2,stats:['mean']}];analysisCalculate()}`);
+  await calculate('First study');
+  await page.waitForFunction('S.analyses?.[0]?.results?.length');
+  await read(`S.analyses[0].id='analysis-workbench-csv1';analysisWorkbench.recordId=S.analyses[0].id`);
+
+  // The file moves to another study, which starts its own analysis.
+  await read("S.files.find(f=>f.id==='csv1').paperId='p2';go('statistics','p2')");
+  await loadCsv(page, origin, csv, true);
+  assert.equal(await read('analysisWorkbench.measures.length'), 0);
+  await calculate('Second study');
+  await page.waitForFunction('S.analyses.length===2');
+  assert.deepEqual(await read('S.analyses.map(a=>[a.id,a.paperId,a.measures[0].name])'),
+    [['analysis-workbench-csv1','p1','First study'],['analysis-workbench-csv1-p2','p2','Second study']]);
+  await read("analysisSetResultView('cards')");
+  await page.waitForFunction("S.analyses.find(a=>a.paperId==='p2').resultView==='cards'");
+
+  // The first study can still open and continue its analysis of the moved file.
+  await page.route(origin+'/api/state', async route => route.fulfill({json: await read('S')}));
+  await page.route(origin+'/api/file/csv1', route => route.fulfill({contentType:'text/csv', body:csv}));
+  await read("go('statistics','p1');analysisRestoreRecord('analysis-workbench-csv1')");
+  await page.waitForFunction("analysisWorkbench.recordId==='analysis-workbench-csv1'&&!analysisWorkbench.restorePending");
+  assert.equal(await read('analysisWorkbench.results[0].name'), 'First study');
+  await read("analysisSetResultView('inferential')");
+  await page.waitForFunction("S.analyses.find(a=>a.paperId==='p1').resultView==='inferential'");
+  assert.equal(await read('S.analyses.length'), 2);
+
+  const options = () => page.locator('[data-test-choice=x] option').allInnerTexts();
+  await page.locator('[data-test-choice=method]').selectOption('chi_square');
+  assert.equal((await options()).some(text => text.startsWith('id')), false);
+  await page.locator('[data-test-choice=x]').selectOption('3');
+  await page.locator('[data-test-choice=method]').selectOption('pearson');
+  assert.equal(await page.locator('[data-test-choice=x]').inputValue(), '');
+  assert.equal(await read('analysisWorkbench.inferentialConfig.x'), '');
+  // Columns with one name are told apart by position.
+  assert.deepEqual((await options()).slice(2), ['q · עמודה 2', 'q · עמודה 3']);
+  await page.locator('[data-test-choice=x]').selectOption('1');
+  await page.locator('[data-test-choice=y]').selectOption('2');
+  await read('analysisRunInferential()');
+  assert.equal(await page.locator('[data-unsuitable-entry]').count(), 0);
+  // A test saved before the check stays visible with a warning.
+  await read(`analysisWorkbench.inferentialHistory.push({title:'מתאם Pearson',stats:[['r','0.9']],variables:{x:'id',y:'q'},inputs:[0,1]});renderBody()`);
+  assert.equal(await page.locator('[data-unsuitable-entry]').count(), 1);
+  let report: {inferentialResults: unknown[]} | undefined;
+  await page.route(origin+'/api/analysis-report', route => {
+    report = route.request().postDataJSON();
+    return route.fulfill({status:400, json:{error:'stop'}});
+  });
+  await read('analysisDownloadWordReport()');
+  assert.equal(report?.inferentialResults.length, 1);
+  assert.deepEqual(issues, []);
+});
+
+test('the statistics results fit a phone screen in every view and language', async t => {
+  const {page, issues, origin} = await openFixture(t, true);
+  await page.evaluate("queuedMutation=async()=>S;go('statistics','p1')");
+  const names = ['אני מרגיש/ה שייכות לקבוצת הלמידה', 'ArabicEnglishHebrewUnbrokenVariableName_0123456789', 'q3', 'group'];
+  const rows = Array.from({length:12}, (_, i) => [1+i%5, 1+i*3%5, 1+(i+2)%5, 'abc'[i%3]].join(','));
+  await loadCsv(page, origin, [names.join(','), ...rows].join('\n'), true);
+  await page.evaluate(`{const A=analysisWorkbench;
+    A.mapping.forEach((m,i)=>m.scale=i<3?'scale':'nominal');
+    const measure=(name,items)=>({name,items,reverse:[],rule:'mean',missing:'complete',minimum:1,stats:['valid','mean','median']});
+    A.measures=[measure('תחושת שייכות וקשר עם חברי הקבוצה',[0,1]),measure('LongUnbrokenMeasureName_0123456789_0123456789',[1,2])];
+    analysisCalculate();
+    A.outputConfig={groupIndex:'3',groupValueIndex:'0',correlationX:'0',correlationY:'1'};analysisBuildSpssTables();
+    for (const config of [{method:'pearson',x:'0',y:'1'},{method:'anova',x:'3',ys:['0','1']}]) {
+      A.inferentialConfig=config;analysisRunInferential();
+    }
+    analysisRunCronbach();analysisShowDistribution(0,'normal')}`);
+  for (const [width, language] of [[390,'he'],[320,'ar'],[390,'en']] as const) {
+    await page.setViewportSize({width, height:844});
+    await page.evaluate(value => window.MerhavUI.setLanguage(value), language);
+    for (const consolidation of [false, true]) for (const view of ['spss','cards','inferential']) {
+      await page.evaluate(`analysisWorkbench.showDataConsolidation=${consolidation};analysisSetResultView('${view}')`);
+      // Wide tables scroll inside their own frame. Everything else stays between the page edges.
+      const wide = await page.evaluate(`[...document.querySelectorAll('#analysis-results-panel, #analysis-results-panel *')]
+        .filter(el=>!el.parentElement.closest('.analysis-table-scroll,svg,option,select') && el.getClientRects().length)
+        .filter(el=>{const r=el.getBoundingClientRect();return r.left<-0.5||r.right>innerWidth+0.5})
+        .map(el=>el.tagName+'.'+el.className+' '+Math.round(el.getBoundingClientRect().width))`) as string[];
+      assert.deepEqual(wide.slice(0, 12), [], [width, language, view, consolidation].join(' '));
+      assert.equal(await page.evaluate('document.documentElement.scrollWidth<=innerWidth'), true);
+      const spilled = await page.evaluate(`[...document.querySelectorAll('#analysis-results-panel td')]
+        .filter(cell=>cell.getClientRects().length && cell.scrollWidth>cell.clientWidth+1)
+        .map(cell=>cell.textContent)`) as string[];
+      assert.deepEqual(spilled.slice(0, 5), [], ['cell text', width, language, view, consolidation].join(' '));
+    }
+  }
   assert.deepEqual(issues, []);
 });
 

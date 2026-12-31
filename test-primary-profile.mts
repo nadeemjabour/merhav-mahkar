@@ -36,7 +36,7 @@ test('primary login and workspace never enable the test demo', async () => {
   for (const path of ['/', '/auth/login', '/?demo=1']) {
     const response = await handle(new Request(site + path));
     const html = await response.text();
-    assert.match(html, /id="atlas-video"/);
+    assert.match(html, /id="atlas-planet"/);
     assert.match(html, /<figcaption>/);
     assert.doesNotMatch(html, /const demoState|class="demo-entry"/);
     assert.equal(response.headers.has('set-cookie'), false);
