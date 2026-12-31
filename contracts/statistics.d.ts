@@ -19,6 +19,9 @@ interface MeasureResult extends Omit<WorkDescription, 'n'>, Omit<CalculationBasi
   name: string;
   items: string[];
   reverse: string[];
+  /** Column positions of the items above. Absent in results saved before they were recorded. */
+  itemColumns?: number[];
+  reverseColumns?: number[];
   /** Scale limits used per reversed item. Absent in results saved under the fixed 1–5 formula. */
   reverseRanges?: [number, number][];
   rule: string;

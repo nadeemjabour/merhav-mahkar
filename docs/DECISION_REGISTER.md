@@ -380,3 +380,13 @@ No merge, deployment or migration. The fingerprint fields are additional and old
 - Reject IDs that could leave an attribute or a handler, and encode them in the views too, since records may already be stored. Titles and other text may contain any character.
 
 No merge, deployment or migration. The new manifest field is additional. Older code cannot restore an archive with missing files, as before.
+
+## ADR-056 · One analysis per file and study, and suitable test variables
+
+31 December 2026. Waseem approved fixing the phone layout and the four remaining statistics defects from the 31 December check.
+
+- Save an analysis per file and study. Keep the ID of existing records, so no migration is needed.
+- Tell columns and measures apart by position. Repeated names stay allowed because saved analyses already contain them.
+- Decide suitability from the measurement type the researcher confirmed, never from the values. Keep earlier unsuitable tests visible with a warning instead of deleting them.
+
+No merge, deployment or migration. The position fields are additional and older code ignores them. Older code saves over the per-file ID only, so a rollback leaves the per-study records unchanged but blocks saving over them with a notice.

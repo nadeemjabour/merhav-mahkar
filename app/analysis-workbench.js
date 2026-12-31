@@ -390,12 +390,14 @@
         const v = entry?.variables;
         return stampSaved(entry, v?.outcomes ? [v.group, ...v.outcomes] : [v?.x, v?.y]);
     };
-    /** Another saved analysis of this file that is not the one open now. */
-    const unopenedAnalysis = () => (S?.analyses || []).some((x) => x.type === 'analysis_workbench_state' && x.fileId === A.savedFileId && x.id !== A.recordId);
+    /** Each study keeps its own saved analysis of a file. */
+    const savedForStudy = () => (S?.analyses || []).filter((x) => x.type === 'analysis_workbench_state' && x.fileId === A.savedFileId && x.paperId === A.paperId);
+    /** A saved analysis of this file in this study that is not the one open now. */
+    const unopenedAnalysis = () => savedForStudy().some((x) => x.id !== A.recordId);
     function keepUnopenedAnalysis() {
         if (!unopenedAnalysis())
             return false;
-        A.saveStatus = uiText('לא נשמר: לקובץ הזה כבר יש ניתוח שמור אחר, אולי במחקר אחר. פתחו אותו כדי להמשיך ממנו, או מחקו אותו כדי לשמור ניתוח חדש.');
+        A.saveStatus = uiText('לא נשמר: לקובץ הזה כבר יש ניתוח שמור אחר במחקר הזה. פתחו אותו כדי להמשיך ממנו, או מחקו אותו כדי לשמור ניתוח חדש.');
         updateSaveLabel();
         return true;
     }
@@ -504,8 +506,8 @@
         }
         if (keepUnopenedAnalysis())
             return false;
-        // The server keeps one analysis per file under this id. From here on it is the open one.
-        A.recordId = 'analysis-workbench-' + A.savedFileId;
+        // The server chooses the same id. From here on this record is the open one.
+        A.recordId = savedForStudy()[0]?.id || `analysis-workbench-${A.savedFileId}-${A.paperId}`;
         const generation = fileGeneration;
         A.saveStatus = uiText('שומר את הגדרות המדדים והתוצאות…');
         updateSaveLabel();
@@ -771,13 +773,14 @@
             .map((record) => {
             const file = files.find((item) => item.id === record.fileId);
             const name = file?.name || record.fileName || uiText('קובץ המקור של הניתוח אינו זמין.');
+            const study = A.paperId ? '' : S.papers.find((paper) => paper.id === record.paperId)?.title;
             const savedAt = record.updated &&
                 new Date(record.updated).toLocaleString(document.documentElement.lang || 'he', {
                     dateStyle: 'short',
                     timeStyle: 'short',
                 });
             return `<button type="button" class="statistics-studio-saved-record" data-existing-restore="${escA(record.id)}" ${file ? '' : 'disabled'}>
-        <b dir="auto">${escA(name)}</b>${savedAt ? `<small>${escA(savedAt)}</small>` : ''}</button>`;
+        <b dir="auto">${escA(name)}</b>${savedAt || study ? `<small>${escA([study, savedAt].filter(Boolean).join(' · '))}</small>` : ''}</button>`;
         })
             .join('');
         return `<details id="analysis-saved-picker" class="statistics-studio-saved">
@@ -884,7 +887,7 @@
             results: A.results?.length && renderResults,
         }[activeStage];
         body.innerHTML = `
-      ${statisticsStudioHeader(savedAnalysisPicker(savedAnalyses, files))}
+      ${statisticsStudioHeader(savedAnalysisPicker(savedAnalyses, S?.files || []))}
       ${navigation}
       ${activeStage === 'source' || !renderStage ? '' : renderStageActions()}
       ${A.name ? irregularCsvNotice(A.irregularRows) : ''}
@@ -1421,7 +1424,17 @@
     }
     const reversed = (value, [low, high]) => low + high - value;
     // Results saved before the scale was recorded were computed as 6 minus the value.
-    const savedReverseRange = (r, name) => r.reverseRanges?.[r.reverse.indexOf(name)] ?? [1, 5];
+    const savedReverseRange = (r, position) => r.reverseRanges?.[position] ?? [1, 5];
+    /** Column positions of a result's items. Names alone cannot tell apart columns that share one. */
+    function resultColumns(r) {
+        const measure = A.measures[A.results?.indexOf(r) ?? -1];
+        const locate = (names, ...known) => known.find((c) => c?.length === names.length && c.every((i, k) => A.mapping[i]?.name === names[k])) ??
+            names.map((name) => A.mapping.findIndex((m) => m.name === name));
+        return {
+            items: locate(r.items, r.itemColumns, measure?.items),
+            reverse: locate(r.reverse, r.reverseColumns, measure?.reverse),
+        };
+    }
     function reversedItems(r, language) {
         return r.reverse
             .map((item, i) => {
@@ -1490,6 +1503,8 @@
                     basis: measureBasis(m),
                     items: m.items.map((i) => A.mapping[i].name),
                     reverse: m.reverse.map((i) => A.mapping[i].name),
+                    itemColumns: [...m.items],
+                    reverseColumns: [...m.reverse],
                     reverseRanges: m.reverse.map((i) => ranges.get(i)),
                     rule: m.rule,
                     missingRule: m.missing === 'complete' ? 'תשובה לכל הפריטים' : 'לפחות ' + min + ' תשובות תקפות',
@@ -1546,8 +1561,9 @@
         };
     }
     function itemDescriptives(r) {
-        return r.items.map((name) => {
-            const i = A.mapping.findIndex((m) => m.name === name), m = A.mapping[i];
+        const columns = resultColumns(r);
+        return r.items.map((name, position) => {
+            const i = columns.items[position], reversePosition = columns.reverse.indexOf(i), m = A.mapping[i];
             if (i < 0 || !m)
                 return {
                     name,
@@ -1568,7 +1584,7 @@
             const vals = A.rows.map((row) => {
                 try {
                     let x = mappedValue(row[i], m);
-                    return x !== null && r.reverse.includes(name) ? reversed(x, savedReverseRange(r, name)) : x;
+                    return x !== null && reversePosition >= 0 ? reversed(x, savedReverseRange(r, reversePosition)) : x;
                 }
                 catch {
                     return null;
@@ -1590,7 +1606,7 @@
                 q1: ok.length ? quantile(ok, 0.25) : null,
                 q3: ok.length ? quantile(ok, 0.75) : null,
                 mode,
-                reverse: r.reverse.includes(name),
+                reverse: reversePosition >= 0,
             };
         });
     }
@@ -1622,7 +1638,15 @@
             .forEach((el) => (el.onchange = () => window.analysisSetOutputChoice(el.dataset.outputChoice, el.value)));
         document.querySelectorAll('[data-test-choice]').forEach((el) => (el.onchange = () => {
             A.inferentialConfig = A.inferentialConfig || {};
-            A.inferentialConfig[el.dataset.testChoice] = el.value;
+            const c = A.inferentialConfig;
+            c[el.dataset.testChoice] = el.value;
+            // Drop variables the newly chosen test does not list.
+            if (el.dataset.testChoice === 'method' && c.method !== 'anova')
+                for (const key of ['x', 'y']) {
+                    const v = c[key] ? outputVariable(c[key]) : null;
+                    if (!v || !suitsTest(c.method, v))
+                        c[key] = '';
+                }
             A.inferentialResult = null;
             scheduleAnalysisSave();
             renderBody();
@@ -1665,7 +1689,7 @@
         renderBody();
     };
     function outputSelect(key, label, choices) {
-        return `<label class="analysis-field">${uiText(label)}<select data-output-choice="${key}"><option value="">${uiText('בחירה')}</option>${choices.map((v) => `<option value="${v.index}" ${String(A.outputConfig[key]) === String(v.index) ? 'selected' : ''}>${escA(v.name)}${v.kind === 'measure' ? uiText(' · מדד מחושב') : ''}</option>`).join('')}</select></label>`;
+        return `<label class="analysis-field">${uiText(label)}<select data-output-choice="${key}"><option value="">${uiText('בחירה')}</option>${choices.map((v) => `<option value="${v.index}" ${String(A.outputConfig[key]) === String(v.index) ? 'selected' : ''}>${choiceLabel(v, choices)}</option>`).join('')}</select></label>`;
     }
     function outputVariable(value) {
         const index = Number(value);
@@ -1840,6 +1864,44 @@
             ...(A.mapping || []).map((v, index) => ({ index, name: v.name, scale: v.scale, kind: 'raw' })),
         ];
     }
+    const testTitles = {
+        paired_t: 'מבחן t מזווג',
+        pearson: 'מתאם Pearson',
+        spearman: 'מתאם Spearman',
+        chi_square: 'מבחן חי־בריבוע לאי־תלות',
+        regression: 'רגרסיה לינארית פשוטה',
+        r_coefficient: 'מקדם R (Pearson)',
+    };
+    /** Whether a variable can be one of the two in this test. */
+    const suitsTest = (method, v) => method === 'chi_square'
+        ? v.kind === 'raw' && ['nominal', 'ordinal', 'scale'].includes(v.scale)
+        : ['ordinal', 'scale'].includes(v.scale);
+    /** Tests saved before unsuitable variables were blocked. */
+    function unsuitable(entry) {
+        const method = Object.keys(testTitles).find((key) => testTitles[key] === entry?.title);
+        if (!method || entry.inputs?.length !== 2)
+            return false;
+        return entry.inputs.some((index) => {
+            const v = outputVariable(index);
+            return !!v && !suitsTest(method, v);
+        });
+    }
+    const unsuitableNote = (entry) => unsuitable(entry)
+        ? `<p class="analysis-alert" role="status" data-unsuitable-entry>${uiText('אחד המשתנים אינו מתאים למבחן הזה. התוצאה לא תיכלל בדוח Word.')}</p>`
+        : '';
+    /** Options for choosing a variable. Repeated names also show their position. */
+    const choiceLabel = (v, list) => {
+        const repeated = list.filter((x) => x.name === v.name && x.kind === v.kind).length > 1;
+        const measure = v.kind === 'measure';
+        return (escA(v.name) +
+            (measure ? uiText(' · מדד מחושב') : '') +
+            (repeated
+                ? ' · ' +
+                    (measure
+                        ? uiFormat('מדד {number}', { number: v.index - A.mapping.length + 1 })
+                        : uiFormat('עמודה {number}', { number: v.index + 1 }))
+                : ''));
+    };
     function rememberInferentialResult(result) {
         const c = A.inferentialConfig || {}, x = outputVariable(c.x), y = outputVariable(c.y), inputs = (c.method === 'anova' ? [c.x, ...new Set(c.ys || [])] : [c.x, c.y]).map(Number), entry = stamped({
             ...result,
@@ -1918,6 +1980,11 @@
             }
             if (!x || !y || c.x === c.y)
                 throw Error(uiText('בחרו שני משתנים שונים.'));
+            const wrong = [x, y].find((v) => !suitsTest(c.method, v));
+            if (wrong)
+                throw Error(uiFormat(c.method === 'chi_square'
+                    ? 'המשתנה {name} אינו מתאים לחי־בריבוע. בחרו משתנה מקורי עם קטגוריות, ולא מזהה, טקסט פתוח או מדד מחושב.'
+                    : 'המשתנה {name} אינו מתאים למבחן הזה. בחרו משתנה סדרי או סקאלרי. אם סוג המדידה שגוי, תקנו אותו במיפוי המשתנים.', { name: wrong.name }));
             const xv = A.rows.map((row, i) => outputVariableValue(x, row, i)), yv = A.rows.map((row, i) => outputVariableValue(y, row, i)), pairs = xv.map((a, i) => [a, yv[i]]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
             let result;
             if (c.method === 'paired_t') {
@@ -1977,8 +2044,6 @@
                 };
             }
             else if (c.method === 'regression' || c.method === 'r_coefficient') {
-                if (!['scale', 'ordinal'].includes(x.scale) || !['scale', 'ordinal'].includes(y.scale))
-                    throw Error(uiText('בחרו שני משתנים מספריים/סדריים.'));
                 const a = c.method === 'regression'
                     ? StatisticsEngine.linearRegression(pairs.map((p) => p[0]), pairs.map((p) => p[1]))
                     : StatisticsEngine.pearson(pairs.map((p) => p[0]), pairs.map((p) => p[1]));
@@ -2135,9 +2200,9 @@
         const c = A.inferentialConfig || { method: 'pearson', x: '', y: '' };
         A.inferentialConfig = c;
         const choices = inferentialChoices(), groupChoices = choices.filter((v) => v.kind === 'raw' && ['nominal', 'ordinal'].includes(v.scale)), outcomeChoices = choices.filter((v) => ['ordinal', 'scale'].includes(v.scale));
-        const opt = (key, label, list = choices) => `<label class="analysis-field">${uiText(label)}<select data-test-choice="${key}"><option value="">${uiText('בחירה')}</option>${list.map((v) => `<option value="${v.index}" ${String(c[key]) === String(v.index) ? 'selected' : ''}>${escA(v.name)}${v.kind === 'measure' ? uiText(' · מדד מחושב') : ''}</option>`).join('')}</select></label>`;
+        const opt = (key, label, list = choices.filter((v) => suitsTest(c.method, v))) => `<label class="analysis-field">${uiText(label)}<select data-test-choice="${key}"><option value="">${uiText('בחירה')}</option>${list.map((v) => `<option value="${v.index}" ${String(c[key]) === String(v.index) ? 'selected' : ''}>${choiceLabel(v, list)}</option>`).join('')}</select></label>`;
         const anova = c.method === 'anova', selectedOutcomes = c.ys || (c.y ? [String(c.y)] : []);
-        const multi = `<fieldset class="analysis-field" style="border:1px solid #ccd9e9;border-radius:12px;padding:10px;min-width:220px"><legend>${uiText('משתני תוצאה — בחרו לפחות שניים')}</legend><div style="max-height:220px;overflow:auto;display:grid;gap:6px;padding:4px">${outcomeChoices.map((v) => `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-anova-outcome value="${v.index}" ${selectedOutcomes.map(String).includes(String(v.index)) ? 'checked' : ''}>${escA(v.name)}${v.kind === 'measure' ? uiText(' · מדד מחושב') : ''}</label>`).join('')}</div></fieldset>`;
+        const multi = `<fieldset class="analysis-field" style="border:1px solid #ccd9e9;border-radius:12px;padding:10px;min-width:220px"><legend>${uiText('משתני תוצאה — בחרו לפחות שניים')}</legend><div style="max-height:220px;overflow:auto;display:grid;gap:6px;padding:4px">${outcomeChoices.map((v) => `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-anova-outcome value="${v.index}" ${selectedOutcomes.map(String).includes(String(v.index)) ? 'checked' : ''}>${choiceLabel(v, outcomeChoices)}</label>`).join('')}</div></fieldset>`;
         const history = Array.isArray(A.inferentialHistory) ? A.inferentialHistory : [], visibleResults = history.length
             ? history
             : A.inferentialResult && !A.inferentialResult.error
@@ -2154,15 +2219,15 @@
                 .join(''), stats = !r.outcomes
                 ? `<div class="analysis-stat-cards">${(r.stats || []).map(([k, v], i) => `<div class="analysis-stat-card stat-${i % 6}"><span>${escA(uiText(k))}</span><b>${escA(v)}</b></div>`).join('')}</div>${r.groups ? `<div class="analysis-table-scroll"><table class="analysis-vars analysis-spss"><thead><tr><th>${uiText('קבוצה')}</th><th>N</th><th>${uiText('ממוצע')}</th><th>${uiText('סטיית תקן')}</th></tr></thead><tbody>${r.groups.map((g) => `<tr><td>${escA(g.name)}</td><td>${escA(g.n)}</td><td>${Number(g.mean).toFixed(2)}</td><td>${Number.isFinite(g.sd) ? g.sd.toFixed(2) : '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}`
                 : '';
-            return `<article class="analysis-stat-card analysis-inferential-result"><h4>${index + 1}. ${escA(uiText(r.title || 'תוצאה'))}</h4>${outdatedNote(r)}${vars ? `<p class="analysis-result-meta">${vars}</p>` : ''}${outcomes}${stats}<p class="analysis-stop-note">${escA(uiText(r.note || 'יש לבדוק התאמת סולם, תכנון מדגם והנחות לפני דיווח.'))}</p></article>`;
+            return `<article class="analysis-stat-card analysis-inferential-result"><h4>${index + 1}. ${escA(uiText(r.title || 'תוצאה'))}</h4>${outdatedNote(r)}${unsuitableNote(r)}${vars ? `<p class="analysis-result-meta">${vars}</p>` : ''}${outcomes}${stats}<p class="analysis-stop-note">${escA(uiText(r.note || 'יש לבדוק התאמת סולם, תכנון מדגם והנחות לפני דיווח.'))}</p></article>`;
         })
             .join('');
-        return `<section class="analysis-spss-output"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('כלי ניתוח')}</span><h4>${uiText('מבחנים ומתאמים')}</h4></div></div><p class="analysis-help">${anova ? uiText('ב־ANOVA בוחרים משתנה קבוצה מקורי ושני משתני תוצאה סדריים או סקאלריים לפחות. כל משתנה תוצאה נבדק בנפרד; נדרשות לפחות שלוש קבוצות תקפות.') : uiText('בחרו סוג בדיקה ושני משתנים. המערכת תציג תוצאה והנחות מרכזיות; אין כאן ניתוח אוטומטי בלי בחירה.')}</p><div class="analysis-config-grid"><label class="analysis-field">${uiText('סוג הניתוח')}<select data-test-choice="method"><option value="paired_t" ${c.method === 'paired_t' ? 'selected' : ''}>${uiText('מבחן t מזווג')}</option><option value="anova" ${c.method === 'anova' ? 'selected' : ''}>${uiText('ANOVA חד־כיוונית')}</option><option value="pearson" ${c.method === 'pearson' ? 'selected' : ''}>Pearson</option><option value="spearman" ${c.method === 'spearman' ? 'selected' : ''}>Spearman</option><option value="chi_square" ${c.method === 'chi_square' ? 'selected' : ''}>${uiText('חי־בריבוע')}</option><option value="regression" ${c.method === 'regression' ? 'selected' : ''}>${uiText('רגרסיה לינארית')}</option><option value="r_coefficient" ${c.method === 'r_coefficient' ? 'selected' : ''}>${uiText('מקדם R ו־R²')}</option></select></label>${opt('x', anova ? 'משתנה קבוצה' : c.method === 'regression' ? 'משתנה מסביר X' : 'משתנה 1', anova ? groupChoices : choices)}${anova ? multi : opt('y', c.method === 'regression' ? 'משתנה מוסבר Y' : 'משתנה 2')}</div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisRunInferential()">${uiText('חשב והצג תוצאה')}</button><button type="button" class="primary" onclick="analysisRunCronbach()">${uiText('אלפא קרונבאך')}</button></div>${A.inferentialResult?.error ? `<p class="analysis-alert error">${escA(uiText(A.inferentialResult.error))}</p>` : ''}${resultMarkup ? `<div class="analysis-inferential-history"><h4>${uiText('תוצאות המבחנים שנשמרו (')}${visibleResults.length})</h4>${resultMarkup}</div>` : ''}${renderReliabilityResults()}<p class="analysis-stop-note">${uiText('כלי עזר מחקרי; יש לבדוק התאמת סולם, תכנון המדגם, הנחות וערכים צפויים לפני דיווח.')}</p></section>`;
+        return `<section class="analysis-spss-output"><div class="analysis-panel-title"><div><span class="analysis-step">${uiText('כלי ניתוח')}</span><h4>${uiText('מבחנים ומתאמים')}</h4></div></div><p class="analysis-help">${anova ? uiText('ב־ANOVA בוחרים משתנה קבוצה מקורי ושני משתני תוצאה סדריים או סקאלריים לפחות. כל משתנה תוצאה נבדק בנפרד; נדרשות לפחות שלוש קבוצות תקפות.') : uiText('בחרו סוג בדיקה ושני משתנים. המערכת תציג תוצאה והנחות מרכזיות; אין כאן ניתוח אוטומטי בלי בחירה.')} ${uiText('מוצגים רק משתנים שמתאימים למבחן שנבחר. את סוג המדידה אפשר לתקן במיפוי המשתנים.')}</p><div class="analysis-config-grid"><label class="analysis-field">${uiText('סוג הניתוח')}<select data-test-choice="method"><option value="paired_t" ${c.method === 'paired_t' ? 'selected' : ''}>${uiText('מבחן t מזווג')}</option><option value="anova" ${c.method === 'anova' ? 'selected' : ''}>${uiText('ANOVA חד־כיוונית')}</option><option value="pearson" ${c.method === 'pearson' ? 'selected' : ''}>Pearson</option><option value="spearman" ${c.method === 'spearman' ? 'selected' : ''}>Spearman</option><option value="chi_square" ${c.method === 'chi_square' ? 'selected' : ''}>${uiText('חי־בריבוע')}</option><option value="regression" ${c.method === 'regression' ? 'selected' : ''}>${uiText('רגרסיה לינארית')}</option><option value="r_coefficient" ${c.method === 'r_coefficient' ? 'selected' : ''}>${uiText('מקדם R ו־R²')}</option></select></label>${opt('x', anova ? 'משתנה קבוצה' : c.method === 'regression' ? 'משתנה מסביר X' : 'משתנה 1', anova ? groupChoices : undefined)}${anova ? multi : opt('y', c.method === 'regression' ? 'משתנה מוסבר Y' : 'משתנה 2')}</div><div class="analysis-actions"><button type="button" class="primary" onclick="analysisRunInferential()">${uiText('חשב והצג תוצאה')}</button><button type="button" class="primary" onclick="analysisRunCronbach()">${uiText('אלפא קרונבאך')}</button></div>${A.inferentialResult?.error ? `<p class="analysis-alert error">${escA(uiText(A.inferentialResult.error))}</p>` : ''}${resultMarkup ? `<div class="analysis-inferential-history"><h4>${uiText('תוצאות המבחנים שנשמרו (')}${visibleResults.length})</h4>${resultMarkup}</div>` : ''}${renderReliabilityResults()}<p class="analysis-stop-note">${uiText('כלי עזר מחקרי; יש לבדוק התאמת סולם, תכנון המדגם, הנחות וערכים צפויים לפני דיווח.')}</p></section>`;
     }
     window.analysisRunInferential = inferentialRun;
     function consolidatedData() {
         const rows = [];
-        for (const r of A.results || []) {
+        for (const [index, r] of (A.results || []).entries()) {
             for (const item of itemDescriptives(r))
                 rows.push({
                     measure: r.name,
@@ -2184,7 +2249,9 @@
                 });
             const scores = r.scores.filter(Number.isFinite), freq = new Map();
             scores.forEach((x) => freq.set(x, (freq.get(x) || 0) + 1));
-            const mode = [...freq.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null, alpha = A.reliabilityResults?.find((x) => x.name === r.name && !x.error)?.alpha ?? null;
+            const mode = [...freq.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null, 
+            // Both lists follow the order of the measures, and two measures may share a name.
+            reliability = A.reliabilityResults?.[index], alpha = reliability?.name === r.name && !reliability.error ? (reliability.alpha ?? null) : null;
             rows.push({
                 measure: r.name,
                 type: 'סיכום המדד',
@@ -2639,10 +2706,10 @@
                 group: reportable(A.outputTables?.group),
                 correlation: reportable(A.outputTables?.correlation),
                 comparisons,
-                inferentialResult: outdated(A.inferentialResult) ? null : A.inferentialResult || null,
+                inferentialResult: outdated(A.inferentialResult) || unsuitable(A.inferentialResult) ? null : A.inferentialResult || null,
                 inferentialResults: (A.inferentialHistory?.length ? A.inferentialHistory : [A.inferentialResult])
                     .map(reportable)
-                    .filter(Boolean),
+                    .filter((entry) => entry && !unsuitable(entry)),
                 reliabilityResults: A.reliabilityResults || [],
             };
             const res = await fetch('/api/analysis-report', {
@@ -2710,7 +2777,7 @@
                 throw Error(selectedPaper
                     ? uiText('לא נמצא ניתוח שמור למחקר שבחרת.')
                     : uiText('לא נמצא ניתוח שמור. בחרו מחקר או קובץ שכבר הועלה.'));
-            const file = (S.files || []).find((f) => f.id === saved.fileId && f.paperId === saved.paperId);
+            const file = (S.files || []).find((f) => f.id === saved.fileId);
             if (!file)
                 throw Error(uiText('רשומת הניתוח נמצאה, אך קובץ המקור שלה אינו זמין.'));
             A.paperId = selectedPaper || saved.paperId || file.paperId || '';
@@ -2754,7 +2821,8 @@
                 (!activeStudyId || record.paperId === activeStudyId));
             if (!saved)
                 throw Error(uiText('הניתוח שבחרת כבר אינו ברשימת השמירות.'));
-            const file = S.files.find((item) => item.id === saved.fileId && item.paperId === saved.paperId);
+            // The file may have moved to another study since this analysis was saved.
+            const file = S.files.find((item) => item.id === saved.fileId);
             if (!file)
                 throw Error(uiText('קובץ המקור של הניתוח אינו זמין.'));
             const fileResponse = await fetch('/api/file/' + encodeURIComponent(file.id), { cache: 'no-store' });
@@ -2798,7 +2866,8 @@
             savedAt +
             uiText('? קובץ ה־CSV יישאר זמין.')))
             return;
-        const isLoaded = A.recordId === recordId || (A.savedFileId === record.fileId && A.sourceKey === record.sourceKey);
+        const isLoaded = A.recordId === recordId ||
+            (A.savedFileId === record.fileId && A.paperId === record.paperId && A.sourceKey === record.sourceKey);
         const hadPendingEdits = isLoaded && !!A.persistTimer;
         if (isLoaded) {
             clearTimeout(A.persistTimer);
