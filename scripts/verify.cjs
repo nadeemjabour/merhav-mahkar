@@ -11,6 +11,8 @@ const compiler = path.resolve(path.dirname(compilerPackage), require(compilerPac
 for (const args of [
     [compiler, '--noEmit', '-p', 'tsconfig.json'],
     [compiler, '--noEmit', '-p', 'tsconfig.compat.json'],
+    // Verify all emitted server and browser modules against the TypeScript input.
+    ['scripts/compile.cjs'],
     ['scripts/check.cjs'],
     ['scripts/test.cjs'],
 ]) {

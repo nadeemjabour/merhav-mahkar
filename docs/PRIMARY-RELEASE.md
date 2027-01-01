@@ -1,11 +1,13 @@
 # Primary release · Aurora and RT3
 
+For the later production connection candidate, use the [release checklist](production/ASSISTANTS.md). This page describes the earlier release.
+
 19 December 2026 · Based on [PR #40](https://github.com/nadeemjabour/merhav-mahkar/pull/40) at [a8540a3](https://github.com/nadeemjabour/merhav-mahkar/commit/a8540a333fda5a50908439f6adeb45d330534838). See [ADR-046](DECISION_REGISTER.md#adr-046--preserve-the-primary-compatibility-release-on-a-separate-branch).
 
 ## What runs where
 
 - The primary site uses the immediate login form, optional intro, password and email link, Aurora web layout and [RT3](RT3.md) background refresh. It retains the existing single-workspace access model. While the tab is visible and online, supported idle views check for changes every 30 seconds. The monitor defers adoption during edits and saves. Conflict resolution and multi-tab coordination remain separate work.
-- The primary database lacks the private assignment functions used on the test site. The [web adapter](../api/workspace.mts) requires a verified identity, a preapproved binding and a matching membership under RLS. The [assistant adapter](../server/mcp-database.mts) also checks the current restricted membership. Consent requires the two access decisions to agree. A successful email login alone gives no access to a research workspace.
+- The primary database lacks the private assignment functions used on the test site. The [web adapter](../routes/workspace.mts) requires a verified identity, a preapproved binding and a matching membership under RLS. The [assistant adapter](../server/mcp-database.mts) also checks the current restricted membership. Consent requires the two access decisions to agree. A successful email login alone gives no access to a research workspace.
 - The test site keeps its independent assignment RPCs. Follow [private workspace enrollment](PRIVATE-WORKSPACES.md) for that model. Introducing extra accounts on the primary site requires a separate decision and verification.
 
 ## Before any later release

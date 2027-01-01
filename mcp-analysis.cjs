@@ -378,6 +378,7 @@ function readAnalysis(state, args, McpError) {
     };
 }
 module.exports = {
+    analysisScope,
     analysisTools,
     readAnalysis,
     analysisPlanFields,

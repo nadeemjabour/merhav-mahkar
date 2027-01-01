@@ -1,6 +1,22 @@
 # Project status · Research Workspace
 
-## Statistics on phones and shared data files · review branch
+## Assistant search and sensitive files · PR 50
+
+`analysisScope` in `mcp-analysis.cts` now also filters analyses in `search_research_workspace` (`mcp-tasks.cts`). Before this, the search returned the title and ID of an analysis linked to a sensitive, archived or missing file. The regression test with synthetic data is in `test-mcp-analysis.cts`. Main at `78574f3` is merged into the branch. Test results are on the pull request. Next action: review. The [release gates](production/ASSISTANTS.md#gates-and-recovery) still apply. No merge to main, deployment, database change or access to research records.
+
+## Private researcher enrollment and integrated launch checks
+
+Added docs/production/provision-researcher.sql for administrator provisioning and the tests/browser PostgreSQL + Chrome checks. Use the disposable runner from .github/workflows/verify.yml. [CI 52105961368](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/52105961368) passed on 44e8343 (Windows and Linux). Chrome exercised the two account contexts, project selection through both buttons, approval and a fresh page load backed by the disposable PostgreSQL cluster. External authentication remains simulated. CI now also checks the private production build with generated fixture settings, type checks, Vercel tests and dependency audit. Verify live recovery, private schema, grants and both real providers before promotion. No hosted database update.
+
+## Assistant launch ordering · follow-up to 70bf9db
+
+The panel can drop clicks during background checks. Local Node 24 synthetic handler checks reproduced 16 dropped actions on 70bf9db and passed 16/16 after the change in app/research-chat-ui.ts and .js. Linux CI runs tests/browser/assistant-connections.mts with an isolated Playwright install and runner Chrome. This exercises intercepted traffic only. No hosted client test or rollout. Production remains pending private assignments, schema readiness, recovery verification and authenticated client tests.
+
+## Primary assistant connections · review pending
+
+Branch `codex/production-assistant-connections` starts at `e61ff19`. On Linux with Node 24.22.3, compile, build, typecheck, syntax, targeted ESLint and npm audit passed. The full suite passed 295 tests including the 127-test Vercel subset. Four Chromium runs covered HE/AR/EN and 360–1440px with locally intercepted traffic. A disposable PostgreSQL 17 cluster exercised the production handlers with two synthetic identities, simulated Auth, version conflicts, approval, isolation, rate limits and revocation. See [capability map and gates](production/ASSISTANTS.md). The live primary profile remains owner-bound. A live read-only ChatGPT check returned zero results for a synthetic ID. Claude authentication, both new live buttons, the production schema and account verification remain open. Do not promote on simulated results alone.
+
+## Statistics on phones and shared data files · merged in PR 55
 
 Based on `09fdebd`. [ADR-056](DECISION_REGISTER.md#adr-056--one-analysis-per-file-and-study-and-suitable-test-variables) records the scope.
 

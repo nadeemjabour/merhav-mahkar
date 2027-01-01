@@ -10,6 +10,8 @@ async function primaryPreflight(env: NodeJS.ProcessEnv) {
   assert.ok(env.RW_PRIMARY_PROJECT_ID && env.RW_PRIMARY_PROJECT_ID === env.VERCEL_PROJECT_ID);
   assert.ok(!env.VERCEL_PROJECT_NAME || env.VERCEL_PROJECT_NAME === 'merhav-mahkar');
   assert.ok(env.VERCEL_ENV === 'production');
+  assert.ok(env.RW_PRIMARY_ASSISTANTS === 'v1' && ['bound','private-assignments'].includes(env.RW_PRIMARY_ACCESS || ''));
+  assert.ok(env.RW_PRIMARY_WORKSPACE_SHA256 && /^[a-f0-9]{64}$/.test(env.RW_PRIMARY_WORKSPACE_SHA256));
   assert.ok(/^[a-f0-9]{64}$/.test(env.RW_PRIMARY_BINDING_SHA256 || ''));
   assert.ok(env.RW_PRIMARY_BINDING_SHA256 !== env.RW_PRIMARY_WORKSPACE_SHA256);
   assert.ok(env.SUPABASE_URL && /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(env.SUPABASE_URL));
@@ -31,7 +33,10 @@ async function primaryPreflight(env: NodeJS.ProcessEnv) {
   assert.ok(['postgres:', 'postgresql:'].includes(address.protocol) && address.pathname === '/postgres');
   assert.ok(address.password && env.MCP_DATABASE_CA);
 
-  const { createHandler } = await import('../api/workspace.mjs');
+  // Exercise the exact entries Vercel will load, including their re-exports.
+  const entries = await Promise.all(['workspace','mcp-resource','mcp'].map(name => import('../api/'+name+'.mjs')));
+  assert.ok(entries.every(entry => typeof entry.default?.fetch === 'function'));
+  const { createHandler } = await import('../routes/workspace.mjs');
   const handle = createHandler({ env, fetcher: async () => { throw Error('Unexpected network request'); } });
   for (const path of ['/', '/auth/login']) {
     const result = await handle(new Request(site + path));

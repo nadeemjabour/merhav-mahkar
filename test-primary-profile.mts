@@ -15,11 +15,11 @@ const settings = {
 };
 Object.assign(process.env, settings);
 const { primaryOrigin: site, primaryMembership, isPrimary } = await import('./server/primary-profile.mjs');
-const { createHandler } = await import('./api/workspace.mjs');
+const { createHandler } = await import('./routes/workspace.mjs');
 const { mcpQueries } = await import('./server/mcp-database.mjs');
 const { SupabaseBucket } = await import('./server/supabase-bucket.mjs');
 const env = {
-  ...settings, APP_URL: site, SUPABASE_URL: settings.RW_PRIMARY_PROVIDER,
+  ...settings, RW_PRIMARY_ACCESS:'bound', RW_PRIMARY_ASSISTANTS:'v1', APP_URL: site, SUPABASE_URL: settings.RW_PRIMARY_PROVIDER,
   RESEARCH_WORKSPACE_ID: workspace, VERCEL_ENV: 'production',
   VERCEL_PROJECT_ID: settings.RW_PRIMARY_PROJECT_ID, SUPABASE_PUBLISHABLE_KEY: 'fixture',
   MCP_OAUTH_CLIENT_ID: randomUUID(), MCP_CLAUDE_OAUTH_CLIENT_ID: randomUUID(),
@@ -48,7 +48,7 @@ test('primary preflight checks the profile, clients and database location offlin
   await primaryPreflight(env);
   await primaryPreflight({ APP_URL: 'https://unrelated.invalid' });
   for (const change of [
-    { RW_PRIMARY_BINDING_SHA256: '' }, { MCP_DATABASE_CA: '' }, { VERCEL_ENV: 'preview' },
+    { RW_PRIMARY_ASSISTANTS:'' }, { RW_PRIMARY_ACCESS:'public' }, { RW_PRIMARY_BINDING_SHA256: '' }, { MCP_DATABASE_CA: '' }, { VERCEL_ENV: 'preview' },
     { MCP_OAUTH_REDIRECT_URI: 'https://unrelated.invalid/' }, { MCP_CLAUDE_OAUTH_CLIENT_ID: '' },
     { MCP_DATABASE_URL: env.MCP_DATABASE_URL.replace('synthetic', 'other') },
     { VERCEL_PROJECT_ID: '' }, { RESEARCH_WORKSPACE_ID: randomUUID() },

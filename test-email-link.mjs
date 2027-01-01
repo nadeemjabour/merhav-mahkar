@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { createHandler } from './api/workspace.mjs';
+import { createHandler } from './routes/workspace.mjs';
 const site = 'https://merhav-mahkar-nadeem-test.vercel.app';
 const base = 'https://yfbtzjdpnmsiazrvdsqx.supabase.co';
 const path = '/auth/email-link';

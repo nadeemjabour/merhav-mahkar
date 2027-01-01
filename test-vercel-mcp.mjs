@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { createVercelMcpHandler } from './api/mcp.mjs';
-import { createMcpMetadataHandler } from './api/mcp-resource.mjs';
+import { createVercelMcpHandler } from './routes/mcp.mjs';
+import { createMcpMetadataHandler } from './routes/mcp-resource.mjs';
 const origin = 'https://research.example';
 const resource = origin + '/mcp';
 const supabase = 'https://auth.example';

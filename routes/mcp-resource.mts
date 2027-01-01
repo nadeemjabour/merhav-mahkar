@@ -1,9 +1,11 @@
+import { primaryTarget,primaryOrigin,isPrimary } from '../server/primary-profile.mjs';
 import { jsonPrivate, mcpConfig, oauthScope } from '../server/mcp-resource.mjs';
 
 export function createMcpMetadataHandler(env = process.env) {
   return function handle(request: Request) {
     const config = mcpConfig(env);
-    if (!config || new URL(request.url).origin !== config.origin) {
+    if (!config || new URL(request.url).origin !== config.origin ||
+        ((config.origin === primaryOrigin || primaryTarget(env)) && !isPrimary(env,config.origin))) {
       return jsonPrivate({ error: 'Not found' }, 404);
     }
     if (request.method !== 'GET') return jsonPrivate({ error: 'Method not allowed' }, 405, { Allow: 'GET' });
