@@ -402,3 +402,14 @@ No merge, deployment or migration. The new manifest field is additional. Older c
 - Decide suitability from the measurement type the researcher confirmed, never from the values. Keep earlier unsuitable tests visible with a warning instead of deleting them.
 
 No merge, deployment or migration. The position fields are additional and older code ignores them. Older code saves over the per-file ID only, so a rollback leaves the per-study records unchanged but blocks saving over them with a notice.
+
+## ADR-057 · One approved editor on the primary site
+
+1 January 2027. Waseem chose full editing access to the live site for one additional account.
+
+- Keep the owner's binding unchanged and add a second, optional binding for one editor. Without the setting, access stays as it was.
+- Both people share one workspace and its versioned state. The private assignment model allows one person per workspace, so it does not fit this request.
+- Require the binding and the database membership together. Neither one alone grants access, and the database cannot raise this account to owner.
+- Limit the change to the website. The assistant connections remain with the owner.
+
+No merge, deployment, hosted setting or database change is included.

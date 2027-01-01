@@ -5,13 +5,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import primaryPreflight from './scripts/primary-preflight.cjs';
 // Node runs this file in a separate process. Load the handler only after the
 // private profile has been substituted with random, synthetic bindings.
-const workspace = randomUUID(), user = randomUUID();
+const workspace = randomUUID(), user = randomUUID(), editor = randomUUID();
 const digest = (s) => createHash('sha256').update(s).digest('hex');
 const settings = {
     RW_PRIMARY_PROJECT_ID: 'prj_fixture',
     RW_PRIMARY_PROVIDER: 'https://synthetic.supabase.co',
     RW_PRIMARY_WORKSPACE_SHA256: digest(workspace),
     RW_PRIMARY_BINDING_SHA256: digest('workspace-owner-v1|' + workspace + '|' + user),
+    RW_PRIMARY_EDITOR_SHA256: digest('workspace-editor-v1|' + workspace + '|' + editor),
 };
 Object.assign(process.env, settings);
 const { primaryOrigin: site, primaryMembership, isPrimary } = await import('./server/primary-profile.mjs');
@@ -44,9 +45,11 @@ test('primary login and workspace never enable the test demo', async () => {
 });
 test('primary preflight checks the profile, clients and database location offline', async () => {
     await primaryPreflight(env);
+    await primaryPreflight({ ...env, RW_PRIMARY_EDITOR_SHA256: '' });
     await primaryPreflight({ APP_URL: 'https://unrelated.invalid' });
     for (const change of [
         { RW_PRIMARY_ASSISTANTS: '' }, { RW_PRIMARY_ACCESS: 'public' }, { RW_PRIMARY_BINDING_SHA256: '' }, { MCP_DATABASE_CA: '' }, { VERCEL_ENV: 'preview' },
+        { RW_PRIMARY_EDITOR_SHA256: 'invalid' }, { RW_PRIMARY_EDITOR_SHA256: settings.RW_PRIMARY_BINDING_SHA256 },
         { MCP_OAUTH_REDIRECT_URI: 'https://unrelated.invalid/' }, { MCP_CLAUDE_OAUTH_CLIENT_ID: '' },
         { MCP_DATABASE_URL: env.MCP_DATABASE_URL.replace('synthetic', 'other') },
         { VERCEL_PROJECT_ID: '' }, { RESEARCH_WORKSPACE_ID: randomUUID() },
@@ -95,6 +98,30 @@ test('web access needs the assigned verified identity and one matching current R
     const r = await handle(new Request(site + '/api/health', { headers: { cookie: 'rw-access=fixture' } }));
     assert.equal(r.status, 200);
     assert.equal((await r.json()).private, true);
+});
+test('one approved editor opens the same workspace on the web and never through the assistants', async () => {
+    const identity = { ...actor, id: editor };
+    const row = { ...member, user_id: editor, role: 'editor' };
+    const access = (rows, who = identity) => primaryMembership(new SupabaseBucket({ url: env.SUPABASE_URL, token: 'fixture', key: 'fixture', fetcher: async () => Response.json(rows) }), env, workspace, who);
+    assert.deepEqual(await access([row]), [{ ...row, site_id: workspace }]);
+    // The database alone cannot raise the second account to owner or move it elsewhere.
+    for (const bad of [[], [{ ...row, role: 'owner' }], [{ ...row, role: 'admin' }], [member],
+        [{ ...row, workspace_id: randomUUID() }], [row, row]])
+        assert.deepEqual(await access(bad), []);
+    assert.deepEqual(await access([row], { ...identity, email_confirmed_at: '' }), []);
+    assert.deepEqual(await access([row], { ...identity, is_anonymous: true }), []);
+    const stranger = randomUUID();
+    assert.deepEqual(await access([{ ...row, user_id: stranger }], { ...actor, id: stranger }), []);
+    const signedIn = { headers: { cookie: 'rw-access=fixture' } };
+    let rows = [row];
+    const handle = createHandler({ env, fetcher: async (input) => Response.json(new URL(String(input)).pathname === '/auth/v1/user' ? identity : rows) });
+    assert.equal((await handle(new Request(site + '/api/health', signedIn))).status, 200);
+    rows = [];
+    assert.equal((await handle(new Request(site + '/api/health', signedIn))).status, 403);
+    const db = mcpQueries({ query: blocked }, env);
+    assert.deepEqual(await db.resolveWorkspace(workspace, editor), []);
+    assert.equal(await db.readState(workspace, editor), null);
+    assert.equal(await db.writeState(workspace, editor, randomUUID(), {}), null);
 });
 test('MCP rechecks the restricted membership and rejects foreign access before querying', async () => {
     let role = 'owner';

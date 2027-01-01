@@ -16,6 +16,14 @@ Main from `1a0f86f` on includes PR 50 and needs the [assistant release gates](pr
 
 `78574f3` itself cannot be built: Vercel stops with `conflicting_file_path` because `api/` holds both `.mts` and `.mjs` files.
 
+## One additional editor
+
+`RW_PRIMARY_EDITOR_SHA256` is optional and server-only. It approves one more person for web access to the same workspace, next to the owner. See [ADR-057](DECISION_REGISTER.md#adr-057--one-approved-editor-on-the-primary-site). Commit `fe1b6abba8815ebfc7853dc00cd55f9b18a95028` is `9cbdc10` with only this change, so it can be deployed without the assistant connections.
+
+The value is the lowercase SHA-256 of `workspace-editor-v1|<site UUID>|<user UUID>`. Take both IDs from the verified database records, never from an email address or a request. Access also needs a confirmed Supabase account and exactly one `workspace_members` row with the role `editor` or `viewer`. A row with the role `owner` is refused for this account. The editor sees, changes and deletes everything in the workspace. The assistant connections still admit only the owner.
+
+Before activation, confirm the agreement of the research owner, a recent backup and the rollback deployment. Afterwards check both accounts. To revoke, delete the membership row, which takes effect on the next request. Then remove the setting and redeploy.
+
 ## Before any later release
 
 The current private deployment has its profile bound into the server module. The branch stores the same logic using private server configuration. No settings were added to Vercel by this publication. A clean GitHub checkout alone cannot replace the active deployment. Never publish the recovery archive.

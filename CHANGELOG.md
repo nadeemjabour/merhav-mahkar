@@ -1,5 +1,9 @@
 # Change history
 
+## One additional editor on the primary site
+
+An optional server setting, `RW_PRIMARY_EDITOR_SHA256`, lets one more approved account edit the primary workspace on the website. The owner's access and the assistant connections are unchanged. [Release note](docs/PRIMARY-RELEASE.md#one-additional-editor).
+
 ## Vercel packaging for the release before PR 50
 
 Commit `9cbdc10` is `78574f3` with the TypeScript routes moved out of `api/`, so Vercel can build it without the assistant connections. Main already has this change through PR 50. [Release note](docs/PRIMARY-RELEASE.md#release-without-the-assistant-connections).
