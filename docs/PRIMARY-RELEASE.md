@@ -10,9 +10,19 @@ For the later production connection candidate, use the [release checklist](produ
 - The primary database lacks the private assignment functions used on the test site. The [web adapter](../routes/workspace.mts) requires a verified identity, a preapproved binding and a matching membership under RLS. The [assistant adapter](../server/mcp-database.mts) also checks the current restricted membership. Consent requires the two access decisions to agree. A successful email login alone gives no access to a research workspace.
 - The test site keeps its independent assignment RPCs. Follow [private workspace enrollment](PRIVATE-WORKSPACES.md) for that model. Introducing extra accounts on the primary site requires a separate decision and verification.
 
+## Automatic releases from main
+
+`vercel.json` deploys only `main`, and every merge goes to Production. [ADR-058](DECISION_REGISTER.md#adr-058--automatic-releases-from-main) records the decision.
+
+- The build runs the [offline checks](../scripts/primary-preflight.cts). If one fails, Vercel keeps the previous deployment live. The checks do not replace the tests, so merge only after CI passes.
+- The managed assistant connections of PR 50 stay off until `RW_PRIMARY_ASSISTANTS=v1`. Until then the assistants work as in the release before PR 50: same tools, same owner-only access, no panel, no browser approval for updates. With `v1`, all [gates](production/ASSISTANTS.md#gates-and-recovery) and rules of PR 50 apply. Set it only after the SQL is installed.
+- Without `v1`, the build refuses `RW_PRIMARY_ACCESS=private-assignments`, because the primary database lacks those functions and nobody could sign in.
+- A merge never changes the database. A change that needs SQL or a new setting must stay off until they are ready.
+- To undo a release, use Instant Rollback in Vercel. Automatic promotion stays off after a rollback until someone promotes a deployment again. To pause automatic releases, set `"main": false` in `vercel.json`.
+
 ## Release without the assistant connections
 
-Main from `1a0f86f` on includes PR 50 and needs the [assistant release gates](production/ASSISTANTS.md#gates-and-recovery). To publish the earlier fixes and the sign-in screen first, deploy commit `9cbdc103e01b0e8e2b48f3dd45d52c6999d7eced` to Production. It is `78574f3` with only the route packaging fix: TypeScript routes live in `routes/`, and `api/` holds one compiled entry per function. It needs the four settings below, and ignores `RW_PRIMARY_ACCESS` and `RW_PRIMARY_ASSISTANTS`. It adds no database change to the release described above.
+This section describes the manual releases of 1 January 2027. To publish the earlier fixes and the sign-in screen first, deploy commit `9cbdc103e01b0e8e2b48f3dd45d52c6999d7eced` to Production. It is `78574f3` with only the route packaging fix: TypeScript routes live in `routes/`, and `api/` holds one compiled entry per function. It needs the four settings below, and ignores `RW_PRIMARY_ACCESS` and `RW_PRIMARY_ASSISTANTS`. It adds no database change to the release described above.
 
 `78574f3` itself cannot be built: Vercel stops with `conflicting_file_path` because `api/` holds both `.mts` and `.mjs` files.
 

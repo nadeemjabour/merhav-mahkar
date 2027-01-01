@@ -1,5 +1,9 @@
 # Change history
 
+## Automatic releases from main
+
+A merge to `main` deploys to Production; other branches do not deploy. The managed assistant connections stay off until `RW_PRIMARY_ASSISTANTS=v1`, so main can be released before their database setup. [Release note](docs/PRIMARY-RELEASE.md#automatic-releases-from-main).
+
 ## One additional editor on the primary site
 
 An optional server setting, `RW_PRIMARY_EDITOR_SHA256`, lets one more approved account edit the primary workspace on the website. The owner's access and the assistant connections are unchanged. [Release note](docs/PRIMARY-RELEASE.md#one-additional-editor).

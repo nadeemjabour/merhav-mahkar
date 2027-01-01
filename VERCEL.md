@@ -2,9 +2,9 @@
 
 Production: https://merhav-mahkar-wine.vercel.app/
 
-Automatic Vercel deployments from `main` are disabled until the project owner re-enables them in [vercel.json](vercel.json).
+Every merge to `main` deploys to Production automatically. Other branches never deploy. A failed build leaves the live site unchanged. See [automatic releases](docs/PRIMARY-RELEASE.md#automatic-releases-from-main) for the checks, pausing and rollback.
 
-**Primary release** · Read [the compatibility and rollback instructions](docs/PRIMARY-RELEASE.md) first. The live primary package uses a private release wrapper. A fresh checkout lacks the four private profile values. The general enrollment instructions below apply to the separate multi-user model.
+**Primary release** · Read [the compatibility and rollback instructions](docs/PRIMARY-RELEASE.md) first. The live primary package uses a private release wrapper. The four private profile values are Vercel settings, not part of the repository. The general enrollment instructions below apply to the separate multi-user model.
 
 A normal repository build uses `node build-vercel.cjs`. The public output
 directory is `public`; all application routes are handled by

@@ -1,4 +1,4 @@
-import { primaryOrigin, primaryTarget, isPrimary, primaryMembership, privateAssignments } from '../server/primary-profile.mjs';
+import { primaryOrigin, primaryTarget, isPrimary, primaryMembership, privateAssignments, assistantsReady } from '../server/primary-profile.mjs';
 import { manageConnections } from '../server/assistant-connections.mjs';
 import { createMcpDatabase } from '../server/mcp-database.mjs';
 import { randomBytes, createHash } from 'node:crypto';
@@ -135,7 +135,7 @@ export function createHandler({
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     try {
-      if (connections && (!primary || request.method !== 'POST')) return finish(json({error:'Not found'},404));
+      if (connections && (!primary || !assistantsReady(env) || request.method !== 'POST')) return finish(json({error:'Not found'},404));
       if (opening && url.search === '?demo=1') {
         // An opaque, credential-free document. Only the public UI assets can load.
         const bundle = await import('../dist/server/startup.mjs');
@@ -535,7 +535,7 @@ export function createHandler({
           });
       if (snapshotVersion && response.ok) response.headers.set('X-Research-State-Version', snapshotVersion);
       if (path === '/' && response.ok) {
-        const account = `<details class="studio-account" data-private-workspace${primary?' data-assistant-connections':''} data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
+        const account = `<details class="studio-account" data-private-workspace${primary && assistantsReady(env)?' data-assistant-connections':''} data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
         let html = (await response.text()).replace('<!-- signed-in-account -->', () => account);
         if (enhanced && 'agendaStyle' in bundle && typeof bundle.agendaStyle === 'string') {
           html = html.replace('<body>', () =>

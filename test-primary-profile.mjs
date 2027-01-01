@@ -17,6 +17,7 @@ const settings = {
 Object.assign(process.env, settings);
 const { primaryOrigin: site, primaryMembership, isPrimary } = await import('./server/primary-profile.mjs');
 const { createHandler } = await import('./routes/workspace.mjs');
+const { createVercelMcpHandler } = await import('./routes/mcp.mjs');
 const { mcpQueries } = await import('./server/mcp-database.mjs');
 const { SupabaseBucket } = await import('./server/supabase-bucket.mjs');
 const env = {
@@ -47,8 +48,12 @@ test('primary preflight checks the profile, clients and database location offlin
     await primaryPreflight(env);
     await primaryPreflight({ ...env, RW_PRIMARY_EDITOR_SHA256: '' });
     await primaryPreflight({ APP_URL: 'https://unrelated.invalid' });
+    // Without the assistant setup, only the existing bound access may be released.
+    for (const RW_PRIMARY_ACCESS of ['', 'bound'])
+        await primaryPreflight({ ...env, RW_PRIMARY_ASSISTANTS: '', RW_PRIMARY_ACCESS });
     for (const change of [
-        { RW_PRIMARY_ASSISTANTS: '' }, { RW_PRIMARY_ACCESS: 'public' }, { RW_PRIMARY_BINDING_SHA256: '' }, { MCP_DATABASE_CA: '' }, { VERCEL_ENV: 'preview' },
+        { RW_PRIMARY_ASSISTANTS: '', RW_PRIMARY_ACCESS: 'private-assignments' }, { RW_PRIMARY_ASSISTANTS: '', RW_PRIMARY_ACCESS: 'public' },
+        { RW_PRIMARY_ASSISTANTS: 'v2' }, { RW_PRIMARY_ACCESS: '' }, { RW_PRIMARY_ACCESS: 'public' }, { RW_PRIMARY_BINDING_SHA256: '' }, { MCP_DATABASE_CA: '' }, { VERCEL_ENV: 'preview' },
         { RW_PRIMARY_EDITOR_SHA256: 'invalid' }, { RW_PRIMARY_EDITOR_SHA256: settings.RW_PRIMARY_BINDING_SHA256 },
         { MCP_OAUTH_REDIRECT_URI: 'https://unrelated.invalid/' }, { MCP_CLAUDE_OAUTH_CLIENT_ID: '' },
         { MCP_DATABASE_URL: env.MCP_DATABASE_URL.replace('synthetic', 'other') },
@@ -122,6 +127,35 @@ test('one approved editor opens the same workspace on the web and never through 
     assert.deepEqual(await db.resolveWorkspace(workspace, editor), []);
     assert.equal(await db.readState(workspace, editor), null);
     assert.equal(await db.writeState(workspace, editor, randomUUID(), {}), null);
+});
+test('the managed assistant connections stay closed until their setup is confirmed', async () => {
+    const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const token = [encode({ alg: 'RS256', typ: 'JWT' }), encode({
+            iss: env.SUPABASE_URL + '/auth/v1', aud: ['authenticated', site + '/mcp'], role: 'research_mcp_oauth', is_anonymous: false, sub: user,
+            client_id: env.MCP_OAUTH_CLIENT_ID, scope: 'email', session_id: randomUUID(),
+            exp: Math.floor(Date.now() / 1000) + 600,
+        }), 'fixture'].join('.');
+    for (const ready of ['', 'v1']) {
+        const e = { ...env, RW_PRIMARY_ASSISTANTS: ready };
+        const calls = [];
+        const handle = createVercelMcpHandler({ env: e, fetcher: async () => Response.json(actor), database: {
+                resolveWorkspace: async () => [{ ...member, site_id: workspace, mcp_enabled: true }],
+                readState: blocked, writeState: blocked,
+                connection: async (_workspace, _user, _client, op) => { calls.push(op); return { ok: true }; },
+            } });
+        const response = await handle(new Request(site + '/mcp', { method: 'POST', headers: {
+                Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
+            }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }));
+        assert.equal(response.status, 200);
+        const names = (await response.json()).result.tools.map((tool) => tool.name);
+        assert.ok(names.includes('list_research_projects'));
+        assert.equal(names.includes('search_research_workspace'), ready === 'v1');
+        assert.deepEqual(calls, ready ? ['access', 'verified'] : []);
+        const web = createHandler({ env: e, fetcher: blocked });
+        const panel = await web(new Request(site + '/api/assistant-connections', { method: 'POST',
+            headers: { Origin: site, 'Content-Type': 'application/json' }, body: '{"action":"status"}' }));
+        assert.equal(panel.status, ready ? 401 : 404);
+    }
 });
 test('MCP rechecks the restricted membership and rejects foreign access before querying', async () => {
     let role = 'owner';

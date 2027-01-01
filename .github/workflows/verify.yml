@@ -55,5 +55,7 @@ jobs:
             MCP_DATABASE_URL:'postgresql://research_mcp_vercel:fixture@db.synthetic.supabase.co/postgres',
             MCP_DATABASE_CA:'fixture'};
           execFileSync('npm',['run','build'],{env,stdio:'inherit'});
+          // The release before the assistant setup, as deployed from main.
+          execFileSync('npm',['run','build'],{env:{...env,RW_PRIMARY_ACCESS:'bound',RW_PRIMARY_ASSISTANTS:''},stdio:'inherit'});
           NODE
           npm audit --audit-level=high
