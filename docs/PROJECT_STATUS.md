@@ -1,8 +1,8 @@
 # Project status · Research Workspace
 
-## Automatic releases from main · review branch
+## Automatic releases from main · live
 
-`vercel.json` enables `main` only. `assistantsReady` in `server/primary-profile.mts` gates the managed assistant path in `routes/mcp.mts` and `routes/workspace.mts`, and `scripts/primary-preflight.cts` accepts a release without it. `test-primary-profile.mts` covers both states with synthetic accounts. Test results are on the pull request. Live now: `fe1b6ab`, deployment `dpl_EKq2G77odxa7TUVuXMK6UngHj4N3`, which is also the rollback target. The value of `RW_PRIMARY_ACCESS` in Vercel cannot be read; an unsuitable value stops the build and leaves the site unchanged. Next action: Waseem approves the merge, then check the first automatic deployment.
+`vercel.json` enables `main` only. `assistantsReady` in `server/primary-profile.mts` gates the managed assistant path in `routes/mcp.mts` and `routes/workspace.mts`, and `scripts/primary-preflight.cts` accepts a release without it. `test-primary-profile.mts` covers both states with synthetic accounts. Merged as `6781f80` in PR 59 with Waseem's approval. Vercel deployed it automatically on 1 January 2027 as `dpl_7o8bEVXkwQp7mXuuAnwn5tfzVRAE`, and the primary domain points to it. Anonymous checks on the live site passed: the sign-in page loads, `/api/state` returns 401 and assistant discovery responds. Sign-in with a real account and an authenticated assistant request were not checked. Rollback target: `dpl_EKq2G77odxa7TUVuXMK6UngHj4N3` (`fe1b6ab`).
 
 ## One additional editor on the primary site · review branch
 
