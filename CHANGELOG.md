@@ -1,5 +1,9 @@
 # Change history
 
+## Release check ready for a Frankfurt database
+
+The release check accepts a database address in Frankfurt as well as Sydney. The live database has not moved. [Decision](docs/DECISION_REGISTER.md#adr-060--accept-a-frankfurt-database-address-before-the-move).
+
 ## Function region next to the database
 
 The Vercel functions run in Sydney, beside the primary database, instead of Northern Virginia. [Decision](docs/DECISION_REGISTER.md#adr-059--run-the-primary-functions-next-to-the-database).
