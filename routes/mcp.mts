@@ -1,7 +1,7 @@
 type Config = NonNullable<ReturnType<typeof mcpConfig>>;
 type Store = ReturnType<typeof createMcpDatabase>;
 type Database = Omit<Store,'connection'> & Partial<Pick<Store,'connection'>>;
-import { primaryTarget, primaryOrigin, isPrimary } from '../server/primary-profile.mjs';
+import { primaryTarget, primaryOrigin, isPrimary, assistantsReady } from '../server/primary-profile.mjs';
 import type { ConnectionEvent } from '../server/assistant-connections.mjs';
 import type { ResearchState } from '../contracts/mcp.js';
 import mcp from '../mcp-tasks.cjs';
@@ -92,6 +92,7 @@ export function createVercelMcpHandler({
   return async function handle(request: Request) {
     const config = mcpConfig(env);
     const primary = isPrimary(env,new URL(request.url).origin);
+    const managed = primary && assistantsReady(env);
     if (!config || new URL(request.url).origin !== config.origin ||
         (!primary && (config.origin === primaryOrigin || primaryTarget(env))))
       return jsonPrivate({ error: 'Not found' }, 404);
@@ -143,7 +144,7 @@ export function createVercelMcpHandler({
         connection!(workspaceId,user.id,credential.client.id,op,
           {session:credential.session,exp:credential.exp,...extra});
       let project: string | null | undefined;
-      if (primary) {
+      if (managed) {
         if (!connection || typeof credential.session !== 'string' || !uuidPattern.test(credential.session))
           return needsAuthorization(config);
         const access = await event('access');
@@ -152,9 +153,9 @@ export function createVercelMcpHandler({
         project = access.project ?? null;
       }
       const response = await mcp.dispatchMcp(request, principal, {
-        ...stateStorage(database,workspaceId,user.id,primary ?
+        ...stateStorage(database,workspaceId,user.id,managed ?
           (state,etag) => event('commit',{state,etag,changes:approvedChange}) : undefined),
-        ...(primary ? {
+        ...(managed ? {
           activeProject:project,
           authorizeChange: async (changes: object, etag: string) => {
             approvedChange = changes;
@@ -164,14 +165,14 @@ export function createVercelMcpHandler({
         saveRecord: (state,input) => {
           const before = state.activity?.[0];
           records.saveRecord(state,input);
-          if (primary && state.activity?.[0] && state.activity[0] !== before)
+          if (managed && state.activity?.[0] && state.activity[0] !== before)
             state.activity[0].assistant = credential.client.name;
         },
         protocols,
         oauthScope,
         workspaceOrigin: config.origin,
       });
-      if (primary && response.status === 200) {
+      if (managed && response.status === 200) {
         const { result } = await response.clone().json();
         const verified = Array.isArray(result?.tools) || result?.isError === false;
         if (verified && !(await event('verified'))?.ok) return needsAuthorization(config);

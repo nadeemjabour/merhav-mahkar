@@ -413,3 +413,14 @@ No merge, deployment or migration. The position fields are additional and older 
 - Limit the change to the website. The assistant connections remain with the owner.
 
 No merge, deployment, hosted setting or database change is included.
+
+## ADR-058 · Automatic releases from main
+
+1 January 2027. Waseem asked for merges to reach the live site without manual steps.
+
+- Deploy `main` to Production on every merge and no other branch. This replaces the 12 December decision to keep automatic deployment off.
+- Separate releasing code from activating the assistant connections of PR 50. Their SQL is not installed, so keep them off without `RW_PRIMARY_ASSISTANTS=v1` instead of failing the build. Off means the behavior of the live release before PR 50, which adds no access.
+- Keep the other build checks as the gate. A failed check leaves the live version in place.
+- Database changes and hosted settings still need their own approval.
+
+Merging this change is the first automatic release and needs Waseem's approval.

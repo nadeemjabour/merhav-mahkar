@@ -1,5 +1,9 @@
 # Project status · Research Workspace
 
+## Automatic releases from main · review branch
+
+`vercel.json` enables `main` only. `assistantsReady` in `server/primary-profile.mts` gates the managed assistant path in `routes/mcp.mts` and `routes/workspace.mts`, and `scripts/primary-preflight.cts` accepts a release without it. `test-primary-profile.mts` covers both states with synthetic accounts. Test results are on the pull request. Live now: `fe1b6ab`, deployment `dpl_EKq2G77odxa7TUVuXMK6UngHj4N3`, which is also the rollback target. The value of `RW_PRIMARY_ACCESS` in Vercel cannot be read; an unsuitable value stops the build and leaves the site unchanged. Next action: Waseem approves the merge, then check the first automatic deployment.
+
 ## One additional editor on the primary site · review branch
 
 Commit `fe1b6ab` is `9cbdc10` plus an optional second binding in `server/primary-profile.mts` and its build check in `scripts/primary-preflight.cts`. [ADR-057](DECISION_REGISTER.md#adr-057--one-approved-editor-on-the-primary-site) records the decision. `test-primary-profile.mts` covers access, refusal of an owner role, a missing row, an unconfirmed account, a stranger and the assistant path, all with synthetic accounts. Typecheck and `npm run verify` (311 tests) passed on `fe1b6ab` on Linux. Results for the branch with main are on the pull request. The live row policies were not checked. Next action: review, then separate approval for the account, the membership row, the setting and the deployment.

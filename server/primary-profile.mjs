@@ -26,6 +26,11 @@ export function isPrimary(env, origin) {
 export function privateAssignments(env) {
     return isPrimary(env, primaryOrigin) && env.RW_PRIMARY_ACCESS === 'private-assignments';
 }
+// The managed assistant panel needs the SQL in docs/production first. Without
+// this setting the primary site keeps the assistant behavior it had before.
+export function assistantsReady(env) {
+    return isPrimary(env, primaryOrigin) && env.RW_PRIMARY_ASSISTANTS === 'v1';
+}
 export function assigned(env, site, user) {
     return isPrimary(env, primaryOrigin) && site === env.RESEARCH_WORKSPACE_ID &&
         digest('workspace-owner-v1|' + site + '|' + user) === bindingDigest;

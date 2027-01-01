@@ -8,7 +8,7 @@ const user=randomUUID(),workspace=randomUUID(),version=randomUUID();
 const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
 const origin='https://merhav-mahkar-wine.vercel.app';
 const env={
-  RW_PRIMARY_PROJECT_ID:'prj_fixture',VERCEL_PROJECT_ID:'prj_fixture',VERCEL_ENV:'production',
+  RW_PRIMARY_ASSISTANTS:'v1',RW_PRIMARY_PROJECT_ID:'prj_fixture',VERCEL_PROJECT_ID:'prj_fixture',VERCEL_ENV:'production',
   RW_PRIMARY_PROVIDER:'https://synthetic.supabase.co',RW_PRIMARY_WORKSPACE_SHA256:digest(workspace),
   RW_PRIMARY_BINDING_SHA256:digest('workspace-owner-v1|'+workspace+'|'+user),APP_URL:origin,
   RESEARCH_WORKSPACE_ID:workspace,SUPABASE_URL:'https://synthetic.supabase.co',SUPABASE_PUBLISHABLE_KEY:'fixture',
