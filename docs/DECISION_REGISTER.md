@@ -424,3 +424,13 @@ No merge, deployment, hosted setting or database change is included.
 - Database changes and hosted settings still need their own approval.
 
 Merging this change is the first automatic release and needs Waseem's approval.
+
+## ADR-059 · Run the primary functions next to the database
+
+1 January 2027. Proposed while Waseem decides whether to move the database out of Sydney.
+
+- Run the Vercel functions in `syd1`. They ran in `iad1` while the database is in Sydney, and one request calls the database several times in sequence.
+- Treat this as an interim step. If the database moves to Frankfurt, change the region to `fra1` in the same release.
+- Database, settings, access and data stay as they are. Reverting the setting restores the former region.
+
+Merging releases the change to the live site and needs Waseem's approval.

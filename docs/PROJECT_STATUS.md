@@ -1,5 +1,9 @@
 # Project status · Research Workspace
 
+## Function region next to the database · review
+
+`vercel.json` sets `regions` to `syd1`. [ADR-059](DECISION_REGISTER.md#adr-059--run-the-primary-functions-next-to-the-database) records the reason. Vercel metrics for visits entering through Frankfurt on 1 January 2027, 20:29–20:56 UTC, with the functions in `iad1`: `/api/state-version` took 2859 ms (median of 5), `/api/state` 3122 ms (one request). The effect of the new region is not measured yet; compare the same routes after the release. Next action: Waseem decides on the merge. Rollback target: `dpl_DSWCwf6e2YpLbZB3tmPkwXvUigB7`.
+
 ## Automatic releases from main · live
 
 `vercel.json` enables `main` only. `assistantsReady` in `server/primary-profile.mts` gates the managed assistant path in `routes/mcp.mts` and `routes/workspace.mts`, and `scripts/primary-preflight.cts` accepts a release without it. `test-primary-profile.mts` covers both states with synthetic accounts. Merged as `6781f80` in PR 59 with Waseem's approval. Vercel deployed it automatically on 1 January 2027 as `dpl_7o8bEVXkwQp7mXuuAnwn5tfzVRAE`, and the primary domain points to it. Anonymous checks on the live site passed: the sign-in page loads, `/api/state` returns 401 and assistant discovery responds. Sign-in with a real account and an authenticated assistant request were not checked. Rollback target: `dpl_EKq2G77odxa7TUVuXMK6UngHj4N3` (`fe1b6ab`).
