@@ -1,4 +1,5 @@
 // Generated from routes/mcp.mts by npm run compile.
+import { primaryTarget, primaryOrigin, isPrimary } from '../server/primary-profile.mjs';
 import mcp from '../mcp-tasks.cjs';
 import records from '../app/record-saving.cjs';
 import { createMcpDatabase } from '../server/mcp-database.mjs';
@@ -31,7 +32,7 @@ function tokenFrom(request, config) {
             !Number.isSafeInteger(claims.exp) ||
             claims.exp <= Date.now() / 1000)
             return null;
-        return { token, subject: claims.sub, client };
+        return { token, subject: claims.sub, client, session: claims.session_id, exp: claims.exp };
     }
     catch {
         return null;
@@ -41,7 +42,7 @@ function needsAuthorization(config) {
     const challenge = 'Bearer resource_metadata="' + config.metadataUrl + '", scope="' + oauthScope + '"';
     return jsonPrivate({ error: 'Authentication required' }, 401, { 'WWW-Authenticate': challenge });
 }
-function stateStorage(database, workspaceId, userId) {
+function stateStorage(database, workspaceId, userId, commit) {
     return {
         async readState() {
             const object = await database.readState(workspaceId, userId);
@@ -58,7 +59,7 @@ function stateStorage(database, workspaceId, userId) {
             state.rev = (state.rev || 0) + 1;
             if (!uuidPattern.test(etag || ''))
                 throw Error('Workspace state version is invalid');
-            const result = await database.writeState(workspaceId, userId, etag, state);
+            const result = commit ? await commit(state, etag) : await database.writeState(workspaceId, userId, etag, state);
             if (!result) {
                 const error = new Error('Another update saved first');
                 error.code = 'STATE_CONFLICT';
@@ -73,7 +74,9 @@ function stateStorage(database, workspaceId, userId) {
 export function createVercelMcpHandler({ env = process.env, fetcher = fetch, database, } = {}) {
     return async function handle(request) {
         const config = mcpConfig(env);
-        if (!config || new URL(request.url).origin !== config.origin)
+        const primary = isPrimary(env, new URL(request.url).origin);
+        if (!config || new URL(request.url).origin !== config.origin ||
+            (!primary && (config.origin === primaryOrigin || primaryTarget(env))))
             return jsonPrivate({ error: 'Not found' }, 404);
         const origin = request.headers.get('Origin');
         if (origin &&
@@ -115,13 +118,48 @@ export function createVercelMcpHandler({ env = process.env, fetcher = fetch, dat
                 return jsonPrivate({ error: 'Workspace access required' }, 403);
             const { workspaceId, role } = access;
             const principal = { id: user.id, email: '', canWrite: role !== 'viewer' };
-            return await mcp.dispatchMcp(request, principal, {
-                ...stateStorage(database, workspaceId, user.id),
-                saveRecord: records.saveRecord,
+            let approvedChange;
+            const connection = database.connection;
+            const event = (op, extra = {}) => connection(workspaceId, user.id, credential.client.id, op, { session: credential.session, exp: credential.exp, ...extra });
+            let project;
+            if (primary) {
+                if (!connection || typeof credential.session !== 'string' || !uuidPattern.test(credential.session))
+                    return needsAuthorization(config);
+                const access = await event('access');
+                if (access?.limited)
+                    return jsonPrivate({ error: 'rate_limited' }, 429, { 'Retry-After': '60' });
+                if (!access?.ok)
+                    return needsAuthorization(config);
+                project = access.project ?? null;
+            }
+            const response = await mcp.dispatchMcp(request, principal, {
+                ...stateStorage(database, workspaceId, user.id, primary ?
+                    (state, etag) => event('commit', { state, etag, changes: approvedChange }) : undefined),
+                ...(primary ? {
+                    activeProject: project,
+                    authorizeChange: async (changes, etag) => {
+                        approvedChange = changes;
+                        return (await event('review', { changes, etag }))?.approved === true;
+                    },
+                } : {}),
+                saveRecord: (state, input) => {
+                    const before = state.activity?.[0];
+                    records.saveRecord(state, input);
+                    if (primary && state.activity?.[0] && state.activity[0] !== before)
+                        state.activity[0].assistant = credential.client.name;
+                },
                 protocols,
                 oauthScope,
                 workspaceOrigin: config.origin,
             });
+            if (primary && response.status === 200) {
+                const { result } = await response.clone().json();
+                const verified = Array.isArray(result?.tools) || result?.isError === false;
+                if (verified && !(await event('verified'))?.ok)
+                    return needsAuthorization(config);
+                console.info('assistant_request', credential.client.name, verified ? 'verified' : result?.isError ? 'tool_failed' : 'protocol');
+            }
+            return response;
         }
         catch {
             return jsonPrivate({ error: 'MCP service temporarily unavailable' }, 503);

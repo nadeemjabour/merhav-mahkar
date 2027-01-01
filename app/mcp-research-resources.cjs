@@ -339,4 +339,4 @@ function prepareSourceWrite(state, name, args, { ErrorClass, baseline }) {
         changed: true,
     };
 }
-module.exports = { buildResourceTools, readResource, prepareSourceWrite, sourceWriteResult };
+module.exports = { fileFamilies, visibleSources, buildResourceTools, readResource, prepareSourceWrite, sourceWriteResult };

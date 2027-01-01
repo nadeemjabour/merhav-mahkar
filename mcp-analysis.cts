@@ -480,6 +480,7 @@ function readAnalysis(state: ResearchState, args: ToolArgs, McpError: Failure) {
 }
 
 export = {
+  analysisScope,
   analysisTools,
   readAnalysis,
   analysisPlanFields,

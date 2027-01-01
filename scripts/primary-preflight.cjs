@@ -11,6 +11,8 @@ async function primaryPreflight(env) {
     assert.ok(env.RW_PRIMARY_PROJECT_ID && env.RW_PRIMARY_PROJECT_ID === env.VERCEL_PROJECT_ID);
     assert.ok(!env.VERCEL_PROJECT_NAME || env.VERCEL_PROJECT_NAME === 'merhav-mahkar');
     assert.ok(env.VERCEL_ENV === 'production');
+    assert.ok(env.RW_PRIMARY_ASSISTANTS === 'v1' && ['bound', 'private-assignments'].includes(env.RW_PRIMARY_ACCESS || ''));
+    assert.ok(env.RW_PRIMARY_WORKSPACE_SHA256 && /^[a-f0-9]{64}$/.test(env.RW_PRIMARY_WORKSPACE_SHA256));
     assert.ok(/^[a-f0-9]{64}$/.test(env.RW_PRIMARY_BINDING_SHA256 || ''));
     assert.ok(env.RW_PRIMARY_BINDING_SHA256 !== env.RW_PRIMARY_WORKSPACE_SHA256);
     assert.ok(env.SUPABASE_URL && /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(env.SUPABASE_URL));

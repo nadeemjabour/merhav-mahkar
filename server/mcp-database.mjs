@@ -1,6 +1,6 @@
 // Generated from server/mcp-database.mts by npm run compile.
 import pg from 'pg';
-import { assigned, primaryTarget } from './primary-profile.mjs';
+import { assigned, primaryTarget, privateAssignments, isPrimary, primaryOrigin } from './primary-profile.mjs';
 export function createMcpDatabase(env) {
     const url = new URL(env.MCP_DATABASE_URL);
     const user = decodeURIComponent(url.username);
@@ -29,9 +29,17 @@ export function createMcpDatabase(env) {
 }
 export function mcpQueries(pool, env = {}) {
     const value = async (query, params) => (await pool.query(query, params)).rows[0]?.value ?? null;
+    const restricted = (workspace, user) => primaryTarget(env) &&
+        !privateAssignments(env) && !assigned(env, workspace, user);
+    const connection = async (workspace, user, client, op, arg) => {
+        if (!isPrimary(env, primaryOrigin) || restricted(workspace, user))
+            return null;
+        return value('select research_mcp.assistant_connection($1::uuid,$2::uuid,$3::uuid,$4::text,$5::jsonb) as value', [workspace, user, client, op, JSON.stringify(arg)]);
+    };
     return {
+        connection,
         resolveWorkspace: async (siteId, userId) => {
-            if (primaryTarget(env)) {
+            if (primaryTarget(env) && !privateAssignments(env)) {
                 if (!assigned(env, siteId, userId))
                     return [];
                 const role = await value('select research_mcp.membership($1::uuid,$2::uuid) as value', [siteId, userId]);
@@ -41,9 +49,9 @@ export function mcpQueries(pool, env = {}) {
             }
             return (await pool.query('select * from research_mcp.resolve_workspace($1::uuid,$2::uuid)', [siteId, userId])).rows;
         },
-        readState: (workspaceId, userId) => primaryTarget(env) && !assigned(env, workspaceId, userId) ? Promise.resolve(null) :
+        readState: (workspaceId, userId) => restricted(workspaceId, userId) ? Promise.resolve(null) :
             value('select research_mcp.read_state($1::uuid,$2::uuid) as value', [workspaceId, userId]),
-        writeState: (workspaceId, userId, etag, state) => primaryTarget(env) && !assigned(env, workspaceId, userId) ? Promise.resolve(null) :
+        writeState: (workspaceId, userId, etag, state) => restricted(workspaceId, userId) ? Promise.resolve(null) :
             value('select research_mcp.write_state($1::uuid,$2::uuid,$3::uuid,$4::jsonb) as value', [workspaceId, userId, etag, JSON.stringify(state)]),
     };
 }

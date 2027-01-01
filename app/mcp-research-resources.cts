@@ -425,4 +425,4 @@ function prepareSourceWrite(
   };
 }
 
-export = { buildResourceTools, readResource, prepareSourceWrite, sourceWriteResult };
+export = { fileFamilies, visibleSources, buildResourceTools, readResource, prepareSourceWrite, sourceWriteResult };
