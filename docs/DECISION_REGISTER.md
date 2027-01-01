@@ -427,10 +427,18 @@ Merging this change is the first automatic release and needs Waseem's approval.
 
 ## ADR-059 · Run the primary functions next to the database
 
-1 January 2027. Proposed while Waseem decides whether to move the database out of Sydney.
+1 January 2027. Approved by Waseem and released the same day, ahead of the planned database move.
 
 - Run the Vercel functions in `syd1`. They ran in `iad1` while the database is in Sydney, and one request calls the database several times in sequence.
 - Treat this as an interim step. If the database moves to Frankfurt, change the region to `fra1` in the same release.
 - Database, settings, access and data stay as they are. Reverting the setting restores the former region.
 
-Merging releases the change to the live site and needs Waseem's approval.
+## ADR-060 · Accept a Frankfurt database address before the move
+
+2 January 2027. Waseem chose to prepare the move of the primary database to Frankfurt.
+
+- The release check accepts a pooled database address in `eu-central-1` as well as `ap-southeast-2`. Every other region is still refused, and the address must still belong to the configured Supabase project.
+- This changes no address, setting or data. The site keeps using Sydney until the Vercel settings change.
+- Remove `ap-southeast-2` once the Sydney project is no longer the rollback target.
+
+Creating the new project, copying the data and switching the site each need Waseem's separate approval.

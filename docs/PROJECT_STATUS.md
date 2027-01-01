@@ -1,8 +1,8 @@
 # Project status · Research Workspace
 
-## Function region next to the database · review
+## Function region next to the database · live
 
-`vercel.json` sets `regions` to `syd1`. [ADR-059](DECISION_REGISTER.md#adr-059--run-the-primary-functions-next-to-the-database) records the reason. Vercel metrics for visits entering through Frankfurt on 1 January 2027, 20:29–20:56 UTC, with the functions in `iad1`: `/api/state-version` took 2859 ms (median of 5), `/api/state` 3122 ms (one request). The effect of the new region is not measured yet; compare the same routes after the release. Next action: Waseem decides on the merge. Rollback target: `dpl_DSWCwf6e2YpLbZB3tmPkwXvUigB7`.
+`vercel.json` sets `regions` to `syd1`. [ADR-059](DECISION_REGISTER.md#adr-059--run-the-primary-functions-next-to-the-database) records the reason. Vercel metrics for visits entering through Frankfurt on 1 January 2027, 20:29–20:56 UTC, with the functions in `iad1`: `/api/state-version` took 2859 ms (median of 5), `/api/state` 3122 ms (one request). Merged as `230f8e9` in PR 61 with Waseem's approval and deployed on 1 January 2027, 22:18 UTC, as `dpl_4uZ4pt9wAVD4Lnau5JdcMyPpkB69`. First measurement: `/api/state-version` took 267 ms in `syd1` (median of 3) against 2592 ms in `iad1` (median of 45) in the preceding minutes. These are function times and exclude the trip from the visitor to Sydney. [ADR-060](DECISION_REGISTER.md#adr-060--accept-a-frankfurt-database-address-before-the-move) prepares the release check for a Frankfurt database; no database has moved. Next action: Waseem approves each step of the move. Rollback target: `dpl_DSWCwf6e2YpLbZB3tmPkwXvUigB7`.
 
 ## Automatic releases from main · live
 

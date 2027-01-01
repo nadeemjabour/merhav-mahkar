@@ -51,6 +51,13 @@ test('primary preflight checks the profile, clients and database location offlin
     // Without the assistant setup, only the existing bound access may be released.
     for (const RW_PRIMARY_ACCESS of ['', 'bound'])
         await primaryPreflight({ ...env, RW_PRIMARY_ASSISTANTS: '', RW_PRIMARY_ACCESS });
+    // The pooled address may be in the current or the planned region, for this project only.
+    const pooled = (region, ref = 'synthetic') => ({ ...env, MCP_DATABASE_URL: 'postgresql://research_mcp_vercel.' + ref + ':fixture@aws-0-' + region + '.pooler.supabase.com:6543/postgres' });
+    for (const region of ['ap-southeast-2', 'eu-central-1']) {
+        await primaryPreflight(pooled(region));
+        await assert.rejects(primaryPreflight(pooled(region, 'other')));
+    }
+    await assert.rejects(primaryPreflight(pooled('us-east-1')));
     for (const change of [
         { RW_PRIMARY_ASSISTANTS: '', RW_PRIMARY_ACCESS: 'private-assignments' }, { RW_PRIMARY_ASSISTANTS: '', RW_PRIMARY_ACCESS: 'public' },
         { RW_PRIMARY_ASSISTANTS: 'v2' }, { RW_PRIMARY_ACCESS: '' }, { RW_PRIMARY_ACCESS: 'public' }, { RW_PRIMARY_BINDING_SHA256: '' }, { MCP_DATABASE_CA: '' }, { VERCEL_ENV: 'preview' },

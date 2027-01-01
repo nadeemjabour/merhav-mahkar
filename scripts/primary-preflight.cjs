@@ -37,7 +37,8 @@ async function primaryPreflight(env) {
     const ref = new URL(env.SUPABASE_URL).hostname.split('.')[0];
     const user = decodeURIComponent(address.username);
     const direct = address.hostname === 'db.' + ref + '.supabase.co' && user === 'research_mcp_vercel';
-    const pooled = /^aws-\d+-ap-southeast-2\.pooler\.supabase\.com$/.test(address.hostname)
+    // Sydney is current. Frankfurt is accepted ahead of the planned move (ADR-060).
+    const pooled = /^aws-\d+-(?:ap-southeast-2|eu-central-1)\.pooler\.supabase\.com$/.test(address.hostname)
         && user === 'research_mcp_vercel.' + ref;
     assert.ok((direct || pooled) && [5432, 6543].includes(Number(address.port || 5432)));
     assert.ok(['postgres:', 'postgresql:'].includes(address.protocol) && address.pathname === '/postgres');
