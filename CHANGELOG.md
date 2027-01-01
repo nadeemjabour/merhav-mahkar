@@ -1,5 +1,9 @@
 # Change history
 
+## Function region next to the database
+
+The Vercel functions run in Sydney, beside the primary database, instead of Northern Virginia. [Decision](docs/DECISION_REGISTER.md#adr-059--run-the-primary-functions-next-to-the-database).
+
 ## Automatic releases from main
 
 A merge to `main` deploys to Production; other branches do not deploy. The managed assistant connections stay off until `RW_PRIMARY_ASSISTANTS=v1`, so main can be released before their database setup. [Release note](docs/PRIMARY-RELEASE.md#automatic-releases-from-main).
