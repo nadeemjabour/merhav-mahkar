@@ -15,8 +15,8 @@ const node_path_1 = require("node:path");
 const { Client } = require('pg');
 async function check(db) {
     const { mcpQueries } = await import('../server/mcp-database.mjs');
-    const { createVercelMcpHandler } = await import('../api/mcp.mjs');
-    const { createHandler } = await import('../api/workspace.mjs');
+    const { createVercelMcpHandler } = await import('../routes/mcp.mjs');
+    const { createHandler } = await import('../routes/workspace.mjs');
     const queries = mcpQueries(db);
     const sql = async (text, ...args) => (await db.query(text, args)).rows;
     const denied = async (text, code = '42501') => {

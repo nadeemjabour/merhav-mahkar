@@ -17,8 +17,8 @@ const { Client } = require('pg') as { Client: new (options: object) => Connectio
 
 async function check(db: Connection) {
   const { mcpQueries } = await import('../server/mcp-database.mjs');
-  const { createVercelMcpHandler } = await import('../api/mcp.mjs');
-  const { createHandler } = await import('../api/workspace.mjs');
+  const { createVercelMcpHandler } = await import('../routes/mcp.mjs');
+  const { createHandler } = await import('../routes/workspace.mjs');
   const queries = mcpQueries(db);
   const sql = async (text: string, ...args: string[]) => (await db.query<Record<string, string>>(text, args)).rows;
   const denied = async (text: string, code = '42501') => {

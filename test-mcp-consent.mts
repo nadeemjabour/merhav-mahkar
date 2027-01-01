@@ -5,7 +5,7 @@ interface Call {
 }
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHandler } from './api/workspace.mjs';
+import { createHandler } from './routes/workspace.mjs';
 
 const origin = 'https://workspace.example';
 const callback = 'https://chatgpt.com/connector/oauth/test-callback';

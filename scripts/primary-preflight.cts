@@ -31,7 +31,10 @@ async function primaryPreflight(env: NodeJS.ProcessEnv) {
   assert.ok(['postgres:', 'postgresql:'].includes(address.protocol) && address.pathname === '/postgres');
   assert.ok(address.password && env.MCP_DATABASE_CA);
 
-  const { createHandler } = await import('../api/workspace.mjs');
+  // Exercise the exact entries Vercel will load, including their re-exports.
+  const entries = await Promise.all(['workspace','mcp-resource','mcp'].map(name => import('../api/'+name+'.mjs')));
+  assert.ok(entries.every(entry => typeof entry.default?.fetch === 'function'));
+  const { createHandler } = await import('../routes/workspace.mjs');
   const handle = createHandler({ env, fetcher: async () => { throw Error('Unexpected network request'); } });
   for (const path of ['/', '/auth/login']) {
     const result = await handle(new Request(site + path));

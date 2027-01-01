@@ -15,7 +15,7 @@ const settings = {
 };
 Object.assign(process.env, settings);
 const { primaryOrigin: site, primaryMembership, isPrimary } = await import('./server/primary-profile.mjs');
-const { createHandler } = await import('./api/workspace.mjs');
+const { createHandler } = await import('./routes/workspace.mjs');
 const { mcpQueries } = await import('./server/mcp-database.mjs');
 const { SupabaseBucket } = await import('./server/supabase-bucket.mjs');
 const env = {

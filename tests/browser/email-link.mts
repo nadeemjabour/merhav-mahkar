@@ -5,7 +5,7 @@ import { checkTabContrast } from './tab-contrast.mts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
-import { createHandler } from '../../api/workspace.mjs';
+import { createHandler } from '../../routes/workspace.mjs';
 const { chromium }: typeof import('playwright') = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_TEST_MODULE || 'playwright',
 );

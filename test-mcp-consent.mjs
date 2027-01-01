@@ -1,7 +1,7 @@
 // Generated from test-mcp-consent.mts by npm run compile.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHandler } from './api/workspace.mjs';
+import { createHandler } from './routes/workspace.mjs';
 const origin = 'https://workspace.example';
 const callback = 'https://chatgpt.com/connector/oauth/test-callback';
 const claudeCallback = 'https://claude.ai/api/mcp/auth_callback';
