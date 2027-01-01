@@ -12,6 +12,10 @@ async function primaryPreflight(env: NodeJS.ProcessEnv) {
   assert.ok(env.VERCEL_ENV === 'production');
   assert.ok(/^[a-f0-9]{64}$/.test(env.RW_PRIMARY_BINDING_SHA256 || ''));
   assert.ok(env.RW_PRIMARY_BINDING_SHA256 !== env.RW_PRIMARY_WORKSPACE_SHA256);
+  if (env.RW_PRIMARY_EDITOR_SHA256) {
+    assert.ok(/^[a-f0-9]{64}$/.test(env.RW_PRIMARY_EDITOR_SHA256));
+    assert.ok(![env.RW_PRIMARY_BINDING_SHA256, env.RW_PRIMARY_WORKSPACE_SHA256].includes(env.RW_PRIMARY_EDITOR_SHA256));
+  }
   assert.ok(env.SUPABASE_URL && /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(env.SUPABASE_URL));
   const { mcpConsentConfig } = await import('../server/mcp-consent.mjs');
   const config = mcpConsentConfig(env, site);

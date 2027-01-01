@@ -9,6 +9,8 @@ const project = process.env.RW_PRIMARY_PROJECT_ID || null;
 const provider = process.env.RW_PRIMARY_PROVIDER || null;
 const workspaceDigest = process.env.RW_PRIMARY_WORKSPACE_SHA256 || null;
 const bindingDigest = process.env.RW_PRIMARY_BINDING_SHA256 || null;
+// Optional: one additional approved person, as an editor of the same workspace.
+const editorDigest = process.env.RW_PRIMARY_EDITOR_SHA256 || null;
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export function primaryTarget(env: NodeJS.ProcessEnv) {
@@ -27,11 +29,19 @@ export function assigned(env: NodeJS.ProcessEnv, site: string, user: string) {
     digest('workspace-owner-v1|' + site + '|' + user) === bindingDigest;
 }
 
+// Web access only. The assistant connection keeps checking the owner binding.
+export function assignedEditor(env: NodeJS.ProcessEnv, site: string, user: string) {
+  return editorDigest !== null && isPrimary(env, primaryOrigin) && site === env.RESEARCH_WORKSPACE_ID &&
+    digest('workspace-editor-v1|' + site + '|' + user) === editorDigest;
+}
+
 export async function primaryMembership(
   client: SupabaseBucket, env: NodeJS.ProcessEnv, site: string,
   actor: {id: string; email_confirmed_at?: string; is_anonymous?: boolean},
 ) {
-  if (!actor.email_confirmed_at || actor.is_anonymous || !assigned(env, site, actor.id)) return [];
+  if (!actor.email_confirmed_at || actor.is_anonymous) return [];
+  const owner = assigned(env, site, actor.id);
+  if (!owner && !assignedEditor(env, site, actor.id)) return [];
   const q = new URLSearchParams({
     user_id: 'eq.' + actor.id, select: 'workspace_id,user_id,role', limit: '2',
   });
@@ -40,6 +50,6 @@ export async function primaryMembership(
   const rows = await result.json();
   if (!Array.isArray(rows) || rows.length !== 1 ||
       rows[0]?.workspace_id !== site || rows[0]?.user_id !== actor.id ||
-      !['owner','editor','viewer'].includes(rows[0].role)) return [];
+      !(owner ? ['owner','editor','viewer'] : ['editor','viewer']).includes(rows[0].role)) return [];
   return [{ workspace_id: site, user_id: actor.id, site_id: site, role: rows[0].role }];
 }
