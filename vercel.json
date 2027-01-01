@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "claude/project-thread-145hci": false,
       "codex/production-assistant-connections": false,
       "claude/project-thread-mam17g": false,
       "claude/project-thread-tkoo2e": false,

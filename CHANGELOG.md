@@ -1,5 +1,9 @@
 # Change history
 
+## Vercel packaging for the release before PR 50
+
+Commit `9cbdc10` is `78574f3` with the TypeScript routes moved out of `api/`, so Vercel can build it without the assistant connections. Main already has this change through PR 50. [Release note](docs/PRIMARY-RELEASE.md#release-without-the-assistant-connections).
+
 ## Assistant search and sensitive files
 
 `search_research_workspace` applies the visibility rules of `get_research_analysis`. It omits analyses whose file is sensitive, archived, missing or in another study. The branch includes main at `78574f3`.

@@ -10,6 +10,12 @@ For the later production connection candidate, use the [release checklist](produ
 - The primary database lacks the private assignment functions used on the test site. The [web adapter](../routes/workspace.mts) requires a verified identity, a preapproved binding and a matching membership under RLS. The [assistant adapter](../server/mcp-database.mts) also checks the current restricted membership. Consent requires the two access decisions to agree. A successful email login alone gives no access to a research workspace.
 - The test site keeps its independent assignment RPCs. Follow [private workspace enrollment](PRIVATE-WORKSPACES.md) for that model. Introducing extra accounts on the primary site requires a separate decision and verification.
 
+## Release without the assistant connections
+
+Main from `1a0f86f` on includes PR 50 and needs the [assistant release gates](production/ASSISTANTS.md#gates-and-recovery). To publish the earlier fixes and the sign-in screen first, deploy commit `9cbdc103e01b0e8e2b48f3dd45d52c6999d7eced` to Production. It is `78574f3` with only the route packaging fix: TypeScript routes live in `routes/`, and `api/` holds one compiled entry per function. It needs the four settings below, and ignores `RW_PRIMARY_ACCESS` and `RW_PRIMARY_ASSISTANTS`. It adds no database change to the release described above.
+
+`78574f3` itself cannot be built: Vercel stops with `conflicting_file_path` because `api/` holds both `.mts` and `.mjs` files.
+
 ## Before any later release
 
 The current private deployment has its profile bound into the server module. The branch stores the same logic using private server configuration. No settings were added to Vercel by this publication. A clean GitHub checkout alone cannot replace the active deployment. Never publish the recovery archive.

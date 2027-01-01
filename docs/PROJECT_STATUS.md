@@ -1,8 +1,14 @@
 # Project status · Research Workspace
 
-## Assistant search and sensitive files · PR 50
+## Vercel packaging for the release before PR 50
 
-`analysisScope` in `mcp-analysis.cts` now also filters analyses in `search_research_workspace` (`mcp-tasks.cts`). Before this, the search returned the title and ID of an analysis linked to a sensitive, archived or missing file. The regression test with synthetic data is in `test-mcp-analysis.cts`. Main at `78574f3` is merged into the branch. Test results are on the pull request. Next action: review. The [release gates](production/ASSISTANTS.md#gates-and-recovery) still apply. No merge to main, deployment, database change or access to research records.
+Vercel rejected `78574f3` with `conflicting_file_path` for `api/mcp-resource`. Commit `9cbdc10` applies only the route packaging change of PR 50 (`70bf9db`) to `78574f3`. See [the release note](PRIMARY-RELEASE.md#release-without-the-assistant-connections).
+
+On Linux, Vercel CLI 69.11.1 `vercel build --prod` with synthetic settings reproduced the error on `78574f3` and passed on `9cbdc10`. The packaged functions answered the sign-in page, the anonymous denials and the assistant discovery route. The same build stops on `1a0f86f` while `RW_PRIMARY_ASSISTANTS` is missing, as designed. Typecheck, compile, syntax, 309 unit tests, the integration test, 51 browser tests and the disposable PostgreSQL check passed on `9cbdc10`; the 127-test Vercel subset also passed on Node 26, which Vercel selects from `engines`. The real production settings, sign-in and data were not checked. Next action: Waseem deploys `9cbdc10` to Production. Rollback target: the deployment of 22 December.
+
+## Assistant search and sensitive files · merged in PR 50
+
+`analysisScope` in `mcp-analysis.cts` now also filters analyses in `search_research_workspace` (`mcp-tasks.cts`). Before this, the search returned the title and ID of an analysis linked to a sensitive, archived or missing file. The regression test with synthetic data is in `test-mcp-analysis.cts`. Main at `78574f3` is merged into the branch. Test results are on the pull request. Merged to main as `1a0f86f`. The [release gates](production/ASSISTANTS.md#gates-and-recovery) still apply. No deployment, database change or access to research records.
 
 ## Private researcher enrollment and integrated launch checks
 
