@@ -385,4 +385,9 @@ function studyResult(state: ResearchState, name: string, id: string, projectId: 
   return { [spec.key]: projectRecord(spec, row, projectId, true) };
 }
 
-export = { buildStudyTools, readStudyTool, studyWriteKind, prepareStudyWrite, studyResult };
+function searchableRecords(state: ResearchState,kind: string,project: string) {
+  const spec = [...lists.values()].find(s=>s.kind===kind);
+  return spec ? (state[spec.kind] || []).filter(row=>visibleRow(state,spec,row,project)) : [];
+}
+
+export = { searchableRecords, buildStudyTools, readStudyTool, studyWriteKind, prepareStudyWrite, studyResult };

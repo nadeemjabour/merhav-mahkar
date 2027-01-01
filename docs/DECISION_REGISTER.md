@@ -1,5 +1,13 @@
 # Decision register — v1.2
 
+### Private enrollment and integrated assistant checks
+
+Create a new UUID and named workspace only for an explicitly approved Auth UUID. Require a restricted administrator and a known site. Reject legacy membership and disabled assignments. Replays with identical permissions must return the original workspace without rewriting it. Keep hosted activation separate. Verify actual Chrome clicks against the production handlers and disposable PostgreSQL with synthetic identities and isolated provider navigation.
+
+### Assistant panel refresh ordering
+
+A background status refresh must allow an immediate user gesture to open the selected provider. Keep writes serialized and ignore superseded reads, including late errors. Verify both providers with delayed status responses before release.
+
 [RT0](RT0.md) preserves [the additional callback](#adr-039) and [email sign-in](#adr-040) under the [local consolidation decision](#adr-041). [RT1](RT1.md) adds the [read-only version check](#adr-042). [RT2](RT2.md) schedules [background checks](#adr-043) for the designated test site. [RT3](RT3.md) uses those checks for [idle view updates](#adr-044).
 
 M00–M04 integrated in `9bdcc8a`. M04.1 was integrated through PRs #28 and #29. The [M04.2 follow-up](milestones/M04.2/README.md#follow-up-results) awaits review. See [approval record](../APPROVALS.md) and [ADR-016](#adr-016).
@@ -349,6 +357,10 @@ Keep the code-free entry separate from authentication. Only the Nadeem Test prof
 
 The quantitative model shows one plate for each stage up to the current selection. Only the active plate carries the core. Moving back removes later plates. The caption stays below the model, and the three planning steps do not change the main stage. Preserve the same information with reduced motion.
 
+## Production assistant connections · decision before implementation
+
+Deploy compiled routes only. Keep source and emitted checks, the independent primary owner binding, and an explicit opt-in to audited private assignments. No fallback to a shared site. Keep preference, selected project and verification separate from research. Only the OAuth client can initiate its grant. A redirect, a stored preference and consent alone do not prove a working connection. Require current membership, consent, session and a verified MCP interaction. Test in disposable storage. Hold promotion for review of primary schema, assignment, client flows and rollback. No test environment changes.
+
 ## ADR-053 · Three statistical corrections
 
 30 December 2026. Waseem approved correcting the three statistical defects from the 29 December audit, with tests and a pull request for review.
@@ -390,3 +402,14 @@ No merge, deployment or migration. The new manifest field is additional. Older c
 - Decide suitability from the measurement type the researcher confirmed, never from the values. Keep earlier unsuitable tests visible with a warning instead of deleting them.
 
 No merge, deployment or migration. The position fields are additional and older code ignores them. Older code saves over the per-file ID only, so a rollback leaves the per-study records unchanged but blocks saving over them with a notice.
+
+## ADR-057 · One approved editor on the primary site
+
+1 January 2027. Waseem chose full editing access to the live site for one additional account.
+
+- Keep the owner's binding unchanged and add a second, optional binding for one editor. Without the setting, access stays as it was.
+- Both people share one workspace and its versioned state. The private assignment model allows one person per workspace, so it does not fit this request.
+- Require the binding and the database membership together. Neither one alone grants access, and the database cannot raise this account to owner.
+- Limit the change to the website. The assistant connections remain with the owner.
+
+No merge, deployment, hosted setting or database change is included.

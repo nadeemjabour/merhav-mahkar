@@ -4,6 +4,7 @@ const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 const path = require('node:path');
 const { analysisPlanFields, analysisPlanRecord, readAnalysis } = require('./mcp-analysis.cjs');
+const { dispatchMcp } = require('./mcp-tasks.cjs');
 
 class TestError extends Error {
   declare code: string;
@@ -126,6 +127,44 @@ test('datasets and aggregate results require the matching visible file ID', () =
   for (const id of ['dataB', 'hidden', 'missing', 'arch'])
     assert.throws(() => read({ section: 'results', record_id: id }), { code: 'ANALYSIS_NOT_FOUND' });
 });
+test('workspace search covers task progress and only analyses whose study file is visible', async () => {
+  const named = {
+    ...state,
+    analyses: state.analyses.map((row) => ({ ...row, title: 'Quarterly ' + row.id })),
+    tasks: [
+      { id: 'todo', paperId: 'p1', title: 'Fieldwork', remaining: 'Interview recruitment' },
+      { id: 'log', paperId: 'p1', title: 'Pilot', done: 'Consent forms', notes: 'Call the clinic' },
+    ],
+  };
+  const search = async (query: string) => {
+    const request = new Request('https://workspace.invalid/mcp', {
+      method: 'POST',
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'search_research_workspace', arguments: { research_project_id: 'p1', query } },
+      }),
+    });
+    const response = await dispatchMcp(
+      request,
+      { canWrite: false } as unknown as Parameters<typeof dispatchMcp>[1],
+      { readState: async () => named, activeProject: null } as unknown as Parameters<typeof dispatchMcp>[2],
+    );
+    return (await response.json()).result.structuredContent;
+  };
+  const found = await search('quarterly');
+  assert.deepEqual(
+    found.results.map((row: { id: string }) => row.id).sort(),
+    ['csv', 'legacy', 'plan', 'summary'],
+  );
+  assert.equal(found.total, 4);
+  assert.equal((await search('quarterly hidden')).total, 0);
+  for (const [query, id] of [['recruitment', 'todo'], ['consent', 'log'], ['clinic', 'log']])
+    assert.deepEqual((await search(query)).results.map((row: { id: string }) => row.id), [id]);
+  assert.equal((await search('remaining work')).total, 0);
+});
+
 test('workbench summary strips individual scores, exploratory raw values, and unrequested result history', () => {
   const study = {
     ...state,

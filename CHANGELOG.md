@@ -1,5 +1,29 @@
 # Change history
 
+## One additional editor on the primary site
+
+An optional server setting, `RW_PRIMARY_EDITOR_SHA256`, lets one more approved account edit the primary workspace on the website. The owner's access and the assistant connections are unchanged. [Release note](docs/PRIMARY-RELEASE.md#one-additional-editor).
+
+## Vercel packaging for the release before PR 50
+
+Commit `9cbdc10` is `78574f3` with the TypeScript routes moved out of `api/`, so Vercel can build it without the assistant connections. Main already has this change through PR 50. [Release note](docs/PRIMARY-RELEASE.md#release-without-the-assistant-connections).
+
+## Assistant search and sensitive files
+
+`search_research_workspace` applies the visibility rules of `get_research_analysis`. It omits analyses whose file is sensitive, archived, missing or in another study. The branch includes main at `78574f3`.
+
+## Private researcher enrollment and integrated launch checks
+
+Added docs/production/provision-researcher.sql for administrator provisioning and the tests/browser PostgreSQL + Chrome checks. Use the disposable runner from .github/workflows/verify.yml. External authentication remains simulated. Verify live recovery, private schema, grants and both real providers before promotion. No hosted database update.
+
+## Assistant panel
+
+Keep provider clicks responsive during background status checks. Ignore stale responses after a newer action. Exercise launches during delayed checks in Linux CI.
+
+## Primary assistant connections · candidate
+
+Move TypeScript sources to `routes/`, retain three `api/` entry points, verify emitted files in CI and check the primary profile during builds. Add the scoped connection panel, server-side MCP verification, activity, selection, record search and change review. The [SQL proposal and release checklist](docs/production/ASSISTANTS.md) require separate review. No live schema or researcher data change.
+
 ## Statistics on phones and shared data files
 
 The results stage fits narrow screens, and only wide tables scroll sideways. Each study keeps its own saved analysis of a data file. Measures or columns that share a name keep their own alpha and item statistics. Tests list only variables with a suitable measurement type; earlier tests on unsuitable variables carry a warning and stay out of the Word report. The plain-language Hebrew explanation is in [docs/OWNER-FIXES.md](docs/OWNER-FIXES.md).

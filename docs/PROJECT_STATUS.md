@@ -1,6 +1,32 @@
 # Project status · Research Workspace
 
-## Statistics on phones and shared data files · review branch
+## One additional editor on the primary site · review branch
+
+Commit `fe1b6ab` is `9cbdc10` plus an optional second binding in `server/primary-profile.mts` and its build check in `scripts/primary-preflight.cts`. [ADR-057](DECISION_REGISTER.md#adr-057--one-approved-editor-on-the-primary-site) records the decision. `test-primary-profile.mts` covers access, refusal of an owner role, a missing row, an unconfirmed account, a stranger and the assistant path, all with synthetic accounts. Typecheck and `npm run verify` (311 tests) passed on `fe1b6ab` on Linux. Results for the branch with main are on the pull request. The live row policies were not checked. Next action: review, then separate approval for the account, the membership row, the setting and the deployment.
+
+## Vercel packaging for the release before PR 50
+
+Vercel rejected `78574f3` with `conflicting_file_path` for `api/mcp-resource`. Commit `9cbdc10` applies only the route packaging change of PR 50 (`70bf9db`) to `78574f3`. See [the release note](PRIMARY-RELEASE.md#release-without-the-assistant-connections).
+
+On Linux, Vercel CLI 69.11.1 `vercel build --prod` with synthetic settings reproduced the error on `78574f3` and passed on `9cbdc10`. The packaged functions answered the sign-in page, the anonymous denials and the assistant discovery route. The same build stops on `1a0f86f` while `RW_PRIMARY_ASSISTANTS` is missing, as designed. Typecheck, compile, syntax, 309 unit tests, the integration test, 51 browser tests and the disposable PostgreSQL check passed on `9cbdc10`; the 127-test Vercel subset also passed on Node 26, which Vercel selects from `engines`. The real production settings, sign-in and data were not checked. Next action: Waseem deploys `9cbdc10` to Production. Rollback target: the deployment of 22 December.
+
+## Assistant search and sensitive files · merged in PR 50
+
+`analysisScope` in `mcp-analysis.cts` now also filters analyses in `search_research_workspace` (`mcp-tasks.cts`). Before this, the search returned the title and ID of an analysis linked to a sensitive, archived or missing file. The regression test with synthetic data is in `test-mcp-analysis.cts`. Main at `78574f3` is merged into the branch. Test results are on the pull request. Merged to main as `1a0f86f`. The [release gates](production/ASSISTANTS.md#gates-and-recovery) still apply. No deployment, database change or access to research records.
+
+## Private researcher enrollment and integrated launch checks
+
+Added docs/production/provision-researcher.sql for administrator provisioning and the tests/browser PostgreSQL + Chrome checks. Use the disposable runner from .github/workflows/verify.yml. [CI 52105961368](https://github.com/nadeemjabour/merhav-mahkar/actions/runs/52105961368) passed on 44e8343 (Windows and Linux). Chrome exercised the two account contexts, project selection through both buttons, approval and a fresh page load backed by the disposable PostgreSQL cluster. External authentication remains simulated. CI now also checks the private production build with generated fixture settings, type checks, Vercel tests and dependency audit. Verify live recovery, private schema, grants and both real providers before promotion. No hosted database update.
+
+## Assistant launch ordering · follow-up to 70bf9db
+
+The panel can drop clicks during background checks. Local Node 24 synthetic handler checks reproduced 16 dropped actions on 70bf9db and passed 16/16 after the change in app/research-chat-ui.ts and .js. Linux CI runs tests/browser/assistant-connections.mts with an isolated Playwright install and runner Chrome. This exercises intercepted traffic only. No hosted client test or rollout. Production remains pending private assignments, schema readiness, recovery verification and authenticated client tests.
+
+## Primary assistant connections · review pending
+
+Branch `codex/production-assistant-connections` starts at `e61ff19`. On Linux with Node 24.22.3, compile, build, typecheck, syntax, targeted ESLint and npm audit passed. The full suite passed 295 tests including the 127-test Vercel subset. Four Chromium runs covered HE/AR/EN and 360–1440px with locally intercepted traffic. A disposable PostgreSQL 17 cluster exercised the production handlers with two synthetic identities, simulated Auth, version conflicts, approval, isolation, rate limits and revocation. See [capability map and gates](production/ASSISTANTS.md). The live primary profile remains owner-bound. A live read-only ChatGPT check returned zero results for a synthetic ID. Claude authentication, both new live buttons, the production schema and account verification remain open. Do not promote on simulated results alone.
+
+## Statistics on phones and shared data files · merged in PR 55
 
 Based on `09fdebd`. [ADR-056](DECISION_REGISTER.md#adr-056--one-analysis-per-file-and-study-and-suitable-test-variables) records the scope.
 

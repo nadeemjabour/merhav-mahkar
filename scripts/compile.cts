@@ -192,6 +192,7 @@ const platform = [
   'server/email-link.mts',
   'server/mcp-consent.mts',
   'server/supabase-bucket.mts',
+  'server/assistant-connections.mts',
   'server/mcp-database.mts',
   'routes/mcp-resource.mts',
   'routes/mcp.mts',

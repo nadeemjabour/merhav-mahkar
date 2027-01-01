@@ -487,6 +487,7 @@ test('ChatGPT and Claude saves invalidate only their own workspace and replays l
   const resource = app + '/mcp',
     issuer = provider + '/auth/v1';
   const database: ReturnType<typeof import('./server/mcp-database.mjs').createMcpDatabase> = {
+    connection: async () => { throw Error('Unexpected connection call'); },
     resolveWorkspace: async (site, id) =>
       site === env.RESEARCH_WORKSPACE_ID && id === alice.id ? [assignment(alice)] : [],
     readState: async (workspace, id) =>

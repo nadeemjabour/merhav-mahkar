@@ -1,5 +1,6 @@
 // Generated from routes/workspace.mts by npm run compile.
-import { primaryOrigin, primaryTarget, isPrimary, primaryMembership } from '../server/primary-profile.mjs';
+import { primaryOrigin, primaryTarget, isPrimary, primaryMembership, privateAssignments } from '../server/primary-profile.mjs';
+import { manageConnections } from '../server/assistant-connections.mjs';
 import { createMcpDatabase } from '../server/mcp-database.mjs';
 import { randomBytes, createHash } from 'node:crypto';
 import { privateAccess, uuidPattern } from '../server/mcp-resource.mjs';
@@ -15,7 +16,7 @@ function stateVersion(scope, role, etag) {
         return null;
     return createHash('sha256').update(JSON.stringify(['state-version', scope, role, etag])).digest('base64url');
 }
-export function createHandler({ env = process.env, fetcher = fetch, loadWorker = () => import('../dist/server/workspace.mjs'), authorizeOnly = false, discoverWorkspace = false, } = {}) {
+export function createHandler({ env = process.env, fetcher = fetch, loadWorker = () => import('../dist/server/workspace.mjs'), authorizeOnly = false, discoverWorkspace = false, connectDatabase = createMcpDatabase, } = {}) {
     let consentDatabase;
     return async function handle(request) {
         const url = new URL(request.url);
@@ -29,6 +30,7 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
         }
         const path = url.pathname;
         const consent = path === '/oauth/consent';
+        const connections = path === '/api/assistant-connections';
         const versionCheck = path === '/api/state-version';
         const expectedVersion = path === '/api/state' ? request.headers.get('X-Research-If-Version') : null;
         const backgroundRead = versionCheck || expectedVersion !== null;
@@ -95,6 +97,8 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
             headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
         try {
+            if (connections && (!primary || request.method !== 'POST'))
+                return finish(json({ error: 'Not found' }, 404));
             if (opening && url.search === '?demo=1') {
                 // An opaque, credential-free document. Only the public UI assets can load.
                 const bundle = await import('../dist/server/startup.mjs');
@@ -384,20 +388,23 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                 return finish(path === '/' ? page({ pending: true, email: identity.data.email })
                     : json({ error: 'אין לחשבון זה הרשאה למרחב' }, 403));
             let rows;
-            if (primary) {
+            if (primary && !privateAssignments(env)) {
                 const client = new SupabaseBucket({ url: base, key, token: token, fetcher });
-                const membership = await primaryMembership(client, env, configuredWorkspace, identity.data);
-                rows = membership;
-                if (consent && membership.length === 1) {
-                    consentDatabase ??= createMcpDatabase(env);
-                    const allowed = await consentDatabase.resolveWorkspace(configuredWorkspace, userId);
-                    const verified = privateAccess(allowed, configuredWorkspace, userId, true);
-                    rows = verified?.role === membership[0].role && verified?.workspaceId === configuredWorkspace
-                        ? allowed : [];
-                }
+                rows = await primaryMembership(client, env, configuredWorkspace, identity.data);
             }
             else {
                 rows = await (assignment ?? privateMembership(token));
+            }
+            if (primary && (consent || connections)) {
+                const web = privateAccess(rows, configuredWorkspace, userId, privateAssignments(env));
+                if (web) {
+                    consentDatabase ??= connectDatabase(env);
+                    const allowed = await consentDatabase.resolveWorkspace(configuredWorkspace, userId);
+                    const verified = privateAccess(allowed, configuredWorkspace, userId, true);
+                    rows = verified?.role === web.role && verified.workspaceId === web.workspaceId ? allowed : [];
+                }
+                else
+                    rows = [];
             }
             if (!Array.isArray(rows) || rows.length > 1)
                 return finish(json({ error: 'בדיקת ההרשאה נכשלה' }, 503));
@@ -420,7 +427,7 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                 return finish(path === '/'
                     ? page({ pending: true, email: identity.data.email })
                     : json({ error: 'אין לחשבון זה הרשאה למרחב' }, 403));
-            if (request.method === 'POST' && access.role === 'viewer')
+            if (!connections && request.method === 'POST' && access.role === 'viewer')
                 return finish(json({ error: 'לחשבון זה הרשאת צפייה בלבד' }, 403));
             // Migration endpoints and the old Sites-specific MCP are not public APIs.
             if (path === '/mcp' || path.startsWith('/api/migration/'))
@@ -433,6 +440,11 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
                 const response = json({ error: 'החשבון השתנה. יש לפתוח את המרחב מחדש.' }, 409);
                 response.headers.set('X-Research-Account-Changed', '1');
                 return finish(response);
+            }
+            if (connections) {
+                if (!consentDatabase)
+                    return unavailable();
+                return finish(await manageConnections(request, env, workspace, userId, consentDatabase.connection, new SupabaseBucket({ url: base, key, token: token, fetcher })));
             }
             // Scope the attribution to this workspace and keep it separate from the writing draft key.
             const approvalAccount = createHash('sha256')
@@ -482,7 +494,7 @@ export function createHandler({ env = process.env, fetcher = fetch, loadWorker =
             if (snapshotVersion && response.ok)
                 response.headers.set('X-Research-State-Version', snapshotVersion);
             if (path === '/' && response.ok) {
-                const account = `<details class="studio-account" data-private-workspace data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
+                const account = `<details class="studio-account" data-private-workspace${primary ? ' data-assistant-connections' : ''} data-writing-draft-scope="${writingDraftScope}" data-q0-account="${approvalAccount}"><summary data-ui-aria="החשבון שלי" aria-label="החשבון שלי"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div><bdi>${escapeHtml(identity.data.email)}</bdi><button type="button" data-ui-text="יציאה" data-workspace-logout onclick="signOut()">יציאה</button></div></details>`;
                 let html = (await response.text()).replace('<!-- signed-in-account -->', () => account);
                 if (enhanced && 'agendaStyle' in bundle && typeof bundle.agendaStyle === 'string') {
                     html = html.replace('<body>', () => `<style id="agenda-studio" media="screen">${bundle.agendaStyle}</style><body data-calendar-design>`);
